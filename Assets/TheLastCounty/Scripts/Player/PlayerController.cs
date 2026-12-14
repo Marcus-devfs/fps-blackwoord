@@ -54,6 +54,8 @@ namespace TheLastCounty
         float noiseTimer, indoorTimer;
         bool grounded, wasGrounded;
         float flashTargetI;
+        Light flashBounce;
+        public const float FlashlightIntensity = 95f;
         Quaternion flashRot;
         public Vector3 SpawnPoint; public float SpawnYaw;
 
@@ -115,11 +117,19 @@ namespace TheLastCounty
             var fgo = new GameObject("Flashlight");
             fgo.transform.SetParent(go.transform, false);
             var fl = fgo.AddComponent<Light>();
-            fl.type = LightType.Spot; fl.range = 38f; fl.spotAngle = 58f; fl.innerSpotAngle = 22f;
+            fl.type = LightType.Spot; fl.range = 60f; fl.spotAngle = 54f; fl.innerSpotAngle = 16f;
             fl.intensity = 0f; fl.color = new Color(1f, 0.93f, 0.8f);
             fl.shadows = LightShadows.Soft; fl.shadowStrength = 0.85f;
+            fl.shadowNearPlane = 0.3f;
             fl.enabled = false;
             p.flashlight = fl;
+            // bounce: light reflected back from whatever the beam hits (keeps walls/hands from looking pasted on)
+            var bgo = new GameObject("FlashBounce");
+            bgo.transform.SetParent(go.transform, false);
+            var bl = bgo.AddComponent<Light>();
+            bl.type = LightType.Point; bl.range = 7f; bl.intensity = 0f; bl.color = new Color(1f, 0.9f, 0.78f);
+            bl.shadows = LightShadows.None; bl.enabled = false;
+            p.flashBounce = bl;
 
             // weapon
             var holder = camGo.transform.NewChild("WeaponHolder");
@@ -297,7 +307,7 @@ namespace TheLastCounty
         public void ToggleFlashlight()
         {
             flashlight.enabled = !flashlight.enabled;
-            flashTargetI = flashlight.enabled ? 9f : 0f;
+            flashTargetI = flashlight.enabled ? FlashlightIntensity : 0f;
             if (flashlight.enabled) flashlight.intensity = 0f;
             AudioManager.UI(SoundBank.I?.FlashClick, 0.5f);
         }
@@ -317,6 +327,22 @@ namespace TheLastCounty
                 // flickers when creatures are near
                 if (EnemyBase.NearestCreatureDistance(transform.position) < 18f && Random.value < 0.08f) flick = Random.Range(0.1f, 0.6f);
                 flashlight.intensity = Mathf.Lerp(flashlight.intensity, flashTargetI * flick, Time.deltaTime * 20f);
+            }
+            if (flashBounce != null)
+            {
+                bool on = flashlight.enabled && flashlight.intensity > 1f;
+                flashBounce.enabled = on;
+                if (on)
+                {
+                    // place the bounce a little in front of the surface the beam hits; brighter when it is close
+                    float d = 14f;
+                    if (Physics.Raycast(cam.transform.position, t.forward, out var hit, 14f, Layers.ShootMask, QueryTriggerInteraction.Ignore)) d = hit.distance;
+                    Vector3 target = cam.transform.position + t.forward * Mathf.Max(0.3f, d - 0.6f);
+                    flashBounce.transform.position = Vector3.Lerp(flashBounce.transform.position, target, Time.deltaTime * 12f);
+                    float k = Mathf.Clamp01(1f - d / 14f);
+                    flashBounce.intensity = (flashlight.intensity / FlashlightIntensity) * (0.25f + 1.6f * k * k);
+                    flashBounce.range = 3f + d * 0.45f;
+                }
             }
         }
 

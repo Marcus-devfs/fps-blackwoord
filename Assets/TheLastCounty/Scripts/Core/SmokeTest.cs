@@ -71,6 +71,7 @@ namespace TheLastCounty
             if (!string.IsNullOrEmpty(shots)) yield return Tour(shots);
             yield return InquiryCheck();
             yield return GearCheck(shots);
+            yield return SleepCheck();
             SaveRoundTrip("intro");
             yield return Wait(1f);
 
@@ -119,6 +120,23 @@ namespace TheLastCounty
         }
 
         static bool midSaveDone;
+
+        /// <summary>Sleeps through a night (bed / truck path): clock must jump to dawn on the next day.</summary>
+        static IEnumerator SleepCheck()
+        {
+            var dn = DayNight.I;
+            if (dn == null) yield break;
+            float h0 = dn.hour; int d0 = dn.day;
+            dn.SetHour(23f);
+            if (!SleepSystem.CanSleep(out string why)) { Debug.Log("TLC_SMOKE sleep skipped: " + why); dn.SetHour(h0); yield break; }
+            SleepSystem.TrySleep("teste");
+            float t = 0f;
+            while (SleepSystem.Sleeping && t < 12f) { t += Time.unscaledDeltaTime; yield return null; }
+            bool ok = !SleepSystem.Sleeping && Mathf.Abs(dn.hour - SleepSystem.WakeHour) < 0.1f && dn.day == d0 + 1;
+            if (ok) Debug.Log("TLC_SMOKE sleep ok day=" + dn.day + " hour=" + dn.ClockText() + " weather=" + dn.WeatherName);
+            else Debug.LogError("TLC_SMOKE sleep failed sleeping=" + SleepSystem.Sleeping + " day=" + dn.day + " hour=" + dn.hour);
+            dn.SetDay(d0); dn.SetHour(h0);
+        }
 
         /// <summary>Writes the save file, reads it back and rebuilds the session from it in place.</summary>
         static void SaveRoundTrip(string label)

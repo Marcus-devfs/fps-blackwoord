@@ -177,7 +177,7 @@ namespace TheLastCounty
                         var l = lgo.AddComponent<Light>();
                         l.type = LightType.Point;
                         l.range = Mathf.Max(w / nx, d / nz) * 1.25f + 2f;
-                        l.intensity = s.lightIntensity * (nx * nz > 1 ? 0.8f : 1f);
+                        l.intensity = s.lightIntensity * 3.2f * (nx * nz > 1 ? 0.8f : 1f);   // inverse-square falloff (URP)
                         l.color = s.lightColor;
                         l.shadows = LightShadows.None;
                         if (s.flicker) lgo.AddComponent<LightFlicker>();
@@ -201,7 +201,7 @@ namespace TheLastCounty
                 dl.color = new Color(1f, 0.95f, 0.88f);
                 dl.shadows = LightShadows.None;
                 dl.intensity = 0f;
-                dgo.AddComponent<RoomDaylight>().peak = 1.7f;
+                dgo.AddComponent<RoomDaylight>().peak = 3.4f;
             }
 
             // interior acoustics

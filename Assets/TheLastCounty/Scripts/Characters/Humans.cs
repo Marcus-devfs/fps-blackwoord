@@ -292,6 +292,9 @@ namespace TheLastCounty
         int jawI = -1, headI = -1, neckI = -1, spineI = -1, chestI = -1, rootI = 0;
         Vector3 twitch, twitchTarget; float twitchClock;
         int frameSkip; float accDt; bool posed;
+        // eyes & idle life: gaze with saccades, head drift, weight shifts, nods while talking
+        int eyeLI = -1, eyeRI = -1;
+        Vector2 gaze, gazeTarget; float saccadeT, seed;
         public float talkPhase;
 
         public static HumanAnimator Attach(HumanBody b, Transform mover)
@@ -315,6 +318,7 @@ namespace TheLastCounty
                 upper[i] = nm.StartsWith("spine0") && nm != "spine05" || nm.StartsWith("neck") || nm == "head" || nm.StartsWith("clavicle") || nm.StartsWith("shoulder") ||
                            nm.StartsWith("upperarm") || nm.StartsWith("lowerarm") || nm.StartsWith("wrist") || nm.StartsWith("finger") || nm.StartsWith("metacarpal");
             }
+            eyeLI = body.Index("eye.L"); eyeRI = body.Index("eye.R"); seed = UnityEngine.Random.value * 100f;
             jawI = body.Index("jaw"); headI = body.Index("head"); neckI = body.Index("neck01"); spineI = sp; chestI = body.Index("spine01");
             tIdle = UnityEngine.Random.value * 10f; tTalk = UnityEngine.Random.value * 10f; tWalk = UnityEngine.Random.value;
         }
@@ -426,6 +430,18 @@ namespace TheLastCounty
             if (leanForward != 0f && spineI >= 0) pose[spineI] = Quaternion.Euler(leanForward, 0, 0) * pose[spineI];
             float breathe = Mathf.Sin(Time.time * 1.6f + tIdle) * 0.8f * (1f - wDie);
             if (chestI >= 0) pose[chestI] = pose[chestI] * Quaternion.Euler(-breathe, 0, 0);
+            if (dieT < 0f)
+            {
+                float tt = Time.time * 0.35f + seed;
+                float still = (1f - wWalk) * (1f - wAim) * (1f - wAttack);
+                // slow weight shift through the spine and an idle head drift (nobody stands perfectly still)
+                if (spineI >= 0) pose[spineI] = pose[spineI] * Quaternion.Euler(0f, (Mathf.PerlinNoise(tt, 1.3f) - 0.5f) * 4f * still, (Mathf.PerlinNoise(tt * 0.7f, 7.1f) - 0.5f) * 5f * still);
+                if (neckI >= 0) pose[neckI] = pose[neckI] * Quaternion.Euler((Mathf.PerlinNoise(tt * 1.6f, 3.7f) - 0.5f) * 6f * still, (Mathf.PerlinNoise(tt * 1.3f, 9.2f) - 0.5f) * 10f * still * (1f - lookWeight), 0f);
+                // speaking: small emphatic nods and tilts
+                if (wTalk > 0.01f && headI >= 0)
+                    pose[headI] = pose[headI] * Quaternion.Euler(Mathf.Sin(talkPhase * 0.31f) * Mathf.Max(0f, Mathf.Sin(talkPhase * 0.11f + seed)) * 5f * wTalk,
+                        Mathf.Sin(talkPhase * 0.07f + seed) * 4f * wTalk, Mathf.Sin(talkPhase * 0.05f) * 3f * wTalk);
+            }
             if (headTwitch > 0f && headI >= 0 && dieT < 0f)
             {
                 twitchClock -= dt;
@@ -454,6 +470,34 @@ namespace TheLastCounty
                 var q = Quaternion.AngleAxis(yaw * lookWeight * 0.5f, Vector3.up);
                 if (neckI >= 0) bones[neckI].rotation = q * bones[neckI].rotation;
                 h.rotation = Quaternion.AngleAxis(yaw * lookWeight * 0.5f, Vector3.up) * Quaternion.AngleAxis(pitch * lookWeight, h.parent.right) * h.rotation;
+            }
+            // eyes: follow the look target (with small saccades) or wander around the forward direction
+            if (eyeLI >= 0 && eyeRI >= 0 && headI >= 0 && dieT < 0f && dt > 0f)
+            {
+                var h = bones[headI];
+                saccadeT -= dt;
+                if (saccadeT <= 0f)
+                {
+                    bool engaged = lookTarget != null && lookWeight > 0.3f;
+                    saccadeT = engaged ? UnityEngine.Random.Range(0.4f, 1.8f) : UnityEngine.Random.Range(0.8f, 3.2f);
+                    gazeTarget = engaged ? new Vector2(UnityEngine.Random.Range(-2.5f, 2.5f), UnityEngine.Random.Range(-1.5f, 1.5f))
+                                         : new Vector2(UnityEngine.Random.Range(-14f, 14f), UnityEngine.Random.Range(-8f, 5f));
+                }
+                gaze = Vector2.Lerp(gaze, gazeTarget, 1f - Mathf.Exp(-dt * 25f));   // saccades are fast
+                Vector3 fwd = h.forward;
+                Vector3 want = Quaternion.AngleAxis(gaze.x, h.up) * Quaternion.AngleAxis(-gaze.y, h.right) * fwd;
+                if (lookTarget != null && lookWeight > 0.01f)
+                {
+                    Vector3 to = (lookTarget.position + Vector3.up * 1.6f - h.position).normalized;
+                    float ang = Vector3.Angle(fwd, to);
+                    if (ang > 28f) to = Vector3.Slerp(fwd, to, 28f / ang);
+                    want = Vector3.Slerp(want, Quaternion.AngleAxis(gaze.x * 0.3f, h.up) * to, lookWeight);
+                }
+                for (int e = 0; e < 2; e++)
+                {
+                    var eb = bones[e == 0 ? eyeLI : eyeRI];
+                    eb.rotation = Quaternion.FromToRotation(eb.forward, want) * eb.rotation;
+                }
             }
             // jaw while talking
             if (jawI >= 0)

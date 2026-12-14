@@ -367,7 +367,7 @@ namespace TheLastCounty
                 ammoMag.text = Mathf.RoundToInt(v.SpeedKmh).ToString();
                 ammoMag.color = new Color(0.95f, 0.92f, 0.85f);
                 ammoRes.text = "km/h";
-                weaponText.text = "CAMINHONETE  ·  [E] sair  [F] faróis  [V] câmera";
+                weaponText.text = "CAMINHONETE  ·  [E] sair  [F] faróis  [V] câmera" + (DayNight.I != null && SleepSystem.IsSleepTime(DayNight.I.hour) ? "  [Z] dormir" : "");
                 reloadText.text = "";
             }
             else if (gun != null)
@@ -394,7 +394,7 @@ namespace TheLastCounty
             if (ln != lastLoc) { lastLoc = ln; if (!string.IsNullOrEmpty(ln)) { locText.text = ln; locShowT = t; } }
             float la = t - locShowT < 5f ? Mathf.Clamp01((t - locShowT) * 2f) * Mathf.Clamp01((5f - (t - locShowT)) * 1.5f) : 0f;
             locText.color = new Color(0.92f, 0.9f, 0.84f, la);
-            if (DayNight.I != null) clockText.text = (DayNight.I.IsNight ? "NOITE  " : "DIA  ") + DayNight.I.ClockText();
+            if (DayNight.I != null) clockText.text = "DIA " + DayNight.I.day + "  ·  " + DayNight.I.ClockText();
 
             // compass
             float yaw = p.cam != null ? p.cam.transform.eulerAngles.y : p.Yaw;

@@ -174,6 +174,7 @@ codesign --force --deep --sign - Builds/macOS/TheLastCounty.app
 | R | Recarregar |
 | V | Ataque corpo a corpo |
 | H | Usar kit médico |
+| E (numa cama da delegacia) | Dormir até o amanhecer (das 18:00 às 05:00) |
 | Tab | Diário: missões, inventário, documentos |
 | Esc | Pausa / menu (salvar, carregar) |
 
@@ -189,16 +190,19 @@ codesign --force --deep --sign - Builds/macOS/TheLastCounty.app
 | Mouse | Olhar em volta (a câmera volta ao centro sozinha) |
 | E | Sair (abaixo de ~12 km/h) |
 | R | Desvirar, se capotar |
+| Z | Dormir até o amanhecer (parado, das 18:00 às 05:00) |
 
 No menu de pausa dá para ajustar a sensibilidade, inverter o eixo Y e mudar os volumes. A dificuldade é escolhida no menu principal.
 
 ### Salvamento
 
-- **Salvamento automático** ao começar cada etapa de missão, ao concluir a campanha e a cada 4 minutos de jogo (aviso discreto no canto inferior direito).
+- **Salvamento automático** ao começar cada etapa de missão, ao concluir a campanha, ao acordar depois de dormir e a cada 4 minutos de jogo (aviso discreto no canto inferior direito).
+- **Dormir:** nos catres da delegacia ou dentro da caminhonete parada. O relógio pula para 06:30 do dia seguinte e a vida é restaurada. Não funciona com inimigos por perto.
+- **Dias e clima:** cada dia tem o próprio clima (céu limpo, nublado ou neblina pela manhã) e uma fase da lua que muda a claridade da noite. A noite passa mais rápido que o dia.
 - **Salvar jogo** e **Carregar último jogo salvo** no menu de pausa; **Salvar e sair** grava antes de fechar.
 - **Continuar** no menu principal (aparece quando existe um jogo salvo, com a missão, o tempo de jogo e a data).
 - O arquivo fica em `~/Library/Application Support/<empresa>/<produto>/thelastcounty_save.json` no macOS (um único slot).
-- Ficam salvos: missão e etapa, casos/evidências/depoimentos do diário, flags da história, inventário, armas e munição (inclusive a do pente), itens coletados, documentos lidos, pistas examinadas, portas destrancadas, vida, posição do jogador, posição da caminhonete e hora do dia.
+- Ficam salvos: missão e etapa, dia do calendário, casos/evidências/depoimentos do diário, flags da história, inventário, armas e munição (inclusive a do pente), itens coletados, documentos lidos, pistas examinadas, portas destrancadas, vida, posição do jogador, posição da caminhonete e hora do dia.
 - Ao carregar no meio de uma etapa de combate, os inimigos daquela etapa voltam (como num ponto de controle).
 
 ## História e missões

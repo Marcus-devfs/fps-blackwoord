@@ -135,9 +135,9 @@ namespace TheLastCounty
                 var lgo = new GameObject("Headlight");
                 lgo.transform.SetParent(transform, false);
                 lgo.transform.localPosition = new Vector3(0.68f * sx, 0.9f, 2.7f);
-                lgo.transform.localRotation = Quaternion.Euler(6f, 0, 0);
+                lgo.transform.localRotation = Quaternion.Euler(4.5f, 0, 0);
                 var l = lgo.AddComponent<Light>();
-                l.type = LightType.Spot; l.range = 48f; l.spotAngle = 62f; l.innerSpotAngle = 28f; l.intensity = 7f;
+                l.type = LightType.Spot; l.range = 80f; l.spotAngle = 68f; l.innerSpotAngle = 30f; l.intensity = 140f;
                 l.color = new Color(1f, 0.95f, 0.82f); l.shadows = i == 0 ? LightShadows.Soft : LightShadows.None; l.enabled = false;
                 heads[i] = l;
             }
@@ -318,6 +318,11 @@ namespace TheLastCounty
             if (GameInput.FlashlightPressed) { playerWantsLights = !lightsOn; SetLights(!lightsOn); AudioManager.UI(SoundBank.I?.FlashClick, 0.5f); }
             else if (lightsOn != heads[0].enabled) SetLights(lightsOn);
             if (GameInput.MeleePressed) firstPerson = !firstPerson;
+            if (GameInput.SleepPressed)
+            {
+                if (SpeedKmh > 3f) UIManager.I?.Notify("Pare a caminhonete para dormir");
+                else SleepSystem.TrySleep("na caminhonete");
+            }
 
             // flip recovery
             if (Vector3.Dot(transform.up, Vector3.up) < 0.35f && rb.linearVelocity.magnitude < 2f) flipT += Time.deltaTime; else flipT = 0f;

@@ -65,8 +65,16 @@ namespace TheLastCounty
                 B(k, m, p, rot, new Vector3((i % 2 == 0 ? -1 : 1) * 0.19f, 0.22f, (i < 2 ? -1 : 1) * 0.19f), new Vector3(0.04f, 0.45f, 0.04f), false);
         }
 
-        public static void Bed(Kit k, Vector3 p, float rot, bool messy = false)
+        public static void Bed(Kit k, Vector3 p, float rot, bool messy = false, bool sleep = false)
         {
+            if (sleep)
+            {
+                var sgo = new GameObject("SleepSpot");
+                sgo.transform.SetParent(k.root, false);
+                sgo.transform.localPosition = p;
+                sgo.transform.localRotation = Quaternion.Euler(0, rot, 0);
+                sgo.AddComponent<BedInteractable>().EnsureTrigger(new Vector3(1.3f, 0.9f, 2.0f), new Vector3(0, 0.45f, 0));
+            }
             if (PH.Has("bed"))
             {
                 RS(k, "bed", p, rot + 180f, new Vector3(1.2f, 1.25f, 2.05f), true, Surface.Metal);
@@ -394,7 +402,7 @@ namespace TheLastCounty
                 rl.transform.SetParent(k.root, false);
                 rl.transform.localPosition = new Vector3(0, 3.3f * ls, 0);
                 var pl = rl.AddComponent<Light>();
-                pl.type = LightType.Point; pl.range = 14f; pl.intensity = 5f; pl.color = new Color(1f, 0.74f, 0.45f);
+                pl.type = LightType.Point; pl.range = 24f; pl.intensity = 42f; pl.color = new Color(1f, 0.74f, 0.45f);
                 pl.shadows = LightShadows.None;
                 if (broken) rl.AddComponent<LightFlicker>().strength = 0.9f;
                 NightLights.Add(pl); NightEmissives.Add(rb.GetComponent<Renderer>());
@@ -410,7 +418,7 @@ namespace TheLastCounty
             lgo.transform.localPosition = new Vector3(0, 5.6f, 1.35f);
             lgo.transform.localRotation = Quaternion.Euler(90, 0, 0);
             var l = lgo.AddComponent<Light>();
-            l.type = LightType.Spot; l.spotAngle = 120f; l.innerSpotAngle = 60f; l.range = 16f; l.intensity = 14f; l.color = new Color(1f, 0.72f, 0.42f);
+            l.type = LightType.Spot; l.spotAngle = 125f; l.innerSpotAngle = 55f; l.range = 26f; l.intensity = 90f; l.color = new Color(1f, 0.72f, 0.42f);
             l.shadows = LightShadows.None;
             if (broken) lgo.AddComponent<LightFlicker>().strength = 0.9f;
             NightLights.Add(l); NightEmissives.Add(bulb.GetComponent<Renderer>());
@@ -799,8 +807,8 @@ namespace TheLastCounty
             float t = Time.time * 3f;
             bool phase = Mathf.Repeat(t, 1f) < 0.5f;
             float flick = Mathf.Repeat(t * 4f, 1f) < 0.5f ? 1f : 0.2f;
-            if (red != null) red.intensity = phase ? 4f * flick : 0f;
-            if (blue != null) blue.intensity = phase ? 0f : 4f * flick;
+            if (red != null) red.intensity = phase ? 20f * flick : 0f;
+            if (blue != null) blue.intensity = phase ? 0f : 24f * flick;
             if (redR != null) redR.enabled = phase;
             if (blueR != null) blueR.enabled = !phase;
         }

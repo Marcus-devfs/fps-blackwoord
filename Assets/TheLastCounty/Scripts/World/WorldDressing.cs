@@ -165,7 +165,7 @@ namespace TheLastCounty
         static void Wilderness(Rng rng)
         {
             int rocks = 0, boulders = 0, stumps = 0, trunks = 0, ferns = 0, shrubs = 0;
-            for (int t = 0; t < 4200; t++)
+            for (int t = 0; t < 9000; t++)
             {
                 var p = new Vector2(rng.Range(-380f, 380f), rng.Range(-380f, 380f));
                 float dens = WorldMap.ForestDensity(p.x, p.y);
@@ -173,16 +173,27 @@ namespace TheLastCounty
                 float r = rng.Value;
                 if (dens > 0.45f)
                 {
-                    if (r < 0.40f && ferns < 260) { if (Put("fern", p, rng.Range(0f, 360f), 0.35f, 0.4f, rng.Range(0.9f, 1.5f), PH.PartName("fern", t), false, Surface.Grass, 1f, 0.02f)) ferns++; }
-                    else if (r < 0.55f && shrubs < 70) { if (Put("shrub", p, rng.Range(0f, 360f), 0.6f, 1.2f, rng.Range(0.8f, 1.2f), PH.PartName("shrub", t), false, Surface.Grass, 1.5f, 0.05f)) shrubs++; }
-                    else if (r < 0.68f && rocks < 90) { if (Put("rock", p, rng.Range(0f, 360f), 1f, 1f, rng.Range(0.3f, 0.8f), PH.PartName("rock", t), true, Surface.Concrete, 1.5f, 0.15f)) rocks++; }
-                    else if (r < 0.76f && stumps < 40) { if (Put("stump", p, rng.Range(0f, 360f), 0.8f, 0.6f, rng.Range(0.6f, 1f), null, true, Surface.Wood, 1.5f, 0.05f)) stumps++; }
-                    else if (r < 0.83f && trunks < 30) { if (Put("deadtrunk", p, rng.Range(0f, 360f), 2.1f, 1f, rng.Range(0.8f, 1.2f), null, true, Surface.Wood, 2f, 0.1f)) trunks++; }
-                    else if (r < 0.88f && boulders < 30) { if (Put("boulder", p, rng.Range(0f, 360f), 1f, 1f, rng.Range(0.8f, 1.6f), null, true, Surface.Concrete, 2f, 0.2f)) boulders++; }
+                    if (r < 0.40f && ferns < 560) { if (Put("fern", p, rng.Range(0f, 360f), 0.35f, 0.4f, rng.Range(0.9f, 1.5f), PH.PartName("fern", t), false, Surface.Grass, 1f, 0.02f)) ferns++; }
+                    else if (r < 0.55f && shrubs < 170) { if (Put("shrub", p, rng.Range(0f, 360f), 0.6f, 1.2f, rng.Range(0.8f, 1.2f), PH.PartName("shrub", t), false, Surface.Grass, 1.5f, 0.05f)) shrubs++; }
+                    else if (r < 0.68f && rocks < 160) { if (Put("rock", p, rng.Range(0f, 360f), 1f, 1f, rng.Range(0.3f, 0.8f), PH.PartName("rock", t), true, Surface.Concrete, 1.5f, 0.15f)) rocks++; }
+                    else if (r < 0.76f && stumps < 70) { if (Put("stump", p, rng.Range(0f, 360f), 0.8f, 0.6f, rng.Range(0.6f, 1f), null, true, Surface.Wood, 1.5f, 0.05f)) stumps++; }
+                    else if (r < 0.83f && trunks < 55) { if (Put("deadtrunk", p, rng.Range(0f, 360f), 2.1f, 1f, rng.Range(0.8f, 1.2f), null, true, Surface.Wood, 2f, 0.1f)) trunks++; }
+                    else if (r < 0.88f && boulders < 50) { if (Put("boulder", p, rng.Range(0f, 360f), 1f, 1f, rng.Range(0.8f, 1.6f), null, true, Surface.Concrete, 2f, 0.2f)) boulders++; }
                 }
-                else if (dens < 0.2f && r < 0.03f && rocks < 90)
+                else if (dens >= 0.2f)
+                {
+                    // forest edge: undergrowth thickens before the trees start
+                    if (r < 0.22f && ferns < 560) { if (Put("fern", p, rng.Range(0f, 360f), 0.35f, 0.4f, rng.Range(0.8f, 1.3f), PH.PartName("fern", t), false, Surface.Grass, 1f, 0.02f)) ferns++; }
+                    else if (r < 0.34f && shrubs < 170) { if (Put("shrub", p, rng.Range(0f, 360f), 0.6f, 1.2f, rng.Range(0.7f, 1.1f), PH.PartName("shrub", t), false, Surface.Grass, 1.5f, 0.05f)) shrubs++; }
+                }
+                else if (r < 0.03f && rocks < 160)
                 {
                     if (Put("rock", p, rng.Range(0f, 360f), 1f, 1f, rng.Range(0.25f, 0.5f), PH.PartName("rock", t), true, Surface.Concrete, 3f, 0.12f)) rocks++;
+                }
+                else if (r < 0.05f && shrubs < 170)
+                {
+                    // open fields: lone bushes along fences and ditches
+                    if (Put("shrub", p, rng.Range(0f, 360f), 0.6f, 1.2f, rng.Range(0.6f, 1f), PH.PartName("shrub", t), false, Surface.Grass, 2.5f, 0.05f)) shrubs++;
                 }
             }
             Debug.Log($"[Dressing] natureza: {ferns} samambaias, {shrubs} arbustos, {rocks} rochas, {boulders} pedras, {stumps} tocos, {trunks} troncos");

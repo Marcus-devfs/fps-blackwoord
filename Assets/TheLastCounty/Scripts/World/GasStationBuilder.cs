@@ -76,7 +76,7 @@ namespace TheLastCounty
             var l = new GameObject("Light").AddComponent<Light>();
             l.transform.SetParent(parent, true);
             l.transform.position = pos;
-            l.type = LightType.Point; l.color = c; l.range = range; l.intensity = intensity;
+            l.type = LightType.Point; l.color = c; l.range = range * 1.4f; l.intensity = intensity * 6f;   // calibrated for inverse-square falloff
             l.shadows = shadows ? LightShadows.Soft : LightShadows.None;
             if (flicker) l.gameObject.AddComponent<LightFlicker>();
         }

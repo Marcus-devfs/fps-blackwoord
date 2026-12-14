@@ -187,8 +187,13 @@ namespace TheLastCounty
             {
                 human.talking = talk != null && talk.talking;
                 human.crouched = crouched;
-                human.lookTarget = lookTarget;
-                human.lookWeight = Mathf.MoveTowards(human.lookWeight, lookT > 0f ? 1f : 0f, dt * 2f);
+                // ambient awareness: glance at Harper (head + eyes) when she comes close, even outside a conversation
+                var pl = PlayerController.I;
+                bool glance = lookT <= 0f && pl != null && !moving && !crouched
+                    && (pl.transform.position - transform.position).sqrMagnitude < 7f * 7f
+                    && Vector3.Dot(transform.forward, (pl.transform.position - transform.position).normalized) > -0.1f;
+                human.lookTarget = lookT > 0f ? lookTarget : (glance ? pl.transform : human.lookTarget);
+                human.lookWeight = Mathf.MoveTowards(human.lookWeight, lookT > 0f ? 1f : (glance ? 0.55f : 0f), dt * 2f);
             }
             else if (rig != null)
             {

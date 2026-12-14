@@ -170,7 +170,7 @@ namespace TheLastCounty
                 Props.JailBars(k, new Vector3(1.5f, 0, 3.4f), new Vector3(7.9f, 0, 3.4f), 2.6f);
                 Partition(k, WM.PaintWhite, new Vector3(-1.5f, 0, 3.4f), new Vector3(-1.5f, 0, 6f), H);
                 Partition(k, WM.PaintWhite, new Vector3(1.5f, 0, 3.4f), new Vector3(1.5f, 0, 6f), H);
-                Props.Bed(k, new Vector3(-6f, 0, 4.8f), 90f); Props.Bed(k, new Vector3(6f, 0, 4.8f), -90f);
+                Props.Bed(k, new Vector3(-6f, 0, 4.8f), 90f, false, true); Props.Bed(k, new Vector3(6f, 0, 4.8f), -90f, false, true);
                 Props.Real(k.root, "bucket", new Vector3(-2.2f, 0, 5.5f), 0f, 0.8f);
                 Props.Bench(k, new Vector3(0f, 0, 5.5f), 0f);
                 k.Finish();
@@ -282,7 +282,7 @@ namespace TheLastCounty
                 var neon = Props.SignText(parent, k.World(new Vector3(0, 4.4f, -6.25f)), k.root.rotation, "CERVO NEGRO", 6f, 1.1f, 64, new Color(1f, 0.45f, 0.2f), null, true);
                 var nl = new GameObject("NeonLight").AddComponent<Light>();
                 nl.transform.position = k.World(new Vector3(0, 4.2f, -7.2f));
-                nl.type = LightType.Point; nl.color = new Color(1f, 0.4f, 0.15f); nl.range = 9f; nl.intensity = 2.5f; nl.shadows = LightShadows.None;
+                nl.type = LightType.Point; nl.color = new Color(1f, 0.4f, 0.15f); nl.range = 12f; nl.intensity = 11f; nl.shadows = LightShadows.None;
                 nl.transform.SetParent(parent, true);
                 var hum = nl.gameObject.AddComponent<AudioSource>();
                 hum.clip = SoundBank.I?.NeonHum; hum.loop = true; hum.spatialBlend = 1f; hum.minDistance = 1.5f; hum.maxDistance = 14f; hum.volume = 0.4f;
@@ -318,7 +318,7 @@ namespace TheLastCounty
                 Refs.church = k.root;
                 var candleLight = new GameObject("CandleLight").AddComponent<Light>();
                 candleLight.transform.position = k.World(new Vector3(0, 1.6f, 6.3f)); candleLight.transform.SetParent(parent, true);
-                candleLight.type = LightType.Point; candleLight.range = 6f; candleLight.intensity = 1.5f; candleLight.color = new Color(1f, 0.65f, 0.3f); candleLight.shadows = LightShadows.None;
+                candleLight.type = LightType.Point; candleLight.range = 7f; candleLight.intensity = 3.5f; candleLight.color = new Color(1f, 0.65f, 0.3f); candleLight.shadows = LightShadows.None;
                 candleLight.gameObject.AddComponent<LightFlicker>().strength = 0.3f;
 
                 var gk = new Kit("Graveyard", parent, WorldMap.Ground(WorldMap.Church), 0f);

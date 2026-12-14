@@ -54,6 +54,7 @@ namespace TheLastCounty
         public static bool PausePressed => KD(Key.Escape) || KD(Key.P);
         public static bool InventoryPressed => KD(Key.Tab) || KD(Key.I);
         public static bool MedkitPressed => KD(Key.H);
+        public static bool SleepPressed => KD(Key.Z);
         public static bool HolsterPressed => KD(Key.Q);
         /// <summary>1-based weapon slot pressed this frame (1..3), 0 if none.</summary>
         public static int WeaponSlotPressed => KD(Key.Digit1) ? 1 : KD(Key.Digit2) ? 2 : KD(Key.Digit3) ? 3 : 0;
@@ -107,6 +108,7 @@ namespace TheLastCounty
         public static bool PausePressed => KD(KeyCode.Escape) || KD(KeyCode.P);
         public static bool InventoryPressed => KD(KeyCode.Tab) || KD(KeyCode.I);
         public static bool MedkitPressed => KD(KeyCode.H);
+        public static bool SleepPressed => KD(KeyCode.Z);
         public static bool HolsterPressed => KD(KeyCode.Q);
         public static int WeaponSlotPressed => KD(KeyCode.Alpha1) ? 1 : KD(KeyCode.Alpha2) ? 2 : KD(KeyCode.Alpha3) ? 3 : 0;
         public static int WeaponScroll { get { float y = Input.mouseScrollDelta.y; return y > 0.1f ? 1 : y < -0.1f ? -1 : 0; } }

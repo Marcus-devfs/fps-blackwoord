@@ -33,6 +33,7 @@ namespace TheLastCounty
         public List<int> weaponMags = new List<int>();
         // world
         public float hour = 8.5f;
+        public int day = 1;
         public bool hasTruck; public Vector3 truckPos; public float truckYaw;
         public List<string> consumed = new List<string>();
     }
@@ -172,6 +173,7 @@ namespace TheLastCounty
                 for (int i = 0; i < WeaponCatalog.Count; i++) { d.weaponsOwned.Add(p.Weapons.Owns(i)); d.weaponMags.Add(p.Weapons.Slot(i).Mag); }
 
             d.hour = DayNight.I != null ? DayNight.I.hour : 8.5f;
+            d.day = DayNight.I != null ? DayNight.I.day : 1;
             var truck = Vehicle.PlayerTruck;
             if (truck != null) { d.hasTruck = true; d.truckPos = truck.transform.position; d.truckYaw = truck.transform.eulerAngles.y; }
 
@@ -221,6 +223,7 @@ namespace TheLastCounty
                 foreach (var door in FindObjectsByType<DoorInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                     if (!string.IsNullOrEmpty(door.keyId) && GameEvents.Has("unlocked_" + door.keyId)) door.locked = false;
 
+                DayNight.I?.SetDay(d.day);
                 DayNight.I?.SetHour(d.hour);
                 mm.Resume(d.missionIndex, d.stepIndex, d.completedMissions);
 

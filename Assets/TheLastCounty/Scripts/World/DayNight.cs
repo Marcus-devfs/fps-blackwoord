@@ -12,8 +12,16 @@ namespace TheLastCounty
     {
         public static DayNight I;
         public float hour = 8.5f;
-        public float SecondsPerHour = 60f;
+        public float SecondsPerHour = 75f;        // daytime pace (real seconds per in-game hour)
+        public float NightSecondsPerHour = 42f;   // nights pass faster; the player can also sleep through them
         public bool paused;
+
+        // calendar & weather: each day rolls its own weather (clear, overcast, morning fog), saved with the game
+        public int day = 1;
+        public enum Weather { Clear, Overcast, Fog }
+        public Weather weather = Weather.Clear;
+        float cloud, fogBoost;            // current blend (eased)
+        public string WeatherName => weather == Weather.Overcast ? "nublado" : weather == Weather.Fog ? "neblina" : "céu limpo";
 
         Light sun;
         Material sky;
@@ -146,11 +154,49 @@ namespace TheLastCounty
         void Update()
         {
             if (!paused && GameManager.I != null && GameManager.I.State == GameState.Playing)
-                hour = Mathf.Repeat(hour + Time.deltaTime / SecondsPerHour, 24f);
+            {
+                float sph = Mathf.Lerp(SecondsPerHour, NightSecondsPerHour, Night01);
+                float nh = hour + Time.deltaTime / Mathf.Max(1f, sph);
+                if (nh >= 24f) NewDay();
+                hour = Mathf.Repeat(nh, 24f);
+            }
+            EaseWeather(Time.deltaTime / 20f);
             Apply();
         }
 
-        public void SetHour(float h) { hour = Mathf.Repeat(h, 24f); Apply(); probeT = 0f; }
+        public void SetHour(float h) { hour = Mathf.Repeat(h, 24f); EaseWeather(1f); Apply(); probeT = 0f; }
+
+        /// <summary>Moves the clock forward to h (crossing midnight starts a new day).</summary>
+        public void AdvanceTo(float h)
+        {
+            h = Mathf.Repeat(h, 24f);
+            if (h <= hour) NewDay();
+            SetHour(h);
+        }
+
+        public void SetDay(int d) { day = Mathf.Max(1, d); weather = RollWeather(day); EaseWeather(1f); }
+
+        void NewDay() { day++; weather = RollWeather(day); }
+
+        static Weather RollWeather(int d)
+        {
+            if (d <= 1) return Weather.Clear;     // the first day is always clear
+            int r = (int)((uint)(d * 7919 + 104729) % 100u);
+            return r < 55 ? Weather.Clear : r < 80 ? Weather.Overcast : Weather.Fog;
+        }
+
+        void EaseWeather(float k)
+        {
+            float tc = weather == Weather.Overcast ? 1f : weather == Weather.Fog ? 0.45f : 0f;
+            // fog banks sit in the valleys between ~3h and ~10h and burn off by late morning
+            float tf = weather == Weather.Fog ? Mathf.Clamp01(Mathf.Min(Mathf.InverseLerp(2f, 4f, hour), Mathf.InverseLerp(11f, 8.5f, hour))) : 0f;
+            k = Mathf.Clamp01(k);
+            cloud = Mathf.Lerp(cloud, tc, k);
+            fogBoost = Mathf.Lerp(fogBoost, tf, k);
+        }
+
+        /// <summary>Moonlight strength from a simple 8-day lunar cycle (full moon on day 4).</summary>
+        float MoonPhase01 => 0.45f + 0.55f * (0.5f + 0.5f * Mathf.Cos((day - 4) / 8f * Mathf.PI * 2f));
 
         public void Apply()
         {
@@ -169,32 +215,43 @@ namespace TheLastCounty
             {
                 sun.transform.rotation = Quaternion.LookRotation(sunDir);
                 sun.color = G(Mathf.Max(alt, 0f), new Color(1f, 0.5f, 0.3f), new Color(1f, 0.55f, 0.32f), new Color(1f, 0.95f, 0.86f));
-                sun.intensity = Mathf.Lerp(0.35f, 1.6f, Mathf.Clamp01(alt / 25f)) * dayW + 0.02f;   // golden hour keeps a real key light
+                sun.intensity = (Mathf.Lerp(0.35f, 1.6f, Mathf.Clamp01(alt / 25f)) * dayW + 0.02f) * Mathf.Lerp(1f, 0.42f, cloud) * Mathf.Lerp(1f, 0.6f, fogBoost);   // golden hour keeps a real key light
+                sun.shadowStrength = Mathf.Lerp(0.9f, 0.4f, Mathf.Max(cloud, fogBoost));
             }
             else
             {
                 sun.transform.rotation = Quaternion.LookRotation(moonTravel);
                 sun.color = new Color(0.55f, 0.66f, 0.95f);
-                sun.intensity = Mathf.Lerp(0.03f, 0.34f, Mathf.Clamp01((-alt - 2f) / 8f));
+                // moonlight: dimmer than before so lamps, headlights and the flashlight carry the night
+                sun.intensity = Mathf.Lerp(0.03f, 0.27f, Mathf.Clamp01((-alt - 2f) / 8f)) * MoonPhase01 * Mathf.Lerp(1f, 0.45f, cloud);
+                sun.shadowStrength = Mathf.Lerp(0.8f, 0.3f, cloud);
             }
 
-            RenderSettings.ambientSkyColor = G(alt, new Color(0.17f, 0.19f, 0.27f), new Color(0.5f, 0.42f, 0.44f), new Color(0.58f, 0.66f, 0.76f));
-            RenderSettings.ambientEquatorColor = G(alt, new Color(0.11f, 0.12f, 0.15f), new Color(0.42f, 0.3f, 0.24f), new Color(0.42f, 0.42f, 0.38f));
-            RenderSettings.ambientGroundColor = G(alt, new Color(0.065f, 0.065f, 0.075f), new Color(0.17f, 0.13f, 0.1f), new Color(0.2f, 0.18f, 0.14f));
-            RenderSettings.fogColor = G(alt, new Color(0.025f, 0.03f, 0.042f), new Color(0.45f, 0.32f, 0.26f), new Color(0.58f, 0.63f, 0.66f));
-            RenderSettings.fogDensity = G(alt, 0.0052f, 0.0034f, 0.0013f);
+            // blue hour: a cool, luminous transition between sunset and full night
+            float blue = Mathf.Clamp01(1f - Mathf.Abs(alt + 6f) / 5f);
+            Color amb = G(alt, new Color(0.135f, 0.155f, 0.225f), new Color(0.5f, 0.42f, 0.44f), new Color(0.58f, 0.66f, 0.76f));
+            amb = Color.Lerp(amb, new Color(0.3f, 0.36f, 0.52f), blue * 0.5f);
+            Color grey = new Color(0.52f, 0.55f, 0.58f) * Mathf.Clamp01(0.2f + (alt + 6f) / 20f);
+            RenderSettings.ambientSkyColor = Color.Lerp(amb, grey, cloud * 0.6f);
+            RenderSettings.ambientEquatorColor = Color.Lerp(G(alt, new Color(0.09f, 0.1f, 0.125f), new Color(0.42f, 0.3f, 0.24f), new Color(0.42f, 0.42f, 0.38f)), grey * 0.85f, cloud * 0.6f);
+            RenderSettings.ambientGroundColor = G(alt, new Color(0.055f, 0.055f, 0.065f), new Color(0.17f, 0.13f, 0.1f), new Color(0.2f, 0.18f, 0.14f));
+            Color fogC = G(alt, new Color(0.025f, 0.03f, 0.042f), new Color(0.45f, 0.32f, 0.26f), new Color(0.58f, 0.63f, 0.66f));
+            fogC = Color.Lerp(fogC, new Color(0.1f, 0.13f, 0.2f), blue * 0.6f);
+            RenderSettings.fogColor = Color.Lerp(fogC, grey * 1.1f, Mathf.Max(cloud * 0.5f, fogBoost * 0.7f));
+            RenderSettings.fogDensity = G(alt, 0.0052f, 0.0034f, 0.0013f) * (1f + cloud * 0.6f + fogBoost * 4.5f);
 
             if (sky != null)
             {
-                sky.SetFloat("_Exposure", G(alt, 0.08f, 0.9f, 1.25f));
-                sky.SetColor("_SkyTint", G(alt, new Color(0.25f, 0.3f, 0.45f), new Color(0.6f, 0.45f, 0.45f), new Color(0.5f, 0.55f, 0.6f)));
+                sky.SetFloat("_Exposure", G(alt, 0.08f, 0.9f, 1.25f) * Mathf.Lerp(1f, 0.78f, cloud));
+                sky.SetColor("_SkyTint", Color.Lerp(G(alt, new Color(0.25f, 0.3f, 0.45f), new Color(0.6f, 0.45f, 0.45f), new Color(0.5f, 0.55f, 0.6f)), new Color(0.5f, 0.5f, 0.5f), cloud * 0.8f));
+                if (sky.HasProperty("_SunSize")) sky.SetFloat("_SunSize", Mathf.Lerp(0.035f, 0.06f, cloud));
                 sky.SetColor("_GroundColor", G(alt, new Color(0.03f, 0.03f, 0.04f), new Color(0.35f, 0.25f, 0.2f), new Color(0.4f, 0.38f, 0.33f)));
                 sky.SetFloat("_AtmosphereThickness", G(alt, 0.6f, 1.6f, 1.0f));
             }
 
             float n = Night01;
-            if (starMat != null) starMat.SetColor("_BaseColor", new Color(1f, 1f, 1f, n * 0.9f));
-            if (moonMat != null) moonMat.SetColor("_BaseColor", new Color(0.9f, 0.92f, 1f, Mathf.Clamp01(n * 1.2f)));
+            if (starMat != null) starMat.SetColor("_BaseColor", new Color(1f, 1f, 1f, n * 0.9f * (1f - cloud * 0.85f)));
+            if (moonMat != null) moonMat.SetColor("_BaseColor", new Color(0.9f, 0.92f, 1f, Mathf.Clamp01(n * 1.2f) * MoonPhase01 * (1f - cloud * 0.6f)));
             var cam = Camera.main;
             if (cam != null)
             {
@@ -295,7 +352,7 @@ namespace TheLastCounty
             vignette.intensity.Override(Mathf.Lerp(0.22f, 0.32f, nightBlend) + h * 0.25f);
             vignette.color.Override(Color.Lerp(Color.black, new Color(0.45f, 0f, 0f), h));
             color.saturation.Override(Mathf.Lerp(-2f, -14f, nightBlend) - lowHealth * 40f);
-            color.postExposure.Override(Mathf.Lerp(0.15f, 0.55f, nightBlend));
+            color.postExposure.Override(Mathf.Lerp(0.15f, 0.32f, nightBlend));
             color.colorFilter.Override(Color.Lerp(Color.white, new Color(0.82f, 0.9f, 1.05f), nightBlend));
             chroma.intensity.Override(0.06f + h * 0.5f);
             grain.intensity.Override(Mathf.Lerp(0.1f, 0.18f, nightBlend));

@@ -142,7 +142,7 @@ namespace TheLastCounty
                 sys.gameObject.AddComponent<NightSpawner>();
                 sys.gameObject.AddComponent<TownLife>().Init(world.Refs);
             }, true);
-            Step("save", () => { sys.gameObject.AddComponent<SaveSystem>(); SaveSystem.RegisterWorld(); }, false);
+            Step("save", () => { sys.gameObject.AddComponent<SaveSystem>(); SaveSystem.RegisterWorld(); SleepSystem.Ensure(sys); }, false);
             if (fatal != null) { ShowFatal(); yield break; }
 
             ui.SetLoading(1f, "Pronto.");
