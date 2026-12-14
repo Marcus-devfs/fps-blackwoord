@@ -15,6 +15,8 @@ namespace TheLastCounty
         float yaw, targetYaw;
         bool crouched;
         Vector3 moveTarget; bool moving; Action onArrive;
+        public float moveSpeed = 2.6f;
+        public bool IsMoving => moving;
 
         public static NpcCharacter Create(Transform parent, Vector3 pos, float yaw, string name, Color shirt, Color pants, Color skin, bool hat, bool female, float scale = 1f)
         {
@@ -58,12 +60,19 @@ namespace TheLastCounty
             if (n.Contains("joe")) return "joe";
             if (n.Contains("abernathy")) return "abernathy";
             if (n.Contains("tommy")) return "tommy";
+            if (n.Contains("lucy")) return "lucy";
+            if (n.Contains("reyes")) return "reyes";
+            if (n.Contains("walter")) return "walter";
+            if (n.Contains("crane")) return "crane";
+            if (n.Contains("pruitt")) return "pruitt";
+            if (n.Contains("lyle")) return "lyle";
+            if (n.Contains("nora")) return "nora";
             if (n.Contains("ray")) return "ray";
             if (n.Contains("martha")) return "martha";
             if (n.Contains("bud")) return "bud";
             if (n.Contains("lucy")) return "lucy";
             if (n.Contains("harper")) return "harper";
-            string[] pool = female ? new[] { "martha", "lucy", "dorothy" } : new[] { "bud", "joe", "ray", "gene" };
+            string[] pool = female ? new[] { "nora", "lucy", "dorothy" } : new[] { "bud", "joe", "ray", "gene" };
             return pool[Mathf.Abs(name.GetHashCode()) % pool.Length];
         }
 
@@ -101,7 +110,7 @@ namespace TheLastCounty
                 if (d.magnitude < 0.3f) { moving = false; onArrive?.Invoke(); }
                 else
                 {
-                    Vector3 step = d.normalized * Mathf.Min(d.magnitude, 2.6f * dt);
+                    Vector3 step = d.normalized * Mathf.Min(d.magnitude, moveSpeed * dt);
                     Vector3 np = transform.position + step;
                     np.y = WorldMap.GroundHeight(np.x, np.z);
                     if (Physics.Raycast(np + Vector3.up * 1.5f, Vector3.down, out var hit, 3f, ~((1 << Layers.Player) | (1 << Layers.Viewmodel)), QueryTriggerInteraction.Ignore))

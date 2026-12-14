@@ -29,10 +29,9 @@ namespace TheLastCounty
                 // jars, bones and candles
                 for (int i = 0; i < 7; i++) k.mb.Cylinder(WM.Glass, new Vector3(3.7f + (i % 3) * 0.2f - 0.2f, 1.06f + (i / 3) * 0.5f, -1.6f + (i % 2) * 0.15f), 0.18f, 0.06f, 0.06f, 8, true);
                 for (int i = 0; i < 6; i++) k.mb.Cylinder(WM.Candle, new Vector3(-0.5f + i * 0.35f, 1.3f, 3.42f), 0.16f, 0.025f, 0.025f, 6, true);
-                k.mb.Sphere(WM.Bone, new Vector3(-0.9f, 1.36f, 3.45f), new Vector3(0.1f, 0.09f, 0.12f), 8, 6, 0.05f, 9);
-                k.mb.Sphere(WM.Bone, new Vector3(1.6f, 0.82f, -1.1f), new Vector3(0.12f, 0.1f, 0.14f), 8, 6, 0.05f, 11);
                 k.Finish();
                 Refs.cabinPos = k.World(new Vector3(0, 0, -2f));
+                Refs.cabin = k.root;
                 Props.Document(parent, k.World(new Vector3(3.1f, 0.8f, 3.3f)), 160f, "crane_journal", true);
                 Props.Document(parent, k.World(new Vector3(1.2f, 0.8f, -1.3f)), 40f, "ritual_pages");
                 Props.Document(parent, k.World(new Vector3(-3.4f, 0.68f, 1.9f)), 10f, "letter_ada");
@@ -153,7 +152,30 @@ namespace TheLastCounty
                 Props.Ammo(parent, WorldMap.Ground(tp + new Vector2(-2.2f, -1f), 0.02f), 10);
                 Props.Medkit(parent, WorldMap.Ground(tp + new Vector2(-2.4f, 0.3f), 0.02f));
                 Clue(parent, WorldMap.Ground(tp + new Vector2(-1.6f, 2f), 0.4f),
-                    "O caminhão vermelho do Daniel Pruitt. A porta foi arrancada pra fora. As marcas de garra seguem para o bosque.", null, 0, "found_truck");
+                    "O caminhão vermelho do Daniel Pruitt, depenado: rodas, bateria e carga sumiram. Marcas de pé de cabra na porta e muitas pegadas de bota, recentes.", null, 0, "found_truck");
+                // Lyle Dawes' camp: tarp shelter, campfire, stolen crates and fuel drums
+                Vegetation.I?.NoVegetation.Add(new Rect(tp.x - 16f, tp.y - 4f, 26f, 24f));
+                Refs.gangCamp = WorldMap.Ground(tp + new Vector2(-5f, 8f), 0f);
+                var ck = Props.Standalone("GangCamp", parent, tp + new Vector2(-5f, 8f), 35f);
+                ck.Box(WM.Log, new Vector3(-2f, 1f, 2f), new Vector3(0.12f, 2f, 0.12f));
+                ck.Box(WM.Log, new Vector3(2f, 1f, 2f), new Vector3(0.12f, 2f, 0.12f));
+                ck.Box(WM.MetalRoof, new Vector3(0, 1.55f, 1.2f), new Vector3(4.4f, 0.05f, 2.2f), false, 0f, 0f, 0f);
+                ck.Box(WM.Plank, new Vector3(0, 0.75f, 1.3f), new Vector3(1.8f, 0.06f, 0.8f));
+                ck.Box(WM.Log, new Vector3(-0.8f, 0.36f, 1.3f), new Vector3(0.08f, 0.72f, 0.08f));
+                ck.Box(WM.Log, new Vector3(0.8f, 0.36f, 1.3f), new Vector3(0.08f, 0.72f, 0.08f));
+                Props.Crate(ck, new Vector3(3.2f, 0, 1.6f), 20f);
+                Props.Crate(ck, new Vector3(3.6f, 0, 0.6f), -10f);
+                Props.Crate(ck, new Vector3(3.3f, 0.8f, 1.2f), 5f, 0.7f);
+                Props.Barrel(ck, new Vector3(-3.4f, 0, 1.2f), WM.CarRed);
+                Props.Barrel(ck, new Vector3(-3.6f, 0, 0.3f), WM.CarRed);
+                for (int i2 = 0; i2 < 7; i2++)
+                {
+                    float an = i2 / 7f * Mathf.PI * 2f;
+                    ck.Box(WM.Stone, new Vector3(Mathf.Cos(an) * 0.55f, 0.08f, -2.2f + Mathf.Sin(an) * 0.55f), new Vector3(0.22f, 0.16f, 0.2f), false, 0f, an * 50f);
+                }
+                ck.Finish();
+                FX.Fire(parent, ck.World(new Vector3(0, 0.15f, -2.2f)), 0.35f, false);
+                PointLight(parent, ck.World(new Vector3(0, 0.9f, -2.2f)), new Color(1f, 0.6f, 0.3f), 9f, 1.4f, true);
             }
 
             // ---------------- old campfire on the trail

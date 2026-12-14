@@ -23,41 +23,53 @@ namespace TheLastCounty
 
         public static void Define()
         {
-            Cases.DefineCase("reyes", "O Desaparecimento do Ajudante Reyes", "Tom Reyes sumiu no posto Petro 9 durante a ronda. Último chamado de rádio: \"não é um animal\".");
-            Cases.DefineEvidence("claws", "reyes", "Marcas de garra na oficina", "Riscos a mais de dois metros de altura, amassando a porta de metal de dentro pra fora.", "clue_claws");
-            Cases.DefineEvidence("blood", "reyes", "Rastro de sangue", "Algo foi arrastado da viatura até a oficina. Pegadas largas, com garras.", "clue_blood");
-            Cases.DefineEvidence("radio", "reyes", "Rádio da viatura", "A última transmissão do Reyes descreve algo \"alto demais\" dentro da oficina.", "clue_radio");
-            Cases.DefineEvidence("reyes_notebook", "reyes", "Caderno do Reyes", "Reyes seguia rastros até o posto e suspeitava de Walter Hale.", "doc_notebook_reyes");
-            Cases.DefineEvidence("gas_log", "reyes", "Registro do Petro 9", "O posto foi fechado pelo condado depois de um \"incidente\" em agosto.", "doc_gas_log");
-            Cases.DefineEvidence("badge", "reyes", "Distintivo do Reyes", "Encontrado no chão da oficina, manchado de sangue.", "got_badge");
+            Cases.DefineCase("reyes", "O Desaparecimento do Ajudante Reyes", "Tom Reyes sumiu no posto Petro 9 durante a ronda. Último chamado de rádio: um caminhão vermelho, homens armados e tiros.");
+            Cases.DefineEvidence("lock", "reyes", "Cadeado trocado na oficina", "O cadeado do condado foi arrombado e trocado por um novo, por dentro. Alguém usa a oficina como se fosse dona dela.", "clue_lock");
+            Cases.DefineEvidence("blood", "reyes", "Rastro de arrasto e cartucho calibre 12", "Alguém foi arrastado da viatura até a oficina. Dois pares de botas diferentes.", "clue_blood");
+            Cases.DefineEvidence("radio", "reyes", "Rádio da viatura", "Reyes viu o caminhão vermelho do Pruitt entrar na oficina com três homens armados.", "clue_radio");
+            Cases.DefineEvidence("reyes_notebook", "reyes", "Caderno do Reyes", "Reyes investigava os assaltos na Rota 9, desconfiava do ex-frentista Lyle Dawes e de alguém que conhecia a escala de ronda.", "doc_notebook_reyes");
+            Cases.DefineEvidence("gas_log", "reyes", "Registro do Petro 9", "O posto fechou em agosto, depois que o frentista Lyle Dawes foi pego desviando combustível.", "doc_gas_log");
+            Cases.DefineEvidence("reyes_alive", "reyes", "Depoimento do Reyes", "Lyle Dawes comanda a quadrilha. \"Nosso amigo da cidade avisou que você vinha.\"");
 
-            Cases.DefineCase("hale", "A Família Hale", "Walter, Martha e o pequeno Caleb não são vistos há uma semana.");
-            Cases.DefineEvidence("diary", "hale", "Diário de Martha Hale", "Walter voltou da cabana do Crane \"diferente\" e com a voz de outra pessoa.", "doc_diary_martha");
-            Cases.DefineEvidence("barn_key", "hale", "Chave do celeiro", "Escondida na lata de biscoitos da cozinha — Martha trancou alguém lá dentro.", "got_barn_key");
-            Cases.DefineEvidence("barn_ritual", "hale", "Círculo de sangue no celeiro", "Velas, sal e ossos. O mesmo símbolo dos papéis do Crane.");
-            Cases.DefineEvidence("scarf", "hale", "Lenço bordado \"M.H.\"", "Encontrado junto ao altar de ossos. Martha seguiu Walter até o bosque.");
+            Cases.DefineCase("quadrilha", "A Quadrilha da Rota 9", "Caminhões assaltados, diesel desviado do Petro 9 e um informante dentro da cidade. Chefe: Lyle Dawes.");
+            Cases.DefineEvidence("ledger_lyle", "quadrilha", "Caderno de entregas de Lyle Dawes", "Cada carga roubada, cada comprador e cada pagamento — inclusive ao \"mecânico\". Indica o acampamento junto ao caminhão do Pruitt.");
+            Cases.DefineEvidence("schedule", "quadrilha", "Escala de ronda copiada", "Horários da viatura do Reyes, escritos com a letra do Ray Tolliver. Achada no acampamento.");
+            Cases.DefineEvidence("coin_box", "quadrilha", "Caixa de moedas dos fundadores", "Moedas de 1821 levadas do porão da capela. O mesmo lote com que o Ray pagava o Eli e o bar.");
+
+            Cases.DefineCase("hale", "A Família Hale", "Walter, Martha e o pequeno Caleb não são vistos na cidade há uma semana.");
+            Cases.DefineEvidence("diary", "hale", "Diário de Martha Hale", "Walter guardava carga roubada para Lyle Dawes no celeiro e fugiu com o caderno de entregas da quadrilha.", "doc_diary_martha");
+            Cases.DefineEvidence("barn_key", "hale", "Chave do celeiro", "Escondida na lata de biscoitos da cozinha — Martha trancou o filho lá dentro.", "got_barn_key");
+            Cases.DefineEvidence("barn_cargo", "hale", "Carga roubada no celeiro", "Caixas da carga do caminhão do Pruitt e galões de diesel do Petro 9.");
 
             Cases.DefineCase("pruitt", "Daniel Pruitt, caminhoneiro", "Visto pela última vez dirigindo um caminhão vermelho na Rota 9.");
-            Cases.DefineEvidence("poster", "pruitt", "Cartaz de desaparecido", "Alguém escreveu embaixo: \"ele está no bosque\".", "doc_missing_poster");
-            Cases.DefineEvidence("truck", "pruitt", "Caminhão vermelho no bosque", "A porta foi arrancada pra fora. As marcas de garra seguem para dentro da mata.", "found_truck");
-            Cases.DefineEvidence("wallet", "pruitt", "Carteira de Daniel Pruitt", "Entre os ossos do altar, com a habilitação dele e uma foto da filha.");
+            Cases.DefineEvidence("poster", "pruitt", "Cartaz de desaparecido", "Alguém escreveu embaixo: o caminhão passou pelo Petro 9 depois que ele sumiu.", "doc_missing_poster");
+            Cases.DefineEvidence("truck", "pruitt", "Caminhão vermelho na mata", "Depenado e escondido na beira oeste da Rota 9. Marcas de pé de cabra e muitas pegadas de bota.", "found_truck");
+            Cases.DefineEvidence("manifest", "pruitt", "Manifesto de carga do Pruitt", "No acampamento de Lyle: a carga do caminhão vermelho, já separada para venda.");
 
             Cases.DefineCase("moore", "A Capela Vazia", "O Padre Moore sumiu em 9/10, um dia depois de escrever que alguém mexeu no porão da capela.");
-            Cases.DefineEvidence("church_note", "moore", "Bilhete do Padre Moore", "\"As pedras do porão foram mexidas. O livro dos fundadores sumiu.\"", "doc_church_note");
-            Cases.DefineEvidence("basement", "moore", "Lajes do porão arrancadas", "Alguém abriu o porão selado pelos fundadores. Há terra vermelha do cemitério nos degraus.");
+            Cases.DefineEvidence("church_note", "moore", "Bilhete do Padre Moore", "\"Motor de caminhão atrás da capela, lajes do porão mexidas, graxa nos degraus.\"", "doc_church_note");
+            Cases.DefineEvidence("basement", "moore", "Carga escondida no porão", "Caixas de peças de caminhão e galões de diesel no porão selado. Graxa de motor nos degraus.");
             Cases.DefineEvidence("glasses", "moore", "Óculos quebrados do padre", "Caídos atrás do altar, com a lente trincada. Houve luta aqui.");
             Cases.DefineEvidence("grave", "moore", "Túmulo dos fundadores revirado", "Terra fresca sobre a sepultura de Josiah Blackwood (1823). Cavaram e fecharam há poucos dias.");
             Cases.DefineEvidence("coin", "moore", "Moeda de 1821", "Moeda antiga encontrada na terra do túmulo revirado.");
             Cases.DefineEvidence("boots", "moore", "Pá nova e botas do coveiro", "Pá com etiqueta da Mercearia Hollis e botas sujas da mesma terra vermelha do túmulo.");
             Cases.DefineEvidence("receipt", "moore", "Caderno da Mercearia Hollis", "10/10 — Eli Marsh comprou uma pá e pagou com uma moeda de 1821.");
-            Cases.DefineEvidence("truck_keys", "moore", "Chaves da caminhonete dos Hale", "A caminhonete de Walter Hale está quebrada no pátio da mercearia desde 8/10.");
-            Cases.DefineEvidence("ledger", "moore", "Caderno de fiado do bar", "Silas Crane paga a bebida com moedas antigas, \"de 1800 e pouco\".", "doc_bar_ledger");
+            Cases.DefineEvidence("truck_keys", "moore", "Chaves da caminhonete dos Hale", "A caminhonete de Walter Hale está quebrada no pátio da mercearia desde 8/10 — rebocada pelo Ray.");
+            Cases.DefineEvidence("ledger", "moore", "Caderno de fiado do bar", "Ray Tolliver, o mecânico, paga a bebida com moedas antigas, \"de 1800 e pouco\".", "doc_bar_ledger");
 
-            Cases.DefineCase("crane", "Silas Crane e o Oco", "O viúvo da cabana no Bosque dos Corvos. Cada pista da cidade leva até ele.");
-            Cases.DefineEvidence("crane_journal", "crane", "Diário de Silas Crane", "Crane fez um pacto para trazer Ada, a esposa morta, de volta.", "doc_crane_journal");
-            Cases.DefineEvidence("ritual_pages", "crane", "Páginas do ritual", "O pacto só se rompe queimando o altar com fogo.", "doc_ritual_pages");
-            Cases.DefineEvidence("letter_ada", "crane", "Carta de Ada Crane", "Ada pedia que Silas a deixasse partir.", "doc_letter_ada");
-            Cases.DefineEvidence("ring", "crane", "Aliança com o nome \"Ada\"", "No que restou de um homem junto ao altar. O Oco cobrou o preço do próprio Crane.");
+            Cases.DefineCase("crane", "Silas Crane, o \"bruxo\" do bosque", "O viúvo da cabana no Bosque dos Corvos. A cidade culpa ele por tudo — sem nenhuma prova.");
+            Cases.DefineEvidence("crane_journal", "crane", "Diário de Silas Crane", "Crane abrigou Daniel Pruitt e os Hale, fugidos da quadrilha.", "doc_crane_journal");
+            Cases.DefineEvidence("letter_ada", "crane", "Carta de Ada Crane", "Ada pedia que Silas a deixasse partir e voltasse a viver.", "doc_letter_ada");
+
+            Cases.DefineCase("oco", "A Lenda do Oco", "Caso extra. Caçadores falam de olhos de brasa perto da clareira dos ossos, ao norte da cabana de Crane.");
+            Cases.DefineEvidence("hunter_note", "oco", "Bilhete de caçador", "Algo de olhos de brasa \"riu\" depois de levar um tiro perto da clareira.", "doc_hunter_note");
+            Cases.DefineEvidence("ritual_pages", "oco", "Anotações de Ada sobre o Oco", "Os fundadores prenderam o Oco com um altar de ossos. Queimá-lo desperta a criatura.", "doc_ritual_pages");
+            Cases.DefineEvidence("altar_seen", "oco", "Altar de ossos na clareira", "Ossos empilhados há duzentos anos. A terra em volta está morta.", "oco_started");
+
+            Cases.DefineCase("relogio", "O Relógio da Sra. Abernathy", "Caso extra. O relógio de bolso do falecido marido da Sra. Abernathy sumiu da varanda.");
+            Cases.DefineEvidence("tommy_story", "relogio", "Versão do Tommy", "Tommy diz ter visto Bud Carter mexendo na varanda.");
+            Cases.DefineEvidence("hank_alibi", "relogio", "Álibi de Bud Carter", "Hank confirma: Bud passou a tarde inteira no bar.");
+            Cases.DefineEvidence("watch", "relogio", "Relógio de bolso", "Num ninho de corvo, junto com tampinhas e um anel de lata.");
         }
 
         // ------------------------------------------------------------------ world setup for "A Capela Vazia"
@@ -76,7 +88,7 @@ namespace TheLastCounty
                 Prim.Part(c, PrimitiveType.Cube, new Vector3(2.2f, 0.06f, 4.3f), new Vector3(0.5f, 0.1f, 0.35f), WM.Stone, Quaternion.Euler(0, 20, 6), "Slab", false);
                 Prim.Part(c, PrimitiveType.Cube, new Vector3(3.6f, 0.06f, 4.2f), new Vector3(0.45f, 0.1f, 0.4f), WM.Stone, Quaternion.Euler(4, -30, 0), "Slab", false);
                 MooreSpots.Add(ExamineSpot.Create(parent, hatch.transform.position + Vector3.up * 0.3f, "Examinar o alçapão do porão", "basement",
-                    "As lajes do porão foram arrancadas por dentro. Nos degraus, terra avermelhada — igual à do cemitério. O porão que os fundadores selaram está aberto.", 1.4f, Active));
+                    "O porão que os fundadores selaram está aberto. Lá embaixo: caixas de peças de caminhão, galões de diesel... e graxa de motor nos degraus. Isto é depósito de carga roubada.", 1.4f, Active));
                 MooreSpots.Add(ExamineSpot.Create(parent, c.TransformPoint(new Vector3(-1.3f, 0.15f, 7.1f)), "Examinar atrás do altar", "glasses",
                     "Óculos de aro de metal, lente trincada. O Padre Moore não sairia sem eles. Houve luta aqui, atrás do altar.", 1.0f, Active));
             }
@@ -159,7 +171,7 @@ namespace TheLastCounty
                     new DialogueLine(Dorothy, "Investigador! Ruth disse que você está procurando o Padre Moore. Pobre homem, ele vinha aqui todo sábado comprar velas."),
                     new DialogueLine(H, "Alguém comprou algo fora do comum nos últimos dias?"),
                     new DialogueLine(Dorothy, "Engraçado o senhor perguntar. No dia 10 o Eli Marsh comprou uma pá nova e uma lanterna. Pagou com isto aqui — uma moeda de 1821. Guardei porque achei bonita."),
-                    new DialogueLine(Dorothy, "E se ele disser que viu a caminhonete dos Hale por aí, é mentira: está quebrada no meu pátio desde o dia 8. As chaves estão comigo. Pode levar, pra mostrar a quem precisar."),
+                    new DialogueLine(Dorothy, "E se alguém disser que viu a caminhonete dos Hale por aí, é mentira: o Ray rebocou ela pro meu pátio no dia 8, esperando peça. As chaves estão comigo. Pode levar, pra mostrar a quem precisar."),
                     new DialogueLine(H, "Obrigado, Dorothy. Isso ajuda mais do que você imagina."),
                 };
             if (GameEvents.Has("moore_solved"))
@@ -167,7 +179,8 @@ namespace TheLastCounty
             return new[]
             {
                 new DialogueLine(Dorothy, "Bem-vindo à Mercearia Hollis! Café fresco, munição .45 no balcão e fofoca de graça."),
-                new DialogueLine(Dorothy, "Desde que começaram os sumiços quase ninguém sai depois do anoitecer. De dia, até que a cidade ainda tem vida."),
+                new DialogueLine(Dorothy, GameEvents.Has("ending_talk") ? "O Silas Crane passou aqui hoje cedo e comprou sementes. Sementes! Faz um ano que aquele homem não planta nada."
+                    : "Desde que começaram os assaltos na Rota 9 quase ninguém pega a estrada depois do anoitecer. De dia, até que a cidade ainda tem vida."),
             };
         }
 
@@ -205,7 +218,7 @@ namespace TheLastCounty
             {
                 label = "O que o Padre Moore achou no porão?",
                 available = () => Cases.Has("basement") || Cases.Has("church_note"),
-                answer = new[] { new DialogueLine(Eli, "Porão? Aquele porão está lacrado desde antes do meu avô. O padre vivia falando dos fundadores, do sal, do fogo... besteira de livro velho.") },
+                answer = new[] { new DialogueLine(Eli, "Porão? Aquele porão está lacrado desde antes do meu avô. Só quem mexe lá é o pessoal que conserta o gerador da capela... e eu não sei de nada.") },
             });
 
             it.contradictions.Add(new InterrogationContradiction
@@ -241,11 +254,11 @@ namespace TheLastCounty
             it.contradictions.Add(new InterrogationContradiction
             {
                 statementId = "eli_coin", evidenceId = "ledger",
-                explanation = "Só uma pessoa em Blackwood paga com moedas de 1800: Silas Crane.",
+                explanation = "Só uma pessoa em Blackwood paga com moedas de 1800: Ray Tolliver, o mecânico.",
                 reaction = new[]
                 {
-                    new DialogueLine(H, "O Hank anota tudo no caderno do bar. Só um homem nesta cidade paga com moedas de 1800 e pouco. Silas Crane."),
-                    new DialogueLine(Eli, "...Ele me pagou. O velho Silas. Um saco de moedas pra cavar e pra esquecer."),
+                    new DialogueLine(H, "O Hank anota tudo no caderno do bar. Só um homem nesta cidade paga com moedas de 1800 e pouco. Ray Tolliver, o mecânico."),
+                    new DialogueLine(Eli, "...Foi o Ray que me pagou. Um saco de moedas pra cavar e pra esquecer."),
                 },
             });
             it.contradictions.Add(new InterrogationContradiction
@@ -266,8 +279,8 @@ namespace TheLastCounty
                     GameEvents.SetFlag("eli_confessed");
                     UIManager.I?.ShowDialogue(EliConfession(), () =>
                     {
-                        Cases.Hear("eli_confession", "moore", Eli, "Crane trouxe o corpo do padre na madrugada de 9/10 e pagou em moedas para enterrá-lo no túmulo dos fundadores e culpar Walter Hale.");
-                        Cases.Note("moore", "Eli Marsh ocultou o corpo do Padre Moore a mando de Silas Crane, em troca de moedas antigas.");
+                        Cases.Hear("eli_confession", "moore", Eli, "Ray Tolliver trouxe o corpo do padre na madrugada de 9/10 e pagou em moedas para enterrá-lo no túmulo dos fundadores e culpar Walter Hale.");
+                        Cases.Note("moore", "Eli Marsh ocultou o corpo do Padre Moore a mando de Ray Tolliver, em troca de moedas antigas.");
                         Cases.Note("moore", "A acusação contra Walter Hale foi plantada: a caminhonete dele estava quebrada na mercearia.");
                     });
                 }
@@ -277,11 +290,11 @@ namespace TheLastCounty
 
         static DialogueLine[] EliConfession() => new[]
         {
-            new DialogueLine(Eli, "Tá bom. Tá bom, eu conto tudo. Na madrugada do dia 9, o Silas Crane bateu na minha porta. Estava coberto de terra e de sangue."),
-            new DialogueLine(Eli, "Disse que o padre tinha pego ele no porão, com o livro dos fundadores na mão. Que o padre caiu da escada... que foi acidente."),
-            new DialogueLine(Eli, "Me deu um saco de moedas pra enterrar o padre no túmulo do velho Josiah, onde ninguém ia procurar. E pra dizer que vi o Walter Hale."),
+            new DialogueLine(Eli, "Tá bom. Tá bom, eu conto tudo. Na madrugada do dia 9, o Ray Tolliver bateu na minha porta. Estava coberto de graxa e de sangue."),
+            new DialogueLine(Eli, "Disse que o padre pegou ele no porão da capela, mexendo nas caixas do Lyle. Que o padre caiu da escada... que foi acidente."),
+            new DialogueLine(Eli, "Me deu um saco de moedas velhas, achadas no porão, pra enterrar o padre no túmulo do velho Josiah, onde ninguém ia procurar. E pra dizer que vi o Walter Hale."),
             new DialogueLine(H, "E você acreditou que foi acidente?"),
-            new DialogueLine(Eli, "O padre tinha marca de dedo no pescoço, investigador. Eu sei o que eu enterrei. Eu só... eu só tive medo."),
+            new DialogueLine(Eli, "O padre tinha marca de dedo no pescoço, investigador. Eu sei o que eu enterrei. Eu só... eu só tive medo do Lyle."),
         };
 
         // ------------------------------------------------------------------ final deduction at the sheriff's office
@@ -291,19 +304,19 @@ namespace TheLastCounty
             new Deduction
             {
                 title = "CONCLUSÃO — A CAPELA VAZIA", question = "Quem matou o Padre Moore?",
-                options = new[] { "Eli Marsh, o coveiro", "Walter Hale", "Silas Crane", "Dorothy Hollis" },
+                options = new[] { "Eli Marsh, o coveiro", "Walter Hale", "Ray Tolliver, o mecânico", "Silas Crane" },
                 correct = 2,
                 wrongReplies = new[]
                 {
                     "Ruth: O Eli cavou a cova, Harper. Mas ninguém paga um homem para enterrar o morto que ele mesmo matou. Quem pagou?",
                     "Ruth: A caminhonete do Walter estava quebrada no pátio da Dorothy. Alguém quis que a gente pensasse nele.",
                     "",
-                    "Ruth: A Dorothy? Foi ela que te deu as provas. Pense de novo.",
+                    "Ruth: A cidade culpa o velho Crane há um ano. Mas nenhuma prova sua aponta pra ele. Fofoca não é evidência.",
                 },
             },
             new Deduction
             {
-                title = "CONCLUSÃO — A CAPELA VAZIA", question = "Qual prova liga Silas Crane à morte do padre?",
+                title = "CONCLUSÃO — A CAPELA VAZIA", question = "Qual prova liga Ray Tolliver à morte do padre?",
                 options = new[] { "As moedas de 1821 (túmulo, mercearia e caderno do bar)", "Os óculos quebrados do padre", "As chaves da caminhonete dos Hale" },
                 correct = 0,
                 wrongReplies = new[]
@@ -311,6 +324,18 @@ namespace TheLastCounty
                     "",
                     "Ruth: Os óculos provam que houve luta. Não dizem com quem.",
                     "Ruth: As chaves inocentam o Walter. Não acusam ninguém.",
+                },
+            },
+            new Deduction
+            {
+                title = "CONCLUSÃO — A CAPELA VAZIA", question = "Por que o Padre Moore foi morto?",
+                options = new[] { "Descobriu a carga roubada da quadrilha escondida no porão", "Devia dinheiro ao Ray", "Ia denunciar o Eli por roubar túmulos" },
+                correct = 0,
+                wrongReplies = new[]
+                {
+                    "",
+                    "Ruth: Nada nas provas fala de dívida. O que tinha no porão, Harper?",
+                    "Ruth: O Eli só cavou depois que o padre já estava morto. Pense no porão.",
                 },
             },
         };

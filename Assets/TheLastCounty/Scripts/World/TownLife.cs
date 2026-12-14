@@ -13,46 +13,104 @@ namespace TheLastCounty
         {
             public NpcCharacter npc;
             public Vector3[] route; public int idx; public float wait;
-            public bool walker;
+            public bool walker, scripted;
             public Vector3 home; public float homeYaw;
         }
 
         readonly List<Resident> residents = new List<Resident>();
         bool hidden;
 
+        public static TownLife I;
+        static bool F(string f) => GameEvents.Has(f);
+
         public void Init(WorldRefs refs)
         {
+            I = this;
             var rng = new Rng(4242);
             // walkers along both sidewalks of Main Street
-            Walker("Martha Dunn", new[] { V(-70f, 6.4f), V(-30f, 6.4f), V(-2f, 6.4f), V(-30f, 6.4f) }, new Color(0.35f, 0.45f, 0.6f), true, rng,
-                "Bom dia, investigador! Dizem que você é do estado. Já não era sem tempo.",
-                "Eu caminho todo dia até a mercearia. Enquanto o sol estiver alto, ninguém me tira essa rotina.");
-            Walker("Bud Carter", new[] { V(60f, -6.6f), V(20f, -6.6f), V(-20f, -6.6f), V(20f, -6.6f) }, new Color(0.55f, 0.25f, 0.2f), false, rng,
-                "O Hank do bar sabe de tudo que acontece nesta cidade. Pague uma cerveja e ele te conta até o que não devia.",
-                "Meu primo viu luzes no Bosque dos Corvos. Eu digo que é gente do Crane. Ele diz que é coisa pior.");
-            Walker("Lucy Pruitt", new[] { V(-10f, -6.4f), V(40f, -6.4f), V(30f, -6.6f) }, new Color(0.7f, 0.6f, 0.3f), true, rng,
-                "Você está procurando meu cunhado, Daniel? Ele dirigia o caminhão vermelho. Por favor... qualquer notícia.",
-                "A filha dele pergunta por ele toda noite.");
-            Walker("Pastor Gene", new[] { V(2f, 20f), V(2f, 60f), V(4f, 74f), V(2f, 40f) }, new Color(0.12f, 0.12f, 0.14f), false, rng,
-                "Sou pastor da igreja batista de Millbrook. Vim cuidar da capela enquanto o Padre Moore não aparece.",
-                "O Eli, o coveiro, anda nervoso. Não dorme, não come. Isso não é só luto.");
+            Walker("Nora Dunn", new[] { V(-70f, 6.4f), V(-30f, 6.4f), V(-2f, 6.4f), V(-30f, 6.4f) }, new Color(0.35f, 0.45f, 0.6f), true, rng, () =>
+                F("ending_talk") ? new[] { "A feira de sábado vai voltar! Vou levar minha torta de pêssego — passe lá, investigador.", "Dizem que o Silas Crane vai abrir a cabana pra quem quiser conhecer a coleção da Ada. Quem diria." }
+                : F("reyes_freed") ? new[] { "O Tom Reyes voltou vivo! A cidade inteira está falando de você.", "Meu marido voltou a deixar a varanda acesa de noite. É um começo." }
+                : new[] { "Bom dia, investigador! Dizem que você é do estado. Já não era sem tempo.", "Eu caminho todo dia até a mercearia. Enquanto o sol estiver alto, ninguém me tira essa rotina." });
+            Walker("Bud Carter", new[] { V(60f, -6.6f), V(20f, -6.6f), V(-20f, -6.6f), V(20f, -6.6f) }, new Color(0.55f, 0.25f, 0.2f), false, rng, () =>
+                F("tommy_asked") && !F("bud_asked") ? new[] { "Eu? Mexendo na varanda da Sra. Abernathy? Passei a tarde toda no bar do Hank vendo o jogo. Pergunta pra ele!" }
+                : F("ray_caught") ? new[] { "O Ray?! Ele trocou o óleo da minha caminhonete semana passada. Vou conferir se ainda tenho freio.", "O Hank do bar sabe de tudo que acontece nesta cidade. Só não sabia do Ray." }
+                : new[] { "O Hank do bar sabe de tudo que acontece nesta cidade. Pague uma cerveja e ele te conta até o que não devia.", "Meu primo jura que viu luzes no Bosque dos Corvos. Eu acho que é contrabando, não fantasma." },
+                name => { if (F("tommy_asked") && !F("bud_asked")) { GameEvents.SetFlag("bud_asked"); Cases.Hear("bud_alibi", "relogio", name, "Diz que passou a tarde inteira no bar do Hank."); } });
+            Walker("Lucy Pruitt", new[] { V(-10f, -6.4f), V(40f, -6.4f), V(30f, -6.6f) }, new Color(0.7f, 0.6f, 0.3f), true, rng, () =>
+                F("ending_talk") ? new[] { "O Daniel está em casa! De muletas, reclamando de tudo — vivo! Obrigada, investigador. Obrigada.", "A filha dele não larga o pai nem pra dormir." }
+                : F("found_truck") ? new[] { "Acharam o caminhão do Daniel? E ele? Por favor, me diga que ainda há esperança." }
+                : new[] { "Você está procurando meu cunhado, Daniel? Ele dirigia o caminhão vermelho. Por favor... qualquer notícia.", "A filha dele pergunta por ele toda noite." });
+            Walker("Pastor Gene", new[] { V(2f, 20f), V(2f, 60f), V(4f, 74f), V(2f, 40f) }, new Color(0.12f, 0.12f, 0.14f), false, rng, () =>
+                F("moore_solved") ? new[] { "Vamos rezar a missa de corpo presente do Padre Moore no domingo. A cidade inteira deve ir.", "O Eli pediu para cavar a cova do padre ele mesmo, antes de ir para a cadeia. Deixei." }
+                : new[] { "Sou pastor da igreja batista de Millbrook. Vim cuidar da capela enquanto o Padre Moore não aparece.", "O Eli, o coveiro, anda nervoso. Não dorme, não come. Isso não é só luto." });
             // people who stay put
-            Idle("Joe Whitaker", new Vector2(-28f, 8.3f), 180f, new Color(0.3f, 0.4f, 0.28f), false,
-                "Fui caçador a vida toda. Hoje não entro no bosque nem com sol a pino.",
-                "Se for ao norte, leve munição de sobra. E não responda se ouvir alguém te chamando pelo nome.");
-            Idle("Sra. Abernathy", new Vector2(52f, 8.0f), 180f, new Color(0.55f, 0.4f, 0.55f), true,
-                "Eu vi o Silas Crane comprando sal na mercearia. Sacos e sacos de sal. Pra quê um homem sozinho precisa de tanto sal?");
-            Idle("Tommy (menino)", new Vector2(12f, -8.3f), 10f, new Color(0.25f, 0.45f, 0.75f), false,
-                "O senhor tem uma arma de verdade? Uau. Meu pai disse pra eu não sair de perto de casa.",
-                "O Caleb Hale é da minha sala. Ele vai ficar bem?").npc.transform.localScale = Vector3.one * 0.78f;
-            Idle("Ray (mecânico)", WorldMap.Sheriff + new Vector2(9f, -10f), 250f, new Color(0.3f, 0.35f, 0.45f), false,
-                "Estou consertando a viatura da xerife. A do Reyes ficou lá no posto... ninguém tem coragem de ir buscar.");
+            Idle("Joe Whitaker", new Vector2(-28f, 8.3f), 180f, new Color(0.3f, 0.4f, 0.28f), false, () =>
+                F("boss_dead") ? new[] { "O bosque está quieto. Quieto de verdade. Vou voltar a caçar no outono — e a primeira rodada no Hank é minha." }
+                : F("oco_started") ? new[] { "Você viu o altar, não viu? Então sabe que eu não sou louco.", "As anotações da Ada Crane dizem que fogo acaba com aquilo. Ou acorda. Eu não pagaria pra ver." }
+                : new[] { "Fui caçador a vida toda. Hoje não entro no bosque nem com sol a pino.",
+                          "Tem uma clareira ao norte da cabana do Crane com um altar de ossos, coisa dos fundadores. Meu parceiro jura que viu olhos de brasa lá. Ria se quiser.",
+                          "Se for ao norte, leve munição de sobra. E não responda se ouvir alguém te chamando pelo nome." });
+            Idle("Sra. Abernathy", new Vector2(52f, 8.0f), 180f, new Color(0.55f, 0.4f, 0.55f), true, () =>
+                F("watch_done") ? new[] { "Toda manhã dou corda no relógio do Harold. E deixo um pedaço de pão pro corvo, o ladrãozinho." }
+                : F("got_watch") ? new[] { "O relógio do Harold! Um corvo? Ha! Bosque dos Corvos, não é à toa o nome. Leve isto — era do Harold, ele ia querer que ficasse com quem ajuda." }
+                : F("watch_started") ? new[] { "O relógio é de ouro, com \"H.A. 1952\" gravado na tampa. O Tommy estava brincando aqui perto... pergunte a ele." }
+                : new[] { "Investigador! O relógio de bolso do meu falecido Harold sumiu da varanda ontem à tarde. Eu sei que é pouca coisa perto dos sumiços... mas era dele." },
+                name =>
+                {
+                    if (!F("watch_started")) { GameEvents.SetFlag("watch_started"); Cases.Open("relogio"); UIManager.I?.Notify("Caso extra: O Relógio da Sra. Abernathy"); }
+                    else if (F("got_watch") && !F("watch_done"))
+                    {
+                        GameEvents.SetFlag("watch_done");
+                        var p = PlayerController.I;
+                        if (p != null) { p.Inv.AmmoReserve += 14; p.Inv.Medkits++; }
+                        AudioManager.UI(SoundBank.I.Pickup, 0.7f);
+                        UIManager.I?.Notify("+14 munições .45, +1 kit médico");
+                        Cases.Solve("relogio", "Tommy mentiu para culpar Bud Carter, mas o ladrão era um corvo. O relógio voltou para a Sra. Abernathy.");
+                    }
+                });
+            Idle("Tommy (menino)", new Vector2(12f, -8.3f), 10f, new Color(0.25f, 0.45f, 0.75f), false, () =>
+                F("tommy_confessed") ? new[] { "O corvo fez o ninho no mourão velho, do lado da casa da Sra. Abernathy. Ele adora coisa brilhante!" }
+                : Cases.Has("hank_alibi") ? new[] { "O Hank disse isso? Tá... tá bom, eu menti. O Sr. Bud brigou comigo por causa da bola. Mas eu VI quem levou: um corvo! Pegou o relógio e voou pro mourão da cerca da Sra. Abernathy." }
+                : F("watch_started") ? new[] { "O relógio? Eu vi o Sr. Bud Carter mexendo na varanda dela! Juro de dedinho!" }
+                : F("m2_report") ? new[] { "O Caleb está na delegacia! Vou levar meu gibi pra ele.", "O senhor tem uma arma de verdade? Uau." }
+                : new[] { "O senhor tem uma arma de verdade? Uau. Meu pai disse pra eu não sair de perto de casa.", "O Caleb Hale é da minha sala. Ele vai ficar bem?" },
+                name =>
+                {
+                    if (F("watch_started") && !F("tommy_asked")) { GameEvents.SetFlag("tommy_asked"); Cases.Collect("tommy_story"); Cases.Hear("tommy_bud", "relogio", name, "Viu Bud Carter mexendo na varanda da Sra. Abernathy."); }
+                    else if (Cases.Has("hank_alibi") && !F("tommy_confessed")) { GameEvents.SetFlag("tommy_confessed"); Cases.Contradict("tommy_bud", "Hank confirma que Bud passou a tarde no bar."); Cases.Note("relogio", "Tommy confessou que mentiu: viu um corvo levar o relógio para o mourão da cerca."); }
+                }).npc.transform.localScale = Vector3.one * 0.78f;
+            Idle("Ray (mecânico)", WorldMap.Sheriff + new Vector2(9f, -10f), 250f, new Color(0.3f, 0.35f, 0.45f), false, () =>
+                F("reyes_freed") ? new[] { "O Reyes... vivo? Que... que ótimo. Ótimo mesmo. Com licença, tenho que terminar este carro." }
+                : new[] { "Estou consertando a viatura da xerife. A do Reyes ficou lá no posto... ninguém tem coragem de ir buscar.", "Rebocar, consertar, pintar. Se tem motor, o Ray resolve." });
+
+            // the crow's nest with the stolen watch (side case)
+            var nk = Props.Standalone("CrowNest", transform, new Vector2(47.5f, 9.6f), 0f);
+            nk.Box(WM.Log, new Vector3(0, 0.85f, 0), new Vector3(0.16f, 1.7f, 0.16f));
+            nk.mb.Sphere(WM.Log, new Vector3(0, 1.75f, 0), new Vector3(0.24f, 0.1f, 0.24f), 8, 5, 0.06f, 7);
+            nk.Finish();
+            ExamineSpot.Create(transform, nk.World(new Vector3(0, 1.6f, 0)), "Examinar o ninho no mourão", "watch",
+                "Um ninho de corvo cheio de coisas brilhantes: tampinhas, um anel de lata... e um relógio de bolso de ouro, gravado \"H.A. 1952\".", 1.2f,
+                () => F("tommy_confessed")).Also(sp => sp.onExamined = () => GameEvents.SetFlag("got_watch"));
             Debug.Log("[TownLife] " + residents.Count + " moradores");
+        }
+
+        /// <summary>Hands a resident over to a scripted story scene (no day/night hiding, no wandering).</summary>
+        public NpcCharacter Claim(string namePart)
+        {
+            foreach (var r in residents)
+            {
+                if (r.npc == null || !r.npc.npcName.Contains(namePart)) continue;
+                r.scripted = true;
+                r.npc.gameObject.SetActive(true);
+                return r.npc;
+            }
+            return null;
         }
 
         static Vector3 V(float x, float z) => new Vector3(x, 0, z);
 
-        Resident Make(string name, Vector3 pos, float yaw, Color shirt, bool female, string[] lines)
+        Resident Make(string name, Vector3 pos, float yaw, Color shirt, bool female, System.Func<string[]> lines, System.Action<string> onTalk)
         {
             var g = WorldMap.Ground(new Vector2(pos.x, pos.z));
             if (Physics.Raycast(g + Vector3.up * 2f, Vector3.down, out var hit, 4f, ~((1 << Layers.Player) | (1 << Layers.Viewmodel)), QueryTriggerInteraction.Ignore)) g = hit.point;
@@ -62,24 +120,25 @@ namespace TheLastCounty
             int turn = 0;
             npc.SetLines(() =>
             {
+                var ls = lines();
                 var l = new List<DialogueLine>();
-                l.Add(new DialogueLine(name, lines[turn % lines.Length]));
+                l.Add(new DialogueLine(name, ls[turn % ls.Length]));
                 turn++;
                 return l.ToArray();
-            });
+            }, onTalk != null ? () => onTalk(name) : (System.Action)null);
             var r = new Resident { npc = npc, home = g, homeYaw = yaw };
             residents.Add(r);
             return r;
         }
 
-        void Walker(string name, Vector3[] route, Color shirt, bool female, Rng rng, params string[] lines)
+        void Walker(string name, Vector3[] route, Color shirt, bool female, Rng rng, System.Func<string[]> lines, System.Action<string> onTalk = null)
         {
-            var r = Make(name, route[0], 0f, shirt, female, lines);
+            var r = Make(name, route[0], 0f, shirt, female, lines, onTalk);
             r.walker = true; r.route = route; r.idx = 1; r.wait = rng.Range(0f, 4f);
         }
 
-        Resident Idle(string name, Vector2 pos, float yaw, Color shirt, bool female, params string[] lines)
-            => Make(name, new Vector3(pos.x, 0, pos.y), yaw, shirt, female, lines);
+        Resident Idle(string name, Vector2 pos, float yaw, Color shirt, bool female, System.Func<string[]> lines, System.Action<string> onTalk = null)
+            => Make(name, new Vector3(pos.x, 0, pos.y), yaw, shirt, female, lines, onTalk);
 
         void Update()
         {
@@ -89,7 +148,7 @@ namespace TheLastCounty
                 hidden = night;
                 foreach (var r in residents)
                 {
-                    if (r.npc == null) continue;
+                    if (r.npc == null || r.scripted) continue;
                     r.npc.gameObject.SetActive(!night);
                     if (!night) r.npc.Teleport(r.home, r.homeYaw);
                 }
@@ -98,7 +157,7 @@ namespace TheLastCounty
             float dt = Time.deltaTime;
             foreach (var r in residents)
             {
-                if (!r.walker || r.npc == null || r.npc.talk.talking) continue;
+                if (!r.walker || r.scripted || r.npc == null || r.npc.talk.talking) continue;
                 if (r.wait > 0f) { r.wait -= dt; continue; }
                 var target = r.route[r.idx];
                 var p = r.npc.transform.position;

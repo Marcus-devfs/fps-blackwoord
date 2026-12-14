@@ -116,16 +116,17 @@ namespace TheLastCounty
             var et = UIB.Txt(ending, "Title", "THE LAST COUNTY", 72, UIB.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIB.Place(et.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -110), new Vector2(1400, 100));
             var ep = UIB.Txt(ending, "Epilogue",
-                "O altar queimou até virar cinza, e com ele o pacto de Silas Crane.\n" +
-                "O Padre Moore teve enfim um enterro digno; Eli Marsh respondeu pela cova que cavou.\n" +
-                "Tom Reyes e Daniel Pruitt voltaram para casa num caixão, mas voltaram. Caleb Hale foi morar com a tia.\n" +
-                "Na manhã seguinte, a feira de sábado voltou à rua principal de Blackwood — e ninguém fechou as janelas.",
+                "A quadrilha da Rota 9 caiu. Ray Tolliver e Eli Marsh vão a julgamento; o caderno de Lyle Dawes fechou o caso.\n" +
+                "O Padre Moore teve enfim um enterro digno. Tom Reyes voltou à ronda — e ao café do Hank.\n" +
+                "Daniel Pruitt chegou em casa de muletas. Caleb Hale dormiu entre os pais pela primeira vez em uma semana.\n" +
+                "E numa sexta-feira, Silas Crane voltou a sentar na mesa da janela do bar, como a Ada pediu.",
                 26, new Color(0.9f, 0.87f, 0.8f), TextAnchor.UpperCenter, FontStyle.Italic);
             UIB.Place(ep.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -220), new Vector2(1400, 200));
             endingStats = UIB.Txt(ending, "Stats", "", 26, new Color(0.95f, 0.93f, 0.88f), TextAnchor.UpperCenter);
             UIB.Place(endingStats.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1), new Vector2(0, 40), new Vector2(900, 300));
-            UIB.Btn(ending, "Jogar novamente", new Vector2(0.5f, 0), new Vector2(-220, 90), new Vector2(380, 62), () => GameManager.I.Restart());
-            UIB.Btn(ending, "Sair", new Vector2(0.5f, 0), new Vector2(220, 90), new Vector2(380, 62), () => GameManager.I.Quit());
+            UIB.Btn(ending, "Continuar explorando", new Vector2(0.5f, 0), new Vector2(-420, 90), new Vector2(380, 62), () => GameManager.I.ContinueAfterEnding());
+            UIB.Btn(ending, "Jogar novamente", new Vector2(0.5f, 0), new Vector2(0, 90), new Vector2(380, 62), () => GameManager.I.Restart());
+            UIB.Btn(ending, "Sair", new Vector2(0.5f, 0), new Vector2(420, 90), new Vector2(380, 62), () => GameManager.I.Quit());
             ending.gameObject.SetActive(false);
 
             // ---------------- main menu
@@ -236,6 +237,8 @@ namespace TheLastCounty
         public void ShowPause(bool v) { pause.gameObject.SetActive(v); }
 
         public void ShowDeath(bool v) { death.gameObject.SetActive(v); }
+
+        public void HideEnding() { ending.gameObject.SetActive(false); }
 
         public void ShowEnding()
         {

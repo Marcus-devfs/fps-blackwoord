@@ -157,11 +157,15 @@ namespace TheLastCounty
                 k.Box(WM.Metal, new Vector3(1.6f, 0.9f, 2f), new Vector3(0.2f, 1.8f, 0.2f));
                 Props.Barrel(k, new Vector3(-4.2f, 0, 4.6f));
                 Props.Barrel(k, new Vector3(-3.5f, 0, 4.8f), WM.CarRed);
-                // hollow deer carcass
-                k.mb.Sphere(WM.Fur, new Vector3(0.5f, 0.25f, 0.5f), new Vector3(0.45f, 0.25f, 0.8f), 10, 7, 0.2f, 4);
-                for (int r = 0; r < 6; r++) k.mb.Cylinder(WM.Bone, new Vector3(0.25f + r * 0.1f, 0.2f, 0.2f + r * 0.12f), 0.5f, 0.02f, 0.01f, 5, false, Quaternion.Euler(0, 0, 30f - r * 5f));
+                // chop shop: stripped truck parts and stolen crates
+                Props.Crate(k, new Vector3(-3.6f, 0, 3.2f), 10f);
+                Props.Crate(k, new Vector3(-3.5f, 0.8f, 3.25f), -6f);
+                Props.Crate(k, new Vector3(-2.6f, 0, 4.3f), 30f);
+                k.mb.Cylinder(WM.Tire, new Vector3(1.2f, 0f, 4.4f), 0.32f, 0.5f, 0.5f, 14, true);
+                k.Box(WM.Metal, new Vector3(2.3f, 0.35f, -0.6f), new Vector3(1.1f, 0.7f, 0.8f));   // stripped engine block
+                k.Box(WM.Black, new Vector3(-0.6f, 0.12f, -1.8f), new Vector3(0.9f, 0.24f, 0.6f), false, 0f, 25f);
                 k.Finish();
-                Decal(parent, k.World(new Vector3(0.2f, 0.01f, 0.2f)), Vector3.up, 2.6f, BloodDecal, 10f);
+                Decal(parent, k.World(new Vector3(0.2f, 0.01f, 0.2f)), Vector3.up, 1.4f, BloodDecal, 10f);
                 Decal(parent, k.World(new Vector3(-1.5f, 0.01f, -2.4f)), Vector3.up, 1.6f, BloodDecal, 200f);
                 Refs.garageInside = k.World(new Vector3(0, 0.1f, 2.5f));
 
@@ -180,10 +184,9 @@ namespace TheLastCounty
                 var roll = dgo.AddComponent<RollUpDoor>();
                 roll.prompt = "Abrir a porta da oficina";
                 Refs.garageDoor = dgo.transform;
-                Decal(parent, k.World(new Vector3(3.5f, 2.2f, -5.61f)), k.root.rotation * Vector3.back, 1.4f, ClawDecal, 8f);
                 Props.SignText(parent, k.World(new Vector3(0, 3.9f, -5.62f)), k.root.rotation, "OFICINA", 4f, 0.5f, 40, new Color(0.9f, 0.85f, 0.75f), null);
                 Refs.gasClues.Add(Clue(parent, k.World(new Vector3(3.5f, 1.8f, -6.1f)),
-                    "Marcas de garra no metal... a mais de dois metros de altura. E estão do lado de DENTRO amassando pra fora.", "gas_clues", 3, "clue_claws").gameObject);
+                    "O cadeado original foi arrombado com pé de cabra... e trocado por um novo, de dentro. Alguém está usando esta oficina como se fosse dele.", "gas_clues", 3, "clue_lock").gameObject);
             }
 
             // Reyes' police car with radio
@@ -203,7 +206,7 @@ namespace TheLastCounty
                         GameEvents.Add("gas_clues");
                         GameEvents.SetFlag("clue_radio");
                         UIManager.I?.Notify("Pista encontrada (" + GameEvents.Count("gas_clues") + "/3)");
-                        UIManager.I?.Thought("A última transmissão do Reyes. Ele estava aqui, e não estava sozinho.");
+                        UIManager.I?.Thought("A última transmissão do Reyes. Um caminhão vermelho, homens armados, tiros. Isto não foi bicho nenhum.");
                         var g = rgo.GetComponentInChildren<Glint>(); if (g != null) Destroy(g.gameObject);
                     });
                 };
@@ -222,7 +225,7 @@ namespace TheLastCounty
                 Decal(parent, p, Vector3.up, UnityEngine.Random.Range(0.6f, 1.1f), BloodDecal, i * 47f);
             }
             Refs.gasClues.Add(Clue(parent, new Vector3(a.x, baseY + 0.3f, a.z),
-                "Um rastro de sangue... algo foi arrastado da viatura até a oficina. Pegadas largas demais, com garras.", "gas_clues", 3, "clue_blood").gameObject);
+                "Sangue e marcas de arrasto da viatura até a oficina. Dois pares de botas diferentes... e um cartucho calibre 12 no cascalho. Levaram o Reyes pra dentro.", "gas_clues", 3, "clue_blood").gameObject);
 
             // other dressing
             Props.Car(parent, WorldMap.Ground(c + new Vector2(-17f, 4f), 0f), 110f, WM.CarRed, false, true);

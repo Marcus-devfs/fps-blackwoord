@@ -175,7 +175,7 @@ namespace TheLastCounty
             root.position = new Vector3(0f, 900f, 0f);
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane); ground.transform.SetParent(root, false);
             ground.transform.localScale = Vector3.one * 4f; ground.GetComponent<Renderer>().sharedMaterial = Mats.Lit(new Color(0.42f, 0.4f, 0.36f));
-            string[] ids = { "harper", "ruth", "hank", "caleb", "eli", "dorothy", "gene", "joe", "abernathy", "tommy", "ray", "martha", "bud", "lucy", "poss0", "poss1", "poss2", "poss3", "gunner", "creature" };
+            string[] ids = { "harper", "ruth", "hank", "caleb", "eli", "dorothy", "gene", "joe", "abernathy", "tommy", "ray", "martha", "bud", "lucy", "poss0", "poss1", "poss2", "poss3", "gunner", "creature", "reyes", "walter", "crane", "pruitt", "lyle", "thug0", "thug1", "thug2", "nora" };
             int n = 0;
             for (int i = 0; i < ids.Length; i++)
             {

@@ -4,7 +4,7 @@ using UnityEngine.AI;
 
 namespace TheLastCounty
 {
-    public enum EnemyType { Creature, Possessed, PossessedGunner, Boss }
+    public enum EnemyType { Creature, Possessed, PossessedGunner, Boss, Thug, Gunman, GangBoss }
     public enum AIState { Waiting, Patrol, Investigate, Chase, Attack, Leap, Charge, Retreat, Stagger, Dead }
 
     /// <summary>
@@ -30,6 +30,7 @@ namespace TheLastCounty
         // stats
         float walkSpeed = 1.6f, runSpeed = 5.5f, attackRange = 2f, attackDamage = 15f, attackTime = 1.1f, sightRange = 30f;
         bool ranged, canLeap, isBoss;
+        public bool IsHuman => type == EnemyType.Thug || type == EnemyType.Gunman || type == EnemyType.GangBoss;
         float leashRange = 140f;
 
         Vector3 home; Vector3[] patrol; int patrolIdx; float waitT;
@@ -86,6 +87,19 @@ namespace TheLastCounty
                 case EnemyType.Boss:
                     e.rig = EnemyBodies.BuildHuman(go.transform, "creature", 1.6f, true, false, true) ?? EnemyBodies.BuildCreature(go.transform, 1.65f, true);
                     e.maxHealth = 1100f; e.walkSpeed = 2.2f; e.runSpeed = 6.2f; e.attackRange = 3.6f; e.attackDamage = 28f; e.attackTime = 1.2f; e.isBoss = true; e.sightRange = 60f; e.leashRange = 400f;
+                    break;
+                // ---- human criminals (Lyle Dawes' gang): no supernatural behaviour
+                case EnemyType.Thug:
+                    e.rig = EnemyBodies.BuildHuman(go.transform, "thug" + Random.Range(0, 3), 1.0f, false, false, false, true) ?? EnemyBodies.BuildPossessed(go.transform, Random.Range(0, 4), false);
+                    e.maxHealth = 110f; e.walkSpeed = 1.5f; e.runSpeed = 5.0f; e.attackRange = 1.9f; e.attackDamage = 15f; e.attackTime = 0.9f; e.sightRange = 30f;
+                    break;
+                case EnemyType.Gunman:
+                    e.rig = EnemyBodies.BuildHuman(go.transform, "thug" + Random.Range(0, 3), 1.0f, false, true, false, true) ?? EnemyBodies.BuildPossessed(go.transform, Random.Range(0, 4), true);
+                    e.maxHealth = 100f; e.walkSpeed = 1.4f; e.runSpeed = 4.2f; e.attackRange = 24f; e.attackDamage = 10f; e.attackTime = 0.65f; e.ranged = true; e.sightRange = 38f;
+                    break;
+                case EnemyType.GangBoss:
+                    e.rig = EnemyBodies.BuildHuman(go.transform, "lyle", 1.0f, false, true, false, true) ?? EnemyBodies.BuildPossessed(go.transform, 0, true);
+                    e.maxHealth = 480f; e.walkSpeed = 1.6f; e.runSpeed = 4.4f; e.attackRange = 28f; e.attackDamage = 13f; e.attackTime = 0.5f; e.ranged = true; e.sightRange = 50f; e.leashRange = 200f;
                     break;
             }
             EnemyBodies.DisableShadowsOnSmallParts(go.transform);
@@ -160,7 +174,7 @@ namespace TheLastCounty
             if (!alerted)
             {
                 alerted = true;
-                Vocal(type == EnemyType.Creature ? SoundBank.I?.CreatureShriek : (isBoss ? SoundBank.I?.BossRoar : SoundBank.I?.PossessedAttack), 1f);
+                if (!IsHuman) Vocal(type == EnemyType.Creature ? SoundBank.I?.CreatureShriek : (isBoss ? SoundBank.I?.BossRoar : SoundBank.I?.PossessedAttack), 1f);
             }
             state = AIState.Chase; lostT = 10f;
             if (player != null) lastKnown = player.transform.position;
@@ -206,7 +220,7 @@ namespace TheLastCounty
             {
                 voiceT = Random.Range(4f, 9f);
                 if (type == EnemyType.Creature || isBoss) Vocal(state == AIState.Chase ? SoundBank.I?.CreatureGrowl : (Random.value < 0.3f ? SoundBank.I?.CreatureShriek : SoundBank.I?.CreatureGrowl), isBoss ? 1f : 0.7f);
-                else Vocal(SoundBank.I?.PossessedGroan, 0.75f);
+                else if (!IsHuman) Vocal(SoundBank.I?.PossessedGroan, 0.75f);
             }
 
             perceiveT -= dt;
@@ -378,7 +392,7 @@ namespace TheLastCounty
         void BeginAttack()
         {
             state = AIState.Attack; attackT = 0f; hitApplied = false;
-            if (!ranged) Vocal(type == EnemyType.Possessed ? SoundBank.I?.PossessedAttack : SoundBank.I?.CreatureAttack, 0.9f);
+            if (!ranged && !IsHuman) Vocal(type == EnemyType.Possessed ? SoundBank.I?.PossessedAttack : SoundBank.I?.CreatureAttack, 0.9f);
         }
 
         void MeleeAttack()
@@ -424,7 +438,7 @@ namespace TheLastCounty
             if (player != null) lastKnown = player.transform.position;
             lostT = 8f;
             if (health <= 0f) { Die(info); return; }
-            if (Random.value < 0.5f) Vocal(type == EnemyType.Creature || isBoss ? SoundBank.I?.CreaturePain : SoundBank.I?.PossessedPain, 0.9f);
+            if (Random.value < 0.5f) Vocal(IsHuman ? SoundBank.I?.PlayerHurt : (type == EnemyType.Creature || isBoss ? SoundBank.I?.CreaturePain : SoundBank.I?.PossessedPain), IsHuman ? 0.6f : 0.9f);
             if (!isBoss && (info.melee || info.headshot) && state != AIState.Leap && agent != null && agent.enabled) { state = AIState.Stagger; staggerT = info.melee ? 0.6f : 0.35f; }
             if (type == EnemyType.Creature && recentDamage > 60f && Random.value < 0.35f && agent != null && agent.enabled && state != AIState.Leap)
             {
@@ -461,13 +475,13 @@ namespace TheLastCounty
             foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;
             foreach (var a in GetComponents<AudioSource>()) if (a != voice) a.Stop();
             rig.Die();
-            Vocal(isBoss ? SoundBank.I?.BossDeath : (type == EnemyType.Creature ? SoundBank.I?.CreatureDeath : SoundBank.I?.PossessedDeath), 1f);
+            Vocal(IsHuman ? SoundBank.I?.PlayerDeath : (isBoss ? SoundBank.I?.BossDeath : (type == EnemyType.Creature ? SoundBank.I?.CreatureDeath : SoundBank.I?.PossessedDeath)), IsHuman ? 0.7f : 1f);
             GameEvents.Add("kills");
             if (info.headshot) GameEvents.Add("headshots");
             GameEvents.RaiseEnemyKilled(this);
             onDeath?.Invoke(this);
             // loot
-            if ((type == EnemyType.Possessed || type == EnemyType.PossessedGunner) && Random.value < 0.7f) Props.DropAmmo(transform.position + transform.forward * 0.5f, Random.Range(4, 9));
+            if ((type == EnemyType.Possessed || type == EnemyType.PossessedGunner || IsHuman) && Random.value < 0.75f) Props.DropAmmo(transform.position + transform.forward * 0.5f, Random.Range(4, 9));
             else if (type == EnemyType.Creature && Random.value < 0.35f) Props.DropAmmo(transform.position, Random.Range(3, 7));
             if (isBoss) { player?.Shake(1f); FX.Burst(transform.position + Vector3.up * 2f, Color.black, 60, 8f); }
         }

@@ -5,7 +5,7 @@ O sobrenatural aparece de vez em quando; o resto é cidade viva, testemunhas, pr
 Projeto **Unity 6 (6000.0 LTS) + URP**, single-player, voltado para Mac com Apple Silicon.
 
 - **Modelos 3D reais:** 66 modelos com materiais PBR (móveis, postes, hidrantes, barris, ferramentas, rochas, troncos, samambaias e a pistola em primeira pessoa). Vêm do [Poly Haven](https://polyhaven.com) e são licenciados em **CC0** (domínio público, uso comercial livre). Créditos em `Assets/TheLastCounty/Resources/PH/CREDITS.md`; o conversor está em `Tools/polyhaven/`.
-- **Personagens humanos reais:** 20 modelos com esqueleto (77 ossos) e skinning, um por personagem: Harper, Xerife Ruth, Hank, Caleb, Eli, Dorothy e os demais moradores, além de possuídos, atirador e criatura. A base é o corpo do [MakeHuman](http://www.makehumancommunity.org/) (**CC0**). Roupas, pele, olhos, cabelo, chapéus e sapatos são gerados por scripts próprios, com tecidos do Poly Haven (CC0). Créditos em `Assets/TheLastCounty/Resources/Characters/CREDITS.md`.
+- **Personagens humanos reais:** 29 modelos com esqueleto (77 ossos) e skinning, um por personagem: Harper, Xerife Ruth, Hank, Caleb, Eli, Dorothy, o ajudante Reyes, Walter e Martha Hale, Silas Crane, Daniel Pruitt, o bandido Lyle Dawes e seus capangas, os demais moradores e as criaturas do caso extra. A base é o corpo do [MakeHuman](http://www.makehumancommunity.org/) (**CC0**). Roupas, pele, olhos, cabelo, chapéus e sapatos são gerados por scripts próprios, com tecidos do Poly Haven (CC0). Créditos em `Assets/TheLastCounty/Resources/Characters/CREDITS.md`.
 - **Animações de captura de movimento:** 16 clipes (parado, andar, correr, conversar, mirar, atacar, ajoelhar, assustado, morrer…). Foram retargetados da base de mocap da Carnegie Mellon University, cujos termos permitem uso em produtos comerciais. Sobre eles há camadas procedurais: olhar para o alvo, mandíbula ao falar, respiração e reação a tiros.
 - **Primeira pessoa:** os braços e as mãos são os da própria Harper, posicionados por IK de dois ossos na pistola real (Poly Haven). A mão de apoio busca o carregador na recarga.
 - **Gerado por código:** terreno, construções, sons e música continuam sendo gerados na inicialização.
@@ -179,30 +179,35 @@ No menu de pausa dá para ajustar a sensibilidade, inverter o eixo Y e mudar os 
 
 ## História e missões
 
-O xerife de Blackwood County pede ajuda: pessoas estão desaparecendo e algo anda pela floresta à noite.
-A história é contada por documentos, bilhetes, diários e diálogos, que ficam todos salvos no diário (Tab).
+A xerife de Blackwood County pede ajuda: um caminhoneiro, uma família inteira e o próprio ajudante dela sumiram. A cidade culpa uma lenda do bosque e o velho viúvo Silas Crane. A investigação mostra outra coisa: uma quadrilha de assaltantes de caminhão na Rota 9, com um informante dentro da cidade.
+A história é contada por documentos, bilhetes, diários, interrogatórios e diálogos, que ficam todos salvos no diário (Tab).
 
 0. **Prólogo:** falar com a xerife Ruth Calloway na delegacia.
-1. **O Desaparecimento:** investigar o posto Petro 9 na Rota 9.
-   - Encontrar 3 pistas (rastro de sangue, marcas de garra, rádio da viatura) e o caderno do ajudante Reyes.
-   - Abrir a oficina e enfrentar a criatura.
-   - Recuperar o distintivo. O destino do Reyes fica explícito, e o caso é encerrado com a xerife.
-2. **A Fazenda:** procurar a família Hale.
-   - Ler o diário de Martha e achar a chave do celeiro.
-   - Sobreviver à emboscada; Walter Hale é identificado.
-   - Examinar o círculo ritual e resgatar Caleb, que conta o que houve com Martha.
-   - Voltar à delegacia.
-3. **A Capela Vazia** (caso novo, **só investigação, sem combate**): o que aconteceu com o Padre Moore?
-   - Examinar o porão da capela, os óculos quebrados e o túmulo dos fundadores revirado (onde há uma moeda de 1821).
+1. **O Desaparecimento:** o ajudante Tom Reyes sumiu no posto Petro 9, fechado desde agosto.
+   - Encontrar 3 pistas (cadeado arrombado e trocado, rastro de arrasto com cartucho calibre 12, rádio da viatura) enquanto dois capangas vigiam o posto.
+   - Ler o caderno do Reyes: ele investigava assaltos a caminhões e desconfiava do ex-frentista **Lyle Dawes**.
+   - Abrir a oficina (desmanche de caminhões roubados), vencer a emboscada e **libertar o Reyes com vida**.
+   - Ele conta que "um amigo da cidade" avisou a quadrilha da ronda dele. A xerife abre o caso da quadrilha.
+2. **A Capela Vazia** (assassinato, **investigação sem combate** e uma prisão no fim): o que aconteceu com o Padre Moore?
+   - Examinar o porão da capela (onde a quadrilha escondia carga roubada), os óculos quebrados e o túmulo dos fundadores revirado (onde há uma moeda de 1821).
    - Interrogar o coveiro **Eli Marsh**.
    - Conferir a versão dele no galpão de ferramentas, com **Dorothy Hollis** (mercearia) e no caderno de fiado do bar.
-   - Expor as 3 mentiras dele com a evidência certa. Ele confessa.
-   - Apresentar a conclusão à xerife: quem matou o padre, e qual prova sustenta isso.
-4. **A Cabana:** com o mandado, seguir a trilha do bosque até a cabana de Silas Crane.
-   - Ler os escritos e achar o querosene.
-   - Queimar o altar e derrotar **O Oco**.
-   - Examinar o que restou no altar. Isso encerra os casos de Daniel Pruitt, Martha Hale e do próprio Crane.
-   - Voltar à cidade ao amanhecer.
+   - Expor as 3 mentiras dele com a evidência certa. Ele confessa que enterrou o padre a mando de outra pessoa.
+   - Dedução com a xerife em 3 perguntas: quem matou o padre (Eli, Walter, Ray ou o "bruxo" Crane?), qual prova sustenta a acusação e qual foi o motivo.
+   - **Perseguição:** o mecânico **Ray Tolliver** foge pela rua principal ao ver o investigador. Alcance-o: ele confessa e entrega o próximo alvo da quadrilha, os Hale.
+3. **A Fazenda:** os homens do Lyle chegaram antes.
+   - Enfrentar os capangas que reviram a fazenda; ler o diário de Martha (dívidas, carga roubada guardada no celeiro, o caderno de entregas que Walter levou como "seguro").
+   - Achar a chave do celeiro, deter os reforços, examinar a carga roubada e resgatar Caleb, que conta para onde os pais fugiram.
+4. **O Bosque dos Corvos** (final):
+   - Seguir a trilha até a cabana de Silas Crane. O "bruxo" da cidade abrigava os Hale e Daniel Pruitt, ferido.
+   - Receber o caderno do Lyle e defender a cabana do ataque da quadrilha.
+   - Invadir o acampamento junto ao caminhão do Pruitt e enfrentar **Lyle Dawes** (chefe).
+   - Recolher as provas (manifesto de carga, escala de ronda escrita pelo Ray, moedas da capela) e voltar à xerife para o encerramento.
+   - Depois do final, **Continuar explorando** mantém o mundo aberto para os casos extras.
+
+**Casos extras (opcionais):**
+- **A Lenda do Oco** (o único caso sobrenatural): o bilhete do caçador, as falas do Joe Whitaker e as anotações de Ada Crane levam a um altar de ossos dos fundadores, ao norte da cabana. Achar o altar desperta criaturas no fundo do bosque à noite. Queimá-lo com o querosene do galpão invoca **O Oco**.
+- **O Relógio da Sra. Abernathy:** testemunha mentirosa (Tommy), álibi confirmado pelo Hank e um culpado inesperado. A recompensa é munição e um kit médico.
 
 **Investigação:** o diário (Tab) tem a aba **Casos e evidências**, com cada caso, suas provas e os depoimentos.
 
@@ -211,7 +216,7 @@ A história é contada por documentos, bilhetes, diários e diálogos, que ficam
 - Uma prova errada não pune: a testemunha só diz que aquilo não prova nada.
 - As deduções finais são escolhas: quem é o culpado e qual prova sustenta a acusação.
 
-**Cidade viva:** de dia, moradores andam pelas calçadas e conversam. Cada um tem falas com boatos e pistas. À noite, recolhem-se.
+**Cidade viva:** de dia, moradores andam pelas calçadas e conversam. As falas mudam conforme a história avança (o Reyes de volta, a prisão do Ray, o fim da quadrilha). À noite, recolhem-se. Depois do final, o Silas Crane volta à mesa da janela do bar, e os Hale e o Pruitt aparecem na delegacia.
 
 Entre as missões, a exploração é livre, com segredos e suprimentos espalhados pelo mapa. Alguns exemplos:
 - caixa d'água
@@ -222,14 +227,14 @@ Entre as missões, a exploração é livre, com segredos e suprimentos espalhado
 - casa abandonada
 - bar Cervo Negro
 
-O jogo começa de manhã, e o ciclo de dia e noite é contínuo: cada hora do jogo dura 1 minuto. À noite, no máximo duas criaturas rondam, e só no fundo do bosque.
+O jogo começa de manhã, e o ciclo de dia e noite é contínuo: cada hora do jogo dura 1 minuto. Criaturas só rondam o fundo do bosque à noite depois que você encontra o altar do caso extra, e somem quando ele queima.
 
 ### Locais do mapa
 
 - **Cidade:** delegacia, bar, mercado, loja de ferragens, igreja e cemitério, casas exploráveis.
 - **Posto de gasolina:** posto abandonado na Rota 9.
 - **Fazenda Hale:** casa, celeiro, silos e milharal.
-- **Floresta:** trilhas, cabana isolada e um círculo de pedras.
+- **Floresta:** trilhas, a cabana de Silas Crane, o acampamento da quadrilha junto ao caminhão vermelho e o altar dos fundadores.
 
 Estradas de terra e asfalto ligam todos os locais, num único mundo contínuo e sem telas de carregamento.
 
@@ -237,12 +242,13 @@ Estradas de terra e asfalto ligam todos os locais, num único mundo contínuo e 
 
 | Tipo | Comportamento |
 |---|---|
-| Possuído | Humano corrompido, ataque corpo a corpo |
-| Atirador | Possuído armado que mantém distância |
-| Criatura | Rápida, salta sobre o jogador |
-| O Oco | Chefe final |
+| Capanga | Membro da quadrilha com pé de cabra, corpo a corpo |
+| Pistoleiro | Membro da quadrilha armado que mantém distância |
+| Lyle Dawes | Chefe da quadrilha, atirador resistente (final da história) |
+| Criatura | Só no caso extra: rápida, salta sobre o jogador |
+| O Oco | Chefe do caso extra sobrenatural |
 
-Todos patrulham, investigam ruídos, perseguem, atacam, sofrem dano (com dano extra na cabeça) e morrem com animação de queda (mocap), sons e efeitos (criaturas se desfazem). Possuídos, atirador e criatura usam modelos humanos com esqueleto; os hitboxes seguem os ossos.
+Todos patrulham, investigam ruídos, perseguem, atacam, sofrem dano (com dano extra na cabeça) e morrem com animação de queda (mocap) e sons (criaturas se desfazem). Todos usam modelos humanos com esqueleto; os hitboxes seguem os ossos.
 Os inimigos usam NavMesh gerado em tempo real.
 
 ---

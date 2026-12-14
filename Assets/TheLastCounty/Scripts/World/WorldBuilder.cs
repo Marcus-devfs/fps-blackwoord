@@ -17,7 +17,8 @@ namespace TheLastCounty
         public Vector3 barnInside, farmYard;
         public Transform barnRitual;
         public ActionInteractable altar;
-        public Vector3 altarPos, cabinPos;
+        public Vector3 altarPos, cabinPos, gangCamp;
+        public Transform cabin;
         public Transform altarRoot;
         public Vector3 calebSafeSpot;
         public float calebSafeYaw;

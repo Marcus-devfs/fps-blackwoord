@@ -160,7 +160,7 @@ namespace TheLastCounty
         }
 
         /// <summary>Real skinned human/creature (MakeHuman CC0 + CMU mocap). Returns null when the model is missing.</summary>
-        public static EnemyRig BuildHuman(Transform root, string id, float scale, bool creature, bool gunner, bool boss)
+        public static EnemyRig BuildHuman(Transform root, string id, float scale, bool creature, bool gunner, bool boss, bool criminal = false)
         {
             if (!CharacterModels.Has(id)) return null;
             EnsureMats();
@@ -175,7 +175,7 @@ namespace TheLastCounty
             rig.uArmL = body.armL; rig.lArmL = body.foreL; rig.uArmR = body.armR; rig.lArmR = body.foreR;
             rig.thighL = body.thighL; rig.shinL = body.shinL; rig.thighR = body.thighR; rig.shinR = body.shinR;
             if (creature) { anim.SetClips("prowl", "zombie", "run"); anim.headTwitch = boss ? 0.4f : 0.8f; anim.runScale = 1.15f; }
-            else if (gunner) anim.SetClips("idle", "walk", "run");
+            else if (gunner || criminal) anim.SetClips("idle", "walk", "run");
             else { anim.SetClips("look", "zombie", "run2"); anim.headTwitch = 0.6f; }
             var surf = creature ? Surface.Creature : Surface.Flesh;
             HitCap(body.head, new Vector3(0, 0.1f, 0.02f), 0.125f, 0f, 1, true, surf, 1f);
@@ -192,6 +192,14 @@ namespace TheLastCounty
                 Prim.Part(rig.weapon, PrimitiveType.Cube, new Vector3(0, 0.02f, 0.06f), new Vector3(0.028f, 0.035f, 0.2f), gunMetal);
                 Prim.Part(rig.weapon, PrimitiveType.Cylinder, new Vector3(0, 0.02f, 0.0f), new Vector3(0.045f, 0.022f, 0.045f), gunMetal, Quaternion.Euler(90, 0, 0));
                 Prim.Part(rig.weapon, PrimitiveType.Cube, new Vector3(0, -0.04f, -0.035f), new Vector3(0.026f, 0.08f, 0.035f), hatMat, Quaternion.Euler(-15, 0, 0));
+            }
+            if (criminal && !gunner && body.handR != null)
+            {
+                // a length of iron pipe / crowbar for the melee thugs
+                rig.weapon = Seg(body.handR, "Crowbar", new Vector3(0.06f, -0.03f, 0.01f));
+                rig.weapon.localRotation = Quaternion.LookRotation(Vector3.right, Vector3.forward);
+                Prim.Part(rig.weapon, PrimitiveType.Cylinder, new Vector3(0, 0, 0.18f), new Vector3(0.025f, 0.3f, 0.025f), gunMetal, Quaternion.Euler(90, 0, 0));
+                Prim.Part(rig.weapon, PrimitiveType.Cube, new Vector3(0, 0.03f, 0.47f), new Vector3(0.022f, 0.08f, 0.03f), gunMetal, Quaternion.Euler(-30, 0, 0));
             }
             if (creature && body.head != null)
             {

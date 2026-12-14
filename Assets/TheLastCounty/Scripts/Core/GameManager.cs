@@ -124,6 +124,17 @@ namespace TheLastCounty
             UIManager.I?.ShowEnding();
         }
 
+        /// <summary>Closes the ending screen and lets the player keep exploring Blackwood (side cases, the Oco legend).</summary>
+        public void ContinueAfterEnding()
+        {
+            if (State != GameState.Ending) return;
+            UIManager.I?.HideEnding();
+            UIManager.I?.ShowHUD(true);
+            State = GameState.Playing;
+            Time.timeScale = 1f;
+            UIManager.I?.Notify("Blackwood continua aberta: casos extras no diário (Tab).");
+        }
+
         public void Restart()
         {
             Time.timeScale = 1f;

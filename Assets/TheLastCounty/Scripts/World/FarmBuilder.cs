@@ -29,7 +29,6 @@ namespace TheLastCounty
                     "Chave de ferro velha, estava escondida na lata de biscoitos da Martha Hale.", "got_barn_key", true);
                 Props.Ammo(parent, k.World(new Vector3(-s.w * 0.5f + 0.4f, 0.12f, -s.d * 0.5f + 1.2f)), 8);
                 Decal(parent, k.World(new Vector3(0.5f, 0.01f, 1.2f)), Vector3.up, 1.3f, BloodDecal, 75f);
-                Decal(parent, k.World(new Vector3(-1.8f, 1.2f, s.d * 0.5f - 3.52f)), k.root.rotation * Vector3.back, 1.2f, ClawDecal, 0f);
             }
 
             // ---------------- barn (front faces east, towards the yard)
@@ -61,34 +60,19 @@ namespace TheLastCounty
                 }
                 // hayloft (no access; just visuals and shadows)
                 k.Box(WM.Plank, new Vector3(0, 3.6f, 6.5f), new Vector3(11.8f, 0.15f, 4.8f));
-                // ritual circle in the middle
-                var ritual = new GameObject("RitualCircle").transform;
+                // stolen cargo stacked in the middle of the barn (Lyle Dawes' gang used it as a depot)
+                var ritual = new GameObject("StolenCargo").transform;
                 ritual.SetParent(k.root, false);
                 ritual.localPosition = new Vector3(0.5f, 0.02f, -1f);
-                var rmb = new MeshBuilder();
-                for (int i = 0; i < 24; i++)
-                {
-                    float a0 = i / 24f * Mathf.PI * 2f, a1 = (i + 1) / 24f * Mathf.PI * 2f;
-                    Vector3 p0 = new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0)), p1 = new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1));
-                    rmb.QuadM(WM.Ritual, p0 * 2.1f, p1 * 2.1f, p1 * 2.3f, p0 * 2.3f, true);
-                }
-                for (int i = 0; i < 5; i++)
-                {
-                    float a = i / 5f * Mathf.PI * 2f, b = (i + 2) / 5f * Mathf.PI * 2f;
-                    Vector3 pa = new Vector3(Mathf.Cos(a), 0.005f, Mathf.Sin(a)) * 2.1f, pb = new Vector3(Mathf.Cos(b), 0.005f, Mathf.Sin(b)) * 2.1f;
-                    Vector3 perp = Vector3.Cross(pb - pa, Vector3.up).normalized * 0.06f;
-                    rmb.QuadM(WM.Ritual, pa - perp, pb - perp, pb + perp, pa + perp, true);
-                }
-                for (int i = 0; i < 5; i++)
-                {
-                    float a = i / 5f * Mathf.PI * 2f;
-                    rmb.Cylinder(WM.Candle, new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 2.5f, 0.25f, 0.04f, 0.04f, 6, true);
-                }
-                rmb.Sphere(WM.Bone, new Vector3(0, 0.1f, 0), new Vector3(0.14f, 0.12f, 0.18f), 10, 7, 0.06f, 2);
-                rmb.BuildObject("ritual_mesh", ritual, false);
+                Props.Crate(k, new Vector3(-0.4f, 0, -1.6f), 8f, 0.9f);
+                Props.Crate(k, new Vector3(0.6f, 0, -1.7f), -4f, 0.9f);
+                Props.Crate(k, new Vector3(0.1f, 0.9f, -1.65f), 15f, 0.8f);
+                Props.Crate(k, new Vector3(1.6f, 0, -0.4f), 40f, 0.8f);
+                Props.Barrel(k, new Vector3(-0.9f, 0, 0.2f), WM.CarRed);
+                Props.Barrel(k, new Vector3(-0.2f, 0, 0.5f), WM.CarRed);
+                Props.Barrel(k, new Vector3(-1.4f, 0, 0.8f));
                 Refs.barnRitual = ritual;
-                FX.Fire(parent, ritual.position + Vector3.up * 0.25f + ritual.right * 2.5f, 0.08f, false);
-                PointLight(parent, ritual.position + Vector3.up * 0.6f, new Color(1f, 0.35f, 0.15f), 7f, 1.6f, true);
+                PointLight(parent, ritual.position + Vector3.up * 2.2f, new Color(1f, 0.8f, 0.55f), 7f, 1.1f, true);
                 k.Finish();
 
                 Refs.barnInside = k.World(new Vector3(0, 0.1f, -3f));
