@@ -2,7 +2,7 @@
 #
 #  1. build   (ubuntu)  : Unity 6000.0.79f1 (imagem oficial GameCI com módulo macOS Mono)
 #                         compila os scripts e gera TheLastCounty.app (ARM64).
-#  2. package (macos-14, Apple Silicon): assina (ad-hoc), confere a arquitetura arm64,
+#  2. package (macos-latest, Apple Silicon): assina (ad-hoc), confere a arquitetura arm64,
 #                         EXECUTA o jogo num smoke test automático (história inteira),
 #                         compacta em TheLastCounty-Mac.zip e publica no Release "mac-latest".
 #
@@ -16,12 +16,18 @@ name: Build macOS (Apple Silicon)
 
 on:
   workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: 'Reaproveitar o .app de uma execução anterior (ID do run). Vazio = compilar com a Unity de novo.'
+        required: false
+        default: ''
   push:
     branches: [main, master, 'claude/**']
     paths-ignore: ['**.md']
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: build-macos-${{ github.ref }}
@@ -36,6 +42,7 @@ jobs:
     name: Unity build (StandaloneOSX, ARM64)
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_run_id == '' }}
     steps:
       - name: Verificar secrets da licença Unity
         env:
@@ -107,6 +114,7 @@ jobs:
   package:
     name: Assinar, testar e compactar (macOS Apple Silicon)
     needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || (needs.build.result == 'skipped' && inputs.build_run_id != '')) }}
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -117,6 +125,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: TheLastCounty-unsigned
+          run-id: ${{ inputs.build_run_id || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Extrair, conferir arquitetura e assinar (ad-hoc)
         run: |

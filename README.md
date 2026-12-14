@@ -36,6 +36,11 @@ O workflow `.github/workflows/build-macos.yml` roda a cada push e também manual
 
 O zip também fica disponível como *artifact* da execução, por 30 dias, mesmo se o smoke test falhar.
 
+**Refazer só a etapa do Mac, sem recompilar:**
+1. Em **Actions → Build macOS (Apple Silicon) → Run workflow**, preencha `build_run_id` com o ID de uma execução anterior cujo build com a Unity passou. O ID é o número no fim da URL da execução.
+2. O workflow reaproveita o `.app` dessa execução e roda só a assinatura, o smoke test e a publicação.
+3. O `.app` compilado fica guardado por 7 dias.
+
 ### O que você precisa configurar (uma vez)
 
 A Unity exige uma licença ativada também no CI. A conta gratuita (Personal) serve.
