@@ -173,6 +173,20 @@ namespace TheLastCounty
                 Prim.Part(k.root, PrimitiveType.Sphere, new Vector3(0, h - 0.25f, 0), Vector3.one * 0.18f, Mats.Emissive(Color.white, s.lightColor * 3f), null, "bulb", false);
             }
 
+            // daylight through the windows: soft shadowless fill that follows the sun (off at night, so nights stay dark)
+            {
+                var dgo = new GameObject("RoomDaylight");
+                dgo.transform.SetParent(k.root, false);
+                dgo.transform.localPosition = new Vector3(0, h * 0.55f, 0);
+                var dl = dgo.AddComponent<Light>();
+                dl.type = LightType.Point;
+                dl.range = Mathf.Max(w, d) * 1.15f + 1.5f;
+                dl.color = new Color(1f, 0.95f, 0.88f);
+                dl.shadows = LightShadows.None;
+                dl.intensity = 0f;
+                dgo.AddComponent<RoomDaylight>().peak = 1.7f;
+            }
+
             // interior acoustics
             var rz = new GameObject("Reverb").AddComponent<AudioReverbZone>();
             rz.transform.SetParent(k.root, false);
@@ -381,6 +395,23 @@ namespace TheLastCounty
     }
 
     /// <summary>Simple random flicker for broken lights.</summary>
+    /// <summary>Scales an interior fill light with daylight (window bounce), checked a few times per second.</summary>
+    public class RoomDaylight : MonoBehaviour
+    {
+        public float peak = 1.7f;
+        Light l; float t;
+        void Awake() { l = GetComponent<Light>(); }
+        void Update()
+        {
+            t -= Time.unscaledDeltaTime;
+            if (t > 0f || l == null) return;
+            t = 0.5f + Random.value * 0.2f;
+            float day = DayNight.I != null ? 1f - DayNight.I.Night01 : 1f;
+            l.intensity = peak * day;
+            l.enabled = day > 0.02f;
+        }
+    }
+
     public class LightFlicker : MonoBehaviour
     {
         Light l; float baseI; float t; public float strength = 0.7f;
