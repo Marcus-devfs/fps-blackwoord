@@ -190,22 +190,27 @@ namespace TheLastCounty
             cube.transform.localPosition = new Vector3(-1f, 1.6f, 7f); cube.GetComponent<Renderer>().sharedMaterial = Mats.Lit(new Color(0.8f, 0.15f, 0.1f));
             var sph = GameObject.CreatePrimitive(PrimitiveType.Sphere); sph.transform.SetParent(root, false);
             sph.transform.localPosition = new Vector3(1f, 1.6f, 7f); sph.GetComponent<Renderer>().sharedMaterial = Mats.Lit(new Color(0.2f, 0.6f, 0.9f));
-            // barrels, left to right: PH.Spawn as in game | no tangents, readable | tangents, readable | no tangents, uploaded | game mesh with a plain material
+            // real models as the game spawns them, plus two spheres with the barrel's PBR material:
+            // left with its own mask, right with a black mask (rough, non-metal): if the right one looks glossy, the metallic-map variant is missing
             try
             {
-                PH.Spawn("barrel", root, new Vector3(-4f, -1f, 7f), 0f, 1f, null, false);
-                var gm = PH.GetMesh("barrel", null, out var mats);
-                void One(float x, Mesh m, Material[] mm, string label)
+                PH.Spawn("barrel", root, new Vector3(-3f, -1f, 7f), 0f, 1f, null, false);
+                PH.Spawn("crate2", root, new Vector3(-1.2f, -1f, 7f), 30f, 1f, null, false);
+                PH.Spawn("diningchair", root, new Vector3(1f, -1f, 7f), 200f, 1f, null, false);
+                PH.Spawn("lamp1", root, new Vector3(4f, -1f, 9f), 0f, 0.6f, null, false);
+                PH.GetMesh("barrel", null, out var mats);
+                if (mats != null && mats.Length > 0)
                 {
-                    var go = new GameObject("calib_" + label); go.transform.SetParent(root, false); go.transform.localPosition = new Vector3(x, -1f, 7f);
-                    go.AddComponent<MeshFilter>().sharedMesh = m; go.AddComponent<MeshRenderer>().sharedMaterials = mm;
-                    Debug.Log("TLC_SMOKE calib " + label + " verts=" + (m != null ? m.vertexCount : -1) + " sub=" + (m != null ? m.subMeshCount : -1) + " idx=" + (m != null ? m.GetIndexCount(0) : 0) + " fmt=" + (m != null ? m.indexFormat.ToString() : "-") + " bounds=" + (m != null ? m.bounds.ToString() : "-") + " readable=" + (m != null && m.isReadable));
+                    var s1 = GameObject.CreatePrimitive(PrimitiveType.Sphere); s1.transform.SetParent(root, false);
+                    s1.transform.localPosition = new Vector3(-3f, 1.6f, 7f); s1.GetComponent<Renderer>().sharedMaterial = mats[0];
+                    var rough = new Material(mats[0]);
+                    var black = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
+                    black.SetPixels(new[] { Color.clear, Color.clear, Color.clear, Color.clear }); black.Apply();
+                    rough.SetTexture("_MetallicGlossMap", black);
+                    var s2 = GameObject.CreatePrimitive(PrimitiveType.Sphere); s2.transform.SetParent(root, false);
+                    s2.transform.localPosition = new Vector3(3f, 1.6f, 7f); s2.GetComponent<Renderer>().sharedMaterial = rough;
+                    Debug.Log("TLC_SMOKE calib mat " + mats[0].shader.name + " keywords=" + string.Join(",", mats[0].shaderKeywords));
                 }
-                One(-2f, PH.DebugMesh("barrel", false, false), mats, "noTan_readable");
-                One(0f, PH.DebugMesh("barrel", true, false), mats, "tan_readable");
-                One(2f, PH.DebugMesh("barrel", false, true), mats, "noTan_uploaded");
-                One(4f, gm, new[] { Mats.Lit(new Color(0.6f, 0.6f, 0.6f)) }, "game_plainMat");
-                Debug.Log("TLC_SMOKE calib game mesh verts=" + (gm != null ? gm.vertexCount : -1) + " readable=" + (gm != null && gm.isReadable) + " mats=" + (mats != null ? string.Join(",", System.Array.ConvertAll(mats, x => x != null ? x.shader.name + "/" + x.name : "null")) : "null"));
             }
             catch (Exception e) { Debug.LogWarning("calib ph: " + e); }
             var c = TempCam(root.position + new Vector3(0f, 0.6f, -1f), root.position + new Vector3(0f, 0f, 7f));
