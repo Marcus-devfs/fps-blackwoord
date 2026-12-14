@@ -125,6 +125,15 @@ namespace TheLastCounty
             }
         }
 
+        /// <summary>Smoke test only: advances the current step as if its condition had been met.</summary>
+        public void DebugAdvanceStep()
+        {
+            if (CurrentStep == null) return;
+            stepIndex++;
+            if (stepIndex >= Current.steps.Count) CompleteMission();
+            else EnterStep();
+        }
+
         void CompleteMission()
         {
             var m = Current;

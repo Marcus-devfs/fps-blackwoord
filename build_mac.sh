@@ -35,5 +35,13 @@ if [ $STATUS -ne 0 ] || [ ! -d "$APP" ]; then
 fi
 
 xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true
+codesign --force --deep --sign - "$APP" 2>/dev/null || true
+ZIP="$PROJECT/Builds/macOS/TheLastCounty-Mac.zip"
+rm -f "$ZIP"
+ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
 echo "Build pronto: $APP"
+echo "Zip:          $ZIP"
+if [ "${SMOKE:-0}" = "1" ]; then
+  (cd "$PROJECT/Builds/macOS" && bash "$PROJECT/ci/mac_smoke_test.sh" "TheLastCounty.app")
+fi
 echo "Para jogar:  open \"$APP\""

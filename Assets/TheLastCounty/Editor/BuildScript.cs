@@ -23,7 +23,7 @@ namespace TheLastCounty.EditorTools
         {
             if (!EditorSceneManagerSave()) return;
             bool ok = BuildMac(false);
-            if (ok) EditorUtility.RevealInFinder(Path.Combine(OutputDir, AppName));
+            if (ok) EditorUtility.RevealInFinder(OutputArg() ?? Path.Combine(OutputDir, AppName));
         }
 
         static bool EditorSceneManagerSave() => UnityEditor.SceneManagement.EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo();
@@ -42,8 +42,10 @@ namespace TheLastCounty.EditorTools
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneOSX);
             SetAppleSilicon();
 
-            Directory.CreateDirectory(OutputDir);
-            string appPath = Path.Combine(OutputDir, AppName);
+            string appPath = OutputArg() ?? Path.Combine(OutputDir, AppName);
+            if (!appPath.EndsWith(".app", StringComparison.OrdinalIgnoreCase)) appPath = Path.Combine(appPath, AppName);
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(appPath)));
+            Debug.Log("[The Last County] Gerando build macOS em: " + Path.GetFullPath(appPath));
             var options = new BuildPlayerOptions
             {
                 scenes = new[] { ProjectSetup.ScenePath },
@@ -62,6 +64,15 @@ namespace TheLastCounty.EditorTools
             Debug.Log("[The Last County] Build concluído: " + Path.GetFullPath(appPath) + "  (" + (s.totalSize / (1024 * 1024)) + " MB, " + s.totalTime + ")");
             AdHocSign(appPath);
             return true;
+        }
+
+        /// <summary>Optional output path from the command line: -tlcOutput path/TheLastCounty.app</summary>
+        static string OutputArg()
+        {
+            var args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == "-tlcOutput" && !string.IsNullOrWhiteSpace(args[i + 1])) return args[i + 1];
+            return null;
         }
 
         /// <summary>Sets the macOS architecture to ARM64 (Apple Silicon) via the platform extension API.</summary>

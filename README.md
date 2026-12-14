@@ -10,11 +10,73 @@ Por isso o projeto não depende de nenhum asset externo, pago ou de terceiros, e
 
 ## ⚠️ Estado real do projeto (leia antes)
 
-- O código foi escrito num ambiente **sem Unity instalado**.
-- O projeto **não foi aberto, compilado nem executado no Unity**, e **nenhum build foi gerado ou testado**.
-- O código C# passou por uma verificação de sintaxe e de consistência interna com o compilador Roslyn (.NET). Esse compilador **não conhece a API real da Unity**.
-- É provável que a primeira abertura no Unity mostre alguns erros de compilação pontuais: nomes de API, assinaturas ou avisos de obsoleto. Esses erros devem ser simples de corrigir. Se aparecerem, copie as mensagens do Console e me envie.
-- Balanceamento (dano, quantidade de inimigos e munição), desempenho e posicionamento fino de objetos ainda **não foram validados jogando**.
+- O código foi escrito num ambiente **sem Unity**: os servidores de licença e de pacotes da Unity ficam bloqueados nesse ambiente. Por isso, **até agora nenhum build foi gerado ou executado**.
+- O que foi verificado ali:
+  - sintaxe e consistência do C# com o compilador Roslyn;
+  - as APIs de URP 17.0.4 e Input System 1.11.2 usadas no projeto, conferidas contra o código-fonte oficial desses pacotes no GitHub.
+- O build real foi automatizado no **GitHub Actions** (seção abaixo), que compila com a Unity de verdade. Para isso, o repositório precisa dos **secrets da licença Unity**, que só o dono da conta Unity pode criar.
+- Esse workflow também **executa o jogo compilado** num Mac Apple Silicon. O smoke test carrega o mundo, inicia um jogo e percorre todas as etapas das 3 missões. O `.zip` só vai para a página de Releases se esse teste passar.
+- Balanceamento e desempenho ainda não foram validados jogando.
+
+---
+
+## 📦 Build automático (GitHub Actions) → `TheLastCounty-Mac.zip`
+
+O workflow `.github/workflows/build-macos.yml` roda a cada push e também manualmente, em **Actions → Build macOS (Apple Silicon) → Run workflow**.
+
+1. **build** (runner Linux):
+   - usa a Unity **6000.0.79f1**, na imagem oficial do GameCI com o módulo macOS Mono;
+   - compila os scripts e gera `TheLastCounty.app` (ARM64) pelo método `BuildScript.BuildMacOS`.
+2. **package** (runner macOS 14, Apple Silicon):
+   - confere com `lipo` que o executável é arm64;
+   - aplica a assinatura ad-hoc e verifica com `codesign`;
+   - gera `TheLastCounty-Mac.zip` com `ditto`;
+   - roda o **smoke test**, ou seja, executa o jogo com `-tlcSmokeTest`;
+   - se o teste passar, publica o zip no Release **`mac-latest`**.
+
+O zip também fica disponível como *artifact* da execução, por 30 dias, mesmo se o smoke test falhar.
+
+### O que você precisa configurar (uma vez)
+
+A Unity exige uma licença ativada também no CI. A conta gratuita (Personal) serve.
+
+1. No seu Mac, abra o **Unity Hub** e entre na sua conta Unity.
+2. Vá em **Preferences → Licenses → Add → Get a free personal license**. Clique em *Add* mesmo que já apareça uma licença: é esse passo que gera o arquivo.
+3. Copie o conteúdo do arquivo de licença:
+   ```bash
+   cat "/Library/Application Support/Unity/Unity_lic.ulf" | pbcopy
+   ```
+4. No GitHub, vá em **repositório → Settings → Secrets and variables → Actions → New repository secret** e crie três secrets:
+
+   | Secret | Valor |
+   |---|---|
+   | `UNITY_LICENSE` | conteúdo do `Unity_lic.ulf` (o que foi copiado acima) |
+   | `UNITY_EMAIL` | e-mail da conta Unity |
+   | `UNITY_PASSWORD` | senha da conta Unity |
+
+   - O GameCI recomenda uma senha sem caracteres especiais.
+   - Com licença Plus/Pro, crie `UNITY_SERIAL` no lugar de `UNITY_LICENSE`.
+5. Depois de copiar o `.ulf`, saia da conta no Unity Hub. Isso libera a vaga da licença Personal para o CI.
+6. Em **Actions**, rode o workflow **Build macOS (Apple Silicon)**. Ele também roda sozinho no próximo push.
+   - O primeiro build leva cerca de 30 a 60 minutos: o runner baixa a imagem da Unity (cerca de 6 GB) e importa o projeto.
+   - Com o cache da pasta `Library`, os builds seguintes ficam mais rápidos.
+
+Sem os secrets, o primeiro passo do workflow para com a mensagem "Faltam secrets do repositório", e nada é compilado.
+
+O repositório é público, então os minutos de Actions (Linux e macOS) são gratuitos.
+
+### Baixar e jogar
+
+1. Abra a página **Releases → mac-latest** e baixe `TheLastCounty-Mac.zip`.
+2. Dê dois cliques no zip para extrair `TheLastCounty.app` e mova o app para **Aplicativos**.
+3. Na primeira vez, o macOS bloqueia apps baixados que não foram notarizados pela Apple. Libere de um destes jeitos:
+   - **Pelo Finder:** clique com o botão direito no app → **Abrir** → **Abrir**. No macOS 15, abra **Ajustes do Sistema → Privacidade e Segurança** e clique em **Abrir Mesmo Assim**.
+   - **Pelo Terminal:**
+     ```bash
+     xattr -dr com.apple.quarantine /Applications/TheLastCounty.app
+     ```
+
+Para distribuir sem esse aviso, o app precisa ser assinado com um certificado *Developer ID* e notarizado pela Apple. Isso exige uma conta Apple Developer paga e não faz parte deste workflow.
 
 ---
 
@@ -24,7 +86,7 @@ Por isso o projeto não depende de nenhum asset externo, pago ou de terceiros, e
 - **Unity Hub** com o **Unity 6000.0.x LTS** (qualquer patch da série 6000.0).
 - O editor de Mac já inclui o build para macOS (Mono). Não é preciso instalar nenhum módulo extra.
 
-## Como abrir
+## Como abrir o projeto no Unity (opcional, para editar)
 
 1. Clone o repositório:
    ```bash
@@ -43,7 +105,7 @@ Por isso o projeto não depende de nenhum asset externo, pago ou de terceiros, e
    Esse passo pode ser repetido a qualquer momento pelo menu **The Last County → Configurar Projeto**.
 6. Aperte **Play**. O mundo é gerado durante a tela de carregamento (alguns segundos) e depois aparece o menu principal.
 
-## Como gerar o app (.app) para Mac
+## Como gerar o app localmente no seu Mac (alternativa ao CI)
 
 **Opção A, pelo Editor:** menu **The Last County → Build macOS (Apple Silicon)**.
 
@@ -55,7 +117,11 @@ Por isso o projeto não depende de nenhum asset externo, pago ou de terceiros, e
   ```bash
   UNITY=/Applications/Unity/Hub/Editor/6000.0.XX/Unity.app/Contents/MacOS/Unity ./build_mac.sh
   ```
-- O log do processo fica em `build.log`.
+- O log do processo fica em `build.log`, e o script também gera `Builds/macOS/TheLastCounty-Mac.zip`.
+- Para rodar também o smoke test automático (executa o jogo e percorre a história):
+  ```bash
+  SMOKE=1 ./build_mac.sh
+  ```
 
 Nas duas opções:
 - O app é gerado em `Builds/macOS/TheLastCounty.app`, com arquitetura ARM64.
@@ -157,7 +223,7 @@ Os inimigos usam NavMesh gerado em tempo real.
 Assets/TheLastCounty/
   Scenes/TheLastCounty.unity     cena única (objeto GameBootstrap)
   Editor/ProjectSetup.cs         configuração automática do URP, materiais e cena
-  Editor/BuildScript.cs          build macOS ARM64
+  Editor/BuildScript.cs          build macOS ARM64 (-tlcOutput define a saída)
   Scripts/
     Core/          bootstrap, GameManager, input, utilidades, eventos
     Player/        controlador FPS, inventário
@@ -170,7 +236,10 @@ Assets/TheLastCounty/
     Audio/         síntese de sons, música e ambiente
     UI/            HUD, menus, diário, telas
 Packages/manifest.json
-build_mac.sh
+build_mac.sh                     build local no Mac (Unity instalada pelo Hub)
+.github/workflows/build-macos.yml  build automático + smoke test + Release
+ci/mac_package.sh                confere arm64, assina (ad-hoc) e gera o .zip
+ci/mac_smoke_test.sh             executa o jogo e percorre a história inteira
 ```
 
 ### Notas técnicas
@@ -195,4 +264,8 @@ build_mac.sh
 
 - **Tudo rosa (magenta):** rode **The Last County → Configurar Projeto**. Depois confira em *Project Settings → Graphics* se `TLC_URP` está atribuído.
 - **Erros no Console ao abrir:** veja a seção "Estado real do projeto" acima. Envie as mensagens para correção.
+- **Workflow falhou:**
+  - Abra a execução em **Actions**.
+  - No job *build*, o log mostra os erros de compilação da Unity (procure `error CS`).
+  - No job *package*, o artifact `smoke-test-log` traz o log completo do jogo. A linha `TLC_SMOKE_FIRST_ERROR` mostra o primeiro erro.
 - **Mouse preso:** pressione Esc para pausar e liberar o cursor.

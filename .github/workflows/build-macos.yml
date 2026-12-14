@@ -1,0 +1,151 @@
+# Compila THE LAST COUNTY com a Unity e gera TheLastCounty-Mac.zip (macOS Apple Silicon).
+#
+#  1. build   (ubuntu)  : Unity 6000.0.79f1 (imagem oficial GameCI com módulo macOS Mono)
+#                         compila os scripts e gera TheLastCounty.app (ARM64).
+#  2. package (macos-14, Apple Silicon): assina (ad-hoc), confere a arquitetura arm64,
+#                         EXECUTA o jogo num smoke test automático (história inteira),
+#                         compacta em TheLastCounty-Mac.zip e publica no Release "mac-latest".
+#
+# Secrets necessários (Settings > Secrets and variables > Actions), licença Unity Personal:
+#   UNITY_LICENSE   conteúdo do arquivo Unity_lic.ulf
+#   UNITY_EMAIL     e-mail da conta Unity
+#   UNITY_PASSWORD  senha da conta Unity
+# (Plus/Pro: use UNITY_SERIAL no lugar de UNITY_LICENSE.)  Veja o README.
+
+name: Build macOS (Apple Silicon)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master, 'claude/**']
+    paths-ignore: ['**.md']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP_NAME: TheLastCounty.app
+  ZIP_NAME: TheLastCounty-Mac.zip
+
+jobs:
+  build:
+    name: Unity build (StandaloneOSX, ARM64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Verificar secrets da licença Unity
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          missing=""
+          [ -z "$UNITY_EMAIL" ] && missing="$missing UNITY_EMAIL"
+          [ -z "$UNITY_PASSWORD" ] && missing="$missing UNITY_PASSWORD"
+          [ -z "$UNITY_LICENSE" ] && [ -z "$UNITY_SERIAL" ] && missing="$missing UNITY_LICENSE(ou UNITY_SERIAL)"
+          if [ -n "$missing" ]; then
+            echo "::error::Faltam secrets do repositório:$missing. Veja a seção 'Build automático (GitHub Actions)' do README."
+            exit 1
+          fi
+          echo "Secrets presentes."
+
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Liberar espaço em disco (a imagem da Unity é grande)
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: false
+          swap-storage: false
+
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-TLC-StandaloneOSX-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-TLC-StandaloneOSX-
+
+      - name: Compilar com a Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: StandaloneOSX
+          unityVersion: auto
+          buildMethod: TheLastCounty.EditorTools.BuildScript.BuildMacOS
+          customParameters: -tlcOutput build/macOS/TheLastCounty.app
+          versioning: None
+          allowDirtyBuild: true
+
+      - name: Conferir saída e empacotar (preserva permissões)
+        run: |
+          ls -la build/macOS || true
+          test -d "build/macOS/$APP_NAME" || { echo "::error::A Unity não gerou build/macOS/$APP_NAME"; exit 1; }
+          sudo tar -C build/macOS -czf TheLastCounty-unsigned.tar.gz "$APP_NAME"
+          ls -la TheLastCounty-unsigned.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TheLastCounty-unsigned
+          path: TheLastCounty-unsigned.tar.gz
+          retention-days: 7
+
+  package:
+    name: Assinar, testar e compactar (macOS Apple Silicon)
+    needs: build
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ci
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: TheLastCounty-unsigned
+
+      - name: Extrair, conferir arquitetura e assinar (ad-hoc)
+        run: |
+          tar -xzf TheLastCounty-unsigned.tar.gz
+          bash ci/mac_package.sh "$APP_NAME" "$ZIP_NAME"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TheLastCounty-Mac
+          path: ${{ env.ZIP_NAME }}
+          retention-days: 30
+
+      - name: Smoke test (executa o jogo e percorre a história)
+        id: smoke
+        run: bash ci/mac_smoke_test.sh "$APP_NAME"
+
+      - name: Log do smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-test-log
+          path: smoke*.log
+          if-no-files-found: ignore
+
+      - name: Publicar no Release "mac-latest"
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Build automático do commit ${GITHUB_SHA::7} (branch ${GITHUB_REF_NAME}). Smoke test: aprovado. Baixe ${ZIP_NAME}, descompacte e veja o README (seção 'Rodar o app') para abrir no macOS."
+          gh release delete mac-latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create mac-latest "$ZIP_NAME" --title "THE LAST COUNTY - macOS Apple Silicon (último build)" --notes "$notes" --prerelease --target "$GITHUB_SHA"

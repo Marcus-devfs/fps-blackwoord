@@ -24,6 +24,7 @@ namespace TheLastCounty
         {
             if (current != null && current != this) { Destroy(gameObject); return; }
             current = this;
+            if (SmokeTest.Requested) SmokeTest.Hook();
             Application.targetFrameRate = 120;
             QualitySettings.vSyncCount = 1;
             Time.timeScale = 1f;
@@ -93,6 +94,7 @@ namespace TheLastCounty
             ui.ShowLoading(false);
             gm.State = GameState.Menu;
             ui.ShowMenu(true);
+            if (SmokeTest.Requested) sys.gameObject.AddComponent<SmokeTest>();
         }
     }
 }
