@@ -149,6 +149,9 @@ namespace TheLastCounty
                 var vcam = PlayerController.I.viewCam;
                 if (vcam != null) { vcam.enabled = false; Capture(System.IO.Path.Combine(dir, name + "_noviewmodel.png")); vcam.enabled = true; }
             }
+            Calibrate(dir);
+            Aerial(dir, "00_aerial_town", G(WorldMap.Town) + new Vector3(-70f, 45f, -70f), G(WorldMap.Town));
+            Aerial(dir, "00_aerial_church", G(WorldMap.Church) + new Vector3(30f, 25f, -40f), G(WorldMap.Church));
             Vector3 town = G(new Vector2(-48f, -3f));
             yield return Shot("01_town_morning", town, G(new Vector2(20f, 2f)), 9f);
             yield return Shot("02_town_street_sidewalk", G(new Vector2(18f, -6.4f)), G(new Vector2(-30f, 4f)), 11f);
@@ -167,6 +170,39 @@ namespace TheLastCounty
             Debug.Log("TLC_SMOKE screenshots written to " + dir);
         }
 
+        static Camera TempCam(Vector3 pos, Vector3 look)
+        {
+            var go = new GameObject("SmokeCam");
+            go.transform.position = pos; go.transform.rotation = Quaternion.LookRotation(look - pos);
+            var c = go.AddComponent<Camera>();
+            c.nearClipPlane = 0.1f; c.farClipPlane = 1500f; c.fieldOfView = 60f; c.allowHDR = true;
+            c.cullingMask = ~(1 << Layers.Viewmodel);
+            c.enabled = false;
+            return c;
+        }
+
+        /// <summary>Known simple objects far from the world: tells a broken GPU apart from broken game geometry.</summary>
+        static void Calibrate(string dir)
+        {
+            var root = new GameObject("SmokeCalibration").transform;
+            root.position = new Vector3(0f, 900f, 0f);
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube); cube.transform.SetParent(root, false);
+            cube.transform.localPosition = new Vector3(0f, 0f, 5f); cube.GetComponent<Renderer>().sharedMaterial = Mats.Lit(new Color(0.8f, 0.15f, 0.1f));
+            var sph = GameObject.CreatePrimitive(PrimitiveType.Sphere); sph.transform.SetParent(root, false);
+            sph.transform.localPosition = new Vector3(2f, 0f, 5f); sph.GetComponent<Renderer>().sharedMaterial = Mats.Lit(new Color(0.2f, 0.6f, 0.9f));
+            try { PH.Spawn("barrel", root, new Vector3(-2f, -0.5f, 5f), 0f, 1f, null, false); } catch (Exception e) { Debug.LogWarning("calib ph: " + e.Message); }
+            var c = TempCam(root.position, root.position + new Vector3(0f, 0f, 5f));
+            Render(c, System.IO.Path.Combine(dir, "00_calibration.png"));
+            Destroy(c.gameObject); Destroy(root.gameObject);
+        }
+
+        static void Aerial(string dir, string name, Vector3 pos, Vector3 look)
+        {
+            var c = TempCam(pos, look);
+            Render(c, System.IO.Path.Combine(dir, name + ".png"));
+            Destroy(c.gameObject);
+        }
+
         /// <summary>Logs camera, lighting and the renderers right in front of the camera (to explain a bad screenshot).</summary>
         static void Diag(string name)
         {
@@ -178,7 +214,7 @@ namespace TheLastCounty
                     " amb=" + RenderSettings.ambientMode + " sky=" + RenderSettings.ambientSkyColor + " eq=" + RenderSettings.ambientEquatorColor +
                     " skybox=" + (RenderSettings.skybox != null ? RenderSettings.skybox.shader.name : "null") + " fog=" + RenderSettings.fogDensity +
                     " pipe=" + (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null ? UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline.name : "null") +
-                    " gfx=" + SystemInfo.graphicsDeviceType + " colorSpace=" + QualitySettings.activeColorSpace);
+                    " gfx=" + SystemInfo.graphicsDeviceType + "/" + SystemInfo.graphicsDeviceName + " colorSpace=" + QualitySettings.activeColorSpace);
                 int n = 0;
                 foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
                 {
@@ -192,16 +228,17 @@ namespace TheLastCounty
             catch (Exception e) { Debug.LogWarning("TLC_SMOKE diag failed: " + e.Message); }
         }
 
-        static void Capture(string path)
+        static void Capture(string path) => Render(PlayerController.I.cam, path);
+
+        static void Render(Camera cam, string path)
         {
             try
             {
-                var cam = PlayerController.I.cam;
                 var rt = RenderTexture.GetTemporary(1600, 900, 24, RenderTextureFormat.ARGB32);
                 var prev = cam.targetTexture;
                 cam.targetTexture = rt;
                 cam.Render();
-                var vc = PlayerController.I.viewCam;
+                var vc = cam == PlayerController.I.cam ? PlayerController.I.viewCam : null;
                 bool stacked = false;
                 try { stacked = cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>()?.cameraStack?.Contains(vc) ?? false; } catch { }
                 if (vc != null && !stacked) { var vp = vc.targetTexture; vc.targetTexture = rt; vc.Render(); vc.targetTexture = vp; }
