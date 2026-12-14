@@ -211,10 +211,10 @@ namespace TheLastCounty
         {
             if (driver != null) Exit(false);
             bool kin = rb.isKinematic;
-            rb.isKinematic = true;
+            SetKinematic(true);
             transform.SetPositionAndRotation(pos + Vector3.up * 0.1f, Quaternion.Euler(0f, yaw, 0f));
             Physics.SyncTransforms();
-            rb.isKinematic = kin;
+            SetKinematic(kin);
             if (!rb.isKinematic) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
             Park();
         }
@@ -235,7 +235,7 @@ namespace TheLastCounty
             camLocalPos = p.cam.transform.localPosition; camLocalRot = p.cam.transform.localRotation;
             camYaw = 0f; camPitch = 12f; camInit = false;
             enterT = Time.time; startT = 0.9f;
-            rb.isKinematic = false; rb.WakeUp();
+            SetKinematic(false); rb.WakeUp();
             AudioManager.At(SoundBank.I?.CarDoorOpen, transform.position, 0.7f, 0.05f, 2f, 30f);
             AudioManager.At(SoundBank.I?.CarDoorClose, transform.position + Vector3.up * 0.01f, 0.8f, 0.05f, 2f, 30f);
             AudioManager.At(SoundBank.I?.EngineStart, transform.position, 0.8f, 0.03f, 3f, 60f);
@@ -272,6 +272,12 @@ namespace TheLastCounty
             Park();
         }
 
+        void SetKinematic(bool k)
+        {
+            if (k) { rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative; rb.isKinematic = true; }
+            else { rb.isKinematic = false; rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic; }
+        }
+
         void Park()
         {
             for (int i = 0; i < 4; i++) { if (wc[i] == null) continue; wc[i].motorTorque = 0f; wc[i].brakeTorque = HandbrakeTorque; }
@@ -298,7 +304,7 @@ namespace TheLastCounty
             {
                 float d = (p.transform.position - transform.position).sqrMagnitude;
                 bool far = d > 140f * 140f;
-                if (far != rb.isKinematic) { rb.isKinematic = far; }
+                if (far != rb.isKinematic) SetKinematic(far);
             }
             if (driver == null)
             {
