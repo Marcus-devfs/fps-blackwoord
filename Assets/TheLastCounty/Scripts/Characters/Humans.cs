@@ -25,7 +25,7 @@ namespace TheLastCounty
 
         static readonly Dictionary<string, Def> cache = new Dictionary<string, Def>();
         static readonly Dictionary<string, Texture2D> texCache = new Dictionary<string, Texture2D>();
-        static Material tpl;
+        static Material tpl, tplCut;
         public static bool Disabled;
 
         public static bool Has(string id)
@@ -90,6 +90,7 @@ namespace TheLastCounty
                 d.mats = new Material[ns];
                 d.subVisibleFirstPerson = new bool[ns];
                 if (tpl == null) tpl = Resources.Load<Material>("Generated/Mat_PBR");
+                if (tplCut == null) tplCut = Resources.Load<Material>("Generated/Mat_PBRCutout");
                 for (int s = 0; s < ns; s++)
                 {
                     string kind = Str(r), tex = Str(r), ntex = Str(r), mtex = Str(r);
@@ -102,7 +103,7 @@ namespace TheLastCounty
                     mesh.SetTriangles(idx, s, false);
                     subIdx[s] = idx; subKind[s] = kind;
                     d.mats[s] = MakeMat(kind, tex, ntex, mtex, col, smooth, metal, flags, emis);
-                    d.subVisibleFirstPerson[s] = kind == "body";
+                    d.subVisibleFirstPerson[s] = kind == "body" || kind == "cloth";
                 }
                 FaceRig.Build(d, pos, bw, subIdx, subKind);
                 mesh.boneWeights = bw;
@@ -119,8 +120,15 @@ namespace TheLastCounty
 
         static Material MakeMat(string kind, string tex, string ntex, string mtex, Color col, float smooth, float metal, byte flags, Color emis)
         {
-            Material m = tpl != null ? new Material(tpl) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            bool cut = (flags & 8) != 0;   // alpha-tested cards (hair, eyebrows)
+            Material src = cut && tplCut != null ? tplCut : tpl;
+            Material m = src != null ? new Material(src) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
             m.name = "Human_" + kind;
+            if (cut)
+            {
+                m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", kind == "brows" ? 0.35f : 0.42f); m.EnableKeyword("_ALPHATEST_ON");
+                m.renderQueue = (int)RenderQueue.AlphaTest;
+            }
             bool tile = (flags & 4) != 0;
             var bt = Tex(string.IsNullOrEmpty(tex) ? null : tex + (tex.EndsWith("_d") ? "" : "_d"));
             if (bt != null) m.SetTexture("_BaseMap", bt); else m.SetTexture("_BaseMap", Texture2D.whiteTexture);
@@ -215,7 +223,7 @@ namespace TheLastCounty
             var cls = new byte[pos.Length];
             for (int s = 0; s < subIdx.Length; s++)
             {
-                byte c = subKind[s] == "body" ? (byte)1 : subKind[s] == "lashes" ? (byte)2 : (byte)0;
+                byte c = subKind[s] == "body" ? (byte)1 : subKind[s] == "lashes" ? (byte)2 : subKind[s] == "brows" ? (byte)3 : (byte)0;
                 if (c == 0 || subIdx[s] == null) continue;
                 foreach (int i in subIdx[s]) cls[i] = c;
             }
@@ -249,9 +257,9 @@ namespace TheLastCounty
                     float az = Mathf.Abs(Mathf.Atan2(q.x, q.z) * Mathf.Rad2Deg);
                     float el = Mathf.Asin(Mathf.Clamp(q.y / r, -1f, 1f)) * Mathf.Rad2Deg;
                     float wl = 0f, wb = 0f;
-                    if (el > mid && q.z > -0.002f)
+                    if (el > mid && q.z > -0.002f && cls[i] != 3)
                         wl = (1f - Smooth(up + 5f, up + 40f, el)) * (1f - Smooth(0.017f, 0.023f, r)) * (1f - Smooth(30f, 65f, az));
-                    if (cls[i] == 1 && q.z > 0f)
+                    if ((cls[i] == 1 || cls[i] == 3) && q.z > 0f)
                         wb = Mathf.Min(1f - wl, Smooth(0.018f, 0.024f, r) * (1f - Smooth(0.034f, 0.048f, r)) * Smooth(up + 15f, up + 35f, el) * (1f - Smooth(25f, 60f, az)));
                     if (wl > 0.005f) Add(ref bw[i], lidB, wl);
                     if (wb > 0.005f) Add(ref bw[i], browB, wb);
@@ -386,6 +394,9 @@ namespace TheLastCounty
         bool doubleBlink;
         /// <summary>0 = neutral, &gt;0 lifts the brows (surprise, emphasis), &lt;0 lowers them (frown). Scripts may set it.</summary>
         public float browBias;
+        /// <summary>Facial expression (MakeHuman face rig). Scripts set mood/moodAmount; fear, pain and lip sync are automatic.</summary>
+        public Mood mood; public float moodAmount;
+        public FaceDriver face;
 
         public static HumanAnimator Attach(HumanBody b, Transform mover)
         {
@@ -416,6 +427,8 @@ namespace TheLastCounty
             blinkClock = UnityEngine.Random.Range(0.5f, 4f);
             jawI = body.Index("jaw"); headI = body.Index("head"); neckI = body.Index("neck01"); spineI = sp; chestI = body.Index("spine01");
             tIdle = UnityEngine.Random.value * 10f; tTalk = UnityEngine.Random.value * 10f; tWalk = UnityEngine.Random.value;
+            var fd = new FaceDriver(body);
+            if (fd.Valid) face = fd;
         }
 
         public void Load()
@@ -431,7 +444,7 @@ namespace TheLastCounty
             if (pose != null) Load();
         }
 
-        public void Hurt(Vector3 dirLocal) { hurtT = 1f; hurtAxis = new Vector3(dirLocal.z, 0, -dirLocal.x); if (hurtAxis.sqrMagnitude < 0.01f) hurtAxis = Vector3.right; }
+        public void Hurt(Vector3 dirLocal) { if (face != null) face.pain = 1f; hurtT = 1f; hurtAxis = new Vector3(dirLocal.z, 0, -dirLocal.x); if (hurtAxis.sqrMagnitude < 0.01f) hurtAxis = Vector3.right; }
         public void Die() { if (dieT < 0f) dieT = 0f; }
         public bool Dead => dieT >= 0f;
 
@@ -586,6 +599,11 @@ namespace TheLastCounty
                 pose[browLI] = pose[browRI] = Quaternion.identity;
             }
 
+            if (face != null)
+            {
+                face.mood = scared ? Mood.Afraid : mood; face.moodAmount = scared ? 0.85f : moodAmount;
+                face.Evaluate(pose, dt, talking, dieT >= 0f);
+            }
             // apply
             var bones = body.bones;
             for (int i = 0; i < n; i++) bones[i].localRotation = pose[i];
@@ -642,7 +660,7 @@ namespace TheLastCounty
             {
                 float open = 0f;
                 if (talking) { talkPhase += dt * 9f; open = Mathf.Max(0f, Mathf.Sin(talkPhase) * Mathf.Sin(talkPhase * 0.37f + 1f)) * 9f; }
-                bones[jawI].localRotation = Quaternion.Euler(open, 0, 0);
+                bones[jawI].localRotation = Quaternion.Euler(open, 0, 0) * (face != null ? face.jawExtra : Quaternion.identity);
             }
         }
 

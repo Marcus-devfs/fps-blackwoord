@@ -23,6 +23,10 @@ namespace TheLastCounty
         public Vector3 calebSafeSpot;
         public float calebSafeYaw;
         public List<Light> townLights = new List<Light>();
+        // chapter 2
+        public Transform motelOffice, motelRooms, hunterCabin, whitakerHouse, whitakerShed, warehouse;
+        public DoorInteractable warehouseGate;
+        public Vector3 parrishCar, ravine, lakeLights;
     }
 
     /// <summary>Builds the whole county at runtime (deterministic).</summary>
@@ -64,6 +68,7 @@ namespace TheLastCounty
             yield return null;
             BuildForestAndCabin();
             BuildLake();
+            try { BuildChapter2(); } catch (System.Exception e) { Debug.LogError("[Capítulo 2] mapa: " + e); }
             progress(0.74f, "Plantando a floresta...");
             yield return null;
             veg.Populate(2024);

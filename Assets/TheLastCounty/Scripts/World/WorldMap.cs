@@ -47,6 +47,13 @@ namespace TheLastCounty
         public static readonly Vector2 Cabin = new Vector2(-118, 330);
         public static readonly Vector2 Altar = new Vector2(-132, 352);
         public static readonly Vector2 Lake = new Vector2(172, 196);
+        // chapter 2 places
+        public static readonly Vector2 Motel = new Vector2(120, -34);
+        public static readonly Vector2 HunterCabin = new Vector2(238, 286);
+        public static readonly Vector2 Ravine = new Vector2(266, 322);
+        public static readonly Vector2 Whitaker = new Vector2(214, -206);
+        public static readonly Vector2 Warehouse = new Vector2(130, 74);
+        public static readonly Vector2 ParrishCar = new Vector2(-385, -6.2f);
         public static readonly Vector2 PlayerStart = new Vector2(-62, -4);
 
         public static readonly List<Road> Roads = new List<Road>
@@ -62,6 +69,10 @@ namespace TheLastCounty
             new Road("Rua dos Fundos", 5f, false, new Vector2(46, 0), new Vector2(48, -40), new Vector2(30, -62)),
             new Road("Trilha do Lago", 4.2f, false, new Vector2(150, 5), new Vector2(158, 70), new Vector2(166, 140), new Vector2(170, 168)),
             new Road("Acesso Posto", 7f, true, new Vector2(250, 17), new Vector2(262, 32)),
+            new Road("Acesso Motel", 7f, true, new Vector2(118, 2), new Vector2(119, -14), new Vector2(120, -22)),
+            new Road("Estrada Whitaker", 5f, false, new Vector2(198, 13), new Vector2(204, -50), new Vector2(210, -120), new Vector2(214, -176), new Vector2(214, -190)),
+            new Road("Trilha do Caçador", 3.8f, false, new Vector2(170, 168), new Vector2(196, 214), new Vector2(222, 256), new Vector2(236, 276)),
+            new Road("Acesso Armazém", 5f, false, new Vector2(156, 60), new Vector2(146, 68), new Vector2(136, 72)),
         };
 
         public static readonly List<Zone> Zones = new List<Zone>
@@ -72,6 +83,10 @@ namespace TheLastCounty
             new Zone("farm", Farm, 70f, 35f),
             new Zone("cabin", Cabin, 16f, 14f),
             new Zone("altar", Altar, 22f, 14f),
+            new Zone("motel", Motel, 26f, 16f),
+            new Zone("huntercabin", HunterCabin, 12f, 12f),
+            new Zone("whitaker", Whitaker, 34f, 22f),
+            new Zone("warehouse", Warehouse, 20f, 14f),
         };
 
         public static readonly List<Location> Locations = new List<Location>
@@ -85,6 +100,11 @@ namespace TheLastCounty
             new Location("forest", "Bosque dos Corvos", new Vector2(-40, 220), 90f),
             new Location("cabin", "Cabana de Silas Crane", Cabin, 30f),
             new Location("lake", "Lago Silencioso", Lake, 50f),
+            new Location("motel", "Motel Estrela da Rota 9", Motel, 30f),
+            new Location("huntercabin", "Cabana de Amos Kerr", HunterCabin, 25f),
+            new Location("ridge", "Grota do Corvo", Ravine, 30f),
+            new Location("whitaker", "Fazenda Whitaker", Whitaker, 50f),
+            new Location("warehouse", "Armazém Blake & Crédito", Warehouse, 25f),
         };
 
         // ------------------------------------------------------------------ height

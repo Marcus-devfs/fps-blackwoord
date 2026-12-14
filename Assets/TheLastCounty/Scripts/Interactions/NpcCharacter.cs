@@ -56,6 +56,14 @@ namespace TheLastCounty
         public static string ModelFor(string name, bool female)
         {
             string n = name.ToLowerInvariant();
+            // chapter 2 cast
+            if (n.Contains("earl parrish")) return "earl";
+            if (n.Contains("june parrish")) return "june";
+            if (n.Contains("amos")) return "amos";
+            if (n.Contains("vernon")) return "vernon";
+            if (n.Contains("otis")) return "otis";
+            if (n.Contains("wade")) return "wade";
+            if (n.Contains("cody")) return "cody";
             if (n.Contains("ruth") || n.Contains("xerife")) return "ruth";
             if (n.Contains("hank")) return "hank";
             if (n.Contains("caleb")) return "caleb";
@@ -85,6 +93,23 @@ namespace TheLastCounty
         {
             talk.lines = lines;
             talk.onFinished = onFinished;
+        }
+
+        /// <summary>Resting expression (e.g. worried, friendly) and a timed one set by scripts.</summary>
+        public Mood baseMood = Mood.Neutral; public float baseMoodAmount;
+        /// <summary>Background chatter with another resident (lips + gestures without a dialogue box).</summary>
+        public bool ambientTalk;
+        /// <summary>Civilians flinch when Harper points a gun at them (and the town remembers it).</summary>
+        public bool civilian = true;
+        float aimedAt, fearT; int lastAimDay = -1;
+        Mood shownMood; float shownAmount, shownT; int lineSerial = -1;
+        public void Express(Mood m, float amount, float seconds) { shownMood = m; shownAmount = amount; shownT = seconds; }
+
+        bool IsSpeaker(string sp)
+        {
+            if (string.IsNullOrEmpty(sp) || talk == null) return false;
+            string n = talk.npcName ?? "";
+            return sp == n || n.Contains(sp) || sp.Contains(n);
         }
 
         public void LookAt(Transform t) { lookTarget = t; lookT = 6f; homeT = 0f; }
@@ -189,7 +214,39 @@ namespace TheLastCounty
             if (human != null) human.stepInPlace = !moving && !crouched && delta > 8f ? Mathf.Lerp(0.35f, 0.75f, Mathf.InverseLerp(8f, 60f, delta)) : 0f;
             if (human != null)
             {
-                human.talking = talk != null && talk.talking;
+                // lips only move on this character's own lines; the face reads the line's tone
+                bool mine = talkingNow && (!DialogueState.open || IsSpeaker(DialogueState.speaker));
+                human.talking = mine || (ambientTalk && !talkingNow);
+                // a gun pointed at a civilian: hands up, fear, and a reputation cost once a day
+                var plr = PlayerController.I;
+                if (civilian && plr != null && plr.IsAiming && !talkingNow && Time.deltaTime > 0f)
+                {
+                    var cam = plr.cam != null ? plr.cam.transform : plr.transform;
+                    Vector3 to = transform.position + Vector3.up * 1.2f - cam.position;
+                    if (to.sqrMagnitude < 12f * 12f && Vector3.Angle(cam.forward, to) < 7f) aimedAt += dt; else aimedAt = Mathf.Max(0f, aimedAt - dt);
+                    if (aimedAt > 0.8f)
+                    {
+                        fearT = 4f; aimedAt = 0f;
+                        int day = DayNight.I != null ? DayNight.I.day : 0;
+                        if (day != lastAimDay)
+                        {
+                            lastAimDay = day;
+                            Reputation.Change(-2, "apontou a arma para " + npcName);
+                            UIManager.I?.Thought(npcName + ": \"Ei! Abaixa isso! Eu não fiz nada!\"", 2.5f);
+                        }
+                    }
+                }
+                fearT -= dt;
+                human.scared = fearT > 0f;
+                if (talkingNow && DialogueState.serial != lineSerial)
+                {
+                    lineSerial = DialogueState.serial;
+                    if (mine) { var md = DialogueState.Read(DialogueState.text, out float amt); if (amt > 0f) Express(md, amt, 4f); else shownT = 0f; }
+                    else if (DialogueState.Read(DialogueState.text, out float a2) == Mood.Angry && a2 > 0.5f) Express(Mood.Surprised, 0.35f, 2.5f);
+                }
+                shownT -= dt;
+                human.mood = shownT > 0f ? shownMood : baseMood;
+                human.moodAmount = shownT > 0f ? shownAmount : baseMoodAmount;
                 human.crouched = crouched;
                 // ambient awareness: glance at Harper (head + eyes) when she comes close, even outside a conversation
                 var pl = PlayerController.I;

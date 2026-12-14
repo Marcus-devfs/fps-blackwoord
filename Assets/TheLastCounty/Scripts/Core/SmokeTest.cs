@@ -77,7 +77,7 @@ namespace TheLastCounty
 
             var mm = MissionManager.I;
             int guard = 0;
-            while (mm.Current != null && guard++ < 200)
+            while (mm.Current != null && guard++ < 400)
             {
                 var step = mm.CurrentStep;
                 if (step == null) break;
@@ -86,6 +86,13 @@ namespace TheLastCounty
                 {
                     midSaveDone = true;
                     SaveRoundTrip("m3");
+                    yield return Wait(1f);
+                    step = mm.CurrentStep;
+                }
+                if (!c2SaveDone && mm.Current.id == "c2_otis" && mm.stepIndex == 3)
+                {
+                    c2SaveDone = true;
+                    SaveRoundTrip("c2_otis");
                     yield return Wait(1f);
                     step = mm.CurrentStep;
                 }
@@ -119,7 +126,7 @@ namespace TheLastCounty
             return null;
         }
 
-        static bool midSaveDone;
+        static bool midSaveDone, c2SaveDone;
 
         /// <summary>Sleeps through a night (bed / truck path): clock must jump to dawn on the next day.</summary>
         static IEnumerator SleepCheck()

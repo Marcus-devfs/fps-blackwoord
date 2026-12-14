@@ -13,12 +13,11 @@ namespace TheLastCounty
         {
             public NpcCharacter npc;
             public Vector3[] route; public int idx; public float wait;
-            public bool walker, scripted;
-            public Vector3 home; public float homeYaw;
+            public bool walker, scripted, barGoer, hiddenNow, atBar;
+            public Vector3 home, barSpot; public float homeYaw;
         }
 
         readonly List<Resident> residents = new List<Resident>();
-        bool hidden;
 
         public static TownLife I;
         static bool F(string f) => GameEvents.Has(f);
@@ -122,7 +121,9 @@ namespace TheLastCounty
             {
                 var ls = lines();
                 var l = new List<DialogueLine>();
-                l.Add(new DialogueLine(name, ls[turn % ls.Length]));
+                if (turn == 0) { var gr = Reputation.Greeting(name); if (gr != null) l.Add(new DialogueLine(name, gr)); }
+                string rumor = turn % 3 == 1 ? Rumor() : null;
+                l.Add(new DialogueLine(name, rumor ?? ls[turn % ls.Length]));
                 turn++;
                 return l.ToArray();
             }, onTalk != null ? () => onTalk(name) : (System.Action)null);
@@ -140,35 +141,73 @@ namespace TheLastCounty
         Resident Idle(string name, Vector2 pos, float yaw, Color shirt, bool female, System.Func<string[]> lines, System.Action<string> onTalk = null)
             => Make(name, new Vector3(pos.x, 0, pos.y), yaw, shirt, female, lines, onTalk);
 
+        /// <summary>What the town is talking about in the second chapter (null = nothing new).</summary>
+        static string Rumor()
+        {
+            if (F("c2_finished")) return F("debts_returned") ? "Recebi minha nota promissória de volta. Rasguei na frente da minha mulher. Obrigado, investigador."
+                : "O Blake preso! Minha dívida está com o promotor agora. Melhor do que com aquele abutre.";
+            if (F("blake_warrant")) return "Dizem que a xerife vai atrás do Vernon Blake. Já era hora... mas eu não falei nada, hein.";
+            if (F("c2o_started") && !F("otis_decided")) return "O galpão do Otis Whitaker pegou fogo. O Otis está falando em matar alguém.";
+            if (F("c2a_started") && !F("amos_rescued")) return "O velho Amos Kerr sumiu na mata. Ele conhece aquilo melhor que os ursos... não é normal.";
+            if (F("c2b_started") && !F("bar_solved")) return "Mataram o cobrador do Blake atrás do bar. Ninguém vai chorar, mas todo mundo está com medo.";
+            if (F("c2p_brief") && !F("c2p_reported")) return "Acharam uma perua do Tennessee largada na Rota 9. Gente de fora some fácil por aqui.";
+            if (F("fence_fair")) return "O Clyde e o Hollis dividiram a cerca no meio, graças a você. Primeira vez em vinte anos que não brigam.";
+            return null;
+        }
+
+        /// <summary>Evening at the Black Stag: a few regulars meet at the bar's door and chat until late.</summary>
+        public void SetupEvening(WorldRefs refs)
+        {
+            if (refs == null || refs.bar == null) return;
+            string[] regulars = { "Bud Carter", "Joe Whitaker", "Ray (mecânico)" };
+            for (int i = 0; i < regulars.Length; i++)
+                foreach (var r in residents)
+                    if (r.npc != null && r.npc.npcName == regulars[i])
+                    {
+                        r.barGoer = true;
+                        r.barSpot = refs.bar.TransformPoint(new Vector3(-4.5f + i * 1.4f, 0f, -8.6f - (i % 2) * 0.9f));
+                    }
+        }
+
         void Update()
         {
-            bool night = DayNight.I != null && DayNight.I.IsNight;
-            if (night != hidden)
-            {
-                hidden = night;
-                foreach (var r in residents)
-                {
-                    if (r.npc == null || r.scripted) continue;
-                    r.npc.gameObject.SetActive(!night);
-                    if (!night) r.npc.Teleport(r.home, r.homeYaw);
-                }
-            }
-            if (hidden) return;
+            var dn = DayNight.I;
+            bool night = dn != null && dn.IsNight;
+            float hr = dn != null ? dn.hour : 12f;
+            bool evening = hr >= 17.5f && hr < 23f;
             float dt = Time.deltaTime;
             foreach (var r in residents)
             {
-                if (!r.walker || r.scripted || r.npc == null || r.npc.talk.talking) continue;
+                if (r.npc == null || r.scripted) continue;
+                bool hide = night && !(r.barGoer && evening);
+                if (hide != r.hiddenNow)
+                {
+                    r.hiddenNow = hide;
+                    r.npc.gameObject.SetActive(!hide);
+                    if (!hide && !r.atBar) r.npc.Teleport(r.home, r.homeYaw);
+                    if (hide) { r.atBar = false; r.npc.ambientTalk = false; }
+                }
+                if (hide || r.npc.talk.talking) continue;
                 if (r.wait > 0f) { r.wait -= dt; continue; }
-                var target = r.route[r.idx];
+                Vector3 target;
+                if (r.barGoer && evening) target = r.barSpot;          // evening: the regulars head to the bar
+                else if (evening && r.walker) target = r.home;         // the others walk home before dark
+                else if (r.walker) target = r.route[r.idx];
+                else if (r.atBar) target = r.home;
+                else continue;
                 var p = r.npc.transform.position;
                 if (new Vector2(p.x - target.x, p.z - target.z).sqrMagnitude < 0.6f)
                 {
+                    bool chatting = r.barGoer && evening;
+                    r.atBar = chatting;
+                    r.npc.ambientTalk = chatting;
+                    if (chatting || (evening && r.walker) || !r.walker) { r.wait = 3f; continue; }
                     r.idx = (r.idx + 1) % r.route.Length;
                     r.wait = 2f + Mathf.Abs(Mathf.Sin(Time.time + r.idx)) * 5f;
                     continue;
                 }
-                var w = WorldMap.Ground(new Vector2(target.x, target.z));
-                r.npc.WalkTo(w);
+                r.npc.ambientTalk = false;
+                r.npc.WalkTo(WorldMap.Ground(new Vector2(target.x, target.z)));
                 r.wait = 0.5f; // re-issue periodically; NpcCharacter walks in a straight line
             }
         }

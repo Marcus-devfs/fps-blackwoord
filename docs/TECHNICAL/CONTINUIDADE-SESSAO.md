@@ -54,3 +54,34 @@ Branch: `claude/laughing-cerf-g59c5z` (contém `claude/cool-edison-cokrr5` + 1 c
 1. Commit + push para o CI gerar e validar o build macOS (o release só é publicado se o smoke test passar).
 2. Conferir no Mac: recarga das 3 armas, puxar o ferrolho da pistola vazia, mira do rifle, piscadas em close de conversa; ajustar offsets em `LongGun.BuildRifle/BuildShotgun` e `Pistol.BuildModel` se algo atravessar.
 3. Depois: expansão do mundo e novas missões (próxima etapa).
+
+## Etapa 2 — Personagens, rosto, mundo vivo e Capítulo 2 — 2026-12-14
+
+Branch: `claude/great-mendel-ivlm62` (fast-forward de `claude/laughing-cerf-g59c5z`). Alterações **não commitadas** (aguardando autorização).
+
+### Personagens (pipeline offline em `Tools/characters/`)
+- `build_characters.py` (+ `mhbase.py`, `outfits.py`): veste cada corpo MakeHuman com roupas/sapatos/cabelos/sobrancelhas proxy (CC0, via espelho HumanGenWeb), pele fotográfica com tom ajustado, couro cabeludo tingido, barba procedural, recolor por peça. Rig facial MakeHuman (41 ossos) + 37 *pose units* (`Resources/Characters/Face/units.bytes`, conversão Z-up validada).
+- Reconstruídos: Harper, Ruth, Reyes, Hank, Caleb, Tommy, Eli, Dorothy, Gene, Joe, Abernathy, Ray, Martha, Bud, Lucy, Nora, Walter, Crane, Pruitt, Lyle, thug0-2 + elenco novo (Earl, June, Amos, Vernon, Otis, Wade, Cody). poss0-3/gunner/creature intactos.
+- Reconstruir: `python3 build_characters.py --mh <makehuman> --proxies <hgw/data> --orig <bytes originais> [ids]`; preview: `python3 check.py <id> out.png`.
+- Runtime: `FaceExpressions.cs` (humor por fala, visemas, dor, medo); `Humans.cs` material cutout (flag 8) para cabelo/sobrancelha; `FpsArms.cs` usa mangas da roupa.
+- Texturas 2048 só para o elenco principal (`PHTextureImport.Leads`), resto 1024.
+
+### Mundo e sistemas
+- `World/Chapter2World.cs`: motel, cabana do Amos + grota, fazenda Whitaker, armazém do Blake (portão trancado), perua dos Parrish, juncos do lago.
+- `World/CountyLife.cs`: `Reputation` (contador `rep`, mostrado no diário) e `WorldEvents` (5 eventos de estrada com consequências), criado em `MissionManager.Init`.
+- `TownLife`: frequentadores vão ao bar das 17h30 às 23h e conversam; os outros voltam para casa ao entardecer; saudação por reputação e boatos do capítulo 2.
+- NPCs reagem a arma apontada (medo, reputação −2/dia).
+
+### Capítulo 2 (`Missions/Chapter2.cs`, `MissionManager` agora `partial`)
+- Missões após m3: `c2_parrish`, `c2_bar`, `c2_amos`, `c2_otis`, `c2_blake` + caso extra `luzes` (noite, perto de `Refs.lakeLights`).
+- Interrogatórios com contradição: Wade (2x), Bud, Vernon. Deduções/decisões com reputação (Parrish, Bud, Otis, notas promissórias).
+- Posição do elenco derivada de flags (`PlaceChapter2Cast`), chamada também em `RestoreWorld` → saves em qualquer etapa.
+- Smoke test: guarda 400 etapas + save/load em `c2_otis` etapa 3.
+
+### Testes
+- Compilação local (dotnet + stubs): **0 erros novos**. Previews offline dos personagens OK.
+- **Não executados**: Unity/CI (precisa de commit + push autorizado).
+
+### Pendências
+- Conferir no Mac: alpha do cabelo, mangas nos braços FPS, posições de spots/NPCs do capítulo 2 (offsets estimados pela planta dos prédios).
+- Combate (cobertura, reações, corpo a corpo) não alterado nesta etapa.

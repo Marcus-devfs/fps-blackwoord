@@ -27,7 +27,7 @@ namespace TheLastCounty
         float lenUpR, lenForeR, lenUpL, lenForeL;
         Transform[] fingersR, fingersL;
 
-        static Mesh armsMesh;
+        static Mesh armsMesh; static Material[] armsMats;
 
         public static FpsArms Create(Transform parent, Transform gun, int layer)
         {
@@ -35,9 +35,9 @@ namespace TheLastCounty
             var body = CharacterModels.Spawn("harper", parent, layer);
             if (body == null) return null;
             var def = body.def;
-            if (armsMesh == null) armsMesh = BuildArmsMesh(def);
+            if (armsMesh == null) armsMesh = BuildArmsMesh(def, out armsMats);
             body.smr.sharedMesh = armsMesh;
-            body.smr.sharedMaterials = new[] { def.mats[0] };
+            body.smr.sharedMaterials = armsMats;
             body.smr.shadowCastingMode = ShadowCastingMode.Off;
             body.smr.receiveShadows = false;
             body.smr.updateWhenOffscreen = true;
@@ -77,8 +77,9 @@ namespace TheLastCounty
             return l.ToArray();
         }
 
-        /// <summary>Copy of the character mesh keeping only forearm/hand/upper-arm triangles of the body submesh.</summary>
-        static Mesh BuildArmsMesh(CharacterModels.Def d)
+        /// <summary>Copy of the character mesh keeping only upper-arm/forearm/hand triangles of the skin and of the
+        /// garments (real sleeves), one submesh each.</summary>
+        static Mesh BuildArmsMesh(CharacterModels.Def d, out Material[] mats)
         {
             var src = d.mesh;
             var bw = src.boneWeights;
@@ -88,24 +89,32 @@ namespace TheLastCounty
                 string n = d.bones[i];
                 keep[i] = n.StartsWith("upperarm") || n.StartsWith("lowerarm") || n.StartsWith("wrist") || n.StartsWith("finger") || n.StartsWith("metacarpal");
             }
-            var tris = src.GetTriangles(0);
-            var outT = new List<int>(tris.Length / 3);
-            for (int t = 0; t < tris.Length; t += 3)
+            var subs = new List<List<int>>(); var ml = new List<Material>();
+            for (int s = 0; s < src.subMeshCount; s++)
             {
-                bool ok = true;
-                for (int k = 0; k < 3 && ok; k++)
+                if (d.subVisibleFirstPerson == null || s >= d.subVisibleFirstPerson.Length || !d.subVisibleFirstPerson[s]) continue;
+                var tris = src.GetTriangles(s);
+                var outT = new List<int>(tris.Length / 3);
+                for (int t = 0; t < tris.Length; t += 3)
                 {
-                    var w = bw[tris[t + k]];
-                    float s = (keep[w.boneIndex0] ? w.weight0 : 0) + (keep[w.boneIndex1] ? w.weight1 : 0) + (keep[w.boneIndex2] ? w.weight2 : 0) + (keep[w.boneIndex3] ? w.weight3 : 0);
-                    ok = s > 0.6f;
+                    bool ok = true;
+                    for (int k = 0; k < 3 && ok; k++)
+                    {
+                        var w = bw[tris[t + k]];
+                        float sum = (keep[w.boneIndex0] ? w.weight0 : 0) + (keep[w.boneIndex1] ? w.weight1 : 0) + (keep[w.boneIndex2] ? w.weight2 : 0) + (keep[w.boneIndex3] ? w.weight3 : 0);
+                        ok = sum > 0.6f;
+                    }
+                    if (ok) { outT.Add(tris[t]); outT.Add(tris[t + 1]); outT.Add(tris[t + 2]); }
                 }
-                if (ok) { outT.Add(tris[t]); outT.Add(tris[t + 1]); outT.Add(tris[t + 2]); }
+                if (outT.Count == 0) continue;
+                subs.Add(outT); ml.Add(d.mats[s]);
             }
             var m = Object.Instantiate(src) as Mesh;
             m.name = "FpsArms";
-            m.subMeshCount = 1;
-            m.SetTriangles(outT, 0);
+            m.subMeshCount = subs.Count;
+            for (int i = 0; i < subs.Count; i++) m.SetTriangles(subs[i], i);
             m.RecalculateBounds();
+            mats = ml.ToArray();
             return m;
         }
 

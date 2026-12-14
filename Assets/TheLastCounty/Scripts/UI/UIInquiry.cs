@@ -173,7 +173,7 @@ namespace TheLastCounty
             var sb = new System.Text.StringBuilder();
             sb.Append("<size=30><b>").Append(d.question).Append("</b></size>\n\n");
             if (!string.IsNullOrEmpty(feedback)) sb.Append("<color=#e0a060>").Append(feedback).Append("</color>\n\n");
-            var c = Cases.Get("moore");
+            var c = d.anyAnswer && string.IsNullOrEmpty(d.caseId) ? null : Cases.Get(string.IsNullOrEmpty(d.caseId) ? "moore" : d.caseId);
             if (c != null) sb.Append("<size=19>").Append(Cases.Describe(c)).Append("</size>");
             inqBody.text = sb.ToString();
             float y = 0f;
@@ -184,13 +184,14 @@ namespace TheLastCounty
                 y += 72f;
             }
             y += 14f;
-            InqBtn("Ainda não tenho certeza", y, () => { dedSteps = null; CloseInquiry(); });
+            InqBtn(d.anyAnswer ? "Pensar mais um pouco" : "Ainda não tenho certeza", y, () => { dedSteps = null; CloseInquiry(); });
         }
 
         void Choose(int i)
         {
             var d = dedSteps[dedIndex];
-            if (i != d.correct)
+            if (d.anyAnswer) { d.onChoice?.Invoke(i); }
+            else if (i != d.correct)
             {
                 AudioManager.UI(SoundBank.I?.UIClick, 0.5f, 0.6f);
                 string fb = d.wrongReplies != null && i < d.wrongReplies.Length ? d.wrongReplies[i] : "Isso não se sustenta.";

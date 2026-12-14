@@ -6,7 +6,9 @@ namespace TheLastCounty.EditorTools
     /// <summary>Import settings for the converted Poly Haven textures (Resources/PH/Tex).</summary>
     public class PHTextureImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 4;
+        public override uint GetVersion() => 6;
+
+        static readonly string[] Leads = { "harper_d", "ruth_d", "hank_d", "reyes_d", "crane_d", "walter_d", "lyle_d", "earl_d", "june_d", "amos_d", "vernon_d", "otis_d", "wade_d", "bud_d" };
 
         void OnPreprocessTexture()
         {
@@ -22,7 +24,9 @@ namespace TheLastCounty.EditorTools
             ti.wrapMode = TextureWrapMode.Repeat;
             ti.anisoLevel = 4;
             ti.textureCompression = TextureImporterCompression.Compressed;
-            ti.maxTextureSize = chars && n.EndsWith("_d") && !n.StartsWith("fab_") ? 2048 : 1024;
+            // full-resolution skin only for the main cast (faces seen up close in dialogue); everyone else 1024 to save memory on M1
+            bool lead = System.Array.IndexOf(Leads, n) >= 0;
+            ti.maxTextureSize = chars && lead ? 2048 : 1024;
             if (chars) { ti.wrapMode = n.StartsWith("fab_") || n.StartsWith("hair") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp; ti.anisoLevel = 2; }
             if (n.EndsWith("_n"))
             {
@@ -41,6 +45,13 @@ namespace TheLastCounty.EditorTools
                 ti.sRGBTexture = true;
                 ti.alphaIsTransparency = assetPath.EndsWith(".png") && !chars;
                 if (chars) ti.alphaSource = TextureImporterAlphaSource.None;
+                if (chars && n.StartsWith("hp_"))
+                {
+                    // MakeHuman hair / eyebrow cards: alpha-tested, clamped, mip alpha kept so strands do not vanish at distance
+                    ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.alphaIsTransparency = true;
+                    ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = 0.4f;
+                    ti.wrapMode = TextureWrapMode.Clamp; ti.maxTextureSize = 1024;
+                }
             }
         }
     }

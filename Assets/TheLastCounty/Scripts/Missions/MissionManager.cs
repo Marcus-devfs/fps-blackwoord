@@ -33,7 +33,7 @@ namespace TheLastCounty
         public static T Also<T>(this T t, Action<T> a) { a(t); return t; }
     }
 
-    public class MissionManager : MonoBehaviour
+    public partial class MissionManager : MonoBehaviour
     {
         public static MissionManager I;
         public readonly List<Mission> missions = new List<Mission>();
@@ -58,25 +58,12 @@ namespace TheLastCounty
             try { CaseContent.SetupWorld(R); } catch (Exception e) { Debug.LogError("[Casos] falha ao montar a capela: " + e); }
             try { SetupStoryCast(); } catch (Exception e) { Debug.LogError("[Missões] falha ao montar o elenco: " + e); }
             SetupStorySpots();
+            try { SetupChapter2(); } catch (Exception e) { Debug.LogError("[Capítulo 2] falha ao montar o elenco: " + e); }
             BuildMissions();
+            var we = new GameObject("WorldEvents").AddComponent<WorldEvents>(); we.transform.SetParent(transform, false); we.Init();
 
             // bartender is always available
-            R.bartender.SetLines(() => StoryContent.BartenderTalk(bartenderFirst), () =>
-            {
-                if (bartenderFirst)
-                {
-                    bartenderFirst = false;
-                    P.Inv.Medkits++;
-                    UIManager.I?.Notify("+1 kit médico  (H para usar)");
-                    AudioManager.UI(SoundBank.I.Pickup, 0.6f);
-                    GameEvents.SetFlag("talked_bartender");
-                }
-                else if (GameEvents.Has("bud_asked") && !Cases.Has("hank_alibi"))
-                {
-                    Cases.Collect("hank_alibi");
-                    Cases.Hear("hank_bud", "relogio", StoryContent.Bartender, "Bud Carter passou a tarde inteira no bar, com cinco testemunhas.");
-                }
-            });
+            BartenderDefault();
             R.caleb.talk.lines = () => (GameEvents.Has("ending_talk")
                 ? new[] { new DialogueLine(StoryContent.Caleb, "O papai e a mamãe voltaram! O Sr. Crane disse que vai me ensinar a pescar truta no lago.") }
                 : GameEvents.Has("caleb_rescued")
@@ -194,6 +181,7 @@ namespace TheLastCounty
                 if (!GameEvents.Has("boss_dead")) StartCoroutine(BossArrives());
             }
             if (GameEvents.Has("boss_dead")) NightSpawner.I?.Disable();
+            RestoreChapter2();
         }
 
         void SpawnGarageAmbush()
@@ -218,6 +206,7 @@ namespace TheLastCounty
                 AudioManager.I?.Sting(SoundBank.I.StingDiscover, 0.7f);
                 UIManager.I?.Thought("Um altar de ossos... A lenda do Oco que a cidade tanto teme. Não tem nada a ver com a quadrilha — mas tem alguma coisa me observando daqui.", 6f);
             }
+            Chapter2Update();
             var s = CurrentStep;
             if (s == null) return;
             if (s.done != null && s.done())
@@ -272,6 +261,26 @@ namespace TheLastCounty
         public void OnRespawn()
         {
             UIManager.I?.ObjectiveChanged();
+        }
+
+        void BartenderDefault()
+        {
+            R.bartender.SetLines(() => StoryContent.BartenderTalk(bartenderFirst), () =>
+            {
+                if (bartenderFirst)
+                {
+                    bartenderFirst = false;
+                    P.Inv.Medkits++;
+                    UIManager.I?.Notify("+1 kit médico  (H para usar)");
+                    AudioManager.UI(SoundBank.I.Pickup, 0.6f);
+                    GameEvents.SetFlag("talked_bartender");
+                }
+                else if (GameEvents.Has("bud_asked") && !Cases.Has("hank_alibi"))
+                {
+                    Cases.Collect("hank_alibi");
+                    Cases.Hear("hank_bud", "relogio", StoryContent.Bartender, "Bud Carter passou a tarde inteira no bar, com cinco testemunhas.");
+                }
+            });
         }
 
         // ------------------------------------------------------------------ helpers
@@ -752,6 +761,7 @@ namespace TheLastCounty
                 done = () => GameEvents.Has("ending_talk"),
             });
             missions.Add(m3);
+            BuildChapter2Missions();
         }
 
         // ------------------------------------------------------------------ story cast and examine spots

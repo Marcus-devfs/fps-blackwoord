@@ -18,6 +18,7 @@ namespace TheLastCounty
         // document
         RectTransform docPanel; Text docTitle, docBody; Action docClose; bool docOpen; int docOpenFrame;
         // dialogue
+        public bool DialogueOpen => dlgOpen;
         RectTransform dialog; Text dlgSpeaker, dlgText; DialogueLine[] dlgLines; int dlgIndex; float dlgChars; Action dlgDone; bool dlgOpen; int dlgOpenFrame;
         // death / ending
         RectTransform death, ending; Text endingStats;
@@ -309,9 +310,10 @@ namespace TheLastCounty
                         sb.Append("<color=#dcb873><b>► ").Append(m.title).Append("</b></color>\n").Append("<i>").Append(m.summary).Append("</i>\n");
                         sb.Append("Objetivo: ").Append(mm.ObjectiveText).Append("\n\n");
                     }
-                    else if (i > mm.missionIndex) sb.Append("<color=#6d675e>??? — missão bloqueada</color>\n\n");
+                    else if (i == mm.missionIndex + 1) sb.Append("<color=#6d675e>??? — próxima missão bloqueada</color>\n\n");
                 }
                 if (mm.missionIndex == 0) sb.Insert(0, "<color=#dcb873><b>► Prólogo</b></color>\nObjetivo: " + mm.ObjectiveText + "\n\n");
+                if (mm.Started) sb.Insert(0, "<size=18>Reputação no condado: <b>" + Reputation.Standing + "</b> (" + Reputation.Value + ")</size>\n\n");
             }
             jMissions.text = sb.ToString().Replace("✔", "+").Replace("►", ">");
 
@@ -405,6 +407,7 @@ namespace TheLastCounty
         void ShowLine()
         {
             var l = dlgLines[dlgIndex];
+            DialogueState.Line(l.speaker, l.text);
             dlgSpeaker.text = l.speaker;
             dlgSpeaker.color = l.speaker == StoryContent.PlayerName ? new Color(0.65f, 0.78f, 0.9f) : UIB.Gold;
             dlgText.text = "";
@@ -420,7 +423,7 @@ namespace TheLastCounty
             dlgIndex++;
             if (dlgIndex >= dlgLines.Length)
             {
-                dlgOpen = false;
+                dlgOpen = false; DialogueState.Close();
                 closedFrame = Time.frameCount;
                 dialog.gameObject.SetActive(false);
                 GameManager.I?.PopOverlay();
