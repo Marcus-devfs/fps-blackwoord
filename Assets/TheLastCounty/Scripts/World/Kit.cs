@@ -101,6 +101,8 @@ namespace TheLastCounty
         public Surface floorSurface = Surface.Wood;
         public bool lights = true; public Color lightColor = new Color(1f, 0.78f, 0.5f); public float lightIntensity = 2.2f; public bool flicker;
         public bool brokenGlass;
+        /// <summary>Ceiling fixtures: 0 = automatic (one per ~45 m²). fluorescent = office tube fixtures instead of a bare bulb.</summary>
+        public int lightCount; public bool fluorescent;
         public float floorOffset = 0.25f;
     }
 
@@ -157,20 +159,35 @@ namespace TheLastCounty
                 k.Box(s.trim, new Vector3(w * 0.3f + 0.6f, 0.9f, -d * 0.5f - pd + 0.15f), new Vector3(w * 0.4f - 1f, 0.08f, 0.08f), true);
             }
 
-            // light
+            // light: one fixture per ~45 m² so big rooms are evenly lit instead of one dim bulb in the middle
             if (s.lights)
             {
-                var lgo = new GameObject("RoomLight");
-                lgo.transform.SetParent(k.root, false);
-                lgo.transform.localPosition = new Vector3(0, h - 0.4f, 0);
-                var l = lgo.AddComponent<Light>();
-                l.type = LightType.Point;
-                l.range = Mathf.Max(w, d) * 0.9f;
-                l.intensity = s.lightIntensity;
-                l.color = s.lightColor;
-                l.shadows = LightShadows.None;
-                if (s.flicker) lgo.AddComponent<LightFlicker>();
-                Prim.Part(k.root, PrimitiveType.Sphere, new Vector3(0, h - 0.25f, 0), Vector3.one * 0.18f, Mats.Emissive(Color.white, s.lightColor * 3f), null, "bulb", false);
+                int count = s.lightCount > 0 ? s.lightCount : Mathf.Clamp(Mathf.RoundToInt(w * d / 45f), 1, 4);
+                int nx = count >= 2 && w >= d ? 2 : 1, nz = Mathf.Max(1, Mathf.CeilToInt(count / (float)nx));
+                if (count >= 2 && d > w) { nz = 2; nx = Mathf.Max(1, Mathf.CeilToInt(count / 2f)); }
+                Material bulbMat = s.fluorescent ? Mats.Emissive(new Color(0.95f, 0.95f, 0.92f), s.lightColor * 2.2f) : Mats.Emissive(Color.white, s.lightColor * 3f);
+                for (int ix = 0; ix < nx; ix++)
+                    for (int iz = 0; iz < nz; iz++)
+                    {
+                        float lx = nx == 1 ? 0f : Mathf.Lerp(-w * 0.25f, w * 0.25f, ix);
+                        float lz = nz == 1 ? 0f : Mathf.Lerp(-d * 0.25f, d * 0.25f, iz);
+                        var lgo = new GameObject("RoomLight");
+                        lgo.transform.SetParent(k.root, false);
+                        lgo.transform.localPosition = new Vector3(lx, h - 0.4f, lz);
+                        var l = lgo.AddComponent<Light>();
+                        l.type = LightType.Point;
+                        l.range = Mathf.Max(w / nx, d / nz) * 1.25f + 2f;
+                        l.intensity = s.lightIntensity * (nx * nz > 1 ? 0.8f : 1f);
+                        l.color = s.lightColor;
+                        l.shadows = LightShadows.None;
+                        if (s.flicker) lgo.AddComponent<LightFlicker>();
+                        if (s.fluorescent)
+                        {
+                            k.Box(WM.White, new Vector3(lx, h - 0.03f, lz), new Vector3(0.62f, 0.05f, 1.22f), false);
+                            k.Box(bulbMat, new Vector3(lx, h - 0.065f, lz), new Vector3(0.54f, 0.02f, 1.14f), false);
+                        }
+                        else Prim.Part(k.root, PrimitiveType.Sphere, new Vector3(lx, h - 0.25f, lz), Vector3.one * 0.18f, bulbMat, null, "bulb", false);
+                    }
             }
 
             // daylight through the windows: soft shadowless fill that follows the sun (off at night, so nights stay dark)

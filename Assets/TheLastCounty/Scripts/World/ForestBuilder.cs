@@ -17,18 +17,18 @@ namespace TheLastCounty
                 s.front.Add(Opening.Door(-1.5f)); s.front.Add(Opening.Window(2.2f, 1f));
                 s.left.Add(Opening.Window(0f, 1f)); s.right.Add(Opening.Window(1f, 1f));
                 s.porch = true; s.porchDepth = 2f;
-                s.lightColor = new Color(1f, 0.55f, 0.3f); s.lightIntensity = 0.9f; s.flicker = true;
+                s.lightColor = new Color(1f, 0.75f, 0.5f); s.lightIntensity = 1.7f;
                 var k = BuildingBuilder.Build(s, parent, doors);
                 Props.Fireplace(k, new Vector3(0f, 0, 3.5f), 0f, true);
                 Props.Bed(k, new Vector3(-3.4f, 0, 2.6f), 0f, true);
-                Props.Desk(k, new Vector3(3.3f, 0, 3.4f), 180f);
+                Props.Desk(k, new Vector3(3.3f, 0, 3.45f), 0f);
                 Props.Chair(k, new Vector3(3.3f, 0, 2.6f), 180f);
                 Props.Table(k, new Vector3(1.4f, 0, -1.2f), 15f, 1.2f, 0.8f);
                 Props.Shelf(k, new Vector3(4.2f, 0, -1.2f), -90f, true, 1.4f, 77);
                 Props.Rug(k, new Vector3(0, 0, 1.5f), 0f, new Vector2(2.4f, 1.6f), WM.Fur);
-                // jars, bones and candles
+                // preserves on the shelf, oil lamp on the mantel
                 for (int i = 0; i < 7; i++) k.mb.Cylinder(WM.Glass, new Vector3(3.7f + (i % 3) * 0.2f - 0.2f, 1.06f + (i / 3) * 0.5f, -1.6f + (i % 2) * 0.15f), 0.18f, 0.06f, 0.06f, 8, true);
-                for (int i = 0; i < 6; i++) k.mb.Cylinder(WM.Candle, new Vector3(-0.5f + i * 0.35f, 1.3f, 3.42f), 0.16f, 0.025f, 0.025f, 6, true);
+                Props.Real(k.root, "oillamp", new Vector3(0.5f, 1.29f, 3.45f), 20f, 0.5f, null, false);
                 k.Finish();
                 Refs.cabinPos = k.World(new Vector3(0, 0, -2f));
                 Refs.cabin = k.root;
@@ -37,7 +37,6 @@ namespace TheLastCounty
                 Props.Document(parent, k.World(new Vector3(-3.4f, 0.68f, 1.9f)), 10f, "letter_ada");
                 Props.Ammo(parent, k.World(new Vector3(-4f, 0.03f, -3.3f)), 12);
                 Props.Medkit(parent, k.World(new Vector3(4.2f, 0.63f, -1.4f)));
-                Decal(parent, k.World(new Vector3(-1f, 0.01f, -1f)), Vector3.up, 1.4f, BloodDecal, 130f);
 
                 // woodpile and chopping block outside
                 var wp = Props.Standalone("Woodpile", parent, WorldMap.Cabin + new Vector2(6.5f, 1f), 10f);
@@ -198,7 +197,6 @@ namespace TheLastCounty
                 k.Collider(new Vector3(2.9f, 0.6f, 0.9f), new Vector3(2f, 1.2f, 2.2f), Quaternion.identity, Surface.Wood);
                 k.Finish();
                 Props.Ammo(parent, k.World(new Vector3(0.6f, 0.02f, -1.4f)), 8);
-                Decal(parent, k.World(new Vector3(1.2f, 0.05f, -0.5f)), Vector3.up, 1.2f, BloodDecal, 15f);
             }
 
             // trail markers along the forest trail

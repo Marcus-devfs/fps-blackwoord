@@ -127,7 +127,7 @@ namespace TheLastCounty
                 var go = mb.BuildObject("Road_" + r.name, parent);
                 var mc = go.AddComponent<MeshCollider>();
                 mc.sharedMesh = go.GetComponent<MeshFilter>().sharedMesh;
-                go.AddComponent<SurfaceTag>().surface = Surface.Concrete;
+                go.AddComponent<SurfaceTag>().surface = Surface.Asphalt;
                 if (!lines.IsEmpty) lines.BuildObject("Lines_" + r.name, parent, false);
             }
         }

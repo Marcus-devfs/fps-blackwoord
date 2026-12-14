@@ -178,11 +178,11 @@ namespace TheLastCounty
                 sun.intensity = Mathf.Lerp(0.03f, 0.34f, Mathf.Clamp01((-alt - 2f) / 8f));
             }
 
-            RenderSettings.ambientSkyColor = G(alt, new Color(0.12f, 0.14f, 0.21f), new Color(0.5f, 0.42f, 0.44f), new Color(0.58f, 0.66f, 0.76f));
-            RenderSettings.ambientEquatorColor = G(alt, new Color(0.075f, 0.085f, 0.11f), new Color(0.42f, 0.3f, 0.24f), new Color(0.42f, 0.42f, 0.38f));
-            RenderSettings.ambientGroundColor = G(alt, new Color(0.045f, 0.045f, 0.055f), new Color(0.17f, 0.13f, 0.1f), new Color(0.2f, 0.18f, 0.14f));
+            RenderSettings.ambientSkyColor = G(alt, new Color(0.17f, 0.19f, 0.27f), new Color(0.5f, 0.42f, 0.44f), new Color(0.58f, 0.66f, 0.76f));
+            RenderSettings.ambientEquatorColor = G(alt, new Color(0.11f, 0.12f, 0.15f), new Color(0.42f, 0.3f, 0.24f), new Color(0.42f, 0.42f, 0.38f));
+            RenderSettings.ambientGroundColor = G(alt, new Color(0.065f, 0.065f, 0.075f), new Color(0.17f, 0.13f, 0.1f), new Color(0.2f, 0.18f, 0.14f));
             RenderSettings.fogColor = G(alt, new Color(0.025f, 0.03f, 0.042f), new Color(0.45f, 0.32f, 0.26f), new Color(0.58f, 0.63f, 0.66f));
-            RenderSettings.fogDensity = G(alt, 0.0095f, 0.005f, 0.0016f);
+            RenderSettings.fogDensity = G(alt, 0.0052f, 0.0034f, 0.0013f);
 
             if (sky != null)
             {
@@ -268,16 +268,16 @@ namespace TheLastCounty
             color = p.Add<ColorAdjustments>(true);
             color.postExposure.Override(0.15f);
             color.contrast.Override(12f);
-            color.saturation.Override(-8f);
+            color.saturation.Override(-2f);
             vignette = p.Add<Vignette>(true);
-            vignette.intensity.Override(0.3f);
+            vignette.intensity.Override(0.22f);
             vignette.smoothness.Override(0.45f);
             vignette.color.Override(Color.black);
             chroma = p.Add<ChromaticAberration>(true);
             chroma.intensity.Override(0.06f);
             grain = p.Add<FilmGrain>(true);
             grain.type.Override(FilmGrainLookup.Medium1);
-            grain.intensity.Override(0.18f);
+            grain.intensity.Override(0.1f);
             var smh = p.Add<ShadowsMidtonesHighlights>(true);
             smh.shadows.Override(new Vector4(0.95f, 1f, 1.08f, 0f));
             smh.highlights.Override(new Vector4(1.05f, 1f, 0.95f, 0f));
@@ -292,13 +292,13 @@ namespace TheLastCounty
             hurt = Mathf.MoveTowards(hurt, 0f, Time.unscaledDeltaTime * 1.4f);
             float pulse = lowHealth > 0f ? (0.5f + 0.5f * Mathf.Sin(Time.time * 6f)) * lowHealth : 0f;
             float h = Mathf.Max(hurt, pulse * 0.6f);
-            vignette.intensity.Override(Mathf.Lerp(0.3f, 0.5f, nightBlend) + h * 0.25f);
+            vignette.intensity.Override(Mathf.Lerp(0.22f, 0.32f, nightBlend) + h * 0.25f);
             vignette.color.Override(Color.Lerp(Color.black, new Color(0.45f, 0f, 0f), h));
-            color.saturation.Override(Mathf.Lerp(-8f, -28f, nightBlend) - lowHealth * 40f);
+            color.saturation.Override(Mathf.Lerp(-2f, -14f, nightBlend) - lowHealth * 40f);
             color.postExposure.Override(Mathf.Lerp(0.15f, 0.55f, nightBlend));
             color.colorFilter.Override(Color.Lerp(Color.white, new Color(0.82f, 0.9f, 1.05f), nightBlend));
             chroma.intensity.Override(0.06f + h * 0.5f);
-            grain.intensity.Override(Mathf.Lerp(0.18f, 0.35f, nightBlend));
+            grain.intensity.Override(Mathf.Lerp(0.1f, 0.18f, nightBlend));
         }
     }
 
@@ -362,7 +362,7 @@ namespace TheLastCounty
             transform.position = pos;
             float n = DayNight.I != null ? DayNight.I.Night01 : 0f;
             float forest = WorldMap.ForestDensity(pos.x, pos.z);
-            float a = Mathf.Lerp(0.0f, 0.1f, n) * (0.5f + forest * 0.8f);
+            float a = Mathf.Lerp(0.0f, 0.05f, n) * forest;   // light mist in the woods at night only
             Color c = RenderSettings.fogColor * 1.6f + new Color(0.08f, 0.08f, 0.09f);
             c.a = a;
             main.startColor = c;

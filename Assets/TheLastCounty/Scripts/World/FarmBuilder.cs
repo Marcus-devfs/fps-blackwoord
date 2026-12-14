@@ -17,7 +17,7 @@ namespace TheLastCounty
                 s.front.Add(Opening.Door(0f)); s.front.Add(Opening.Window(-3.5f)); s.front.Add(Opening.Window(3.5f));
                 s.left.Add(Opening.Window(-2f)); s.right.Add(Opening.Window(2f)); s.right.Add(Opening.Window(-2.5f));
                 s.back.Add(Opening.Door(3.5f)); s.back.Add(Opening.Window(-3f));
-                s.porch = true; s.flicker = true; s.lightIntensity = 1.3f;
+                s.porch = true; s.lightIntensity = 2f;
                 var k = BuildingBuilder.Build(s, parent, doors);
                 HouseInterior(k, s, 91, false);
                 Props.Chair(k, new Vector3(-1.2f, 0, 0.7f), 200f);
@@ -28,7 +28,6 @@ namespace TheLastCounty
                 Props.KeyItem(parent, k.World(new Vector3(s.w * 0.5f - 0.45f, 1.06f, pz - 3.3f)), "barn_key", "Chave do celeiro",
                     "Chave de ferro velha, estava escondida na lata de biscoitos da Martha Hale.", "got_barn_key", true);
                 Props.Ammo(parent, k.World(new Vector3(-s.w * 0.5f + 0.4f, 0.12f, -s.d * 0.5f + 1.2f)), 8);
-                Decal(parent, k.World(new Vector3(0.5f, 0.01f, 1.2f)), Vector3.up, 1.3f, BloodDecal, 75f);
             }
 
             // ---------------- barn (front faces east, towards the yard)
@@ -37,7 +36,7 @@ namespace TheLastCounty
                 s.front.Add(new Opening { center = 0f, width = 3.2f, top = 3.4f, door = true, doubleDoor = true, locked = true, keyId = "barn_key", lockedMsg = "O celeiro está trancado com um cadeado pesado. Martha deve ter escondido a chave em algum lugar." });
                 s.left.Add(new Opening { center = 3f, width = 1.4f, bottom = 2.2f, top = 3.4f, boarded = true });
                 s.right.Add(new Opening { center = -3f, width = 1.4f, bottom = 2.2f, top = 3.4f, boarded = true });
-                s.floorSurface = Surface.Hay; s.lightColor = new Color(1f, 0.55f, 0.3f); s.lightIntensity = 1.6f; s.flicker = true;
+                s.floorSurface = Surface.Hay; s.lightColor = new Color(1f, 0.8f, 0.55f); s.lightIntensity = 2f;
                 s.floorOffset = 0.15f;
                 var k = BuildingBuilder.Build(s, parent, doors);
                 if (doors.Count > 0) Refs.barnDoor = doors[doors.Count - 1];
@@ -72,7 +71,7 @@ namespace TheLastCounty
                 Props.Barrel(k, new Vector3(-0.2f, 0, 0.5f), WM.CarRed);
                 Props.Barrel(k, new Vector3(-1.4f, 0, 0.8f));
                 Refs.barnRitual = ritual;
-                PointLight(parent, ritual.position + Vector3.up * 2.2f, new Color(1f, 0.8f, 0.55f), 7f, 1.1f, true);
+                PointLight(parent, ritual.position + Vector3.up * 2.2f, new Color(1f, 0.8f, 0.55f), 7f, 1.4f);
                 k.Finish();
 
                 Refs.barnInside = k.World(new Vector3(0, 0.1f, -3f));

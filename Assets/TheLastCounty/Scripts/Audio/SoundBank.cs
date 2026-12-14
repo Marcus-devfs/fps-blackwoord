@@ -6,7 +6,7 @@ using static TheLastCounty.Synth;
 
 namespace TheLastCounty
 {
-    public enum Surface { Grass, Dirt, Gravel, Wood, Concrete, Metal, Flesh, Creature, Hay }
+    public enum Surface { Grass, Dirt, Gravel, Wood, Concrete, Metal, Flesh, Creature, Hay, Tile, Asphalt }
 
     /// <summary>All game audio, synthesized procedurally at startup (no placeholder/missing sounds).</summary>
     public class SoundBank : MonoBehaviour
@@ -23,7 +23,11 @@ namespace TheLastCounty
         public AudioClip PossessedGroan, PossessedWhisper, PossessedPain, PossessedDeath, PossessedAttack;
         public AudioClip BossRoar, BossDeath;
         public AudioClip MusicDay, MusicExplore, MusicCombat, MusicMenu, StingStart, StingComplete, StingDiscover, StingScare, StingEnding;
-        public AudioClip UIClick, UINotify, Pickup, Paper, DoorCreak, DoorThud, KeyJingle, Heartbeat, FlashClick, PlayerHurt, PlayerDeath, Medkit, Locked, Burn;
+        public AudioClip UIClick, UINotify, Pickup, Paper, DoorThud, RollUpDoor,
+            CarDoorOpen, CarDoorClose, CarCrash, EngineStart, EngineIdle, EngineLoad, TireRoll;
+        public AudioClip[] DoorOpen, DoorClose, BirdSongs;
+        public AudioClip StingAction;
+        public AudioClip KeyJingle, Heartbeat, FlashClick, PlayerHurt, PlayerDeath, Medkit, Locked, Burn;
 
         System.Random r = new System.Random(1234);
 
@@ -51,9 +55,12 @@ namespace TheLastCounty
                 () => { MusicExplore = MakeExploreMusic(); },
                 () => { MusicCombat = MakeCombatMusic(); },
                 () => { MusicMenu = MakeMenuMusic(); },
-                () => { StingStart = MakeStingStart(); StingComplete = MakeStingComplete(); StingDiscover = MakeChime("discover", new[] { 659f, 988f }, 1.5f); StingScare = MakeScare(); StingEnding = MakeStingComplete(true); },
+                () => { StingStart = MakeStingStart(); StingComplete = MakeStingComplete(); StingDiscover = MakeChime("discover", new[] { 659f, 988f }, 1.5f); StingScare = MakeScare(); StingAction = MakeStingAction(); StingEnding = MakeStingComplete(true); },
                 () => { UIClick = MakeClick("ui", 1800f, 0.03f); UINotify = MakeChime("notify", new[] { 880f, 1318f }, 0.8f); Pickup = MakeChime("pickup", new[] { 1046f, 1568f, 2093f }, 0.5f); Paper = MakePaper(); },
-                () => { DoorCreak = MakeCreak(); DoorThud = MakePunchHit(0.6f); KeyJingle = MakeJingle(); Heartbeat = MakeHeartbeat(); FlashClick = MakeClick("flash", 3500f, 0.02f); },
+                () => { DoorOpen = Variants(2, i => MakeDoorOpen(i)); DoorClose = Variants(2, i => MakeDoorClose(i)); RollUpDoor = MakeRollUp(); DoorThud = MakePunchHit(0.6f); KeyJingle = MakeJingle(); Heartbeat = MakeHeartbeat(); FlashClick = MakeClick("flash", 3500f, 0.02f); },
+                () => { BirdSongs = Variants(6, i => MakeBirdSong(i)); },
+                () => { EngineIdle = MakeEngine(false); EngineLoad = MakeEngine(true); TireRoll = MakeTireRoll(); },
+                () => { EngineStart = MakeEngineStart(); CarDoorOpen = MakeCarDoor(false); CarDoorClose = MakeCarDoor(true); CarCrash = MakeCarCrash(); },
                 () => { PlayerHurt = MakeVoice("hurt", 0.35f, 130f, 4); PlayerDeath = MakeVoice("pdeath", 1.2f, 110f, 2); Medkit = MakeMedkit(); Locked = MakeLocked(); Burn = MakeBurn(); },
             };
             for (int i = 0; i < steps.Count; i++)
@@ -182,45 +189,80 @@ namespace TheLastCounty
             return Clip(name, d, SR, 0.8f);
         }
 
+        /// <summary>
+        /// Footstep = heel strike + toe roll ~50 ms later, each shaped by the surface. Every surface keeps its own
+        /// loudness (soft ground is quieter than hard floors) instead of being normalized to the same peak.
+        /// </summary>
         AudioClip MakeStep(Surface s, int v)
         {
             var rr = new System.Random(300 + (int)s * 10 + v);
-            var d = Buf(0.35f, SR);
+            var d = Buf(0.3f, SR);
+            int toe = (int)((0.045f + (float)rr.NextDouble() * 0.03f) * SR);
+            float peak = 0.5f;
+            float R() => (float)rr.NextDouble();
             switch (s)
             {
                 case Surface.Grass:
                 case Surface.Hay:
-                    AddNoiseBurst(d, 0, SR, 0.6f, 14f, s == Surface.Hay ? 5000f : 7000f, 1800f, rr, 0.02f);
-                    for (int g = 0; g < 10; g++) AddNoiseBurst(d, (int)(rr.NextDouble() * 0.14f * SR), SR, 0.18f, 150f, 9000f, 2500f, rr);
-                    AddNoiseBurst(d, 0, SR, 0.4f, 30f, 400f, 60f, rr, 0.01f);
+                    // muffled heel, blades brushing the shoe, a soft swish as the foot rolls
+                    AddNoiseBurst(d, 0, SR, 0.22f, 40f, 320f, 50f, rr, 0.004f);
+                    for (int g = 0; g < 16; g++) AddNoiseBurst(d, (int)(R() * 0.13f * SR), SR, 0.08f + R() * 0.08f, 110f, s == Surface.Hay ? 5500f : 7500f, 2200f, rr, 0.005f);
+                    AddNoiseBurst(d, toe, SR, 0.16f, 20f, s == Surface.Hay ? 4000f : 5500f, 1400f, rr, 0.02f);
+                    peak = s == Surface.Hay ? 0.34f : 0.3f;
                     break;
                 case Surface.Dirt:
                 case Surface.Flesh:
                 case Surface.Creature:
-                    AddNoiseBurst(d, 0, SR, 0.8f, 26f, 900f, 60f, rr, 0.008f);
-                    for (int g = 0; g < 6; g++) AddNoiseBurst(d, (int)(rr.NextDouble() * 0.1f * SR), SR, 0.15f, 180f, 3500f, 600f, rr);
+                    // packed earth: dull heel, a few grains of grit, toe scuff
+                    AddNoiseBurst(d, 0, SR, 0.5f, 48f, 650f, 70f, rr, 0.003f);
+                    for (int g = 0; g < 12; g++) AddNoiseBurst(d, (int)(R() * 0.1f * SR), SR, 0.08f + R() * 0.06f, 260f, 4200f, 1000f, rr);
+                    AddNoiseBurst(d, toe, SR, 0.26f, 45f, 2600f, 320f, rr, 0.005f);
+                    peak = 0.4f;
                     break;
                 case Surface.Gravel:
-                    AddNoiseBurst(d, 0, SR, 0.4f, 25f, 1200f, 80f, rr, 0.01f);
-                    for (int g = 0; g < 30; g++) AddNoiseBurst(d, (int)(rr.NextDouble() * 0.16f * SR), SR, 0.22f, 350f, 8000f, 1500f, rr);
+                    AddNoiseBurst(d, 0, SR, 0.28f, 42f, 520f, 60f, rr, 0.003f);
+                    for (int g = 0; g < 42; g++) AddNoiseBurst(d, (int)(R() * 0.15f * SR), SR, 0.1f + R() * 0.15f, 420f, 9000f, 1800f, rr);
+                    for (int g = 0; g < 14; g++) AddNoiseBurst(d, toe + (int)(R() * 0.06f * SR), SR, 0.08f + R() * 0.1f, 450f, 8000f, 2000f, rr);
+                    peak = 0.48f;
                     break;
                 case Surface.Wood:
-                    for (int i = 0; i < d.Length; i++) { float t = i / (float)SR; d[i] += Mathf.Sin(2f * Mathf.PI * (95f + v * 7f) * t) * Mathf.Exp(-t * 30f); }
-                    AddDecaySines(d, 0, SR, 0.35f, 28f, 210f + v * 13f, 470f, 820f);
-                    AddNoiseBurst(d, 0, SR, 0.5f, 60f, 2500f, 150f, rr);
-                    if (v == 2) for (int i = (int)(0.08f * SR); i < d.Length; i++) { float t = i / (float)SR; d[i] += Mathf.Sin(2f * Mathf.PI * (520f + 60f * Mathf.Sin(t * 70f)) * t) * 0.06f * Mathf.Exp(-(t - 0.08f) * 12f); }
+                    // floorboards: short hollow knock (no boomy sub thump), lighter toe knock
+                    AddDecaySines(d, 0, SR, 0.3f, 60f, 165f + v * 9f, 350f + v * 14f, 720f);
+                    AddNoiseBurst(d, 0, SR, 0.32f, 85f, 3200f, 260f, rr, 0.001f);
+                    AddDecaySines(d, toe, SR, 0.14f, 75f, 195f + v * 11f, 430f);
+                    AddNoiseBurst(d, toe, SR, 0.14f, 90f, 3000f, 400f, rr, 0.001f);
+                    peak = 0.5f;
                     break;
                 case Surface.Concrete:
-                    AddNoiseBurst(d, 0, SR, 0.7f, 90f, 6000f, 900f, rr);
-                    for (int i = 0; i < d.Length; i++) { float t = i / (float)SR; d[i] += Mathf.Sin(2f * Mathf.PI * 140f * t) * Mathf.Exp(-t * 45f) * 0.6f; }
-                    AddNoiseBurst(d, (int)(0.03f * SR), SR, 0.2f, 60f, 4000f, 1500f, rr);
+                    // hard sole on concrete: crisp heel click, toe scuff
+                    AddNoiseBurst(d, 0, SR, 0.6f, 150f, 5500f, 1300f, rr, 0.0008f);
+                    AddNoiseBurst(d, 0, SR, 0.18f, 60f, 700f, 90f, rr, 0.002f);
+                    AddNoiseBurst(d, toe, SR, 0.22f, 38f, 6500f, 2500f, rr, 0.01f);
+                    peak = 0.46f;
+                    break;
+                case Surface.Asphalt:
+                    // duller than concrete, gritty roll
+                    AddNoiseBurst(d, 0, SR, 0.45f, 115f, 3600f, 650f, rr, 0.001f);
+                    AddNoiseBurst(d, 0, SR, 0.22f, 55f, 600f, 80f, rr, 0.002f);
+                    for (int g = 0; g < 8; g++) AddNoiseBurst(d, toe + (int)(R() * 0.05f * SR), SR, 0.06f + R() * 0.05f, 320f, 6000f, 2000f, rr);
+                    AddNoiseBurst(d, toe, SR, 0.18f, 42f, 4500f, 1500f, rr, 0.008f);
+                    peak = 0.42f;
+                    break;
+                case Surface.Tile:
+                    // vinyl / tile floor: bright short tap, tiny ring, light toe tap
+                    AddNoiseBurst(d, 0, SR, 0.55f, 175f, 7000f, 1800f, rr, 0.0006f);
+                    AddDecaySines(d, 0, SR, 0.06f, 95f, 1850f + v * 40f, 3050f);
+                    AddNoiseBurst(d, 0, SR, 0.12f, 70f, 900f, 120f, rr, 0.002f);
+                    AddNoiseBurst(d, toe, SR, 0.28f, 190f, 7000f, 2000f, rr, 0.0006f);
+                    peak = 0.45f;
                     break;
                 case Surface.Metal:
                     AddNoiseBurst(d, 0, SR, 0.5f, 80f, 6000f, 600f, rr);
                     AddDecaySines(d, 0, SR, 0.3f, 18f, 620f + v * 40f, 1430f, 2510f);
+                    peak = 0.55f;
                     break;
             }
-            return Clip("step_" + s + v, d, SR, 0.7f);
+            return Clip("step_" + s + v, d, SR, peak);
         }
 
         // ---------------------------------------------------------------- ambience
@@ -825,6 +867,195 @@ namespace TheLastCounty
             var d = Buf(0.5f, SR);
             for (int c = 0; c < 18; c++) AddNoiseBurst(d, (int)(r.NextDouble() * 0.35f * SR), SR, 0.4f, 60f, 9000f, 2500f, r, 0.005f);
             return Clip("paper", d, SR, 0.5f);
+        }
+
+        // ---------------------------------------------------------------- doors (natural: latch, air, wooden bump — no horror creak)
+
+        AudioClip MakeDoorOpen(int v)
+        {
+            var rr = new System.Random(810 + v);
+            var d = Buf(0.8f, SR);
+            AddNoiseBurst(d, 0, SR, 0.45f, 260f, 6500f, 1500f, rr, 0.0005f);              // latch bolt
+            AddDecaySines(d, 0, SR, 0.1f, 130f, 2350f + v * 300f, 3700f);
+            AddNoiseBurst(d, (int)(0.035f * SR), SR, 0.25f, 300f, 6000f, 1800f, rr, 0.0005f);
+            AddNoiseBurst(d, (int)(0.06f * SR), SR, 0.1f, 5f, 800f, 120f, rr, 0.12f);      // air of the swing
+            AddDecaySines(d, (int)(0.05f * SR), SR, 0.08f, 40f, 140f + v * 30f, 260f);      // panel moving off the frame
+            return Clip("door_open" + v, d, SR, 0.55f);
+        }
+
+        AudioClip MakeDoorClose(int v)
+        {
+            var rr = new System.Random(830 + v);
+            var d = Buf(0.7f, SR);
+            int hit = (int)(0.16f * SR);
+            AddNoiseBurst(d, 0, SR, 0.09f, 7f, 700f, 120f, rr, 0.08f);                     // swing
+            AddDecaySines(d, hit, SR, 0.42f, 32f, 105f + v * 25f, 185f + v * 30f, 330f);  // wooden panel meets the frame
+            AddNoiseBurst(d, hit, SR, 0.35f, 60f, 2200f, 80f, rr, 0.001f);
+            AddNoiseBurst(d, hit + (int)(0.012f * SR), SR, 0.3f, 320f, 7500f, 2000f, rr, 0.0005f); // latch catches
+            AddDecaySines(d, hit + (int)(0.012f * SR), SR, 0.08f, 160f, 2600f, 4100f);
+            return Clip("door_close" + v, d, SR, 0.62f);
+        }
+
+        AudioClip MakeRollUp()
+        {
+            var rr = new System.Random(850);
+            float len = 2.4f;
+            var d = Buf(len, SR);
+            AddNoiseBurst(d, 0, SR, 0.25f, 0.6f, 280f, 40f, rr, 0.15f);                    // drum rumble
+            for (float t = 0.05f; t < 2.0f; t += 0.035f + (float)rr.NextDouble() * 0.03f)   // slats rattling over the drum
+                AddNoiseBurst(d, (int)(t * SR), SR, 0.06f + (float)rr.NextDouble() * 0.08f, 140f, 5000f, 900f, rr, 0.001f);
+            AddDecaySines(d, (int)(2.05f * SR), SR, 0.35f, 22f, 160f, 410f, 950f);            // stop clunk
+            AddNoiseBurst(d, (int)(2.05f * SR), SR, 0.3f, 50f, 3000f, 100f, rr, 0.001f);
+            return Clip("rollup", d, SR, 0.6f);
+        }
+
+        /// <summary>Police-drama action cue for armed encounters: tom hits and a short low brass stab (not a horror scare).</summary>
+        AudioClip MakeStingAction()
+        {
+            var rr = new System.Random(77);
+            var d = Buf(1.6f, SR);
+            foreach (float at in new[] { 0f, 0.18f, 0.36f })
+            {
+                int st = (int)(at * SR);
+                AddDecaySines(d, st, SR, 0.5f, 9f, 82f, 123f);
+                AddNoiseBurst(d, st, SR, 0.25f, 30f, 1500f, 60f, rr, 0.001f);
+            }
+            int b = (int)(0.36f * SR);
+            float[] chord = { 98f, 146.8f, 196f, 233f };
+            var lp = Biquad.LP(1400f, 0.8f, SR);
+            for (int i = b; i < d.Length; i++)
+            {
+                float t = (i - b) / (float)SR;
+                float env = Mathf.Min(1f, t / 0.02f) * Mathf.Exp(-t * 2.4f);
+                float x = 0f;
+                foreach (float f in chord) { float ph = f * t; x += (2f * (ph - Mathf.Floor(ph + 0.5f))) * 0.25f; }
+                d[i] += lp.Process(x) * env * 0.6f;
+            }
+            return Clip("sting_action", d, SR, 0.75f);
+        }
+
+        // ---------------------------------------------------------------- daytime birds
+
+        AudioClip MakeBirdSong(int v)
+        {
+            var rr = new System.Random(900 + v);
+            var d = Buf(2.2f, SRLow);
+            float baseF = 2300f + v * 420f + (float)rr.NextDouble() * 300f;
+            int phrase = rr.Next(3, 9);
+            float t = 0.02f;
+            for (int n = 0; n < phrase; n++)
+            {
+                float len = 0.05f + (float)rr.NextDouble() * (v % 2 == 0 ? 0.08f : 0.16f);
+                float f0 = baseF * (0.85f + (float)rr.NextDouble() * 0.35f);
+                float f1 = f0 * (v % 3 == 0 ? 1.35f : (v % 3 == 1 ? 0.75f : 1.05f));
+                Chirp(d, SRLow, (int)(t * SRLow), f0, f1, len, 0.35f * (0.6f + (float)rr.NextDouble() * 0.4f));
+                t += len + 0.03f + (float)rr.NextDouble() * 0.12f;
+                if (t > 2.0f) break;
+            }
+            return Clip("bird" + v, d, SRLow, 0.5f);
+        }
+
+        // ---------------------------------------------------------------- vehicle (pitched at runtime by RPM)
+
+        AudioClip MakeEngine(bool load)
+        {
+            const float f0 = 40f;   // firing fundamental at idle; the AudioSource pitch scales it with RPM
+            var rr = new System.Random(load ? 71 : 70);
+            var d = Loopable(2f, 0.25f, SRLow, buf =>
+            {
+                var lp = Biquad.LP(load ? 2400f : 900f, 0.8f, SRLow);
+                var nlp = Biquad.LP(load ? 1400f : 420f, 0.7f, SRLow); var nhp = Biquad.HP(120f, 0.7f, SRLow);
+                float[] ph = new float[10];
+                for (int k = 0; k < ph.Length; k++) ph[k] = (float)rr.NextDouble();
+                float jitter = 0f;
+                for (int i = 0; i < buf.Length; i++)
+                {
+                    float t = i / (float)SRLow;
+                    if (i % 220 == 0) jitter = ((float)rr.NextDouble() - 0.5f) * 0.25f;
+                    float burble = 0.75f + 0.25f * Mathf.Sin(2f * Mathf.PI * f0 * 0.5f * t) + jitter * 0.4f;
+                    float x = 0f;
+                    for (int k = 1; k <= 10; k++) x += Mathf.Sin(2f * Mathf.PI * (f0 * k * t + ph[k - 1])) / Mathf.Pow(k, load ? 0.8f : 1.25f);
+                    x = lp.Process(x * burble);
+                    float noise = nhp.Process(nlp.Process(Synth.Noise(rr))) * (load ? 0.45f : 0.18f) * (0.6f + 0.4f * burble);
+                    buf[i] += x * 0.6f + noise;
+                }
+            });
+            return Clip(load ? "engine_load" : "engine_idle", d, SRLow, 0.7f);
+        }
+
+        AudioClip MakeTireRoll()
+        {
+            var rr = new System.Random(72);
+            var d = Loopable(3f, 0.5f, SRLow, buf =>
+            {
+                var lp = Biquad.LP(380f, 0.7f, SRLow); var hp = Biquad.HP(35f, 0.7f, SRLow); var lp2 = Biquad.LP(3500f, 0.7f, SRLow); var hp2 = Biquad.HP(900f, 0.7f, SRLow);
+                for (int i = 0; i < buf.Length; i++)
+                {
+                    float n = Synth.Noise(rr);
+                    buf[i] = hp.Process(lp.Process(n)) * 0.8f + hp2.Process(lp2.Process(n)) * 0.08f;
+                }
+            });
+            return Clip("tire_roll", d, SRLow, 0.6f);
+        }
+
+        AudioClip MakeEngineStart()
+        {
+            var rr = new System.Random(73);
+            var d = Buf(1.9f, SRLow);
+            var lp = Biquad.LP(1200f, 0.8f, SRLow);
+            float ph = 0f, ph2 = 0f;
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = i / (float)SRLow;
+                float x = 0f;
+                if (t < 0.85f)
+                {   // starter motor cranking: whine plus compression pulses
+                    ph += (180f + t * 60f) / SRLow;
+                    float crank = Mathf.Max(0f, Mathf.Sin(2f * Mathf.PI * (5.5f + t * 2f) * t));
+                    x = Mathf.Sin(2f * Mathf.PI * ph) * 0.15f + lp.Process(Synth.Noise(rr)) * crank * 0.5f;
+                }
+                else
+                {   // catches: revs up then settles to idle
+                    float u = t - 0.85f;
+                    float rpm = 40f * (1f + 1.2f * Mathf.Exp(-u * 3f) * Mathf.Min(1f, u * 8f));
+                    ph2 += rpm / SRLow;
+                    for (int k = 1; k <= 8; k++) x += Mathf.Sin(2f * Mathf.PI * ph2 * k) / Mathf.Pow(k, 1.1f);
+                    x = lp.Process(x * 0.5f) * Mathf.Min(1f, u * 10f) * (1f - Mathf.Clamp01((t - 1.6f) / 0.3f));
+                }
+                d[i] += x;
+            }
+            return Clip("engine_start", d, SRLow, 0.7f);
+        }
+
+        AudioClip MakeCarDoor(bool close)
+        {
+            var rr = new System.Random(close ? 75 : 74);
+            var d = Buf(0.6f, SR);
+            if (close)
+            {
+                AddDecaySines(d, 0, SR, 0.5f, 26f, 85f, 140f, 410f);
+                AddNoiseBurst(d, 0, SR, 0.4f, 45f, 1800f, 60f, rr, 0.001f);
+                AddNoiseBurst(d, (int)(0.01f * SR), SR, 0.22f, 300f, 7000f, 2200f, rr, 0.0005f);
+                AddDecaySines(d, (int)(0.01f * SR), SR, 0.06f, 90f, 1900f, 3300f);
+            }
+            else
+            {
+                AddNoiseBurst(d, 0, SR, 0.4f, 280f, 6500f, 1800f, rr, 0.0005f);
+                AddDecaySines(d, 0, SR, 0.08f, 120f, 2100f, 3500f);
+                AddDecaySines(d, (int)(0.04f * SR), SR, 0.12f, 35f, 120f, 260f);
+            }
+            return Clip(close ? "car_door_close" : "car_door_open", d, SR, 0.6f);
+        }
+
+        AudioClip MakeCarCrash()
+        {
+            var rr = new System.Random(76);
+            var d = Buf(1.2f, SR);
+            AddDecaySines(d, 0, SR, 0.6f, 12f, 55f, 95f);
+            AddNoiseBurst(d, 0, SR, 0.7f, 9f, 3200f, 80f, rr, 0.001f);
+            AddDecaySines(d, 0, SR, 0.25f, 7f, 310f, 527f, 880f, 1340f);
+            for (int g = 0; g < 10; g++) AddNoiseBurst(d, (int)((0.05f + rr.NextDouble() * 0.4f) * SR), SR, 0.1f, 80f, 9000f, 2500f, rr);
+            return Clip("car_crash", d, SR, 0.8f);
         }
 
         AudioClip MakeCreak()

@@ -9,7 +9,8 @@ namespace TheLastCounty
             Shingles, ShinglesRed, MetalRoof, RustMetal, Floor, FloorDark, Plaster, PlasterGreen, Wallpaper, WallpaperRed, Trim, TrimDark, Door, Plank, Log,
             Stone, Metal, Chrome, Brass, Fabric, FabricRed, Leather, Mattress, Hay, Paper, Glass, LampOn, Neon, NeonRed, Tail, Headlight, LightBarRed, LightBarBlue,
             CarRed, CarBlue, CarWhite, CarPolice, Tire, Black, White, Bone, Blood, Ritual, Water, Sign, Ground, LineYellow, LineWhite, Rope, Fur, Book, BookRed, BookGreen,
-            Porcelain, Fridge, Wood, WoodLight, Grass, Candle;
+            Porcelain, Fridge, Wood, WoodLight, Grass, Candle,
+            Vinyl, VinylWarm, CeilingTile, PaintCream, PaintWhite, PaintBlue, Panel, Beige, Corkboard;
 
         public static void Init()
         {
@@ -33,6 +34,15 @@ namespace TheLastCounty
             FloorDark = Mats.Register("floor_dark", Mats.Lit(Color.white, ProceduralTextures.FloorBoards(new Color(0.32f, 0.22f, 0.15f), 17, out n), 0.35f, 0.25f, 0f, n));
             Plaster = Mats.Register("plaster", Mats.Lit(Color.white, ProceduralTextures.Plaster(new Color(0.78f, 0.74f, 0.66f), 18, out n), 0.4f, 0.08f, 0f, n));
             PlasterGreen = Mats.Register("plaster_green", Mats.Lit(Color.white, ProceduralTextures.Plaster(new Color(0.52f, 0.6f, 0.52f), 19, out n), 0.4f, 0.08f, 0f, n));
+            Vinyl = Mats.Register("vinyl", Mats.Lit(Color.white, ProceduralTextures.VinylTiles(new Color(0.82f, 0.8f, 0.74f), new Color(0.62f, 0.6f, 0.55f), 41, out n), 0.42f, 0.45f, 0f, n));
+            VinylWarm = Mats.Register("vinyl_warm", Mats.Lit(Color.white, ProceduralTextures.VinylTiles(new Color(0.85f, 0.8f, 0.68f), new Color(0.56f, 0.42f, 0.3f), 42, out n), 0.42f, 0.45f, 0f, n));
+            CeilingTile = Mats.Register("ceiling_tile", Mats.Lit(Color.white, ProceduralTextures.CeilingTiles(43, out n), 0.42f, 0.05f, 0f, n));
+            PaintCream = Mats.Register("paint_cream", Mats.Lit(Color.white, ProceduralTextures.Paint(new Color(0.88f, 0.83f, 0.72f), 44, out n), 0.5f, 0.12f, 0f, n));
+            PaintWhite = Mats.Register("paint_white", Mats.Lit(Color.white, ProceduralTextures.Paint(new Color(0.9f, 0.89f, 0.85f), 45, out n), 0.5f, 0.12f, 0f, n));
+            PaintBlue = Mats.Register("paint_blue", Mats.Lit(Color.white, ProceduralTextures.Paint(new Color(0.62f, 0.7f, 0.78f), 46, out n), 0.5f, 0.12f, 0f, n));
+            Panel = Mats.Register("wood_panel", Mats.Lit(Color.white, ProceduralTextures.WoodPanel(new Color(0.55f, 0.38f, 0.24f), 47, out n), 0.35f, 0.3f, 0f, n));
+            Beige = Mats.Register("beige_plastic", Mats.Lit(new Color(0.82f, 0.79f, 0.7f), null, 1f, 0.35f));
+            Corkboard = Mats.Register("cork", Mats.Lit(Color.white, ProceduralTextures.Concrete(new Color(0.62f, 0.45f, 0.28f), 48, out n), 0.8f, 0.05f, 0f, n));
             Wallpaper = Mats.Register("wallpaper", Mats.Lit(Color.white, ProceduralTextures.Wallpaper(new Color(0.65f, 0.58f, 0.42f), new Color(0.5f, 0.4f, 0.3f), 20), 0.5f, 0.05f));
             WallpaperRed = Mats.Register("wallpaper_red", Mats.Lit(Color.white, ProceduralTextures.Wallpaper(new Color(0.45f, 0.15f, 0.12f), new Color(0.3f, 0.1f, 0.08f), 21), 0.5f, 0.05f));
             Wood = Mats.Register("wood", Mats.Lit(new Color(0.55f, 0.4f, 0.28f), ProceduralTextures.FloorBoards(new Color(0.5f, 0.36f, 0.24f), 22, out n), 0.5f, 0.3f, 0f, n));

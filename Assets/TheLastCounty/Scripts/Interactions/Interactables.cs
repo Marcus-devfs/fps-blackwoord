@@ -75,7 +75,7 @@ namespace TheLastCounty
             if (isOpen == open) return;
             isOpen = open;
             target = open ? 100f : 0f;
-            AudioManager.At(open ? SoundBank.I.DoorCreak : SoundBank.I.DoorThud, transform.position, 0.7f, 0.1f);
+            AudioManager.At(AudioManager.Pick(open ? SoundBank.I.DoorOpen : SoundBank.I.DoorClose), transform.position, 0.6f, 0.06f, 1.5f, 25f);
         }
 
         void Update()

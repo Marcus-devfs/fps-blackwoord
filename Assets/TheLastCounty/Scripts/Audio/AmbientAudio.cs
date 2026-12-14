@@ -54,10 +54,10 @@ namespace TheLastCounty
             float outdoor = 1f - indoor * 0.75f;
             float mul = playing ? 1f : 0f;
 
-            Fade(wind, (0.22f + alt * 0.35f + n * 0.1f) * outdoor * mul, dt);
+            Fade(wind, (0.12f + alt * 0.3f + n * 0.05f) * outdoor * mul, dt);
             Fade(forestDay, (1f - n) * (0.25f + forest * 0.35f) * outdoor * mul, dt);
             Fade(forestNight, n * (0.3f + forest * 0.35f) * outdoor * mul, dt);
-            Fade(room, indoor * 0.35f * mul, dt);
+            Fade(room, indoor * 0.22f * mul, dt);
             float lowHp = Mathf.Clamp01(1f - p.health / 35f);
             Fade(heartbeat, p.IsDead ? 0f : lowHp * 0.8f * mul, dt * 2f);
             PostFX.I?.SetLowHealth(p.IsDead ? 0f : lowHp);
@@ -72,19 +72,25 @@ namespace TheLastCounty
                 var sb = SoundBank.I;
                 Vector3 dir = Quaternion.Euler(0, Random.Range(0f, 360f), 0) * Vector3.forward;
                 float r = Random.value;
+                bool oco = GameEvents.Has("oco_started") && !GameEvents.Has("boss_dead");   // eerie sounds only during the optional supernatural case
+                float town = Ext.FlatDistance(pos, Vector3.zero);
                 if (n > 0.5f)
                 {
-                    if (r < 0.35f) AudioManager.At(sb.Owl, pos + dir * Random.Range(25f, 50f) + Vector3.up * 8f, 0.5f, 0.1f, 10f, 120f);
-                    else if (r < 0.55f) AudioManager.At(sb.Howl, pos + dir * 90f, 0.55f, 0.15f, 30f, 400f);
-                    else if (r < 0.75f && forest > 0.3f) AudioManager.At(sb.TwigSnap, pos + dir * Random.Range(8f, 16f), 0.6f, 0.2f, 3f, 40f);
-                    else if (r < 0.85f) AudioManager.At(sb.Thunder, pos + dir * 300f + Vector3.up * 200f, 0.35f, 0.1f, 200f, 2000f);
-                    else if (Ext.FlatDistance(pos, Vector3.zero) < 160f) AudioManager.At(sb.DogBark, pos + dir * 60f, 0.4f, 0.1f, 10f, 150f);
+                    if (r < 0.35f) AudioManager.At(sb.Owl, pos + dir * Random.Range(30f, 60f) + Vector3.up * 8f, 0.35f, 0.1f, 10f, 120f);
+                    else if (r < 0.55f && town < 160f) AudioManager.At(sb.DogBark, pos + dir * 70f, 0.3f, 0.1f, 10f, 150f);
+                    else if (oco && r < 0.75f) AudioManager.At(sb.Howl, pos + dir * 90f, 0.5f, 0.15f, 30f, 400f);
+                    else if (oco && forest > 0.3f) AudioManager.At(sb.TwigSnap, pos + dir * Random.Range(8f, 16f), 0.55f, 0.2f, 3f, 40f);
                 }
                 else
                 {
-                    if (r < 0.25f && Ext.FlatDistance(pos, Vector3.zero) < 160f) AudioManager.At(sb.DogBark, pos + dir * 50f, 0.35f, 0.1f, 10f, 150f);
-                    else if (r < 0.45f && forest > 0.3f) AudioManager.At(sb.TwigSnap, pos + dir * Random.Range(10f, 20f), 0.4f, 0.2f, 3f, 40f);
-                    else if (r < 0.6f) AudioManager.At(sb.Owl, pos + dir * 60f + Vector3.up * 8f, 0.25f, 0.1f, 10f, 120f);
+                    // daytime: songbirds everywhere outdoors, dogs in town
+                    if (!p.IsIndoors && r < 0.7f && sb.BirdSongs != null)
+                    {
+                        oneShotT *= 0.35f;
+                        Vector3 bp = pos + dir * Random.Range(8f, 30f) + Vector3.up * Random.Range(3f, 9f);
+                        AudioManager.At(AudioManager.Pick(sb.BirdSongs), bp, Random.Range(0.18f, 0.32f), 0.12f, 4f, 60f);
+                    }
+                    else if (r < 0.85f && town < 160f) AudioManager.At(sb.DogBark, pos + dir * 50f, 0.3f, 0.1f, 10f, 150f);
                 }
             }
 

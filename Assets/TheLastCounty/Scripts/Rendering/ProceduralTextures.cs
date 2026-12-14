@@ -229,10 +229,79 @@ namespace TheLastCounty
                 float stripes = Mathf.Sin(u * Mathf.PI * 2f * 16f) > 0.85f ? 0.92f : 1f;
                 float stain = F(u, v, 2, 4, seed + 4) * (1f - v);
                 Color c = Mul(tint, (0.88f + n * 0.18f) * stripes);
-                c = Color.Lerp(c, new Color(0.35f, 0.3f, 0.2f), Mathf.Clamp01(stain - 0.45f) * 1.2f);
+                c = Color.Lerp(c, new Color(0.45f, 0.4f, 0.3f), Mathf.Clamp01(stain - 0.62f) * 0.5f);
                 c.a = 1f;
                 return new Sample(c, n);
             }, 1.2f, out normal, "plaster");
+        }
+
+        /// <summary>Clean painted drywall: faint roller texture, no grime (lived-in interiors).</summary>
+        public static Texture2D Paint(Color tint, int seed, out Texture2D normal)
+        {
+            return MakeWithNormal(256, (u, v) =>
+            {
+                float n = F(u, v, 16, 4, seed);
+                float roll = F(u * 0.5f, v * 3f, 8, 2, seed + 3);
+                Color c = Mul(tint, 0.95f + n * 0.06f + (roll - 0.5f) * 0.03f);
+                c.a = 1f;
+                return new Sample(c, n * 0.5f);
+            }, 0.6f, out normal, "paint");
+        }
+
+        /// <summary>Vinyl composition floor tiles (8x8 per texture), two alternating shades with mottled chips.</summary>
+        public static Texture2D VinylTiles(Color a, Color b, int seed, out Texture2D normal)
+        {
+            return MakeWithNormal(256, (u, v) =>
+            {
+                const int N = 8;
+                float bu = u * N, bv = v * N; int tx = Mathf.FloorToInt(bu), ty = Mathf.FloorToInt(bv);
+                float fu = bu - tx, fv = bv - ty;
+                float seam = Mathf.Min(Mathf.Min(SS(0f, 0.025f, fu), SS(1f, 0.975f, fu)), Mathf.Min(SS(0f, 0.025f, fv), SS(1f, 0.975f, fv)));
+                bool alt = ((tx + ty) & 1) == 0 && Noise.Hash(tx, ty, N, seed) > 0.25f;
+                Color baseC = alt ? a : b;
+                float chips = F(u, v, 64, 2, seed + 1);
+                float tone = 0.94f + Noise.Hash(tx, ty, N, seed + 5) * 0.1f;
+                Color c = Mul(baseC, tone * (0.9f + chips * 0.18f));
+                float scuff = F(u, v, 3, 3, seed + 8);
+                c = Color.Lerp(c, Mul(c, 0.88f), Mathf.Clamp01(scuff - 0.6f) * 2f);
+                c = Color.Lerp(Mul(c, 0.7f), c, seam);
+                c.a = 1f;
+                return new Sample(c, seam * 0.6f + chips * 0.05f);
+            }, 1.2f, out normal, "vinyl");
+        }
+
+        /// <summary>Suspended acoustic ceiling: 4x4 panels in a white metal grid, fissured surface.</summary>
+        public static Texture2D CeilingTiles(int seed, out Texture2D normal)
+        {
+            return MakeWithNormal(256, (u, v) =>
+            {
+                const int N = 4;
+                float bu = u * N, bv = v * N; int tx = Mathf.FloorToInt(bu), ty = Mathf.FloorToInt(bv);
+                float fu = bu - tx, fv = bv - ty;
+                float grid = Mathf.Min(Mathf.Min(SS(0f, 0.02f, fu), SS(1f, 0.98f, fu)), Mathf.Min(SS(0f, 0.02f, fv), SS(1f, 0.98f, fv)));
+                float pits = Noise.Hash(Mathf.FloorToInt(u * 256), Mathf.FloorToInt(v * 256), 256, seed) > 0.93f ? 0.86f : 1f;
+                float n = F(u, v, 32, 3, seed + 2);
+                Color panel = Mul(new Color(0.9f, 0.89f, 0.85f), (0.95f + n * 0.06f) * pits);
+                Color c = Color.Lerp(new Color(0.93f, 0.93f, 0.92f), panel, grid);
+                c.a = 1f;
+                return new Sample(c, grid * 0.7f + (pits < 1f ? -0.2f : 0f));
+            }, 1.5f, out normal, "ceiling");
+        }
+
+        /// <summary>Grooved wood wall paneling (wainscot / 70s-90s office paneling).</summary>
+        public static Texture2D WoodPanel(Color wood, int seed, out Texture2D normal)
+        {
+            return MakeWithNormal(256, (u, v) =>
+            {
+                const int N = 8;
+                float bu = u * N; int p = Mathf.FloorToInt(bu); float fu = bu - p;
+                float groove = SS(0f, 0.04f, fu) * SS(1f, 0.985f, fu);
+                float grain = F(u * 0.6f + p * 0.37f, v * 5f, 4, 4, seed + p);
+                float tone = 0.88f + Noise.Hash(p, 1, N, seed) * 0.2f;
+                Color c = Mul(wood, tone * (0.82f + grain * 0.3f) * Mathf.Lerp(0.55f, 1f, groove));
+                c.a = 1f;
+                return new Sample(c, groove * 0.7f + grain * 0.1f);
+            }, 1.6f, out normal, "panel");
         }
 
         public static Texture2D Bark(Color tint, int seed, out Texture2D normal)

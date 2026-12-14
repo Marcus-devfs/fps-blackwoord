@@ -61,8 +61,8 @@ namespace TheLastCounty
                 Props.Real(k.root, "tv", new Vector3(-w * 0.25f, 0, -d * 0.5f + 0.55f), 0f, 1f);
             }
             else Props.Real(k.root, "box", new Vector3(-w * 0.25f + 0.8f, 0, -d * 0.5f + 0.7f), rng.Range(0f, 360f), 1f);
-            Props.Chair(k, new Vector3(w * 0.25f - 0.5f, 0, -1.2f), 0f);
-            Props.Chair(k, new Vector3(w * 0.25f + 0.5f, 0, 0.1f), abandoned ? 140f : 180f);
+            Props.Chair(k, new Vector3(w * 0.25f - 0.5f, 0, -1.2f), 180f);
+            Props.Chair(k, new Vector3(w * 0.25f + 0.5f, 0, 0.1f), abandoned ? 320f : 0f);
             if (abandoned)
             {
                 Props.Crate(k, new Vector3(1.5f, 0, -d * 0.5f + 1f), 20f, 0.6f);
@@ -100,42 +100,84 @@ namespace TheLastCounty
             }
             sk.Finish();
 
-            // ---------------- sheriff station
+            // ---------------- sheriff station (small-town county office, early 90s: bright, tidy, working)
             {
-                var s = Spec("Delegacia", WorldMap.Sheriff, 0f, 16f, 12f, 3.6f, WM.Brick, WM.PlasterGreen, WM.FloorDark, WM.ConcreteDark, RoofType.Flat);
+                var s = Spec("Delegacia", WorldMap.Sheriff, 0f, 16f, 12f, 3.2f, WM.Brick, WM.PaintCream, WM.VinylWarm, WM.ConcreteDark, RoofType.Flat);
+                s.ceiling = WM.CeilingTile;
                 s.front.Add(new Opening { center = 0f, width = 1.8f, bottom = 0f, top = 2.4f, door = true, doubleDoor = true });
-                s.front.Add(Opening.Window(-4.5f, 1.8f)); s.front.Add(Opening.Window(4.5f, 1.8f));
-                s.left.Add(Opening.Window(-2f, 1.2f)); s.right.Add(Opening.Window(-2f, 1.2f));
+                s.front.Add(Opening.Window(-4.5f, 2.2f)); s.front.Add(Opening.Window(4.5f, 2.2f));
+                s.left.Add(Opening.Window(-2f, 1.6f)); s.right.Add(Opening.Window(-2f, 1.6f));
+                s.left.Add(Opening.Window(3.6f, 0.9f, 1.5f, 2.3f)); s.right.Add(Opening.Window(3.6f, 0.9f, 1.5f, 2.3f));
                 s.back.Add(Opening.Window(3f, 0.8f, 1.6f, 2.3f)); s.back.Add(Opening.Window(-3f, 0.8f, 1.6f, 2.3f));
-                s.floorSurface = Surface.Wood; s.lightColor = new Color(0.9f, 0.95f, 1f); s.lightIntensity = 2.6f;
+                s.floorSurface = Surface.Tile; s.fluorescent = true; s.lightCount = 4;
+                s.lightColor = new Color(1f, 0.96f, 0.88f); s.lightIntensity = 2.4f;
                 var k = BuildingBuilder.Build(s, parent, doors);
-                Partition(k, WM.PlasterGreen, new Vector3(-8, 0, 1.2f), new Vector3(8, 0, 1.2f), 3.6f, 0.5f);
-                Props.Desk(k, new Vector3(-3f, 0, -1.5f), 180f);
-                Props.Desk(k, new Vector3(3.5f, 0, -1.5f), 180f);
-                Props.Chair(k, new Vector3(-3f, 0, -0.6f), 180f);
-                Props.Cabinet(k, new Vector3(-7.4f, 0, -2f), 90f, 0.9f, 1.6f, WM.Metal);
-                Props.Cabinet(k, new Vector3(-7.4f, 0, -3.2f), 90f, 0.9f, 1.6f, WM.Metal);
-                Props.Shelf(k, new Vector3(7.5f, 0, -3f), -90f, true, 1.4f, 4);
-                Props.Bench(k, new Vector3(-4.5f, 0, -5.2f), 0f);
-                Props.Picture(k, new Vector3(0f, 2f, 1.1f), 0f);
-                Props.Real(k.root, "clock", new Vector3(2.6f, 2.3f, 1.11f), 180f, 1f, null, false);
-                Props.Real(k.root, "chalkboard", new Vector3(6.2f, 0, 0.3f), 200f, 1f);
-                Props.Real(k.root, "fan", new Vector3(-1.5f, 3.6f - 0.52f, -2.5f), 0f, 1f, null, false);
-                Props.Real(k.root, "armchairmod", new Vector3(-6.4f, 0, -5.2f), 20f, 1f);
-                // cells
+                float H = s.h;
+                // wainscot along the office walls (skipping the double door), and on the cell-block partition
+                Props.Wainscot(k, new Vector3(-7.9f, 0, -5.9f), new Vector3(-1f, 0, -5.9f), Vector3.forward);
+                Props.Wainscot(k, new Vector3(1f, 0, -5.9f), new Vector3(7.9f, 0, -5.9f), Vector3.forward);
+                Props.Wainscot(k, new Vector3(-7.9f, 0, -5.9f), new Vector3(-7.9f, 0, 1.1f), Vector3.right);
+                Props.Wainscot(k, new Vector3(7.9f, 0, -5.9f), new Vector3(7.9f, 0, 1.1f), Vector3.left);
+                Partition(k, WM.PaintCream, new Vector3(-8, 0, 1.2f), new Vector3(8, 0, 1.2f), H, 0.5f, 1.2f);
+                Props.Wainscot(k, new Vector3(-7.9f, 0, 1.12f), new Vector3(-0.62f, 0, 1.12f), Vector3.back);
+                Props.Wainscot(k, new Vector3(0.62f, 0, 1.12f), new Vector3(7.9f, 0, 1.12f), Vector3.back);
+                Props.Doormat(k, new Vector3(0, 0, -5.3f), 0f);
+
+                // lobby: waiting bench, plant-free and clean; reception counter on the right, railing on the left
+                Props.Bench(k, new Vector3(-6f, 0, -5.45f), 180f);
+                Props.Real(k.root, "armchairmod", new Vector3(-7.3f, 0, -4.2f), 70f, 1f);
+                Props.WaterCooler(k, new Vector3(7.5f, 0, -5.5f), 90f);
+                Props.CorkBoard(k, new Vector3(-4.6f, 1.55f, -5.86f), 180f, 1.4f, 0.8f, 3);
+                Props.Railing(k, new Vector3(-7.9f, 0, -3.2f), new Vector3(-0.95f, 0, -3.2f));
+                Props.Counter(k, new Vector3(2.9f, 0, -3.3f), 0f, 3.8f, WM.WoodLight, WM.Panel);
+                Props.Computer(k, new Vector3(3.9f, 1.06f, -3.15f), 180f);
+                Props.Phone(k, new Vector3(2.6f, 1.06f, -3.2f), 160f);
+                Props.Real(k.root, "binder", new Vector3(1.6f, 1.06f, -3.25f), 80f, 1f, null, false);
+                Props.Real(k.root, "clipboard", new Vector3(2.1f, 1.06f, -3.45f), 10f, 1f, null, false);
+                Props.Chair(k, new Vector3(3.6f, 0, -2.5f), 0f);
+
+                // bullpen: sheriff's desk (left) and the deputy's desk (right); sitters face the front door
+                Props.Desk(k, new Vector3(-4.6f, 0, -1.1f), 180f, false);
+                Props.Computer(k, new Vector3(-5.05f, 0.785f, -1.15f), 200f);
+                Props.Phone(k, new Vector3(-4.0f, 0.785f, -0.85f), 170f);
+                Props.DeskLamp(k, new Vector3(-3.95f, 0.785f, -1.3f), 150f);
+                Props.Real(k.root, "notepads", new Vector3(-4.45f, 0.785f, -1.3f), 5f, 0.8f, null, false);
+                Props.Chair(k, new Vector3(-4.6f, 0, -0.25f), 0f);
+                Props.Chair(k, new Vector3(-4.3f, 0, -2.15f), 160f);                     // visitor chair, across the desk
+                Props.Desk(k, new Vector3(4.4f, 0, -0.9f), 180f, false);
+                Props.Computer(k, new Vector3(4.85f, 0.785f, -0.75f), 165f);
+                Props.Phone(k, new Vector3(3.85f, 0.785f, -0.7f), 190f);
+                Props.Real(k.root, "radio", new Vector3(4.2f, 0.785f, -1.15f), 0f, 0.8f, null, false);
+                Props.Real(k.root, "clipboard", new Vector3(3.95f, 0.785f, -1.2f), -20f, 1f, null, false);
+                Props.Chair(k, new Vector3(4.4f, 0, -0.05f), -10f);
+                // filing wall, maps and notices
+                for (int i = 0; i < 3; i++) Props.FilingCabinet(k, new Vector3(-7.55f, 0, -0.4f + i * 0.5f), -90f);
+                Props.Real(k.root, "drawercab", new Vector3(7.55f, 0, 0.45f), -90f, 0.72f);
+                Props.CoffeeStation(k, new Vector3(7.6f, 0, -0.55f), 90f);
+                Props.CorkBoard(k, new Vector3(-3.2f, 1.6f, 1.12f), 0f, 1.8f, 1f, 7);
+                Props.WallMap(k, new Vector3(3.4f, 1.65f, 1.12f), 0f);
+                Props.Real(k.root, "clock", new Vector3(1.6f, 2.45f, 1.11f), 180f, 1f, null, false);
+                Props.FlagStand(k, new Vector3(-6.6f, 0, 0.7f), 30f);
+                Props.Real(k.root, "fan", new Vector3(0f, H - 0.52f, -1.6f), 0f, 1f, null, false);
+                Props.Shelf(k, new Vector3(7.55f, 0, -4.1f), -90f, true, 1.2f, 4);
+
+                // cell block
                 Props.JailBars(k, new Vector3(-7.9f, 0, 3.4f), new Vector3(-1.5f, 0, 3.4f), 2.6f);
                 Props.JailBars(k, new Vector3(1.5f, 0, 3.4f), new Vector3(7.9f, 0, 3.4f), 2.6f);
-                Partition(k, WM.PlasterGreen, new Vector3(-1.5f, 0, 3.4f), new Vector3(-1.5f, 0, 6f), 3.6f);
-                Partition(k, WM.PlasterGreen, new Vector3(1.5f, 0, 3.4f), new Vector3(1.5f, 0, 6f), 3.6f);
-                Props.Bed(k, new Vector3(-6f, 0, 4.8f), 90f); Props.Bed(k, new Vector3(6f, 0, 4.8f), -90f, true);
+                Partition(k, WM.PaintWhite, new Vector3(-1.5f, 0, 3.4f), new Vector3(-1.5f, 0, 6f), H);
+                Partition(k, WM.PaintWhite, new Vector3(1.5f, 0, 3.4f), new Vector3(1.5f, 0, 6f), H);
+                Props.Bed(k, new Vector3(-6f, 0, 4.8f), 90f); Props.Bed(k, new Vector3(6f, 0, 4.8f), -90f);
+                Props.Real(k.root, "bucket", new Vector3(-2.2f, 0, 5.5f), 0f, 0.8f);
+                Props.Bench(k, new Vector3(0f, 0, 5.5f), 0f);
                 k.Finish();
                 Refs.sheriffStation = k.root;
-                Props.Document(parent, k.World(new Vector3(3.3f, 0.8f, -1.6f)), 20f, "sheriff_report");
-                Props.Ammo(parent, k.World(new Vector3(-7.3f, 1.62f, -2f)), 10);
-                Props.Medkit(parent, k.World(new Vector3(7.4f, 1.13f, -3f)));
-                Refs.sheriff = Npc(StoryContent.Sheriff, k.World(new Vector3(-3f, 0, -0.4f)), 180f, new Color(0.55f, 0.48f, 0.32f), new Color(0.25f, 0.24f, 0.2f), new Color(0.85f, 0.68f, 0.55f), true, true);
-                Refs.calebSafeSpot = k.World(new Vector3(-4.5f, 0, -5f)); Refs.calebSafeYaw = 180f;
-                Props.SignText(parent, k.World(new Vector3(0, 4.15f, -6.2f)), k.root.rotation, "DELEGACIA DO CONDADO", 7f, 0.8f, 40, new Color(0.9f, 0.88f, 0.8f), null);
+                Props.Document(parent, k.World(new Vector3(-4.25f, 0.8f, -1.0f)), 20f, "sheriff_report");
+                Props.Ammo(parent, k.World(new Vector3(-7.55f, 1.34f, 0.1f)), 10);
+                Props.Medkit(parent, k.World(new Vector3(7.55f, 0.92f, -0.25f)));
+                // the sheriff stands at the front corner of her desk, clear of the chair, facing whoever walks in
+                Refs.sheriff = Npc(StoryContent.Sheriff, k.World(new Vector3(-3.1f, 0, -2.45f)), 195f, new Color(0.55f, 0.48f, 0.32f), new Color(0.25f, 0.24f, 0.2f), new Color(0.85f, 0.68f, 0.55f), true, true);
+                Refs.calebSafeSpot = k.World(new Vector3(-4.6f, 0, -4.7f)); Refs.calebSafeYaw = 180f;
+                Props.SignText(parent, k.World(new Vector3(0, 3.75f, -6.2f)), k.root.rotation, "DELEGACIA DO CONDADO", 7f, 0.8f, 40, new Color(0.9f, 0.88f, 0.8f), null);
                 var flag = Props.Standalone("Flagpole", parent, WorldMap.Sheriff + new Vector2(-9.5f, -7.5f), 0f);
                 flag.Cyl(WM.Metal, Vector3.zero, 7f, 0.06f, true, 8, 0.04f);
                 flag.Finish();
@@ -177,9 +219,9 @@ namespace TheLastCounty
                 (new Vector2(45f, 21f), 0f, WM.SidingWhite, WM.Wallpaper, 1, false, "Casa dos Miller"),
                 (new Vector2(70f, 21f), 0f, WM.SidingYellow, WM.Plaster, 2, false, "Casa"),
                 (new Vector2(-18f, -20f), 180f, WM.SidingBlue, WM.WallpaperRed, 3, false, "Casa"),
-                (new Vector2(-45f, -21f), 180f, WM.SidingGrey, WM.Wallpaper, 4, true, "Casa Abandonada"),
+                (new Vector2(-45f, -21f), 180f, WM.SidingGrey, WM.Wallpaper, 4, true, "Casa à Venda"),
                 (new Vector2(66f, -22f), 180f, WM.SidingGreen, WM.Plaster, 5, false, "Casa"),
-                (new Vector2(-70f, 22f), 0f, WM.SidingWhite, WM.PlasterGreen, 6, false, "Casa"),
+                (new Vector2(-70f, 22f), 0f, WM.SidingWhite, WM.PaintBlue, 6, false, "Casa"),
             };
             foreach (var h in houses)
             {
@@ -187,7 +229,7 @@ namespace TheLastCounty
                 s.front.Add(Opening.Door(0f)); s.front.Add(Opening.Window(-3f)); s.front.Add(Opening.Window(3f));
                 s.left.Add(Opening.Window(-1.5f)); s.right.Add(Opening.Window(1.5f)); s.back.Add(Opening.Window(2.5f)); s.back.Add(Opening.Window(-2.5f));
                 s.porch = true;
-                s.brokenGlass = h.Item6; s.flicker = h.Item6; s.lightIntensity = h.Item6 ? 0.8f : 1.8f;
+                s.lights = !h.Item6; s.lightIntensity = 2f;
                 var k = BuildingBuilder.Build(s, parent, doors);
                 HouseInterior(k, s, h.Item5 * 7, h.Item6);
                 Props.Mailbox(k, new Vector3(3.5f, 0, -9f), 0f);
@@ -208,7 +250,7 @@ namespace TheLastCounty
                 var s = Spec("Bar Cervo Negro", WorldMap.Bar, 180f, 16f, 12f, 3.8f, WM.SidingRed, WM.WallpaperRed, WM.FloorDark, WM.MetalRoof, RoofType.Flat);
                 s.front.Add(Opening.Door(-3f)); s.front.Add(Opening.Window(2f, 2.2f)); s.front.Add(Opening.Window(5.6f, 2.2f));
                 s.right.Add(Opening.Window(0f, 1.4f)); s.back.Add(Opening.Door(5f));
-                s.lightColor = new Color(1f, 0.6f, 0.3f); s.lightIntensity = 2.4f; s.flicker = true;
+                s.lightColor = new Color(1f, 0.72f, 0.45f); s.lightIntensity = 2.6f;
                 var k = BuildingBuilder.Build(s, parent, doors);
                 Props.Counter(k, new Vector3(-3f, 0, 3f), 0f, 7f, WM.WoodLight, WM.Wood);
                 for (int i = 0; i < 6; i++) Props.BarStool(k, new Vector3(-6f + i * 1.15f, 0, 2.2f));
@@ -222,7 +264,7 @@ namespace TheLastCounty
                 for (int i = 0; i < 2; i++)
                 {
                     Props.Table(k, new Vector3(-5f + i * 3.5f, 0, -3.5f), 0f, 1f, 1f);
-                    Props.Chair(k, new Vector3(-5f + i * 3.5f, 0, -4.3f), 0f); Props.Chair(k, new Vector3(-5f + i * 3.5f, 0, -2.7f), 180f);
+                    Props.Chair(k, new Vector3(-5f + i * 3.5f, 0, -4.3f), 180f); Props.Chair(k, new Vector3(-5f + i * 3.5f, 0, -2.7f), 0f);
                 }
                 k.Box(WM.Wood, new Vector3(7.2f, 0.8f, 4.8f), new Vector3(1f, 1.6f, 0.6f)); // jukebox
                 Prim.Part(k.root, PrimitiveType.Cube, new Vector3(7.2f, 1.1f, 4.49f), new Vector3(0.8f, 0.6f, 0.02f), WM.Neon, null, "jukebox_glow", false);
@@ -237,7 +279,6 @@ namespace TheLastCounty
                 var nl = new GameObject("NeonLight").AddComponent<Light>();
                 nl.transform.position = k.World(new Vector3(0, 4.2f, -7.2f));
                 nl.type = LightType.Point; nl.color = new Color(1f, 0.4f, 0.15f); nl.range = 9f; nl.intensity = 2.5f; nl.shadows = LightShadows.None;
-                nl.gameObject.AddComponent<LightFlicker>().strength = 0.8f;
                 nl.transform.SetParent(parent, true);
                 var hum = nl.gameObject.AddComponent<AudioSource>();
                 hum.clip = SoundBank.I?.NeonHum; hum.loop = true; hum.spatialBlend = 1f; hum.minDistance = 1.5f; hum.maxDistance = 14f; hum.volume = 0.4f;
@@ -313,14 +354,14 @@ namespace TheLastCounty
             // ---------------- street furniture
             for (float x = -80f; x <= 80f; x += 22f)
             {
-                Props.StreetLamp(parent, new Vector2(x, 8.4f), 180f, Mathf.Abs(x - 14f) < 5f);
-                Props.StreetLamp(parent, new Vector2(x + 11f, -8.4f), 0f, Mathf.Abs(x + 11f + 47f) < 6f);
+                Props.StreetLamp(parent, new Vector2(x, 8.4f), 180f);
+                Props.StreetLamp(parent, new Vector2(x + 11f, -8.4f), 0f);
             }
             {
                 var fk = new Kit("Furniture", parent, new Vector3(0, WorldMap.SmoothHeight(0, 0), 0), 0f);
                 float y0 = fk.root.position.y;
                 Vector3 L(float x, float z) => new Vector3(x, WorldMap.Height(x, z) - y0 + 0.15f, z);
-                Props.Bench(fk, L(-28f, 7.5f), 180f); Props.Bench(fk, L(12f, -7.6f), 0f); Props.Bench(fk, L(52f, 7.5f), 180f);
+                Props.Bench(fk, L(-28f, 7.5f), 0f); Props.Bench(fk, L(12f, -7.6f), 180f); Props.Bench(fk, L(52f, 7.5f), 0f);
                 Props.TrashCan(fk, L(-31f, 7.4f)); Props.TrashCan(fk, L(15f, -7.4f), true); Props.TrashCan(fk, L(36f, -7.4f));
                 Props.Barrel(fk, L(22f, -12f)); Props.Barrel(fk, L(23f, -12.6f));
                 Props.Crate(fk, L(37f, -13f), 30f);

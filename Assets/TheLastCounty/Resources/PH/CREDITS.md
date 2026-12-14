@@ -72,3 +72,6 @@ Os arquivos foram convertidos (malha binária `.bytes` + texturas no layout do U
 | firepit | [stone_fire_pit](https://polyhaven.com/a/stone_fire_pit) | Sebastian Platen |
 | lantern | [wooden_lantern_01](https://polyhaven.com/a/wooden_lantern_01) | James Ray Cock |
 | flashlight | [vintage_flashlight](https://polyhaven.com/a/vintage_flashlight) | Omar M. El-Safy |
+| rifle | [bolt_action_rifle_7_62](https://polyhaven.com/a/bolt_action_rifle_7_62) | Mateusz Sadek |
+| drawercab | [drawer_cabinet](https://polyhaven.com/a/drawer_cabinet) | Ulan Cabanilla |
+| desklamp | [desk_lamp_arm_01](https://polyhaven.com/a/desk_lamp_arm_01) | Yann Kervran, Kuutti Siitonen |

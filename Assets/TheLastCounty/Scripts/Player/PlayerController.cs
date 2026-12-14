@@ -265,7 +265,7 @@ namespace TheLastCounty
             }
             if (SoundBank.I == null) return;
             if (SoundBank.I.Steps.TryGetValue(s, out var arr))
-                AudioManager.At(AudioManager.Pick(arr), transform.position, vol * 0.55f, 0.1f, 1f, 18f);
+                AudioManager.At(AudioManager.Pick(arr), transform.position + Vector3.up * 0.1f, vol * (IsSprinting ? 0.85f : 0.62f), 0.07f, 1.5f, 16f);
         }
 
         void UpdateInteraction()

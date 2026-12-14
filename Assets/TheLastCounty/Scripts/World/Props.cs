@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace TheLastCounty
 {
     /// <summary>Furniture, outdoor props, vehicles, signs and pickup objects.</summary>
-    public static class Props
+    public static partial class Props
     {
         public static readonly List<Light> NightLights = new List<Light>();
         public static readonly List<Renderer> NightEmissives = new List<Renderer>();

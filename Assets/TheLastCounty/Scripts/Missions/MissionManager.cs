@@ -497,7 +497,7 @@ namespace TheLastCounty
                 marker = () => NearestInGroup("m2_yard", "m2_ambush"),
                 enter = () =>
                 {
-                    AudioManager.I?.Sting(SoundBank.I.StingScare, 0.7f);
+                    AudioManager.I?.Sting(SoundBank.I.StingAction, 0.7f);
                     UIManager.I?.Thought("Faróis na estrada! Chegaram reforços pelo milharal!");
                     Spawn(EnemyType.Gunman, new Vector2(-180f, -232f), "m2_ambush", 6f, true);
                     Spawn(EnemyType.Thug, new Vector2(-172f, -240f), "m2_ambush", 6f, true);
@@ -589,7 +589,7 @@ namespace TheLastCounty
                 marker = () => NearestInGroup("m3_cabin"),
                 enter = () =>
                 {
-                    AudioManager.I?.Sting(SoundBank.I.StingScare, 0.7f);
+                    AudioManager.I?.Sting(SoundBank.I.StingAction, 0.7f);
                     UIManager.I?.Thought("Me seguiram até aqui! Ninguém entra nesta cabana.");
                     Spawn(EnemyType.Gunman, WorldMap.Cabin + new Vector2(28f, 10f), "m3_cabin", 6f, true);
                     Spawn(EnemyType.Thug, WorldMap.Cabin + new Vector2(-24f, 18f), "m3_cabin", 6f, true);
@@ -618,7 +618,7 @@ namespace TheLastCounty
                 checkpoint = WorldMap.Ground(new Vector2(camp.x + 45f, 0f)), checkpointYaw = -90f,
                 enter = () =>
                 {
-                    AudioManager.I?.Sting(SoundBank.I.StingScare, 0.6f);
+                    AudioManager.I?.Sting(SoundBank.I.StingAction, 0.6f);
                     Vector2 c2 = new Vector2(camp.x, camp.z);
                     Spawn(EnemyType.Gunman, c2 + new Vector2(8f, 6f), "m3_camp", 8f);
                     Spawn(EnemyType.Thug, c2 + new Vector2(-6f, 8f), "m3_camp", 8f);
@@ -746,7 +746,7 @@ namespace TheLastCounty
             bool Active() => ray != null && !GameEvents.Has("ray_caught") && Current != null && Current.id == "m_moore";
             while (Active() && !Near(ray.transform.position, 10f)) yield return null;
             if (!Active()) yield break;
-            AudioManager.I?.Sting(SoundBank.I.StingScare, 0.5f);
+            AudioManager.I?.Sting(SoundBank.I.StingAction, 0.5f);
             UIManager.I?.Thought("Ray: \"Eu não vou pra cadeia por causa do Lyle!\" — Ele está fugindo pela rua principal! Corra (Shift) e alcance ele!", 5f);
             ray.human?.SetClips("idle", "walk", "run");
             ray.moveSpeed = 5.2f;
@@ -796,7 +796,7 @@ namespace TheLastCounty
         void OnGarageOpened()
         {
             GameEvents.SetFlag("garage_open");
-            AudioManager.I?.Sting(SoundBank.I.StingScare, 0.8f);
+            AudioManager.I?.Sting(SoundBank.I.StingAction, 0.8f);
             P.Shake(0.3f);
             var a = EnemyBase.Spawn(EnemyType.Thug, R.garageInside + new Vector3(-1.2f, 0f, -1.6f), "m1_garage", null, true);
             var b = EnemyBase.Spawn(EnemyType.Gunman, R.garageInside + new Vector3(0.6f, 0f, 0.4f), "m1_garage", null, true);

@@ -106,7 +106,7 @@ namespace TheLastCounty
             Props.GasPump(can, new Vector3(3.5f, 0, 0), 0f);
             can.Finish();
             // broken canopy lights
-            PointLight(parent, can.World(new Vector3(-3f, 5f, 0)), new Color(0.85f, 0.95f, 1f), 14f, 2.2f, true);
+            PointLight(parent, can.World(new Vector3(-3f, 5f, 0)), new Color(1f, 0.95f, 0.88f), 14f, 2.6f);
             Props.SignText(parent, can.World(new Vector3(0, 5.4f, -4.6f)), can.root.rotation, "PETRO 9", 5f, 0.5f, 40, new Color(0.95f, 0.92f, 0.85f), null);
 
             // tall roadside sign
@@ -122,7 +122,7 @@ namespace TheLastCounty
                 var s = Spec("Loja do Posto", c + new Vector2(-9f, 10f), 0f, 12f, 9f, 3.4f, WM.SidingWhite, WM.Plaster, WM.Concrete, WM.MetalRoof, RoofType.Flat);
                 s.front.Add(Opening.Door(-3.5f)); s.front.Add(Opening.Window(1.5f, 4f, 0.8f, 2.5f));
                 s.right.Add(Opening.Door(2f));
-                s.brokenGlass = true; s.flicker = true; s.lightIntensity = 1.4f; s.lightColor = new Color(0.85f, 0.95f, 1f);
+                s.lightIntensity = 2.2f; s.lightColor = new Color(1f, 0.96f, 0.9f); s.fluorescent = true;
                 s.floorSurface = Surface.Concrete;
                 var k = BuildingBuilder.Build(s, parent, doors);
                 Props.Counter(k, new Vector3(2f, 0, -1.5f), 0f, 4f);
@@ -131,13 +131,11 @@ namespace TheLastCounty
                 Props.Cabinet(k, new Vector3(5.4f, 0, 3.6f), -90f, 1.2f, 1.9f, WM.Fridge);
                 Props.Crate(k, new Vector3(-5f, 0, -3.3f), 25f, 0.7f);
                 Props.Chair(k, new Vector3(-1f, 0, -0.2f), 110f);
-                k.Box(WM.Plank, new Vector3(-4f, 0.06f, 0.8f), new Vector3(1.2f, 0.12f, 0.3f), false, 35f); // fallen shelf plank
                 k.Finish();
                 Props.Document(parent, k.World(new Vector3(1.2f, 1.07f, -1.5f)), 15f, "gas_log");
                 Refs.gasNotebook = Props.Document(parent, k.World(new Vector3(3.2f, 0.02f, -0.6f)), 70f, "notebook_reyes", true);
                 Props.Ammo(parent, k.World(new Vector3(-3f, 1.13f, 2f)), 10);
                 Props.Medkit(parent, k.World(new Vector3(5.2f, 0.02f, 2.5f)));
-                Decal(parent, k.World(new Vector3(2.8f, 0.01f, -0.2f)), Vector3.up, 1.1f, BloodDecal, 40f);
             }
 
             // garage
@@ -145,7 +143,7 @@ namespace TheLastCounty
                 var s = Spec("Oficina", c + new Vector2(8f, 11f), 0f, 10f, 11f, 4.2f, WM.RustMetal, WM.ConcreteDark, WM.ConcreteDark, WM.MetalRoof, RoofType.Flat);
                 s.front.Add(Opening.Hole(0f, 4.2f, 3.4f));
                 s.left.Add(Opening.Window(2f, 1.4f, 1.4f, 2.4f));
-                s.brokenGlass = true; s.flicker = true; s.lightIntensity = 1.2f; s.lightColor = new Color(1f, 0.55f, 0.35f);
+                s.lightIntensity = 2.2f; s.lightColor = new Color(1f, 0.93f, 0.82f); s.fluorescent = true;
                 s.floorSurface = Surface.Concrete;
                 var k = BuildingBuilder.Build(s, parent, doors);
                 // workbench, tire stacks, car lift
@@ -165,8 +163,6 @@ namespace TheLastCounty
                 k.Box(WM.Metal, new Vector3(2.3f, 0.35f, -0.6f), new Vector3(1.1f, 0.7f, 0.8f));   // stripped engine block
                 k.Box(WM.Black, new Vector3(-0.6f, 0.12f, -1.8f), new Vector3(0.9f, 0.24f, 0.6f), false, 0f, 25f);
                 k.Finish();
-                Decal(parent, k.World(new Vector3(0.2f, 0.01f, 0.2f)), Vector3.up, 1.4f, BloodDecal, 10f);
-                Decal(parent, k.World(new Vector3(-1.5f, 0.01f, -2.4f)), Vector3.up, 1.6f, BloodDecal, 200f);
                 Refs.garageInside = k.World(new Vector3(0, 0.1f, 2.5f));
 
                 // roll-up door
@@ -215,14 +211,14 @@ namespace TheLastCounty
                 Refs.gasClues.Add(rgo);
             }
 
-            // blood trail from the car to the garage
+            // drag marks and a few drops from the car to the garage (crime scene evidence, kept small)
             Vector3 a = WorldMap.Ground(c + new Vector2(6.5f, -4f), 0.16f);
             Vector3 b = WorldMap.Ground(c + new Vector2(8f, 4.5f), 0.16f);
-            for (int i = 0; i < 9; i++)
+            for (int i = 0; i < 9; i += 2)
             {
                 Vector3 p = Vector3.Lerp(a, b, i / 8f) + new Vector3(Mathf.Sin(i * 1.7f) * 0.4f, 0, 0);
                 p.y = baseY + 0.06f;
-                Decal(parent, p, Vector3.up, UnityEngine.Random.Range(0.6f, 1.1f), BloodDecal, i * 47f);
+                Decal(parent, p, Vector3.up, UnityEngine.Random.Range(0.35f, 0.55f), BloodDecal, i * 47f);
             }
             Refs.gasClues.Add(Clue(parent, new Vector3(a.x, baseY + 0.3f, a.z),
                 "Sangue e marcas de arrasto da viatura até a oficina. Dois pares de botas diferentes... e um cartucho calibre 12 no cascalho. Levaram o Reyes pra dentro.", "gas_clues", 3, "clue_blood").gameObject);
@@ -270,8 +266,7 @@ namespace TheLastCounty
 
         IEnumerator Roll()
         {
-            AudioManager.At(SoundBank.I.DoorCreak, transform.position, 1f, 0.05f, 4f, 50f);
-            AudioManager.At(SoundBank.I.DoorThud, transform.position, 0.6f, 0.1f, 4f, 40f);
+            AudioManager.At(SoundBank.I.RollUpDoor, transform.position, 0.9f, 0.04f, 4f, 45f);
             Vector3 start = transform.localPosition;
             Vector3 end = start + Vector3.up * 3.2f;
             float t = 0f;
