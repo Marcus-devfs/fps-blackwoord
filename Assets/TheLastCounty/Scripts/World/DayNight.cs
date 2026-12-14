@@ -11,8 +11,8 @@ namespace TheLastCounty
     public class DayNight : MonoBehaviour
     {
         public static DayNight I;
-        public float hour = 17.2f;
-        public float SecondsPerHour = 45f;
+        public float hour = 8.5f;
+        public float SecondsPerHour = 60f;
         public bool paused;
 
         Light sun;
@@ -169,7 +169,7 @@ namespace TheLastCounty
             {
                 sun.transform.rotation = Quaternion.LookRotation(sunDir);
                 sun.color = G(Mathf.Max(alt, 0f), new Color(1f, 0.5f, 0.3f), new Color(1f, 0.55f, 0.32f), new Color(1f, 0.95f, 0.86f));
-                sun.intensity = Mathf.Lerp(0.05f, 1.35f, Mathf.Clamp01(alt / 25f)) * dayW + 0.02f;
+                sun.intensity = Mathf.Lerp(0.05f, 1.6f, Mathf.Clamp01(alt / 25f)) * dayW + 0.02f;
             }
             else
             {
@@ -178,11 +178,11 @@ namespace TheLastCounty
                 sun.intensity = Mathf.Lerp(0.02f, 0.28f, Mathf.Clamp01((-alt - 2f) / 8f));
             }
 
-            RenderSettings.ambientSkyColor = G(alt, new Color(0.055f, 0.07f, 0.11f), new Color(0.32f, 0.26f, 0.3f), new Color(0.5f, 0.58f, 0.68f));
+            RenderSettings.ambientSkyColor = G(alt, new Color(0.07f, 0.085f, 0.13f), new Color(0.36f, 0.29f, 0.32f), new Color(0.58f, 0.66f, 0.76f));
             RenderSettings.ambientEquatorColor = G(alt, new Color(0.04f, 0.045f, 0.06f), new Color(0.3f, 0.2f, 0.16f), new Color(0.42f, 0.42f, 0.38f));
             RenderSettings.ambientGroundColor = G(alt, new Color(0.02f, 0.02f, 0.025f), new Color(0.12f, 0.09f, 0.07f), new Color(0.2f, 0.18f, 0.14f));
             RenderSettings.fogColor = G(alt, new Color(0.025f, 0.03f, 0.042f), new Color(0.45f, 0.32f, 0.26f), new Color(0.58f, 0.63f, 0.66f));
-            RenderSettings.fogDensity = G(alt, 0.0125f, 0.0075f, 0.0034f);
+            RenderSettings.fogDensity = G(alt, 0.0095f, 0.005f, 0.0016f);
 
             if (sky != null)
             {
@@ -362,7 +362,7 @@ namespace TheLastCounty
             transform.position = pos;
             float n = DayNight.I != null ? DayNight.I.Night01 : 0f;
             float forest = WorldMap.ForestDensity(pos.x, pos.z);
-            float a = Mathf.Lerp(0.035f, 0.11f, n) * (0.6f + forest * 0.8f);
+            float a = Mathf.Lerp(0.0f, 0.1f, n) * (0.5f + forest * 0.8f);
             Color c = RenderSettings.fogColor * 1.6f + new Color(0.08f, 0.08f, 0.09f);
             c.a = a;
             main.startColor = c;

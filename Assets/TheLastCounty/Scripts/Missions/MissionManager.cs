@@ -26,6 +26,11 @@ namespace TheLastCounty
     /// Story progression: an intro and three missions, each made of steps with an objective
     /// text, a HUD marker, a completion condition, checkpoints, combat encounters and rewards.
     /// </summary>
+    static class MissionExt
+    {
+        public static T Also<T>(this T t, Action<T> a) { a(t); return t; }
+    }
+
     public class MissionManager : MonoBehaviour
     {
         public static MissionManager I;
@@ -47,6 +52,9 @@ namespace TheLastCounty
         public void Init(WorldRefs refs)
         {
             R = refs;
+            Cases.Init();
+            try { CaseContent.SetupWorld(R); } catch (Exception e) { Debug.LogError("[Casos] falha ao montar a capela: " + e); }
+            SetupClosureSpots();
             BuildMissions();
 
             // bartender is always available
@@ -308,7 +316,7 @@ namespace TheLastCounty
                 marker = () => badge != null ? badge.transform.position + Vector3.up * 0.4f : (Vector3?)null,
                 enter = () =>
                 {
-                    UIManager.I?.Thought("Acabou... Aquilo brilhando no chão da oficina é um distintivo.");
+                    UIManager.I?.Thought("Acabou. No chão da oficina, um distintivo... e o que sobrou do uniforme do Tom Reyes. Ele não vai voltar pra casa.", 5f);
                     badge = Props.QuestItem(null, R.garageInside + Vector3.up * 0.02f, "badge_reyes", "Distintivo do ajudante Reyes",
                         "Distintivo de latão do Condado de Blackwood, manchado de sangue. Pertencia a Tom Reyes.", "got_badge", WM.Brass, new Vector3(0.14f, 0.02f, 0.1f));
                 },
@@ -324,6 +332,7 @@ namespace TheLastCounty
                     if (GameEvents.Has("m1_report")) return;
                     GameEvents.SetFlag("m1_report");
                     P.Inv.RemoveItem("badge_reyes");
+                    Cases.Solve("reyes", "Tom Reyes foi morto pela criatura escondida na oficina do Petro 9. O distintivo voltou para a xerife.");
                 }),
                 done = () => GameEvents.Has("m1_report"),
             });
@@ -355,6 +364,11 @@ namespace TheLastCounty
                     UIManager.I?.Thought("Tem gente andando pelo quintal... e eles não andam como gente.");
                     var walter = Spawn(EnemyType.Possessed, WorldMap.Farm + new Vector2(10f, 10f), "m2_yard", 14f);
                     walter.name = "Walter Hale (possuído)";
+                    walter.onDeath = _ =>
+                    {
+                        UIManager.I?.Thought("Aquele era o Walter Hale... o que restava dele. O Caleb não precisa saber como foi.", 5f);
+                        Cases.Note("hale", "Walter Hale estava possuído e morreu no quintal da fazenda.");
+                    };
                     Spawn(EnemyType.Possessed, WorldMap.Farm + new Vector2(-14f, 8f), "m2_yard", 12f);
                     Spawn(EnemyType.PossessedGunner, WorldMap.Farm + new Vector2(-4f, -18f), "m2_yard", 10f);
                 },
@@ -401,11 +415,100 @@ namespace TheLastCounty
             {
                 if (GameEvents.Has("caleb_rescued")) return;
                 GameEvents.SetFlag("caleb_rescued");
+                Cases.Hear("caleb", "hale", StoryContent.Caleb, "Meu pai foi à cabana do Crane e voltou com os olhos pretos. A mamãe foi atrás dele no bosque e não voltou.");
                 R.caleb.SetCrouched(false);
                 Vector3 outside = R.barnInside + (R.barnDoor != null ? (R.barnDoor.transform.position - R.barnInside).Flat().normalized * 8f : Vector3.right * 8f);
                 R.caleb.WalkTo(outside, () => R.caleb.Teleport(R.calebSafeSpot, R.calebSafeYaw));
             };
+            m2.steps.Add(new MissionStep
+            {
+                text = "Volte à delegacia e conte tudo à xerife",
+                marker = () => SheriffMarker,
+                checkpoint = WorldMap.Ground(WorldMap.Farm + new Vector2(8f, 4f)), checkpointYaw = 30f,
+                enter = () => R.sheriff.SetLines(StoryContent.SheriffAfterM2, () =>
+                {
+                    if (GameEvents.Has("m2_report")) return;
+                    GameEvents.SetFlag("m2_report");
+                    Cases.Solve("hale", "Caleb Hale foi resgatado. Walter, possuído, não pôde ser salvo. Martha seguiu o marido até o bosque.");
+                }),
+                done = () => GameEvents.Has("m2_report"),
+            });
             missions.Add(m2);
+
+            // ---------------- case: the empty chapel (investigation only, no combat)
+            var mc = new Mission
+            {
+                id = "m_moore", title = "A Capela Vazia",
+                summary = "O Padre Moore sumiu em 9/10, um dia depois de escrever que alguém mexeu no porão da capela. A xerife precisa de provas — não de histórias de fantasma.",
+                rewardText = "+12 munições e um mandado contra Silas Crane",
+                reward = () => Give(12, 0),
+            };
+            mc.steps.Add(new MissionStep
+            {
+                text = "Investigue a capela e o cemitério",
+                progress = () => "(" + ((Cases.Has("basement") ? 1 : 0) + (Cases.Has("glasses") ? 1 : 0) + (Cases.Has("grave") ? 1 : 0)) + "/3 evidências)",
+                marker = () =>
+                {
+                    foreach (var sp in CaseContent.MooreSpots) if (sp != null && sp.CanInteract) return sp.transform.position + Vector3.up * 0.6f;
+                    return church + Vector3.up * 3f;
+                },
+                checkpoint = StationDoor, checkpointYaw = 180f,
+                enter = () =>
+                {
+                    GameEvents.SetFlag("moore_started");
+                    Cases.Open("moore");
+                    R.sheriff.SetLines(StoryContent.SheriffWaitingMoore);
+                    UIManager.I?.Thought("Nada de tiros desta vez. Olhos abertos, caderno na mão.");
+                },
+                done = () => Cases.Has("basement") && Cases.Has("glasses") && Cases.Has("grave"),
+            });
+            mc.steps.Add(new MissionStep
+            {
+                text = "Interrogue Eli Marsh, o coveiro",
+                marker = () => CaseContent.EliNpc != null ? CaseContent.EliNpc.transform.position + Vector3.up * 2.1f : (Vector3?)null,
+                done = () => GameEvents.Has("met_eli"),
+            });
+            mc.steps.Add(new MissionStep
+            {
+                text = "Confira a versão do Eli: galpão do coveiro, Mercearia Hollis e o caderno de fiado do bar",
+                progress = () => "(" + ((Cases.Has("boots") ? 1 : 0) + (GameEvents.Has("talked_dorothy") ? 1 : 0) + (Cases.Has("ledger") ? 1 : 0)) + "/3)",
+                marker = () =>
+                {
+                    if (!Cases.Has("boots") && CaseContent.ShedSpot != null) return CaseContent.ShedSpot.transform.position + Vector3.up * 0.8f;
+                    if (!GameEvents.Has("talked_dorothy") && CaseContent.DorothyNpc != null) return CaseContent.DorothyNpc.transform.position + Vector3.up * 2.1f;
+                    if (!Cases.Has("ledger") && R.bar != null) return R.bar.TransformPoint(new Vector3(-1f, 1.4f, 3f));
+                    return null;
+                },
+                enter = () => UIManager.I?.Thought("Ele disse que estava dormindo... e que viu o Walter na capela. Uma das duas é mentira."),
+                done = () => Cases.Has("boots") && GameEvents.Has("talked_dorothy") && Cases.Has("ledger"),
+            });
+            mc.steps.Add(new MissionStep
+            {
+                text = "Confronte Eli Marsh com as contradições",
+                progress = () => "(" + ((Cases.Contradicted("eli_dig") ? 1 : 0) + (Cases.Contradicted("eli_walter") ? 1 : 0) + (Cases.Contradicted("eli_coin") ? 1 : 0)) + "/3 mentiras expostas)",
+                marker = () => CaseContent.EliNpc != null ? CaseContent.EliNpc.transform.position + Vector3.up * 2.1f : (Vector3?)null,
+                enter = () => UIManager.I?.Thought("Hora de comparar o que o Eli disse com o que eu encontrei. Pergunte, depois apresente a evidência certa."),
+                done = () => GameEvents.Has("eli_confessed") && !UIManager.I.InquiryOpen,
+            });
+            mc.steps.Add(new MissionStep
+            {
+                text = "Apresente sua conclusão à xerife",
+                marker = () => SheriffMarker,
+                enter = () => R.sheriff.SetLines(StoryContent.SheriffMooreReady, () =>
+                {
+                    if (GameEvents.Has("moore_solved")) return;
+                    UIManager.I?.ShowDeduction(CaseContent.MooreDeduction(), () =>
+                    {
+                        GameEvents.SetFlag("moore_solved");
+                        Cases.Solve("moore", "Silas Crane matou o Padre Moore no porão da capela ao ser flagrado roubando o livro dos fundadores. Eli Marsh ocultou o corpo por dinheiro.");
+                        Cases.Note("crane", "Crane é o assassino do Padre Moore. Mandado de prisão assinado pela xerife.");
+                        Cases.Open("crane");
+                        UIManager.I?.ShowDialogue(StoryContent.SheriffMooreSolved(), () => GameEvents.SetFlag("moore_closed"));
+                    });
+                }),
+                done = () => GameEvents.Has("moore_closed"),
+            });
+            missions.Add(mc);
 
             // ---------------- mission 3
             var m3 = new Mission
@@ -465,6 +568,18 @@ namespace TheLastCounty
             });
             m3.steps.Add(new MissionStep
             {
+                text = "Examine o que restou junto ao altar",
+                progress = () => "(" + ((Cases.Has("wallet") ? 1 : 0) + (Cases.Has("scarf") ? 1 : 0) + (Cases.Has("ring") ? 1 : 0)) + "/3)",
+                marker = () =>
+                {
+                    foreach (var sp in closureSpots) if (sp != null && sp.CanInteract) return sp.transform.position + Vector3.up * 0.6f;
+                    return null;
+                },
+                enter = () => UIManager.I?.Thought("O altar virou cinza. No meio dos ossos há coisas que pertenciam a gente de verdade.", 5f),
+                done = () => Cases.Has("wallet") && Cases.Has("scarf") && Cases.Has("ring"),
+            });
+            m3.steps.Add(new MissionStep
+            {
                 text = "Volte a Blackwood e fale com a xerife",
                 marker = () => SheriffMarker,
                 checkpoint = WorldMap.Ground(WorldMap.Altar + new Vector2(0f, -24f)), checkpointYaw = 180f,
@@ -475,6 +590,7 @@ namespace TheLastCounty
                     {
                         if (GameEvents.Has("ending_talk")) return;
                         GameEvents.SetFlag("ending_talk");
+                        Cases.Solve("crane", "Silas Crane fez um pacto com o Oco para trazer Ada de volta e foi consumido por ele. O altar foi queimado.");
                         GameManager.I?.ShowEnding();
                     });
                     foreach (var e in EnemyBase.All.ToArray()) if (e != null && e.IsAlive && e.group.StartsWith("night")) Destroy(e.gameObject);
@@ -483,6 +599,28 @@ namespace TheLastCounty
                 done = () => GameEvents.Has("ending_talk"),
             });
             missions.Add(m3);
+        }
+
+        readonly List<ExamineSpot> closureSpots = new List<ExamineSpot>();
+
+        /// <summary>Non-combat closure: the barn ritual circle and the belongings left at the altar.</summary>
+        void SetupClosureSpots()
+        {
+            if (R.barnRitual != null)
+                ExamineSpot.Create(null, R.barnRitual.position + Vector3.up * 0.3f, "Examinar o círculo de sangue", "barn_ritual",
+                    "Sal, velas e ossos num círculo perfeito. O mesmo símbolo dos papéis que o Reyes copiou no caderno. Isso não é coisa do Walter.", 2.2f,
+                    () => GameEvents.Has("unlocked_barn_key"));
+            Func<bool> afterBoss = () => GameEvents.Has("boss_dead");
+            Vector3 G(float x, float z) => WorldMap.Ground(new Vector2(R.altarPos.x + x, R.altarPos.z + z), 0.25f);
+            closureSpots.Add(ExamineSpot.Create(R.altarRoot, G(3.2f, 2.4f), "Examinar a carteira", "wallet",
+                "A carteira do Daniel Pruitt. Habilitação, vinte dólares e a foto de uma menina sorrindo. O caminhoneiro nunca saiu deste bosque.", 1.2f, afterBoss)
+                .Also(s => s.onExamined = () => Cases.Solve("pruitt", "Daniel Pruitt foi levado pela criatura até o altar do Crane. Seus restos foram identificados pela carteira.")));
+            closureSpots.Add(ExamineSpot.Create(R.altarRoot, G(-3.4f, 1.6f), "Examinar o lenço", "scarf",
+                "Um lenço bordado com \"M.H.\". A Martha Hale chegou até aqui atrás do marido. Ninguém vai precisar contar isso ao Caleb hoje.", 1.2f, afterBoss)
+                .Also(s => s.onExamined = () => Cases.Note("hale", "Martha Hale seguiu Walter até o altar. O lenço dela estava entre os ossos.")));
+            closureSpots.Add(ExamineSpot.Create(R.altarRoot, G(0.8f, -3.4f), "Examinar os restos", "ring",
+                "Uma aliança de ouro num dedo seco: \"Silas & Ada, 1971\". O Oco cobrou o último pagamento do próprio Crane.", 1.2f, afterBoss)
+                .Also(s => s.onExamined = () => Cases.Note("crane", "Os restos de Silas Crane estavam junto ao altar, com a aliança de Ada.")));
         }
 
         void OnGarageOpened()
@@ -555,9 +693,10 @@ namespace TheLastCounty
                 // despawn at day when far away
                 if (!night && Ext.FlatDistance(e.transform.position, p.transform.position) > 90f) Destroy(e.gameObject);
             }
-            if (!night || alive >= 3) return;
+            if (!night || alive >= 2) return;
             Vector3 pp = p.transform.position;
             if (Ext.FlatDistance(pp, Vector3.zero) < 110f) return; // the town is a safe-ish zone
+            if (WorldMap.ForestDensity(pp.x, pp.z) < 0.3f && Ext.FlatDistance(pp, new Vector3(WorldMap.Cabin.x, 0, WorldMap.Cabin.y)) > 120f) return; // only the deep woods are dangerous at night
             for (int tries = 0; tries < 6; tries++)
             {
                 Vector2 dir = Random.insideUnitCircle.normalized;

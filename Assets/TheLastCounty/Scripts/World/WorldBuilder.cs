@@ -9,7 +9,7 @@ namespace TheLastCounty
     public class WorldRefs
     {
         public NpcCharacter sheriff, bartender, caleb;
-        public Transform sheriffStation, bar;
+        public Transform sheriffStation, bar, church, store;
         public DocumentItem gasNotebook;
         public Transform garageDoor; public Vector3 garageInside;
         public List<GameObject> gasClues = new List<GameObject>();
@@ -66,6 +66,10 @@ namespace TheLastCounty
             progress(0.74f, "Plantando a floresta...");
             yield return null;
             veg.Populate(2024);
+            progress(0.8f, "Mobiliando o condado...");
+            yield return null;
+            try { WorldDressing.Build(root); }
+            catch (System.Exception e) { Debug.LogError("[Dressing] falhou: " + e); }
             progress(0.85f, "Calculando caminhos (IA)...");
             yield return null;
             yield return BuildNavMesh();

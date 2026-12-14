@@ -22,7 +22,7 @@ namespace TheLastCounty
         public AudioClip CreatureGrowl, CreatureShriek, CreatureAttack, CreatureDeath, CreaturePain;
         public AudioClip PossessedGroan, PossessedWhisper, PossessedPain, PossessedDeath, PossessedAttack;
         public AudioClip BossRoar, BossDeath;
-        public AudioClip MusicExplore, MusicCombat, MusicMenu, StingStart, StingComplete, StingDiscover, StingScare, StingEnding;
+        public AudioClip MusicDay, MusicExplore, MusicCombat, MusicMenu, StingStart, StingComplete, StingDiscover, StingScare, StingEnding;
         public AudioClip UIClick, UINotify, Pickup, Paper, DoorCreak, DoorThud, KeyJingle, Heartbeat, FlashClick, PlayerHurt, PlayerDeath, Medkit, Locked, Burn;
 
         System.Random r = new System.Random(1234);
@@ -47,6 +47,7 @@ namespace TheLastCounty
                 () => { CreatureDeath = MakeDeathHowl("c_death", 2.2f, 700f); CreaturePain = MakeShriek("c_pain", 0.45f, 1300f); },
                 () => { PossessedGroan = MakeVoice("groan", 1.8f, 95f, 0); PossessedPain = MakeVoice("p_pain", 0.5f, 140f, 1); PossessedDeath = MakeVoice("p_death", 1.6f, 120f, 2); PossessedAttack = MakeVoice("p_attack", 0.6f, 160f, 3); PossessedWhisper = MakeWhisper(); },
                 () => { BossRoar = MakeBossRoar(); BossDeath = MakeDeathHowl("boss_death", 4f, 420f); },
+                () => { MusicDay = MakeDayMusic(); },
                 () => { MusicExplore = MakeExploreMusic(); },
                 () => { MusicCombat = MakeCombatMusic(); },
                 () => { MusicMenu = MakeMenuMusic(); },
@@ -575,6 +576,83 @@ namespace TheLastCounty
             if (t < 0f) return 0f;
             float env = Mathf.Exp(-t * 1.6f) * Mathf.Min(1f, t * 300f);
             return (Mathf.Sin(2f * Mathf.PI * f * t) + 0.45f * Mathf.Sin(4f * Mathf.PI * f * t) * Mathf.Exp(-t * 2f) + 0.2f * Mathf.Sin(6.02f * Mathf.PI * f * t) * Mathf.Exp(-t * 3f)) * env;
+        }
+
+        /// <summary>Plucked string (Karplus-Strong) — acoustic guitar / banjo-like tone.</summary>
+        static void Pluck(float[] buf, int start, int rate, float freq, float amp, float decay, System.Random rr)
+        {
+            int n = Mathf.Max(2, Mathf.RoundToInt(rate / freq));
+            var ring = new float[n];
+            for (int i = 0; i < n; i++) ring[i] = (float)(rr.NextDouble() * 2.0 - 1.0);
+            int len = (int)(rate * 3.2f);
+            int idx = 0; float prev = 0f;
+            for (int i = 0; i < len && start + i < buf.Length; i++)
+            {
+                float v = ring[idx];
+                float nv = (v + prev) * 0.5f * decay;
+                prev = v; ring[idx] = nv;
+                idx = (idx + 1) % n;
+                if (start + i >= 0) buf[start + i] += v * amp;
+            }
+        }
+
+        /// <summary>Daytime theme: warm americana — fingerpicked guitar over a soft bass, adventure/investigation mood.</summary>
+        AudioClip MakeDayMusic()
+        {
+            float bpm = 84f, beat = 60f / bpm; float len = beat * 64f;
+            var d = Loopable(len, 2f, SRLow, buf =>
+            {
+                var rr = new System.Random(3003);
+                // D - Bm - G - A  /  D - G - Em - A
+                float[][] chords =
+                {
+                    new[] { 146.8f, 220f, 293.7f, 370f }, new[] { 123.5f, 185f, 246.9f, 293.7f }, new[] { 98f, 196f, 246.9f, 293.7f }, new[] { 110f, 220f, 277.2f, 329.6f },
+                    new[] { 146.8f, 220f, 293.7f, 370f }, new[] { 98f, 196f, 246.9f, 293.7f }, new[] { 82.4f, 164.8f, 196f, 246.9f }, new[] { 110f, 220f, 277.2f, 329.6f },
+                };
+                int[] pick = { 0, 2, 1, 3, 2, 1, 3, 2 };
+                for (int bar = 0; bar < 16; bar++)
+                {
+                    var ch = chords[bar % 8];
+                    for (int e = 0; e < 8; e++)
+                    {
+                        float at = (bar * 4 + e * 0.5f) * beat + (float)rr.NextDouble() * 0.012f;
+                        int st = (int)(at * SRLow);
+                        float f = ch[pick[e]];
+                        Pluck(buf, st, SRLow, f, e == 0 ? 0.32f : 0.2f, 0.996f, rr);
+                    }
+                    // walking bass on beats 1 and 3
+                    for (int b = 0; b < 2; b++)
+                    {
+                        int st = (int)((bar * 4 + b * 2) * beat * SRLow);
+                        float f = ch[0] * (b == 0 ? 0.5f : 0.75f);
+                        for (int i = 0; i < SRLow * beat * 1.8f && st + i < buf.Length; i++)
+                        {
+                            float t = i / (float)SRLow;
+                            buf[st + i] += Mathf.Sin(2f * Mathf.PI * f * t) * Mathf.Exp(-t * 2.2f) * Mathf.Min(1f, t * 200f) * 0.28f;
+                        }
+                    }
+                    // soft brush on 2 and 4
+                    for (int b = 1; b < 4; b += 2)
+                        AddNoiseBurst(buf, (int)((bar * 4 + b) * beat * SRLow), SRLow, 0.035f, 18f, 5000f, 1200f, rr);
+                }
+                // simple melody (harmonica-like) in the second half
+                float[] mel = { 587.3f, 659.3f, 740f, 659.3f, 587.3f, 493.9f, 440f, 493.9f, 587.3f, 740f, 659.3f, 587.3f, 554.4f, 493.9f, 440f, 440f };
+                for (int n = 0; n < mel.Length; n++)
+                {
+                    int st = (int)((32 + n * 2) * beat * SRLow);
+                    float f = mel[n];
+                    for (int i = 0; i < SRLow * beat * 1.9f && st + i < buf.Length; i++)
+                    {
+                        float t = i / (float)SRLow;
+                        float env = Mathf.Min(1f, t * 12f) * Mathf.Exp(-t * 0.9f);
+                        float vib = 1f + 0.004f * Mathf.Sin(t * 2f * Mathf.PI * 5.5f);
+                        buf[st + i] += (Mathf.Sin(2f * Mathf.PI * f * vib * t) + 0.35f * Mathf.Sin(4f * Mathf.PI * f * vib * t) + 0.15f * Mathf.Sin(6f * Mathf.PI * f * t)) * env * 0.07f;
+                    }
+                }
+            });
+            Echo(d, SRLow, 0.32f, 0.2f, 2);
+            SoftClip(d, 1.2f);
+            return Clip("music_day", d, SRLow, 0.6f);
         }
 
         AudioClip MakeExploreMusic()

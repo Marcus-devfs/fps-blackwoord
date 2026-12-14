@@ -1,10 +1,12 @@
 # THE LAST COUNTY
 
-FPS de mundo aberto com terror sobrenatural, ambientado em **Blackwood County**, um condado rural americano fictício.
+FPS de mundo aberto de **investigação, aventura, ação e mistério**, ambientado em **Blackwood County**, um condado rural americano fictício.
+O sobrenatural aparece de vez em quando; o resto é cidade viva, testemunhas, provas e deduções.
 Projeto **Unity 6 (6000.0 LTS) + URP**, single-player, voltado para Mac com Apple Silicon.
 
-O mundo, os modelos, as texturas, os sons, a música e a interface são **gerados por código na inicialização**.
-Por isso o projeto não depende de nenhum asset externo, pago ou de terceiros, e não usa personagens ou marcas protegidos.
+- **Modelos 3D reais:** 66 modelos com materiais PBR (móveis, postes, hidrantes, barris, ferramentas, rochas, troncos, samambaias e a pistola em primeira pessoa). Vêm do [Poly Haven](https://polyhaven.com) e são licenciados em **CC0** (domínio público, uso comercial livre). Créditos em `Assets/TheLastCounty/Resources/PH/CREDITS.md`; o conversor está em `Tools/polyhaven/`.
+- **Gerado por código:** terreno, construções, personagens, sons e música continuam sendo gerados na inicialização.
+- **Sem dependências proprietárias:** nenhum asset pago, e nenhum personagem ou marca protegidos.
 
 ---
 
@@ -174,20 +176,36 @@ No menu de pausa dá para ajustar a sensibilidade, inverter o eixo Y e mudar os 
 O xerife de Blackwood County pede ajuda: pessoas estão desaparecendo e algo anda pela floresta à noite.
 A história é contada por documentos, bilhetes, diários e diálogos, que ficam todos salvos no diário (Tab).
 
-0. **Prólogo:** falar com o xerife na delegacia.
-1. **O Desaparecimento:** investigar o posto de gasolina abandonado na Rota 9.
-   - Encontrar 3 pistas (rastro de sangue, marcas de garra, rádio da viatura) e o caderno do frentista.
-   - Abrir a oficina e enfrentar a primeira criatura.
-   - Recuperar o distintivo e voltar ao xerife.
+0. **Prólogo:** falar com a xerife Ruth Calloway na delegacia.
+1. **O Desaparecimento:** investigar o posto Petro 9 na Rota 9.
+   - Encontrar 3 pistas (rastro de sangue, marcas de garra, rádio da viatura) e o caderno do ajudante Reyes.
+   - Abrir a oficina e enfrentar a criatura.
+   - Recuperar o distintivo. O destino do Reyes fica explícito, e o caso é encerrado com a xerife.
 2. **A Fazenda:** procurar a família Hale.
-   - Ler o diário da casa e encontrar a chave do celeiro.
-   - Sobreviver à emboscada de possuídos.
-   - Abrir o celeiro e resgatar o menino Caleb.
-3. **A Cabana:** seguir a trilha da floresta até a cabana isolada.
-   - Ler o diário e as páginas do ritual.
-   - Achar o querosene e queimar o altar.
-   - Derrotar **O Oco** e voltar à cidade ao amanhecer.
-   - Tela final com estatísticas.
+   - Ler o diário de Martha e achar a chave do celeiro.
+   - Sobreviver à emboscada; Walter Hale é identificado.
+   - Examinar o círculo ritual e resgatar Caleb, que conta o que houve com Martha.
+   - Voltar à delegacia.
+3. **A Capela Vazia** (caso novo, **só investigação, sem combate**): o que aconteceu com o Padre Moore?
+   - Examinar o porão da capela, os óculos quebrados e o túmulo dos fundadores revirado (onde há uma moeda de 1821).
+   - Interrogar o coveiro **Eli Marsh**.
+   - Conferir a versão dele no galpão de ferramentas, com **Dorothy Hollis** (mercearia) e no caderno de fiado do bar.
+   - Expor as 3 mentiras dele com a evidência certa. Ele confessa.
+   - Apresentar a conclusão à xerife: quem matou o padre, e qual prova sustenta isso.
+4. **A Cabana:** com o mandado, seguir a trilha do bosque até a cabana de Silas Crane.
+   - Ler os escritos e achar o querosene.
+   - Queimar o altar e derrotar **O Oco**.
+   - Examinar o que restou no altar. Isso encerra os casos de Daniel Pruitt, Martha Hale e do próprio Crane.
+   - Voltar à cidade ao amanhecer.
+
+**Investigação:** o diário (Tab) tem a aba **Casos e evidências**, com cada caso, suas provas e os depoimentos.
+
+- Num interrogatório, você faz perguntas, e cada resposta vira um depoimento registrado.
+- Quando algo não bate, use **Apresentar evidência**. A prova certa expõe a contradição.
+- Uma prova errada não pune: a testemunha só diz que aquilo não prova nada.
+- As deduções finais são escolhas: quem é o culpado e qual prova sustenta a acusação.
+
+**Cidade viva:** de dia, moradores andam pelas calçadas e conversam. Cada um tem falas com boatos e pistas. À noite, recolhem-se.
 
 Entre as missões, a exploração é livre, com segredos e suprimentos espalhados pelo mapa. Alguns exemplos:
 - caixa d'água
@@ -198,7 +216,7 @@ Entre as missões, a exploração é livre, com segredos e suprimentos espalhado
 - casa abandonada
 - bar Cervo Negro
 
-O ciclo de dia e noite é contínuo. À noite, criaturas extras rondam fora da cidade.
+O jogo começa de manhã, e o ciclo de dia e noite é contínuo: cada hora do jogo dura 1 minuto. À noite, no máximo duas criaturas rondam, e só no fundo do bosque.
 
 ### Locais do mapa
 

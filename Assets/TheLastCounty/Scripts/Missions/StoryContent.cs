@@ -124,7 +124,38 @@ namespace TheLastCounty
 
         public static DialogueLine[] SheriffWaitingM3() => new[]
         {
-            new DialogueLine(Sheriff, "O garoto Hale está seguro aqui na cidade. Siga a trilha atrás da capela, ao norte. A cabana do Crane fica no fundo do bosque."),
+            new DialogueLine(Sheriff, "O mandado está assinado. Siga a trilha atrás da capela, ao norte — a cabana do Crane fica no fundo do Bosque dos Corvos."),
+            new DialogueLine(Sheriff, "Traga ele vivo se puder, Harper. Mas volte vivo de qualquer jeito."),
+        };
+
+        public static DialogueLine[] SheriffAfterM2() => new[]
+        {
+            new DialogueLine(Sheriff, "Caleb chegou correndo, sujo de terra e tremendo. Está lá dentro, com um cobertor e um chocolate quente. Obrigada, Harper."),
+            new DialogueLine(PlayerName, "O Walter não era mais o Walter. Não tive escolha. A Martha foi atrás dele no bosque e não voltou — o Caleb viu."),
+            new DialogueLine(Sheriff, "Meu Deus... E o garoto jura que foi o Silas Crane que trouxe aquilo."),
+            new DialogueLine(Sheriff, "Acredito nele. Mas não posso invadir a casa de um homem com base no pesadelo de uma criança. Preciso de algo que pare de pé num tribunal."),
+            new DialogueLine(Sheriff, "Tem mais uma coisa: o Padre Moore. Sumiu no dia 9, logo depois de me deixar um bilhete sobre o porão da capela. Ninguém procurou direito — todo mundo achou que ele tinha ido embora com medo."),
+            new DialogueLine(Sheriff, "Descubra o que aconteceu com o padre. Fale com o Eli, o coveiro, e com a Dorothy, da mercearia. Sem tiros desta vez, investigador: perguntas."),
+        };
+
+        public static DialogueLine[] SheriffWaitingMoore() => new[]
+        {
+            new DialogueLine(Sheriff, "Capela ao norte da cidade. O Eli Marsh cuida do cemitério; a Dorothy, da mercearia, sabe de tudo que se compra e se vende aqui."),
+            new DialogueLine(Sheriff, "Anote tudo no diário. Se alguém mentir, a mentira vai aparecer quando você comparar os depoimentos com as provas."),
+        };
+
+        public static DialogueLine[] SheriffMooreReady() => new[]
+        {
+            new DialogueLine(Sheriff, "O Eli confessou? Então me diga, Harper — com provas. Quem matou o Padre Moore?"),
+        };
+
+        public static DialogueLine[] SheriffMooreSolved() => new[]
+        {
+            new DialogueLine(Sheriff, "Moedas de 1821 na cova, na mercearia e no caderno do Hank. Só um homem em Blackwood paga com elas."),
+            new DialogueLine(Sheriff, "Silas Crane matou o padre quando foi pego roubando o livro dos fundadores. O Eli vai responder por ocultação de cadáver."),
+            new DialogueLine(Sheriff, "Isso é suficiente para um mandado. O padre vai ter um enterro de verdade — e o Crane, um julgamento."),
+            new DialogueLine(PlayerName, "Se ainda sobrar um Crane para julgar. O Caleb disse que ele faz altares de ossos no bosque."),
+            new DialogueLine(Sheriff, "Então vá preparado. A trilha começa atrás da capela, ao norte. Leve esta munição."),
         };
 
         public static DialogueLine[] CalebRescue() => new[]
@@ -133,6 +164,8 @@ namespace TheLastCounty
             new DialogueLine(PlayerName, "Sou investigador. Sua mãe deixou um diário. Você está seguro agora, Caleb."),
             new DialogueLine(Caleb, "Meu pai não é mais meu pai. Ele foi até a cabana do velho Crane e voltou com os olhos pretos. A coisa fala pela boca dele."),
             new DialogueLine(Caleb, "O Crane chamou aquilo. Ele faz altares de ossos no bosque. A cabana fica no fim da trilha que começa atrás da capela, ao norte da cidade."),
+            new DialogueLine(PlayerName, "E a sua mãe, Caleb?"),
+            new DialogueLine(Caleb, "Ela me trancou aqui pra me proteger. Depois pegou a lanterna e foi atrás do papai no bosque... disse que ia trazer ele de volta. Ela não voltou."),
             new DialogueLine(Caleb, "Se você quer acabar com isso... tem que ser lá. Eu vou correr pra cidade, pra delegacia."),
         };
 
@@ -141,8 +174,10 @@ namespace TheLastCounty
             new DialogueLine(Sheriff, "Harper! Os cachorros pararam de uivar. As luzes da cidade estão estáveis pela primeira vez em semanas. O que aconteceu lá?"),
             new DialogueLine(PlayerName, "Silas Crane tentou trazer a esposa de volta. Fez um pacto com algo que vivia debaixo do bosque. Eu queimei o altar... e matei o que veio defendê-lo."),
             new DialogueLine(Sheriff, "E o Crane?"),
-            new DialogueLine(PlayerName, "Ele deu ao Oco tudo o que tinha. No fim, isso incluiu ele mesmo."),
-            new DialogueLine(Sheriff, "Blackwood te deve muito, investigador. Não vai aparecer em relatório nenhum, mas deve."),
+            new DialogueLine(PlayerName, "Ele deu ao Oco tudo o que tinha. No fim, isso incluiu ele mesmo. Achei a aliança dele no altar — com o nome da Ada."),
+            new DialogueLine(PlayerName, "A carteira do Daniel Pruitt também estava lá. E o lenço da Martha Hale. Ela foi atrás do marido até o fim."),
+            new DialogueLine(Sheriff, "Pruitt tinha uma filha de seis anos. Vou eu mesma dar a notícia. E o Caleb... vai precisar de alguém."),
+            new DialogueLine(Sheriff, "Blackwood te deve muito, investigador. O relatório vai dizer \"homicídio e desaparecimentos solucionados\". O resto, a gente guarda."),
             new DialogueLine(PlayerName, "Deixe as luzes da capela acesas por um tempo, xerife. Só por garantia."),
         };
 

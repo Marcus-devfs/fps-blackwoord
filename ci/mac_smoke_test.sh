@@ -26,7 +26,7 @@ run() { # $1 = log file, rest = extra args
 }
 
 echo "== Tentativa 1: com dispositivo gráfico (Metal) =="
-run "$WORK/smoke.log"
+run "$WORK/smoke.log" -tlcShots "$WORK/shots"
 LOG="$WORK/smoke.log"
 if ! grep -q "TLC_SMOKE start" "$LOG" 2>/dev/null; then
   echo "O jogo não iniciou com gráficos neste runner; tentando sem dispositivo gráfico (-nographics)."

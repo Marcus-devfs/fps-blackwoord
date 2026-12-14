@@ -29,6 +29,8 @@ namespace TheLastCounty
             "Dica: a lanterna (F) ajuda à noite, mas também chama atenção.",
             "Dica: use o ataque corpo a corpo (V) para atordoar inimigos próximos.",
             "Dica: o Diário (Tab) guarda os documentos que você leu.",
+            "Dica: no diário, a aba Casos e evidências reúne depoimentos — procure o que não bate.",
+            "Dica: num interrogatório, apresente a evidência certa para expor uma mentira.",
             "Dica: aperte H para usar um kit médico.",
         };
 
@@ -78,6 +80,7 @@ namespace TheLastCounty
             jDocsTitle = c3.Find("Header").GetComponent<Text>();
             jDocsList = UIB.Place(UIB.Rect(c3, "List"), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -60), new Vector2(520, 700));
             UIB.Btn(journal, "Voltar  [Tab]", new Vector2(0.5f, 0), new Vector2(0, 50), new Vector2(300, 56), () => ToggleJournal(false), 22);
+            BuildJournalCases();
             journal.gameObject.SetActive(false);
 
             // ---------------- pause
@@ -114,9 +117,9 @@ namespace TheLastCounty
             UIB.Place(et.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -110), new Vector2(1400, 100));
             var ep = UIB.Txt(ending, "Epilogue",
                 "O altar queimou até virar cinza, e com ele o pacto de Silas Crane.\n" +
-                "Ao amanhecer, os moradores de Blackwood abriram as janelas pela primeira vez em semanas.\n" +
-                "Caleb Hale foi morar com a tia em outro condado. A xerife Calloway nunca escreveu o relatório completo.\n" +
-                "Mas no Bosque dos Corvos, quando o vento sopra do norte, ainda há quem jure ouvir alguém chamando um nome.",
+                "O Padre Moore teve enfim um enterro digno; Eli Marsh respondeu pela cova que cavou.\n" +
+                "Tom Reyes e Daniel Pruitt voltaram para casa num caixão, mas voltaram. Caleb Hale foi morar com a tia.\n" +
+                "Na manhã seguinte, a feira de sábado voltou à rua principal de Blackwood — e ninguém fechou as janelas.",
                 26, new Color(0.9f, 0.87f, 0.8f), TextAnchor.UpperCenter, FontStyle.Italic);
             UIB.Place(ep.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -220), new Vector2(1400, 200));
             endingStats = UIB.Txt(ending, "Stats", "", 26, new Color(0.95f, 0.93f, 0.88f), TextAnchor.UpperCenter);
@@ -155,7 +158,7 @@ namespace TheLastCounty
                 24, new Color(0.92f, 0.9f, 0.84f), TextAnchor.UpperLeft);
             UIB.Stretch(ctext.rectTransform, 40, 30, 30, 30);
             controlsPanel.gameObject.SetActive(false);
-            var foot = UIB.Txt(menu, "Footer", "Um jogo de terror e investigação em primeira pessoa · todos os gráficos e sons gerados proceduralmente", 16, new Color(0.6f, 0.58f, 0.52f), TextAnchor.LowerLeft);
+            var foot = UIB.Txt(menu, "Footer", "Aventura, ação e investigação em primeira pessoa · modelos 3D CC0 (Poly Haven) e áudio procedural", 16, new Color(0.6f, 0.58f, 0.52f), TextAnchor.LowerLeft);
             UIB.Place(foot.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(110, 36), new Vector2(1400, 30));
             menu.gameObject.SetActive(false);
 
@@ -168,7 +171,7 @@ namespace TheLastCounty
             loadFill = UIB.Img(lbg.rectTransform, "Fill", UIB.Gold);
             UIB.Stretch(loadFill.rectTransform); loadFill.rectTransform.pivot = new Vector2(0, 0.5f);
             loadText = UIB.Txt(loading, "Status", "", 22, new Color(0.7f, 0.68f, 0.62f), TextAnchor.MiddleCenter);
-            UIB.Place(loadText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Vector2(1000, 40));
+            UIB.Place(loadText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -110), new Vector2(1500, 140));
             loadTip = UIB.Txt(loading, "Tip", Tips[UnityEngine.Random.Range(0, Tips.Length)], 20, new Color(0.55f, 0.53f, 0.48f), TextAnchor.MiddleCenter, FontStyle.Italic);
             UIB.Place(loadTip.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 80), new Vector2(1400, 40));
             loading.gameObject.SetActive(false);
@@ -254,13 +257,14 @@ namespace TheLastCounty
         public void ToggleJournal(bool open)
         {
             if (open == journalOpen) return;
-            if (open && (docOpen || dlgOpen)) return;
+            if (open && (docOpen || dlgOpen || inqOpen)) return;
             journalOpen = open;
             journal.gameObject.SetActive(open);
             if (open)
             {
                 journalOpenFrame = Time.frameCount;
                 RefreshJournal();
+                SetJournalMode(jCasesMode);
                 GameManager.I?.PushOverlay();
                 AudioManager.UI(SoundBank.I?.Paper, 0.6f);
             }
@@ -407,6 +411,7 @@ namespace TheLastCounty
         void UpdateScreens()
         {
             int f = Time.frameCount;
+            if (inqOpen) { UpdateInquiry(); return; }
             if (dlgOpen)
             {
                 var l = dlgLines[dlgIndex];

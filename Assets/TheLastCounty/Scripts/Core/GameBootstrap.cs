@@ -34,8 +34,47 @@ namespace TheLastCounty
 
         void Start() { StartCoroutine(Boot()); }
 
+        // ------------------------------------------------------------------ robust boot
+        // Every phase is timed and guarded: an exception can no longer silently kill the
+        // loading coroutine (which left the game frozen on the loading screen). Optional
+        // phases log and continue; a failure in an essential phase is shown on screen.
+
+        UIManager ui;
+        string fatal;
+        float phaseStart;
+
+        void Begin(string phase) { phaseStart = Time.realtimeSinceStartup; Debug.Log("[Boot] " + phase + "..."); }
+        void End(string phase) { Debug.Log("[Boot] " + phase + " ok (" + ((Time.realtimeSinceStartup - phaseStart) * 1000f).ToString("0") + " ms)"); }
+
+        bool Step(string phase, System.Action a, bool essential)
+        {
+            Begin(phase);
+            try { a(); End(phase); return true; }
+            catch (System.Exception e) { Fail(phase, e, essential); return false; }
+        }
+
+        void Fail(string phase, System.Exception e, bool essential)
+        {
+            Debug.LogError("[Boot] FALHA em '" + phase + "': " + e);
+            if (essential && fatal == null) fatal = phase + ": " + e.GetType().Name + " - " + e.Message;
+        }
+
+        /// <summary>Runs a coroutine step by step, catching exceptions (also in nested coroutines).</summary>
+        IEnumerator Guard(IEnumerator e, string phase, bool essential)
+        {
+            while (true)
+            {
+                object cur;
+                try { if (!e.MoveNext()) yield break; cur = e.Current; }
+                catch (System.Exception ex) { Fail(phase, ex, essential); yield break; }
+                if (cur is IEnumerator nested) yield return Guard(nested, phase, essential);
+                else yield return cur;
+            }
+        }
+
         IEnumerator Boot()
         {
+            Debug.Log("[Boot] The Last County " + Application.version + " | " + SystemInfo.operatingSystem + " | " + SystemInfo.processorType + " x" + SystemInfo.processorCount + " | " + SystemInfo.graphicsDeviceName + " | audio " + AudioSettings.outputSampleRate + " Hz");
             // reset static state (important after a restart)
             GameEvents.Reset();
             Mats.Reset();
@@ -56,45 +95,69 @@ namespace TheLastCounty
             tmpCam.clearFlags = CameraClearFlags.SolidColor; tmpCam.backgroundColor = Color.black;
             tmpCam.gameObject.AddComponent<AudioListener>();
 
-            var ui = UIManager.Create(sys);
+            ui = UIManager.Create(sys);
             ui.ShowLoading(true);
             ui.SetLoading(0f, "Iniciando...");
             yield return null;
 
             new GameObject("Audio").transform.SetParent(sys, false);
-            var audioMgr = sys.Find("Audio").gameObject.AddComponent<AudioManager>();
-            var bank = sys.Find("Audio").gameObject.AddComponent<SoundBank>();
-            yield return bank.Generate(p => ui.SetLoading(p * 0.25f, "Gravando os sons do condado..."));
-            AudioManager.I.SetMusic(bank.MusicMenu);
+            var audioGo = sys.Find("Audio").gameObject;
+            audioGo.AddComponent<AudioManager>();
+            var bank = audioGo.AddComponent<SoundBank>();
+            Begin("audio");
+            yield return Guard(bank.Generate(p => ui.SetLoading(p * 0.25f, "Gravando os sons do condado...")), "audio", false);
+            End("audio");
+            Step("music", () => AudioManager.I.SetMusic(bank.MusicMenu), false);
+            ui.SetLoading(0.25f, "Preparando efeitos...");
+            yield return null;
 
-            var fx = new GameObject("FX").AddComponent<FX>();
-            fx.transform.SetParent(sys, false);
-            fx.Init();
+            Step("fx", () =>
+            {
+                var fx = new GameObject("FX").AddComponent<FX>();
+                fx.transform.SetParent(sys, false);
+                fx.Init();
+            }, false);
 
             var worldGo = new GameObject("World");
             var world = worldGo.AddComponent<WorldBuilder>();
-            yield return world.Build((p, msg) => ui.SetLoading(0.25f + p * 0.7f, msg));
+            Begin("world");
+            yield return Guard(world.Build((p, msg) => ui.SetLoading(0.25f + p * 0.7f, msg)), "world", true);
+            End("world");
+            if (fatal != null) { ShowFatal(); yield break; }
 
-            DayNight.Create(sys);
-            PostFX.Create(sys);
-            MistFollower.Create(sys);
-
-            Vector3 start = WorldMap.Ground(WorldMap.PlayerStart, 0.1f);
-            Destroy(tmpCam.gameObject);
-            var player = PlayerController.Create(start, 90f);
-            player.SpawnPoint = start; player.SpawnYaw = 90f;
-
-            AmbientAudio.Create(sys);
-            var missions = sys.gameObject.AddComponent<MissionManager>();
-            missions.Init(world.Refs);
-            sys.gameObject.AddComponent<NightSpawner>();
+            Step("sky", () => { DayNight.Create(sys); PostFX.Create(sys); MistFollower.Create(sys); }, true);
+            PlayerController player = null;
+            Step("player", () =>
+            {
+                Vector3 start = WorldMap.Ground(WorldMap.PlayerStart, 0.1f);
+                Destroy(tmpCam.gameObject);
+                player = PlayerController.Create(start, 90f);
+                player.SpawnPoint = start; player.SpawnYaw = 90f;
+            }, true);
+            Step("ambient", () => AmbientAudio.Create(sys), false);
+            Step("missions", () =>
+            {
+                var missions = sys.gameObject.AddComponent<MissionManager>();
+                missions.Init(world.Refs);
+                sys.gameObject.AddComponent<NightSpawner>();
+                sys.gameObject.AddComponent<TownLife>().Init(world.Refs);
+            }, true);
+            if (fatal != null) { ShowFatal(); yield break; }
 
             ui.SetLoading(1f, "Pronto.");
             yield return new WaitForSecondsRealtime(0.3f);
             ui.ShowLoading(false);
             gm.State = GameState.Menu;
             ui.ShowMenu(true);
+            Debug.Log("[Boot] concluído em " + Time.realtimeSinceStartup.ToString("0.0") + " s");
             if (SmokeTest.Requested) sys.gameObject.AddComponent<SmokeTest>();
+        }
+
+        void ShowFatal()
+        {
+            string log = Application.platform == RuntimePlatform.OSXPlayer ? "~/Library/Logs/" + Application.companyName + "/" + Application.productName + "/Player.log" : "Player.log";
+            ui.SetLoading(1f, "<color=#e06a5a>Erro ao carregar o jogo</color>\n" + fatal + "\n\nLog completo: " + log);
+            if (SmokeTest.Requested) SmokeTest.Finish("boot-failed");
         }
     }
 }

@@ -54,6 +54,13 @@ namespace TheLastCounty
             Props.FridgeUnit(k, new Vector3(w * 0.5f - 0.5f, 0, pz - 1.6f), -90f);
             Props.Counter(k, new Vector3(w * 0.5f - 0.45f, 0, pz - 3f), -90f, 1.6f);
             Props.Table(k, new Vector3(w * 0.25f, 0, -0.6f), 0f, 1.2f, 0.8f);
+            Props.Real(k.root, "fan", new Vector3(-w * 0.25f, s.h - 0.52f, -0.5f), rng.Range(0f, 90f), 1f, null, false);
+            if (!abandoned)
+            {
+                Props.Real(k.root, "oillamp", new Vector3(w * 0.25f + 0.3f, 0.8f, -0.5f), rng.Range(0f, 360f), 0.6f, null, false);
+                Props.Real(k.root, "tv", new Vector3(-w * 0.25f, 0, -d * 0.5f + 0.55f), 0f, 1f);
+            }
+            else Props.Real(k.root, "box", new Vector3(-w * 0.25f + 0.8f, 0, -d * 0.5f + 0.7f), rng.Range(0f, 360f), 1f);
             Props.Chair(k, new Vector3(w * 0.25f - 0.5f, 0, -1.2f), 0f);
             Props.Chair(k, new Vector3(w * 0.25f + 0.5f, 0, 0.1f), abandoned ? 140f : 180f);
             if (abandoned)
@@ -111,6 +118,10 @@ namespace TheLastCounty
                 Props.Shelf(k, new Vector3(7.5f, 0, -3f), -90f, true, 1.4f, 4);
                 Props.Bench(k, new Vector3(-4.5f, 0, -5.2f), 0f);
                 Props.Picture(k, new Vector3(0f, 2f, 1.1f), 0f);
+                Props.Real(k.root, "clock", new Vector3(2.6f, 2.3f, 1.11f), 180f, 1f, null, false);
+                Props.Real(k.root, "chalkboard", new Vector3(6.2f, 0, 0.3f), 200f, 1f);
+                Props.Real(k.root, "fan", new Vector3(-1.5f, 3.6f - 0.52f, -2.5f), 0f, 1f, null, false);
+                Props.Real(k.root, "armchairmod", new Vector3(-6.4f, 0, -5.2f), 20f, 1f);
                 // cells
                 Props.JailBars(k, new Vector3(-7.9f, 0, 3.4f), new Vector3(-1.5f, 0, 3.4f), 2.6f);
                 Props.JailBars(k, new Vector3(1.5f, 0, 3.4f), new Vector3(7.9f, 0, 3.4f), 2.6f);
@@ -143,6 +154,7 @@ namespace TheLastCounty
                 Props.Crate(k, new Vector3(-5f, 0, -5.5f), 15f); Props.Crate(k, new Vector3(-5.2f, 0.8f, -5.4f), 40f, 0.6f);
                 Props.Barrel(k, new Vector3(-4.8f, 0, -3.8f), WM.Wood);
                 k.Finish();
+                Refs.store = k.root;
                 Props.SignText(parent, k.World(new Vector3(0, 5.3f, -7.2f)), k.root.rotation, "MERCEARIA HOLLIS", 9f, 1.2f, 60, new Color(0.95f, 0.92f, 0.82f), null);
                 Props.Ammo(parent, k.World(new Vector3(3.2f, 1.06f, -3f)), 12);
             }
@@ -200,8 +212,12 @@ namespace TheLastCounty
                 var k = BuildingBuilder.Build(s, parent, doors);
                 Props.Counter(k, new Vector3(-3f, 0, 3f), 0f, 7f, WM.WoodLight, WM.Wood);
                 for (int i = 0; i < 6; i++) Props.BarStool(k, new Vector3(-6f + i * 1.15f, 0, 2.2f));
-                Props.Shelf(k, new Vector3(-3f, 0, 5.7f), 180f, false, 6f);
-                for (int sh = 0; sh < 3; sh++) Props.Bottles(k, new Vector3(-3f, 0.62f + sh * 0.5f, 5.6f), 0f, 14, 50 + sh);
+                Props.Shelf(k, new Vector3(-3f, 0, 5.7f), 180f, false, 6f, Props.NoGoods);
+                for (int sh = 0; sh < 3; sh++) Props.Bottles(k, new Vector3(-3f, (PH.Has("shelfsteel2") ? 0.665f + sh * 0.507f : 0.62f + sh * 0.5f), 5.72f), 0f, 14, 50 + sh);
+                Props.Real(k.root, "register", new Vector3(-5.6f, 1.06f, 3.05f), 180f, 0.75f, null, false);
+                Props.Real(k.root, "cagelight", new Vector3(4f, 3.8f - 0.74f, 1.5f), 0f, 1f, null, false);
+                Props.Real(k.root, "clock", new Vector3(7.85f, 2.4f, -3.5f), -90f, 1f, null, false);
+                Props.Real(k.root, "barrels", new Vector3(6.9f, 0, 3.2f), 30f, 1f, "a");
                 Props.PoolTable(k, new Vector3(4f, 0, 1.5f), 0f);
                 for (int i = 0; i < 2; i++)
                 {
@@ -254,6 +270,7 @@ namespace TheLastCounty
                 k.Box(WM.Metal, new Vector3(0, 14.4f, -7f), new Vector3(0.6f, 0.08f, 0.08f), false);
                 k.Finish();
                 Props.Document(parent, k.World(new Vector3(0.4f, 1.02f, 6.4f)), 0f, "church_note");
+                Refs.church = k.root;
                 var candleLight = new GameObject("CandleLight").AddComponent<Light>();
                 candleLight.transform.position = k.World(new Vector3(0, 1.6f, 6.3f)); candleLight.transform.SetParent(parent, true);
                 candleLight.type = LightType.Point; candleLight.range = 6f; candleLight.intensity = 1.5f; candleLight.color = new Color(1f, 0.65f, 0.3f); candleLight.shadows = LightShadows.None;

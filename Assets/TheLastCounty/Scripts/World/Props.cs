@@ -18,10 +18,37 @@ namespace TheLastCounty
             k.Box(m, o + q * off, size, col, rot, xRot, zRot);
         }
 
+        // ------------------------------------------------------------------ real models (Resources/PH, CC0)
+        // Procedural props face -Z; the real models face +Z, hence the +180 on yaw where it matters.
+
+        /// <summary>Pass as seed to Shelf() for empty shelving (bar back shelf).</summary>
+        public const int NoGoods = 999;
+
+        static bool R(Kit k, string name, Vector3 p, float rot, float scale = 1f, string part = null, bool collide = true, Surface s = Surface.Wood)
+            => PH.Spawn(name, k.root, p, rot, scale, part, collide, s) != null;
+
+        static bool RS(Kit k, string name, Vector3 p, float rot, Vector3 size, bool collide = true, Surface s = Surface.Wood)
+            => PH.Stretch(name, k.root, p, rot, size, null, collide, s) != null;
+
+        /// <summary>Places a real model (if available) — used by the world dressing code.</summary>
+        public static bool Real(Transform parent, string name, Vector3 localPos, float rot, float scale = 1f, string part = null, bool collide = true, Surface s = Surface.Wood)
+            => PH.Spawn(name, parent, localPos, rot, scale, part, collide, s) != null;
+
+        /// <summary>Real model on the terrain at a world XZ position.</summary>
+        public static bool RealGround(Transform parent, string name, Vector2 pos, float rot, float scale = 1f, string part = null, bool collide = true, Surface s = Surface.Wood, float sink = 0.02f)
+        {
+            var go = PH.Spawn(name, parent, Vector3.zero, 0f, scale, part, collide, s);
+            if (go == null) return false;
+            go.transform.position = WorldMap.Ground(pos, -sink);
+            go.transform.rotation = Quaternion.Euler(0, rot, 0);
+            return true;
+        }
+
         // ------------------------------------------------------------------ furniture
 
         public static void Table(Kit k, Vector3 p, float rot, float w = 1.4f, float d = 0.8f, Material m = null)
         {
+            if (m == null && RS(k, "diningtable", p, rot, new Vector3(w, 0.8f, d))) return;
             m = m ?? WM.Wood;
             B(k, m, p, rot, new Vector3(0, 0.76f, 0), new Vector3(w, 0.05f, d));
             for (int i = 0; i < 4; i++)
@@ -30,6 +57,7 @@ namespace TheLastCounty
 
         public static void Chair(Kit k, Vector3 p, float rot, Material m = null)
         {
+            if (m == null && R(k, "diningchair", p, rot + 180f)) return;
             m = m ?? WM.Wood;
             B(k, m, p, rot, new Vector3(0, 0.45f, 0), new Vector3(0.45f, 0.05f, 0.45f));
             B(k, m, p, rot, new Vector3(0, 0.75f, 0.2f), new Vector3(0.45f, 0.55f, 0.05f), false);
@@ -39,6 +67,14 @@ namespace TheLastCounty
 
         public static void Bed(Kit k, Vector3 p, float rot, bool messy = false)
         {
+            if (PH.Has("bed"))
+            {
+                RS(k, "bed", p, rot + 180f, new Vector3(1.2f, 1.25f, 2.05f), true, Surface.Metal);
+                B(k, WM.Mattress, p, rot, new Vector3(0, 0.62f, 0f), new Vector3(1.1f, 0.16f, 1.9f), false);
+                B(k, WM.Fabric, p, rot, new Vector3(0, 0.72f, -0.25f), new Vector3(1.14f, 0.05f, 1.3f), false, messy ? 4f : 0f, messy ? 3f : 0f);
+                B(k, WM.White, p, rot, new Vector3(0, 0.75f, 0.7f), new Vector3(0.75f, 0.11f, 0.33f), false);
+                return;
+            }
             B(k, WM.Wood, p, rot, new Vector3(0, 0.25f, 0), new Vector3(1.5f, 0.3f, 2.05f));
             B(k, WM.Mattress, p, rot, new Vector3(0, 0.48f, 0.02f), new Vector3(1.4f, 0.18f, 1.95f), false);
             B(k, WM.Fabric, p, rot, new Vector3(0, 0.6f, -0.25f), new Vector3(1.42f, 0.06f, 1.3f), false, messy ? 4f : 0f, messy ? 3f : 0f);
@@ -48,6 +84,56 @@ namespace TheLastCounty
 
         public static void Shelf(Kit k, Vector3 p, float rot, bool books = true, float w = 1.2f, int seed = 0)
         {
+            if (books && w <= 1.6f && PH.Has("bookshelf"))
+            {
+                // the real bookshelf faces +Z; fill its shelves with procedural books
+                float sc = Mathf.Clamp(w / 1.38f, 0.75f, 1.15f);
+                R(k, "bookshelf", p + Quaternion.Euler(0, rot, 0) * new Vector3(0, 0, 0.12f), rot + 180f, sc);
+                var brng = new Rng(seed + (int)(p.x * 13 + p.z * 7));
+                float[] ys = { 0.10f, 0.36f, 0.66f, 0.95f, 1.28f, 1.65f };
+                float half = 0.62f * sc;
+                foreach (float y0 in ys)
+                {
+                    float x = -half;
+                    while (x < half - 0.06f)
+                    {
+                        float bw = brng.Range(0.025f, 0.06f), bh = brng.Range(0.16f, 0.24f);
+                        if (brng.Chance(0.2f)) { x += 0.14f; continue; }
+                        var mat = brng.Pick(new[] { WM.Book, WM.BookRed, WM.BookGreen, WM.Paper });
+                        B(k, mat, p, rot, new Vector3(x + bw * 0.5f, y0 * sc + bh * 0.5f + 0.012f, 0.1f), new Vector3(bw, bh, 0.2f), false, 0, brng.Chance(0.1f) ? 12f : 0f);
+                        x += bw + 0.004f;
+                    }
+                }
+                return;
+            }
+            if (!books && PH.Has("shelfsteel2"))
+            {
+                // metal store shelving units stocked with real small goods
+                int n = Mathf.Max(1, Mathf.RoundToInt(w / 0.62f));
+                float step = w / n;
+                var srng = new Rng(seed + 31 + (int)(p.x * 11 + p.z * 5));
+                string[] goods = { "oiltin", "box", "wine", "jerrycan", "oiltin", "box" };
+                float[] levels = { 0.13f, 0.64f, 1.15f, 1.65f };
+                for (int i = 0; i < n; i++)
+                {
+                    float cx = -w * 0.5f + step * (i + 0.5f);
+                    R(k, "shelfsteel2", p + Quaternion.Euler(0, rot, 0) * new Vector3(cx, 0, 0.05f), rot + 180f, 1f, null, true, Surface.Metal);
+                    foreach (float ly in levels)
+                    {
+                        if (seed == NoGoods || srng.Chance(0.25f)) continue;
+                        string g = srng.Pick(goods);
+                        int count = g == "jerrycan" ? 1 : srng.Range(1, 3);
+                        for (int c = 0; c < count; c++)
+                        {
+                            var lp = p + Quaternion.Euler(0, rot, 0) * new Vector3(cx - 0.16f + c * 0.16f + srng.Range(-0.03f, 0.03f), ly + 0.02f, 0.05f);
+                            float gs = g == "box" ? 0.55f : 1f;
+                            string part = g == "wine" ? PH.PartName("wine", srng.Range(0, 4)) : null;
+                            R(k, g, lp, rot + srng.Range(-25f, 25f) + 180f, gs, part, false);
+                        }
+                    }
+                }
+                return;
+            }
             B(k, WM.Wood, p, rot, new Vector3(0, 1.0f, 0.15f), new Vector3(w, 2f, 0.04f));
             B(k, WM.Wood, p, rot, new Vector3(-w * 0.5f, 1f, 0), new Vector3(0.04f, 2f, 0.32f), false);
             B(k, WM.Wood, p, rot, new Vector3(w * 0.5f, 1f, 0), new Vector3(0.04f, 2f, 0.32f), false);
@@ -77,6 +163,19 @@ namespace TheLastCounty
 
         public static void Desk(Kit k, Vector3 p, float rot, bool papers = true)
         {
+            if (PH.Has("officedesk"))
+            {
+                RS(k, "officedesk", p, rot + 180f, new Vector3(1.5f, 0.78f, 0.75f), true, Surface.Metal);
+                if (papers)
+                {
+                    var q = Quaternion.Euler(0, rot, 0);
+                    B(k, WM.Paper, p, rot, new Vector3(0.1f, 0.785f, 0.05f), new Vector3(0.3f, 0.006f, 0.22f), false);
+                    if (!R(k, "clipboard", p + q * new Vector3(0.38f, 0.785f, -0.05f), rot + 15f, 1f, null, false)) B(k, WM.Paper, p, rot, new Vector3(0.35f, 0.795f, -0.1f), new Vector3(0.22f, 0.01f, 0.3f), false);
+                    if (!R(k, "radio", p + q * new Vector3(-0.45f, 0.785f, 0.12f), rot + 180f, 0.8f, null, false)) B(k, WM.Black, p, rot, new Vector3(-0.45f, 0.86f, 0.15f), new Vector3(0.22f, 0.15f, 0.18f), false);
+                    R(k, "binder", p + q * new Vector3(-0.05f, 0.785f, 0.2f), rot - 10f, 1f, null, false);
+                }
+                return;
+            }
             B(k, WM.Wood, p, rot, new Vector3(0, 0.76f, 0), new Vector3(1.5f, 0.05f, 0.75f));
             B(k, WM.Wood, p, rot, new Vector3(-0.55f, 0.38f, 0), new Vector3(0.4f, 0.76f, 0.7f));
             B(k, WM.Wood, p, rot, new Vector3(0.72f, 0.38f, 0), new Vector3(0.05f, 0.76f, 0.7f), false);
@@ -90,6 +189,7 @@ namespace TheLastCounty
 
         public static void Cabinet(Kit k, Vector3 p, float rot, float w = 0.9f, float h = 1.8f, Material m = null)
         {
+            if (m != WM.Fridge && RS(k, "cabinet", p, rot + 180f, new Vector3(w, Mathf.Min(h, 1.3f), 0.5f))) return;
             B(k, m ?? WM.Wood, p, rot, new Vector3(0, h * 0.5f, 0), new Vector3(w, h, 0.5f));
             B(k, WM.Brass, p, rot, new Vector3(0.05f, h * 0.55f, -0.26f), new Vector3(0.03f, 0.12f, 0.02f), false);
             B(k, WM.Brass, p, rot, new Vector3(-0.05f, h * 0.55f, -0.26f), new Vector3(0.03f, 0.12f, 0.02f), false);
@@ -110,6 +210,7 @@ namespace TheLastCounty
 
         public static void Sofa(Kit k, Vector3 p, float rot, Material m = null)
         {
+            if (R(k, "sofa", p, rot + 180f, 1.2f, null, true, Surface.Wood)) return;
             m = m ?? WM.FabricRed;
             B(k, m, p, rot, new Vector3(0, 0.25f, 0), new Vector3(2f, 0.5f, 0.85f));
             B(k, m, p, rot, new Vector3(0, 0.6f, 0.35f), new Vector3(2f, 0.7f, 0.2f), false);
@@ -141,6 +242,7 @@ namespace TheLastCounty
 
         public static void BarStool(Kit k, Vector3 p)
         {
+            if (R(k, "barstool", p, (p.x * 37f) % 360f)) return;
             k.Cyl(WM.Chrome, p, 0.72f, 0.04f, false, 6);
             k.Cyl(WM.Leather, p + Vector3.up * 0.72f, 0.08f, 0.2f, true, 10);
         }
@@ -156,6 +258,12 @@ namespace TheLastCounty
         {
             var rng = new Rng(seed);
             var q = Quaternion.Euler(0, rot, 0);
+            if (PH.Has("wine"))
+            {
+                for (int i = 0; i < n; i++)
+                    R(k, "wine", p + q * new Vector3(-n * 0.05f + i * 0.1f, 0, rng.Range(-0.04f, 0.04f)), rot + rng.Range(0f, 360f), 1f, PH.PartName("wine", rng.Range(0, 4)), false);
+                return;
+            }
             for (int i = 0; i < n; i++)
             {
                 Vector3 o = p + q * new Vector3(-n * 0.05f + i * 0.1f, 0, rng.Range(-0.05f, 0.05f));
@@ -179,6 +287,8 @@ namespace TheLastCounty
 
         public static void Barrel(Kit k, Vector3 p, Material m = null)
         {
+            string bn = m == WM.Wood ? "barrels" : (Mathf.Abs((int)(p.x * 7 + p.z * 3)) % 2 == 0 ? "barrel" : "barrel3");
+            if (R(k, bn, p, p.x * 53f % 360f, 1f, bn == "barrels" ? "a" : null, true, bn == "barrels" ? Surface.Wood : Surface.Metal)) return;
             k.Cyl(m ?? WM.RustMetal, p, 0.9f, 0.3f, true, 12);
             k.mb.Cylinder(WM.Black, p + Vector3.up * 0.2f, 0.03f, 0.305f, 0.305f, 12, false);
             k.mb.Cylinder(WM.Black, p + Vector3.up * 0.7f, 0.03f, 0.305f, 0.305f, 12, false);
@@ -186,6 +296,7 @@ namespace TheLastCounty
 
         public static void Crate(Kit k, Vector3 p, float rot, float s = 0.8f)
         {
+            if (RS(k, "crate2", p, rot, new Vector3(s, s, s * 1.6f))) return;
             B(k, WM.Plank, p, rot, new Vector3(0, s * 0.5f, 0), Vector3.one * s);
             B(k, WM.TrimDark, p, rot, new Vector3(0, s * 0.5f, -s * 0.5f - 0.01f), new Vector3(s * 1.1f, 0.08f, 0.02f), false, 0, 45f);
         }
@@ -274,6 +385,21 @@ namespace TheLastCounty
         public static void StreetLamp(Transform parent, Vector2 pos, float rot, bool broken = false)
         {
             var k = Standalone("StreetLamp", parent, pos, rot);
+            if (PH.Has("lamp1"))
+            {
+                const float ls = 1.25f;
+                R(k, "lamp1", Vector3.zero, 0f, ls, null, true, Surface.Metal);
+                var rb = Prim.Part(k.root, PrimitiveType.Cube, new Vector3(0, 3.45f * ls, 0), new Vector3(0.16f, 0.22f, 0.16f), WM.LampOn, null, "bulb", false);
+                var rl = new GameObject("LampLight");
+                rl.transform.SetParent(k.root, false);
+                rl.transform.localPosition = new Vector3(0, 3.3f * ls, 0);
+                var pl = rl.AddComponent<Light>();
+                pl.type = LightType.Point; pl.range = 14f; pl.intensity = 5f; pl.color = new Color(1f, 0.74f, 0.45f);
+                pl.shadows = LightShadows.None;
+                if (broken) rl.AddComponent<LightFlicker>().strength = 0.9f;
+                NightLights.Add(pl); NightEmissives.Add(rb.GetComponent<Renderer>());
+                return;
+            }
             k.Cyl(WM.Metal, Vector3.zero, 6f, 0.08f, true, 8, 0.06f);
             k.Box(WM.Metal, new Vector3(0, 6f, 0.7f), new Vector3(0.08f, 0.08f, 1.4f), false);
             k.Box(WM.Metal, new Vector3(0, 5.9f, 1.35f), new Vector3(0.35f, 0.15f, 0.5f), false);
@@ -383,6 +509,7 @@ namespace TheLastCounty
 
         public static void Bench(Kit k, Vector3 p, float rot)
         {
+            if (R(k, "bench", p, rot + 180f, 1.25f)) return;
             B(k, WM.Plank, p, rot, new Vector3(0, 0.45f, 0), new Vector3(1.8f, 0.06f, 0.45f));
             B(k, WM.Plank, p, rot, new Vector3(0, 0.8f, 0.2f), new Vector3(1.8f, 0.3f, 0.05f), false, -10f);
             B(k, WM.Metal, p, rot, new Vector3(-0.8f, 0.22f, 0), new Vector3(0.06f, 0.45f, 0.4f), false);
@@ -398,6 +525,7 @@ namespace TheLastCounty
 
         public static void TrashCan(Kit k, Vector3 p, bool tipped = false)
         {
+            if (!tipped && R(k, "trashcan", p, p.x * 41f % 360f, 1f, null, true, Surface.Metal)) return;
             if (tipped) k.mb.Cylinder(WM.Metal, p + Vector3.up * 0.3f, 0.9f, 0.28f, 0.3f, 10, true, Quaternion.Euler(0, 0, 90));
             else k.Cyl(WM.Metal, p, 0.9f, 0.3f, true, 10, 0.28f);
         }

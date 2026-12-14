@@ -228,6 +228,15 @@ namespace TheLastCounty.EditorTools
             Make("Mat_LitEmissive", lit, m => { m.SetColor("_EmissionColor", Color.white); m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; });
             Make("Mat_LitCutout", lit, m => { m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", 0.5f); m.SetFloat("_Cull", 0f); m.EnableKeyword("_ALPHATEST_ON"); m.SetTexture("_BaseMap", Texture2D.whiteTexture); });
             Make("Mat_LitTransparent", lit, m => { m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f); });
+            // PBR templates for the real models (Resources/PH): keep these keyword sets in the build
+            Action<Material> pbr = m =>
+            {
+                m.SetTexture("_BumpMap", Texture2D.normalTexture); m.EnableKeyword("_NORMALMAP");
+                m.SetTexture("_MetallicGlossMap", Texture2D.whiteTexture); m.EnableKeyword("_METALLICSPECGLOSSMAP");
+                m.SetTexture("_OcclusionMap", Texture2D.whiteTexture); m.EnableKeyword("_OCCLUSIONMAP");
+            };
+            Make("Mat_PBR", lit, m => { pbr(m); });
+            Make("Mat_PBRCutout", lit, m => { pbr(m); m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", 0.5f); m.SetFloat("_Cull", 0f); m.EnableKeyword("_ALPHATEST_ON"); m.SetTexture("_BaseMap", Texture2D.whiteTexture); });
             if (unlit != null) Make("Mat_Unlit", unlit, m => { });
             if (particles != null)
             {
@@ -318,7 +327,7 @@ namespace TheLastCounty.EditorTools
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.defaultIsNativeResolution = true;
-            PlayerSettings.runInBackground = false;
+            PlayerSettings.runInBackground = true;
             PlayerSettings.visibleInBackground = false;
             PlayerSettings.resizableWindow = true;
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.tlcindie.thelastcounty");

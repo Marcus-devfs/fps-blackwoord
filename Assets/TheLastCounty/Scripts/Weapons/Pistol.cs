@@ -106,8 +106,9 @@ namespace TheLastCounty
             var lgo = new GameObject("HandL"); lgo.transform.SetParent(armL, false);
             lgo.AddComponent<MeshFilter>().sharedMesh = hl.Build("handL"); lgo.AddComponent<MeshRenderer>().sharedMaterials = hl.Materials.ToArray();
 
-            muzzle = gun.NewChild("Muzzle", new Vector3(0, 0.022f, 0.15f));
-            sight = gun.NewChild("Sight", new Vector3(0, 0.0535f, 0.0f));
+            bool real = UseRealModel(bgo, sgo, mgo);
+            muzzle = gun.NewChild("Muzzle", real ? new Vector3(0, 0.024f, 0.14f) : new Vector3(0, 0.022f, 0.15f));
+            sight = gun.NewChild("Sight", real ? new Vector3(0, 0.049f, 0.0f) : new Vector3(0, 0.0535f, 0.0f));
             adsPos = new Vector3(-sight.localPosition.x, -sight.localPosition.y, 0.25f);
 
             var fgo = new GameObject("MuzzleFlash");
@@ -117,6 +118,40 @@ namespace TheLastCounty
             flashQuad = fgo.AddComponent<MeshRenderer>();
             flashQuad.sharedMaterial = Mats.ParticleAdditive(FX.I != null ? FX.I.flashTex : ProceduralTextures.MuzzleFlash(), new Color(1f, 0.8f, 0.55f, 1f));
             flashQuad.enabled = false;
+        }
+
+        /// <summary>Swaps the procedural gun for the real service pistol model (frame, slide, hammer, trigger, magazine).</summary>
+        bool UseRealModel(GameObject frameGo, GameObject slideGo, GameObject magGo)
+        {
+            if (!PH.Has("pistol")) return false;
+            // model space: muzzle along -X, slide top at y=0.0785; rotate so the muzzle points +Z and align with the hands
+            var pos = new Vector3(0f, -0.035f, -0.038f);
+            var rot = Quaternion.Euler(0, 90f, 0);
+            Transform Holder(Transform parent, string n)
+            {
+                var h = parent.NewChild(n);
+                h.localPosition = pos; h.localRotation = rot;
+                return h;
+            }
+            bool Part(Transform parent, string part, Vector3 off)
+            {
+                var m = PH.GetMesh("pistol", part, out var mats);
+                if (m == null) return false;
+                var go = new GameObject("PH_pistol_" + part);
+                go.transform.SetParent(parent, false);
+                go.transform.localPosition = off;
+                go.AddComponent<MeshFilter>().sharedMesh = m;
+                go.AddComponent<MeshRenderer>().sharedMaterials = mats;
+                return true;
+            }
+            var fh = Holder(gun, "RealFrame");
+            if (!Part(fh, "frame", Vector3.zero)) { Destroy(fh.gameObject); return false; }
+            Part(fh, "hammer", Vector3.zero);
+            Part(fh, "trigger", Vector3.zero);
+            Part(Holder(slide, "RealSlide"), "slide", Vector3.zero);
+            Part(Holder(mag, "RealMag"), "mag", new Vector3(-0.1f, 0f, 0f));
+            Destroy(frameGo); Destroy(slideGo); Destroy(magGo);
+            return true;
         }
 
         void Update()

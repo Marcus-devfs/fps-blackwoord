@@ -183,7 +183,7 @@ namespace TheLastCounty
                 Decal(parent, k.World(new Vector3(3.5f, 2.2f, -5.61f)), k.root.rotation * Vector3.back, 1.4f, ClawDecal, 8f);
                 Props.SignText(parent, k.World(new Vector3(0, 3.9f, -5.62f)), k.root.rotation, "OFICINA", 4f, 0.5f, 40, new Color(0.9f, 0.85f, 0.75f), null);
                 Refs.gasClues.Add(Clue(parent, k.World(new Vector3(3.5f, 1.8f, -6.1f)),
-                    "Marcas de garra no metal... a mais de dois metros de altura. E estão do lado de DENTRO amassando pra fora.", "gas_clues", 3).gameObject);
+                    "Marcas de garra no metal... a mais de dois metros de altura. E estão do lado de DENTRO amassando pra fora.", "gas_clues", 3, "clue_claws").gameObject);
             }
 
             // Reyes' police car with radio
@@ -201,6 +201,7 @@ namespace TheLastCounty
                     UIManager.I?.ShowDialogue(StoryContent.DeputyRadio(), () =>
                     {
                         GameEvents.Add("gas_clues");
+                        GameEvents.SetFlag("clue_radio");
                         UIManager.I?.Notify("Pista encontrada (" + GameEvents.Count("gas_clues") + "/3)");
                         UIManager.I?.Thought("A última transmissão do Reyes. Ele estava aqui, e não estava sozinho.");
                         var g = rgo.GetComponentInChildren<Glint>(); if (g != null) Destroy(g.gameObject);
@@ -221,7 +222,7 @@ namespace TheLastCounty
                 Decal(parent, p, Vector3.up, UnityEngine.Random.Range(0.6f, 1.1f), BloodDecal, i * 47f);
             }
             Refs.gasClues.Add(Clue(parent, new Vector3(a.x, baseY + 0.3f, a.z),
-                "Um rastro de sangue... algo foi arrastado da viatura até a oficina. Pegadas largas demais, com garras.", "gas_clues", 3).gameObject);
+                "Um rastro de sangue... algo foi arrastado da viatura até a oficina. Pegadas largas demais, com garras.", "gas_clues", 3, "clue_blood").gameObject);
 
             // other dressing
             Props.Car(parent, WorldMap.Ground(c + new Vector2(-17f, 4f), 0f), 110f, WM.CarRed, false, true);

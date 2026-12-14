@@ -66,6 +66,10 @@ namespace TheLastCounty
             gm.StartNewGame();
             gm.DamageTakenMultiplier = 0f;
             yield return Wait(3f);
+            Debug.Log("TLC_SMOKE real models spawned=" + PH.Spawned);
+            string shots = Arg("-tlcShots");
+            if (!string.IsNullOrEmpty(shots)) yield return Tour(shots);
+            yield return InquiryCheck();
 
             var mm = MissionManager.I;
             int guard = 0;
@@ -95,6 +99,97 @@ namespace TheLastCounty
             gm.ShowEnding();
             yield return Wait(3f);
             Finish("complete");
+        }
+
+        static string Arg(string name)
+        {
+            var a = Environment.GetCommandLineArgs();
+            for (int i = 0; i < a.Length - 1; i++) if (string.Equals(a[i], name, StringComparison.OrdinalIgnoreCase)) return a[i + 1];
+            return null;
+        }
+
+        /// <summary>Opens and drives the interrogation and deduction screens to catch UI errors.</summary>
+        static IEnumerator InquiryCheck()
+        {
+            var ui = UIManager.I;
+            if (ui == null || CaseContent.EliInterrogation == null) yield break;
+            Cases.Collect("coin"); Cases.Collect("boots");
+            ui.ShowInterrogation(CaseContent.EliInterrogation);
+            yield return Wait(0.5f);
+            ui.Ask(CaseContent.EliInterrogation.topics[1]);
+            yield return Wait(0.5f);
+            ui.Present(Cases.Evidence("boots"));
+            yield return Wait(0.5f);
+            ui.CloseInquiry();
+            yield return Wait(0.5f);
+            ui.ShowDeduction(CaseContent.MooreDeduction(), null);
+            yield return Wait(0.5f);
+            ui.CloseInquiry();
+            yield return Wait(0.5f);
+            Debug.Log("TLC_SMOKE inquiry ui ok, contradicted eli_dig=" + Cases.Contradicted("eli_dig"));
+        }
+
+        /// <summary>Renders the player camera (with the weapon overlay) at key places/times to PNG files.</summary>
+        static IEnumerator Tour(string dir)
+        {
+            System.IO.Directory.CreateDirectory(dir);
+            var R = WorldBuilder.I != null ? WorldBuilder.I.Refs : null;
+            var P = PlayerController.I;
+            if (P == null || R == null) yield break;
+            Vector3 G(Vector2 p) => WorldMap.Ground(p, 0.1f);
+            float Yaw(Vector3 from, Vector3 to) => Mathf.Atan2(to.x - from.x, to.z - from.z) * Mathf.Rad2Deg;
+            IEnumerator Shot(string name, Vector3 pos, Vector3 look, float hour)
+            {
+                DayNight.I?.SetHour(hour);
+                P.Teleport(pos, Yaw(pos, look));
+                yield return Wait(2.2f);
+                KillNearbyEnemies(60f);
+                Capture(System.IO.Path.Combine(dir, name + ".png"));
+            }
+            Vector3 town = G(new Vector2(-48f, -3f));
+            yield return Shot("01_town_morning", town, G(new Vector2(20f, 2f)), 9f);
+            yield return Shot("02_town_street_sidewalk", G(new Vector2(18f, -6.4f)), G(new Vector2(-30f, 4f)), 11f);
+            yield return Shot("03_sheriff_office", R.sheriffStation.TransformPoint(new Vector3(5.5f, 0.1f, -5f)), R.sheriffStation.TransformPoint(new Vector3(-3f, 0.8f, 0f)), 10f);
+            yield return Shot("04_bar_interior", R.bar.TransformPoint(new Vector3(5.5f, 0.1f, -4.5f)), R.bar.TransformPoint(new Vector3(-3f, 1f, 4f)), 14f);
+            if (R.store != null) yield return Shot("05_store_dorothy", R.store.TransformPoint(new Vector3(-2f, 0.1f, -5.5f)), R.store.TransformPoint(new Vector3(3.5f, 1f, -2f)), 10f);
+            yield return Shot("06_church_graveyard", G(WorldMap.Church + new Vector2(-4f, -22f)), G(WorldMap.Church + new Vector2(-10f, 6f)), 16f);
+            yield return Shot("07_gas_station", G(WorldMap.GasStation + new Vector2(-22f, -18f)), G(WorldMap.GasStation), 12f);
+            yield return Shot("08_farm", G(WorldMap.Farmhouse + new Vector2(18f, -16f)), G(WorldMap.Farmhouse), 9.5f);
+            yield return Shot("09_forest", G(new Vector2(-40f, 190f)), G(new Vector2(-60f, 240f)), 13f);
+            yield return Shot("10_cabin", G(WorldMap.Cabin + new Vector2(6f, -14f)), G(WorldMap.Cabin), 15f);
+            yield return Shot("11_town_sunset", town, G(new Vector2(20f, 2f)), 18.6f);
+            yield return Shot("12_town_night", town, G(new Vector2(20f, 2f)), 22.5f);
+            yield return Shot("13_lake", G(WorldMap.Lake + new Vector2(-20f, -58f)), G(WorldMap.Lake), 8f);
+            DayNight.I?.SetHour(8.5f);
+            Debug.Log("TLC_SMOKE screenshots written to " + dir);
+        }
+
+        static void Capture(string path)
+        {
+            try
+            {
+                var cam = PlayerController.I.cam;
+                var rt = RenderTexture.GetTemporary(1600, 900, 24, RenderTextureFormat.ARGB32);
+                var prev = cam.targetTexture;
+                cam.targetTexture = rt;
+                cam.Render();
+                var vc = PlayerController.I.viewCam;
+                bool stacked = false;
+                try { stacked = cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>()?.cameraStack?.Contains(vc) ?? false; } catch { }
+                if (vc != null && !stacked) { var vp = vc.targetTexture; vc.targetTexture = rt; vc.Render(); vc.targetTexture = vp; }
+                cam.targetTexture = prev;
+                var active = RenderTexture.active;
+                RenderTexture.active = rt;
+                var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+                tex.Apply();
+                RenderTexture.active = active;
+                RenderTexture.ReleaseTemporary(rt);
+                System.IO.File.WriteAllBytes(path, tex.EncodeToPNG());
+                Destroy(tex);
+                Debug.Log("TLC_SMOKE shot " + System.IO.Path.GetFileName(path));
+            }
+            catch (Exception e) { Debug.LogWarning("TLC_SMOKE shot failed " + path + ": " + e.Message); }
         }
 
         static void KillNearbyEnemies(float radius)

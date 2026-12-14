@@ -93,7 +93,7 @@ namespace TheLastCounty
             int chasing = EnemyBase.ChasingCount();
             if (chasing > 0) combatHold = 5f; else combatHold -= Time.deltaTime;
             AudioManager.I.SetCombat(combatHold > 0f ? Mathf.Clamp01(0.6f + chasing * 0.2f) : 0f);
-            AudioManager.I.SetMusic(SoundBank.I.MusicExplore);
+            AudioManager.I.SetMusic(n < 0.45f && SoundBank.I.MusicDay != null ? SoundBank.I.MusicDay : SoundBank.I.MusicExplore);
             AudioManager.I.MusicDuck = Mathf.Lerp(0.55f, 1f, n);
         }
 
