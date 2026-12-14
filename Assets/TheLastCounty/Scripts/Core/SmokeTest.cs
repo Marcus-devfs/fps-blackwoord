@@ -187,11 +187,28 @@ namespace TheLastCounty
             var root = new GameObject("SmokeCalibration").transform;
             root.position = new Vector3(0f, 900f, 0f);
             var cube = GameObject.CreatePrimitive(PrimitiveType.Cube); cube.transform.SetParent(root, false);
-            cube.transform.localPosition = new Vector3(0f, 0f, 5f); cube.GetComponent<Renderer>().sharedMaterial = Mats.Lit(new Color(0.8f, 0.15f, 0.1f));
+            cube.transform.localPosition = new Vector3(-1f, 1.6f, 7f); cube.GetComponent<Renderer>().sharedMaterial = Mats.Lit(new Color(0.8f, 0.15f, 0.1f));
             var sph = GameObject.CreatePrimitive(PrimitiveType.Sphere); sph.transform.SetParent(root, false);
-            sph.transform.localPosition = new Vector3(2f, 0f, 5f); sph.GetComponent<Renderer>().sharedMaterial = Mats.Lit(new Color(0.2f, 0.6f, 0.9f));
-            try { PH.Spawn("barrel", root, new Vector3(-2f, -0.5f, 5f), 0f, 1f, null, false); } catch (Exception e) { Debug.LogWarning("calib ph: " + e.Message); }
-            var c = TempCam(root.position, root.position + new Vector3(0f, 0f, 5f));
+            sph.transform.localPosition = new Vector3(1f, 1.6f, 7f); sph.GetComponent<Renderer>().sharedMaterial = Mats.Lit(new Color(0.2f, 0.6f, 0.9f));
+            // barrels, left to right: PH.Spawn as in game | no tangents, readable | tangents, readable | no tangents, uploaded | game mesh with a plain material
+            try
+            {
+                PH.Spawn("barrel", root, new Vector3(-4f, -1f, 7f), 0f, 1f, null, false);
+                var gm = PH.GetMesh("barrel", null, out var mats);
+                void One(float x, Mesh m, Material[] mm, string label)
+                {
+                    var go = new GameObject("calib_" + label); go.transform.SetParent(root, false); go.transform.localPosition = new Vector3(x, -1f, 7f);
+                    go.AddComponent<MeshFilter>().sharedMesh = m; go.AddComponent<MeshRenderer>().sharedMaterials = mm;
+                    Debug.Log("TLC_SMOKE calib " + label + " verts=" + (m != null ? m.vertexCount : -1) + " sub=" + (m != null ? m.subMeshCount : -1) + " idx=" + (m != null ? m.GetIndexCount(0) : 0) + " fmt=" + (m != null ? m.indexFormat.ToString() : "-") + " bounds=" + (m != null ? m.bounds.ToString() : "-") + " readable=" + (m != null && m.isReadable));
+                }
+                One(-2f, PH.DebugMesh("barrel", false, false), mats, "noTan_readable");
+                One(0f, PH.DebugMesh("barrel", true, false), mats, "tan_readable");
+                One(2f, PH.DebugMesh("barrel", false, true), mats, "noTan_uploaded");
+                One(4f, gm, new[] { Mats.Lit(new Color(0.6f, 0.6f, 0.6f)) }, "game_plainMat");
+                Debug.Log("TLC_SMOKE calib game mesh verts=" + (gm != null ? gm.vertexCount : -1) + " readable=" + (gm != null && gm.isReadable) + " mats=" + (mats != null ? string.Join(",", System.Array.ConvertAll(mats, x => x != null ? x.shader.name + "/" + x.name : "null")) : "null"));
+            }
+            catch (Exception e) { Debug.LogWarning("calib ph: " + e); }
+            var c = TempCam(root.position + new Vector3(0f, 0.6f, -1f), root.position + new Vector3(0f, 0f, 7f));
             Render(c, System.IO.Path.Combine(dir, "00_calibration.png"));
             Destroy(c.gameObject); Destroy(root.gameObject);
         }

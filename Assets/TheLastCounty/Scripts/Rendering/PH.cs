@@ -85,6 +85,22 @@ namespace TheLastCounty
             return l;
         }
 
+        static bool optTangents = true, optUpload = true;
+
+        /// <summary>Diagnostics: re-parses a model's first part with tangent/upload options toggled.</summary>
+        public static Mesh DebugMesh(string name, bool tangents, bool upload)
+        {
+            Init();
+            if (!defs.TryGetValue(name, out var def)) return null;
+            var ta = Resources.Load<TextAsset>("PH/Meshes/" + name);
+            if (ta == null) return null;
+            var l = new Loaded { def = def };
+            optTangents = tangents; optUpload = upload;
+            try { Parse(ta.bytes, l); } finally { optTangents = true; optUpload = true; }
+            foreach (var m in l.meshes.Values) return m;
+            return null;
+        }
+
         static void Parse(byte[] bytes, Loaded l)
         {
             using (var br = new BinaryReader(new MemoryStream(bytes)))
@@ -115,8 +131,8 @@ namespace TheLastCounty
                         mesh.SetTriangles(idx, s, false);
                     }
                     mesh.RecalculateBounds();
-                    mesh.RecalculateTangents();
-                    mesh.UploadMeshData(true);
+                    if (optTangents) mesh.RecalculateTangents();
+                    if (optUpload) mesh.UploadMeshData(true);
                     l.meshes[pname] = mesh;
                     idxMap[mesh] = matIdx;
                 }
