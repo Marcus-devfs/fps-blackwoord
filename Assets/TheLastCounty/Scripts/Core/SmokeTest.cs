@@ -189,7 +189,9 @@ namespace TheLastCounty
                 n++;
             }
             DayNight.I?.SetHour(11f);
+            float ts = Time.timeScale; Time.timeScale = 1f;   // a start-of-game overlay may have paused time
             yield return Wait(1.5f);
+            for (int f = 0; f < 20; f++) yield return null;      // slow software renderers: let the animators run several frames
             var c = TempCam(root.position + new Vector3(0f, 2.4f, -8.5f), root.position + new Vector3(0f, 0.9f, 1.2f));
             c.fieldOfView = 50f;
             Render(c, System.IO.Path.Combine(dir, "00_characters.png"));
@@ -198,6 +200,7 @@ namespace TheLastCounty
             c.fieldOfView = 40f;
             Render(c, System.IO.Path.Combine(dir, "00_characters_close.png"));
             Debug.Log("TLC_SMOKE characters spawned=" + n + "/" + ids.Length);
+            Time.timeScale = ts;
             Destroy(c.gameObject); Destroy(root.gameObject);
         }
 

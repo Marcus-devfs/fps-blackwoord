@@ -20,7 +20,7 @@ namespace TheLastCounty
         Transform holder, gun, slide, mag, armR, armL, muzzle, sight;
         FpsArms arms; float leftAwayT;
         Renderer flashQuad;
-        Vector3 hipPos = new Vector3(0.13f, -0.135f, 0.33f);
+        Vector3 hipPos = new Vector3(0.125f, -0.115f, 0.315f);
         Vector3 adsPos;
         Vector3 posOffset, rotOffset;      // recoil springs
         Vector3 posVel, rotVel;
@@ -115,7 +115,7 @@ namespace TheLastCounty
                 hgo.GetComponent<MeshRenderer>().enabled = false;
                 lgo.GetComponent<MeshRenderer>().enabled = false;
                 arms.magGrab = mag.NewChild("MagGrab", new Vector3(-0.012f, -0.15f, -0.09f));
-                arms.magGrab.localRotation = Quaternion.LookRotation(Vector3.up, Vector3.left) * Quaternion.Euler(0, 0, -60f);
+                arms.magGrab.localRotation = FpsArms.HandFrame(false, new Vector3(0.3f, 0.8f, 0.5f), new Vector3(-1f, 0f, -0.2f));
             }
             muzzle = gun.NewChild("Muzzle", real ? new Vector3(0, 0.024f, 0.14f) : new Vector3(0, 0.022f, 0.15f));
             sight = gun.NewChild("Sight", real ? new Vector3(0, 0.049f, 0.0f) : new Vector3(0, 0.0535f, 0.0f));

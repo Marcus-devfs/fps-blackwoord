@@ -46,12 +46,20 @@ namespace TheLastCounty
             a.lenUpR = (a.foreR.position - a.upR.position).magnitude; a.lenForeR = (a.handR.position - a.foreR.position).magnitude;
             a.lenUpL = (a.foreL.position - a.upL.position).magnitude; a.lenForeL = (a.handL.position - a.foreL.position).magnitude;
             a.fingersR = Fingers(body, "R"); a.fingersL = Fingers(body, "L");
-            // grip targets on the gun (gun space: +Z muzzle, +Y up)
-            a.gripR = gun.NewChild("GripR", new Vector3(0.006f, -0.072f, -0.098f));
-            a.gripR.localRotation = Quaternion.Euler(-14f, 0, 0) * Quaternion.LookRotation(Vector3.up, Vector3.right) * Quaternion.Euler(0, 0, 0);
-            a.gripL = gun.NewChild("GripL", new Vector3(-0.05f, -0.098f, -0.07f));
-            a.gripL.localRotation = Quaternion.Euler(-10f, 0, 0) * Quaternion.LookRotation(Vector3.up, Vector3.left) * Quaternion.Euler(0, 0, -35f);
+            // grip targets on the gun (gun space: +Z muzzle, +Y up). Rest hands: fingers along ±X, palm -Y, thumb +Z.
+            // Right hand: wrist behind the backstrap, knuckles on the front strap, back of the hand facing out (+X).
+            a.gripR = gun.NewChild("GripR", new Vector3(0.024f, -0.046f, -0.138f));
+            a.gripR.localRotation = HandFrame(true, new Vector3(0f, 0.2f, 1f), Vector3.right);
+            // Left (support) hand: palm on the left panel, fingers wrapping the right hand from below, thumb forward.
+            a.gripL = gun.NewChild("GripL", new Vector3(-0.043f, -0.094f, -0.125f));
+            a.gripL.localRotation = HandFrame(false, new Vector3(0.15f, 0.45f, 0.88f), new Vector3(-1f, -0.3f, 0f));
             return a;
+        }
+
+        /// <summary>Rotation that points the rest hand's fingers along fingerDir with the back of the hand toward backDir.</summary>
+        public static Quaternion HandFrame(bool right, Vector3 fingerDir, Vector3 backDir)
+        {
+            return Quaternion.LookRotation(fingerDir.normalized, backDir.normalized) * Quaternion.Inverse(Quaternion.LookRotation(right ? Vector3.right : Vector3.left, Vector3.up));
         }
 
         static Transform[] Fingers(HumanBody b, string s)
@@ -113,12 +121,16 @@ namespace TheLastCounty
 
         static void Curl(Transform[] f, float sign, bool trigger)
         {
+            // fitted offline against the real pistol: right thumb along the left side of the frame, left thumb forward under it
             foreach (var t in f)
             {
                 string n = t.name; int finger = n[6] - '0'; int seg = n[8] - '0';
-                float ang;
-                if (finger == 1) { t.localRotation = Quaternion.Euler(0, sign * -(seg == 1 ? 10f : 20f), sign * 10f); continue; }
-                ang = (finger == 2 && trigger) ? (seg == 1 ? 25f : 30f) : (seg == 1 ? 55f : 70f);
+                if (finger == 1)
+                {
+                    t.localRotation = seg == 1 ? (trigger ? Quaternion.Euler(0f, 20f, 0f) : Quaternion.Euler(-80f, -40f, 0f)) : Quaternion.Euler(0f, sign * -10f, sign * 15f);
+                    continue;
+                }
+                float ang = (finger == 2 && trigger) ? (seg == 1 ? 35f : seg == 2 ? 45f : 20f) : (seg == 1 ? 70f : seg == 2 ? 85f : 55f);
                 t.localRotation = Quaternion.Euler(0, 0, sign * ang);
             }
         }

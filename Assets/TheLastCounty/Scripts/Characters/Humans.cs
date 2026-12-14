@@ -128,7 +128,7 @@ namespace TheLastCounty
             if (mt != null)
             {
                 m.SetTexture("_MetallicGlossMap", mt); m.SetTexture("_OcclusionMap", mt);
-                m.SetFloat("_Smoothness", 0.9f); m.SetFloat("_OcclusionStrength", 1f); m.SetFloat("_Metallic", 0f);
+                m.SetFloat("_Smoothness", kind == "body" ? 0.62f : 0.8f); m.SetFloat("_OcclusionStrength", 1f); m.SetFloat("_Metallic", 0f);
                 m.EnableKeyword("_METALLICSPECGLOSSMAP"); m.EnableKeyword("_OCCLUSIONMAP");
             }
             else
@@ -291,7 +291,7 @@ namespace TheLastCounty
         bool[] upper;
         int jawI = -1, headI = -1, neckI = -1, spineI = -1, chestI = -1, rootI = 0;
         Vector3 twitch, twitchTarget; float twitchClock;
-        int frameSkip; float accDt;
+        int frameSkip; float accDt; bool posed;
         public float talkPhase;
 
         public static HumanAnimator Attach(HumanBody b, Transform mover)
@@ -346,7 +346,8 @@ namespace TheLastCounty
         void LateUpdate()
         {
             float dt = Time.deltaTime;
-            if (dt <= 0f || body == null || idle == null) return;
+            if (body == null || idle == null || pose == null) return;
+            if (dt <= 0f) { if (!posed) Evaluate(0f); return; }   // paused: still leave the bind pose
             // measure speed from the mover
             Vector3 p = mover.position;
             if (hasLast)
@@ -363,6 +364,7 @@ namespace TheLastCounty
             var cam = Camera.main;
             float dist = cam != null ? (cam.transform.position - p).magnitude : 0f;
             int every = body.smr != null && !body.smr.isVisible ? 8 : (dist > 60f ? 4 : dist > 30f ? 2 : 1);
+            if (!posed) every = 1;
             if (dieT >= 0f && dieT > 4f) every = Mathf.Max(every, 6);
             if (++frameSkip < every) return;
             frameSkip = 0; dt = accDt; accDt = 0f;
@@ -371,6 +373,7 @@ namespace TheLastCounty
 
         void Evaluate(float dt)
         {
+            posed = true;
             float hh = body.hipHeight * Mathf.Abs(transform.lossyScale.y);
             float walkNative = walk != null ? Mathf.Max(0.3f, walk.speed * hh) : 1.4f;
             float runNative = run != null ? Mathf.Max(1f, run.speed * hh) : 3.5f;
