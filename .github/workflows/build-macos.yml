@@ -151,7 +151,9 @@ jobs:
           path: smoke*.log
           if-no-files-found: ignore
 
-      - name: Capturas de tela do smoke test
+      # As capturas do runner macOS (GPU virtual "Apple Paravirtual device") saem com malhas de runtime
+      # distorcidas; ficam só como artefato de diagnóstico. Capturas de referência: workflow linux-preview.
+      - name: Capturas de tela do smoke test (diagnóstico)
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -166,6 +168,4 @@ jobs:
         run: |
           notes="Build automático do commit ${GITHUB_SHA::7} (branch ${GITHUB_REF_NAME}). Smoke test: aprovado. Baixe ${ZIP_NAME}, descompacte e veja o README (seção 'Rodar o app') para abrir no macOS."
           gh release delete mac-latest --yes --cleanup-tag 2>/dev/null || true
-          extra=""
-          if ls shots/*.png >/dev/null 2>&1; then (cd shots && zip -q -9 ../TheLastCounty-Screenshots.zip *.png) && zip -q -9 -j TheLastCounty-Screenshots.zip smoke*.log 2>/dev/null; true; [ -f TheLastCounty-Screenshots.zip ] && extra="TheLastCounty-Screenshots.zip"; fi
-          gh release create mac-latest "$ZIP_NAME" $extra --title "THE LAST COUNTY - macOS Apple Silicon (último build)" --notes "$notes" --prerelease --target "$GITHUB_SHA"
+          gh release create mac-latest "$ZIP_NAME" --title "THE LAST COUNTY - macOS Apple Silicon (último build)" --notes "$notes" --prerelease --target "$GITHUB_SHA"

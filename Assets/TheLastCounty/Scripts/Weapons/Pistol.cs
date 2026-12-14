@@ -133,10 +133,24 @@ namespace TheLastCounty
                 h.localPosition = pos; h.localRotation = rot;
                 return h;
             }
+            var tinted = new System.Collections.Generic.Dictionary<Material, Material>();
             bool Part(Transform parent, string part, Vector3 off)
             {
                 var m = PH.GetMesh("pistol", part, out var mats);
                 if (m == null) return false;
+                // the scan's light-grey albedo plus a strong metal mask read as white plastic in first person: darken to blued steel
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] == null || !mats[i].HasProperty("_BaseColor")) continue;
+                    if (!tinted.TryGetValue(mats[i], out var t))
+                    {
+                        t = new Material(mats[i]) { name = mats[i].name + "_blued" };
+                        t.SetColor("_BaseColor", new Color(0.36f, 0.36f, 0.4f, 1f));
+                        if (t.HasProperty("_Smoothness")) t.SetFloat("_Smoothness", 0.7f);
+                        tinted[mats[i]] = t;
+                    }
+                    mats[i] = t;
+                }
                 var go = new GameObject("PH_pistol_" + part);
                 go.transform.SetParent(parent, false);
                 go.transform.localPosition = off;

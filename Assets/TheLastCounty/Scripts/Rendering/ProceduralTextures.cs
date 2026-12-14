@@ -103,13 +103,15 @@ namespace TheLastCounty
                 float gap = SS(0f, 0.06f, fv) * SS(1f, 0.85f, fv);
                 float bevel = Mathf.Lerp(0.6f, 1f, SS(0f, 0.25f, fv));
                 float peelN = F(u, v, 6, 4, seed + 77);
-                bool bare = peelN > 1f - peel;
-                Color baseC = bare ? Mul(wood, 0.8f + grain * 0.4f) : Mul(paint, 0.85f + grain * 0.2f);
+                // small, soft-edged peeled spots (large hard-edged blobs read as a repeating stamp once tiled)
+                float th = 1f - peel * 0.45f;
+                float bareT = SS(th, th + 0.05f, peelN);
+                Color baseC = Color.Lerp(Mul(paint, 0.85f + grain * 0.2f), Mul(wood, 0.8f + grain * 0.4f), bareT);
                 float dirt = F(u, v, 3, 3, seed + 5) * Mathf.Lerp(0.5f, 1f, 1f - v);
-                baseC = Color.Lerp(baseC, new Color(0.2f, 0.18f, 0.14f), dirt * 0.35f);
+                baseC = Color.Lerp(baseC, new Color(0.2f, 0.18f, 0.14f), dirt * 0.22f);
                 baseC = Mul(baseC, bevel * Mathf.Lerp(0.35f, 1f, gap));
                 baseC.a = 1f;
-                float h = gap * 0.7f + bevel * 0.3f + (bare ? -0.08f : 0f) + grain * 0.05f;
+                float h = gap * 0.7f + bevel * 0.3f + (-0.08f * bareT) + grain * 0.05f;
                 return new Sample(baseC, h);
             }, 3f, out normal, "siding");
         }

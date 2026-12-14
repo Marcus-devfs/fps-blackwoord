@@ -146,8 +146,6 @@ namespace TheLastCounty
                 KillNearbyEnemies(60f);
                 Diag(name);
                 Capture(System.IO.Path.Combine(dir, name + ".png"));
-                var vcam = PlayerController.I.viewCam;
-                if (vcam != null) { vcam.enabled = false; Capture(System.IO.Path.Combine(dir, name + "_noviewmodel.png")); vcam.enabled = true; }
             }
             Calibrate(dir);
             Aerial(dir, "00_aerial_town", G(WorldMap.Town) + new Vector3(-70f, 45f, -70f), G(WorldMap.Town));
@@ -163,7 +161,7 @@ namespace TheLastCounty
             yield return Shot("08_farm", G(WorldMap.Farmhouse + new Vector2(18f, -16f)), G(WorldMap.Farmhouse), 9.5f);
             yield return Shot("09_forest", G(new Vector2(-40f, 190f)), G(new Vector2(-60f, 240f)), 13f);
             yield return Shot("10_cabin", G(WorldMap.Cabin + new Vector2(6f, -14f)), G(WorldMap.Cabin), 15f);
-            yield return Shot("11_town_sunset", town, G(new Vector2(20f, 2f)), 18.6f);
+            yield return Shot("11_town_sunset", town, G(new Vector2(20f, 2f)), 17.9f);
             yield return Shot("12_town_night", town, G(new Vector2(20f, 2f)), 22.5f);
             yield return Shot("13_lake", G(WorldMap.Lake + new Vector2(-20f, -58f)), G(WorldMap.Lake), 8f);
             DayNight.I?.SetHour(8.5f);
@@ -286,15 +284,6 @@ namespace TheLastCounty
                     " skybox=" + (RenderSettings.skybox != null ? RenderSettings.skybox.shader.name : "null") + " fog=" + RenderSettings.fogDensity +
                     " pipe=" + (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null ? UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline.name : "null") +
                     " gfx=" + SystemInfo.graphicsDeviceType + "/" + SystemInfo.graphicsDeviceName + " colorSpace=" + QualitySettings.activeColorSpace);
-                int n = 0;
-                foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
-                {
-                    if (!r.enabled || !r.gameObject.activeInHierarchy || r.bounds.SqrDistance(t.position) > 1.5f * 1.5f) continue;
-                    if (++n > 30) break;
-                    var mf = r.GetComponent<MeshFilter>();
-                    Debug.Log("TLC_SMOKE near " + r.name + " layer=" + r.gameObject.layer + " center=" + t.InverseTransformPoint(r.bounds.center) + " size=" + r.bounds.size +
-                        " mesh=" + (mf != null && mf.sharedMesh != null ? mf.sharedMesh.name : "-") + " mat=" + (r.sharedMaterial != null ? r.sharedMaterial.shader.name : "null"));
-                }
             }
             catch (Exception e) { Debug.LogWarning("TLC_SMOKE diag failed: " + e.Message); }
         }

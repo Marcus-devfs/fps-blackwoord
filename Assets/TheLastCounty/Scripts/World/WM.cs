@@ -72,7 +72,7 @@ namespace TheLastCounty
             Bone = Mats.Register("bone", Mats.Lit(new Color(0.82f, 0.78f, 0.66f), null, 1f, 0.35f));
             Blood = Mats.Register("blood", Mats.Lit(new Color(0.25f, 0.01f, 0.01f), null, 1f, 0.75f));
             Ritual = Mats.Register("ritual", Mats.Emissive(new Color(0.3f, 0.05f, 0.02f), new Color(1.5f, 0.2f, 0.05f)));
-            Water = Mats.Register("water", Mats.Transparent(new Color(0.05f, 0.09f, 0.1f, 0.85f), 0.97f));
+            Water = Mats.Register("water", Mats.Transparent(new Color(0.04f, 0.1f, 0.12f, 0.92f), 0.62f));   // less mirror-like: at grazing angles a 0.97 surface turned white like ice
             Sign = Mats.Register("sign", Mats.Lit(new Color(0.85f, 0.82f, 0.72f), null, 1f, 0.2f));
             LineYellow = Mats.Register("line_yellow", Mats.Lit(new Color(0.75f, 0.6f, 0.15f), null, 1f, 0.25f));
             LineWhite = Mats.Register("line_white", Mats.Lit(new Color(0.75f, 0.75f, 0.72f), null, 1f, 0.25f));
