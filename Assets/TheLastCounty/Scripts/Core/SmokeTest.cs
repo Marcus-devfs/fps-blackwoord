@@ -144,7 +144,10 @@ namespace TheLastCounty
                 P.Teleport(pos, Yaw(pos, look));
                 yield return Wait(2.2f);
                 KillNearbyEnemies(60f);
+                Diag(name);
                 Capture(System.IO.Path.Combine(dir, name + ".png"));
+                var vcam = PlayerController.I.viewCam;
+                if (vcam != null) { vcam.enabled = false; Capture(System.IO.Path.Combine(dir, name + "_noviewmodel.png")); vcam.enabled = true; }
             }
             Vector3 town = G(new Vector2(-48f, -3f));
             yield return Shot("01_town_morning", town, G(new Vector2(20f, 2f)), 9f);
@@ -162,6 +165,31 @@ namespace TheLastCounty
             yield return Shot("13_lake", G(WorldMap.Lake + new Vector2(-20f, -58f)), G(WorldMap.Lake), 8f);
             DayNight.I?.SetHour(8.5f);
             Debug.Log("TLC_SMOKE screenshots written to " + dir);
+        }
+
+        /// <summary>Logs camera, lighting and the renderers right in front of the camera (to explain a bad screenshot).</summary>
+        static void Diag(string name)
+        {
+            try
+            {
+                var cam = PlayerController.I.cam; var t = cam.transform; var s = RenderSettings.sun;
+                Debug.Log("TLC_SMOKE diag " + name + " cam=" + t.position + " euler=" + t.eulerAngles + " fov=" + cam.fieldOfView +
+                    " sun=" + (s != null ? s.intensity.ToString("F2") + " " + s.color + " rot=" + s.transform.eulerAngles + " on=" + s.isActiveAndEnabled : "null") +
+                    " amb=" + RenderSettings.ambientMode + " sky=" + RenderSettings.ambientSkyColor + " eq=" + RenderSettings.ambientEquatorColor +
+                    " skybox=" + (RenderSettings.skybox != null ? RenderSettings.skybox.shader.name : "null") + " fog=" + RenderSettings.fogDensity +
+                    " pipe=" + (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null ? UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline.name : "null") +
+                    " gfx=" + SystemInfo.graphicsDeviceType + " colorSpace=" + QualitySettings.activeColorSpace);
+                int n = 0;
+                foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                {
+                    if (!r.enabled || !r.gameObject.activeInHierarchy || r.bounds.SqrDistance(t.position) > 1.5f * 1.5f) continue;
+                    if (++n > 30) break;
+                    var mf = r.GetComponent<MeshFilter>();
+                    Debug.Log("TLC_SMOKE near " + r.name + " layer=" + r.gameObject.layer + " center=" + t.InverseTransformPoint(r.bounds.center) + " size=" + r.bounds.size +
+                        " mesh=" + (mf != null && mf.sharedMesh != null ? mf.sharedMesh.name : "-") + " mat=" + (r.sharedMaterial != null ? r.sharedMaterial.shader.name : "null"));
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("TLC_SMOKE diag failed: " + e.Message); }
         }
 
         static void Capture(string path)
@@ -186,6 +214,8 @@ namespace TheLastCounty
                 RenderTexture.active = active;
                 RenderTexture.ReleaseTemporary(rt);
                 System.IO.File.WriteAllBytes(path, tex.EncodeToPNG());
+                var px = tex.GetPixels32(); double sum = 0; for (int i = 0; i < px.Length; i += 97) sum += px[i].r + px[i].g + px[i].b;
+                Debug.Log("TLC_SMOKE shot mean=" + (sum / (3.0 * (px.Length / 97 + 1))).ToString("F1"));
                 Destroy(tex);
                 Debug.Log("TLC_SMOKE shot " + System.IO.Path.GetFileName(path));
             }
