@@ -1,0 +1,112 @@
+using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+
+namespace TheLastCounty
+{
+    /// <summary>
+    /// Input abstraction that works with both the new Input System package and the
+    /// legacy Input Manager (whichever backend is enabled in Player Settings).
+    /// </summary>
+    public static class GameInput
+    {
+        public static float MouseSensitivity = 1f;
+        public static bool InvertY = false;
+        public static bool BlockGameplay;
+
+#if ENABLE_INPUT_SYSTEM
+        static bool K(Key k) { var kb = Keyboard.current; return kb != null && kb[k].isPressed; }
+        static bool KD(Key k) { var kb = Keyboard.current; return kb != null && kb[k].wasPressedThisFrame; }
+        static bool KU(Key k) { var kb = Keyboard.current; return kb != null && kb[k].wasReleasedThisFrame; }
+
+        public static Vector2 Move
+        {
+            get
+            {
+                float x = (K(Key.D) || K(Key.RightArrow) ? 1f : 0f) - (K(Key.A) || K(Key.LeftArrow) ? 1f : 0f);
+                float y = (K(Key.W) || K(Key.UpArrow) ? 1f : 0f) - (K(Key.S) || K(Key.DownArrow) ? 1f : 0f);
+                var v = new Vector2(x, y);
+                return v.sqrMagnitude > 1f ? v.normalized : v;
+            }
+        }
+
+        public static Vector2 LookDelta
+        {
+            get
+            {
+                var m = Mouse.current;
+                if (m == null) return Vector2.zero;
+                Vector2 d = m.delta.ReadValue() * 0.08f;
+                if (InvertY) d.y = -d.y;
+                return d * MouseSensitivity;
+            }
+        }
+
+        public static bool SprintHeld => K(Key.LeftShift) || K(Key.RightShift);
+        public static bool CrouchPressed => KD(Key.LeftCtrl) || KD(Key.C) || KD(Key.RightCtrl);
+        public static bool CrouchHeld => K(Key.LeftCtrl) || K(Key.C) || K(Key.RightCtrl);
+        public static bool JumpPressed => KD(Key.Space);
+        public static bool InteractPressed => KD(Key.E);
+        public static bool FlashlightPressed => KD(Key.F);
+        public static bool ReloadPressed => KD(Key.R);
+        public static bool MeleePressed => KD(Key.V);
+        public static bool PausePressed => KD(Key.Escape) || KD(Key.P);
+        public static bool InventoryPressed => KD(Key.Tab) || KD(Key.I);
+        public static bool MedkitPressed => KD(Key.H);
+        public static bool SubmitPressed => KD(Key.Enter) || KD(Key.Space) || KD(Key.E) || KD(Key.NumpadEnter);
+        public static bool FirePressed { get { var m = Mouse.current; return m != null && m.leftButton.wasPressedThisFrame; } }
+        public static bool FireHeld { get { var m = Mouse.current; return m != null && m.leftButton.isPressed; } }
+        public static bool AimHeld { get { var m = Mouse.current; return m != null && m.rightButton.isPressed; } }
+        public static bool AnyKeyPressed
+        {
+            get
+            {
+                var kb = Keyboard.current; var m = Mouse.current;
+                return (kb != null && kb.anyKey.wasPressedThisFrame) || (m != null && m.leftButton.wasPressedThisFrame);
+            }
+        }
+#else
+        static bool K(KeyCode k) => Input.GetKey(k);
+        static bool KD(KeyCode k) => Input.GetKeyDown(k);
+
+        public static Vector2 Move
+        {
+            get
+            {
+                float x = (K(KeyCode.D) || K(KeyCode.RightArrow) ? 1f : 0f) - (K(KeyCode.A) || K(KeyCode.LeftArrow) ? 1f : 0f);
+                float y = (K(KeyCode.W) || K(KeyCode.UpArrow) ? 1f : 0f) - (K(KeyCode.S) || K(KeyCode.DownArrow) ? 1f : 0f);
+                var v = new Vector2(x, y);
+                return v.sqrMagnitude > 1f ? v.normalized : v;
+            }
+        }
+
+        public static Vector2 LookDelta
+        {
+            get
+            {
+                Vector2 d = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 0.8f;
+                if (InvertY) d.y = -d.y;
+                return d * MouseSensitivity;
+            }
+        }
+
+        public static bool SprintHeld => K(KeyCode.LeftShift) || K(KeyCode.RightShift);
+        public static bool CrouchPressed => KD(KeyCode.LeftControl) || KD(KeyCode.C) || KD(KeyCode.RightControl);
+        public static bool CrouchHeld => K(KeyCode.LeftControl) || K(KeyCode.C) || K(KeyCode.RightControl);
+        public static bool JumpPressed => KD(KeyCode.Space);
+        public static bool InteractPressed => KD(KeyCode.E);
+        public static bool FlashlightPressed => KD(KeyCode.F);
+        public static bool ReloadPressed => KD(KeyCode.R);
+        public static bool MeleePressed => KD(KeyCode.V);
+        public static bool PausePressed => KD(KeyCode.Escape) || KD(KeyCode.P);
+        public static bool InventoryPressed => KD(KeyCode.Tab) || KD(KeyCode.I);
+        public static bool MedkitPressed => KD(KeyCode.H);
+        public static bool SubmitPressed => KD(KeyCode.Return) || KD(KeyCode.Space) || KD(KeyCode.E) || KD(KeyCode.KeypadEnter);
+        public static bool FirePressed => Input.GetMouseButtonDown(0);
+        public static bool FireHeld => Input.GetMouseButton(0);
+        public static bool AimHeld => Input.GetMouseButton(1);
+        public static bool AnyKeyPressed => Input.anyKeyDown;
+#endif
+    }
+}

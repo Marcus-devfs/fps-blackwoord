@@ -1,0 +1,355 @@
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+namespace TheLastCounty
+{
+    public struct DamageInfo
+    {
+        public float amount; public Vector3 point, normal, direction; public bool headshot, melee; public GameObject source;
+    }
+
+    public interface IDamageable { void TakeDamage(DamageInfo info); }
+
+    /// <summary>First-person controller: movement, look, crouch, sprint, footsteps, flashlight, interaction, health.</summary>
+    [RequireComponent(typeof(CharacterController))]
+    public class PlayerController : MonoBehaviour, IDamageable
+    {
+        public static PlayerController I;
+
+        public CharacterController cc;
+        public Camera cam;
+        public Camera viewCam;
+        public Transform head;       // pitch pivot
+        public Transform camRig;     // bob/shake offset
+        public Pistol pistol;
+        public Light flashlight;
+        public Inventory Inv = new Inventory();
+
+        public float health = 100f, maxHealth = 100f;
+        public float stamina = 1f;
+        public bool IsDead => health <= 0f;
+        public bool InputEnabled = true;
+        public bool IsCrouching { get; private set; }
+        public bool IsSprinting { get; private set; }
+        public bool IsAiming => pistol != null && pistol.Aiming;
+        public bool IsIndoors { get; private set; }
+        public Interactable Focus { get; private set; }
+        public float Speed01 { get; private set; }
+        public Vector3 Velocity => velocity;
+
+        public float walkSpeed = 4.2f, runSpeed = 7f, crouchSpeed = 2.1f, jumpHeight = 1.0f, gravity = -20f;
+        const float StandHeight = 1.8f, CrouchHeight = 1.15f, EyeStand = 1.65f, EyeCrouch = 1.0f;
+
+        float yaw, pitch, recoilPitch, recoilYaw;
+        Vector3 velocity;
+        float stepDist, bobT, landDip, eye = EyeStand;
+        float baseFov = 72f, fovKick;
+        float trauma; float hurtCooldown, healT, healAmount;
+        float noiseTimer, indoorTimer;
+        bool grounded, wasGrounded;
+        float flashTargetI;
+        Quaternion flashRot;
+        public Vector3 SpawnPoint; public float SpawnYaw;
+
+        public static PlayerController Create(Vector3 pos, float yawDeg)
+        {
+            var go = new GameObject("Player");
+            go.layer = Layers.Player;
+            go.transform.position = pos;
+            var cc = go.AddComponent<CharacterController>();
+            cc.height = StandHeight; cc.radius = 0.35f; cc.center = new Vector3(0, StandHeight * 0.5f, 0);
+            cc.stepOffset = 0.42f; cc.slopeLimit = 50f; cc.skinWidth = 0.04f; cc.minMoveDistance = 0f;
+            var p = go.AddComponent<PlayerController>();
+            p.cc = cc;
+            p.yaw = yawDeg;
+            p.SpawnPoint = pos; p.SpawnYaw = yawDeg;
+
+            p.head = go.transform.NewChild("Head", new Vector3(0, EyeStand, 0));
+            p.camRig = p.head.NewChild("CamRig");
+            var camGo = new GameObject("MainCamera");
+            camGo.tag = "MainCamera";
+            camGo.transform.SetParent(p.camRig, false);
+            var cam = camGo.AddComponent<Camera>();
+            cam.nearClipPlane = 0.05f; cam.farClipPlane = 1200f; cam.fieldOfView = p.baseFov;
+            cam.cullingMask = ~(1 << Layers.Viewmodel);
+            cam.allowHDR = true;
+            camGo.AddComponent<AudioListener>();
+            p.cam = cam;
+            try
+            {
+                var data = cam.GetUniversalAdditionalCameraData();
+                data.renderPostProcessing = true;
+                data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+                data.antialiasingQuality = AntialiasingQuality.High;
+                data.renderShadows = true;
+            }
+            catch (System.Exception e) { Debug.LogWarning("URP camera data unavailable: " + e.Message); }
+
+            // viewmodel overlay camera (keeps the weapon from clipping into walls)
+            var vgo = new GameObject("ViewmodelCamera");
+            vgo.transform.SetParent(camGo.transform, false);
+            var vcam = vgo.AddComponent<Camera>();
+            vcam.nearClipPlane = 0.01f; vcam.farClipPlane = 5f; vcam.fieldOfView = 55f;
+            vcam.cullingMask = 1 << Layers.Viewmodel;
+            vcam.clearFlags = CameraClearFlags.Depth;
+            bool stacked = false;
+            try
+            {
+                var vdata = vcam.GetUniversalAdditionalCameraData();
+                vdata.renderType = CameraRenderType.Overlay;
+                vdata.renderShadows = false;
+                cam.GetUniversalAdditionalCameraData().cameraStack.Add(vcam);
+                stacked = true;
+            }
+            catch (System.Exception e) { Debug.LogWarning("Camera stacking unavailable: " + e.Message); }
+            if (!stacked) { vcam.depth = cam.depth + 1; }
+            p.viewCam = vcam;
+
+            // flashlight
+            var fgo = new GameObject("Flashlight");
+            fgo.transform.SetParent(go.transform, false);
+            var fl = fgo.AddComponent<Light>();
+            fl.type = LightType.Spot; fl.range = 38f; fl.spotAngle = 58f; fl.innerSpotAngle = 22f;
+            fl.intensity = 0f; fl.color = new Color(1f, 0.93f, 0.8f);
+            fl.shadows = LightShadows.Soft; fl.shadowStrength = 0.85f;
+            fl.enabled = false;
+            p.flashlight = fl;
+
+            // weapon
+            var holder = camGo.transform.NewChild("WeaponHolder");
+            p.pistol = holder.gameObject.AddComponent<Pistol>();
+            p.pistol.Init(p, holder);
+            return p;
+        }
+
+        void Awake() { I = this; }
+
+        public void Teleport(Vector3 pos, float yawDeg)
+        {
+            cc.enabled = false;
+            transform.position = pos;
+            cc.enabled = true;
+            yaw = yawDeg; pitch = 0f; velocity = Vector3.zero;
+        }
+
+        public void AddRecoil(float p, float y) { recoilPitch += p; recoilYaw += y; }
+        public void Shake(float amount) { trauma = Mathf.Clamp01(trauma + amount); }
+
+        void Update()
+        {
+            if (GameManager.I != null && GameManager.I.State != GameState.Playing) { UpdateFlashlight(); return; }
+            float dt = Time.deltaTime;
+            bool canAct = InputEnabled && !IsDead && !GameInput.BlockGameplay;
+
+            // ---------------- look
+            if (canAct)
+            {
+                Vector2 look = GameInput.LookDelta * (IsAiming ? 0.6f : 1f);
+                yaw += look.x;
+                pitch = Mathf.Clamp(pitch - look.y, -85f, 85f);
+            }
+            float rp = recoilPitch * Mathf.Min(1f, dt * 12f);
+            float ry = recoilYaw * Mathf.Min(1f, dt * 12f);
+            pitch = Mathf.Clamp(pitch - rp, -85f, 85f); yaw += ry;
+            recoilPitch -= rp; recoilYaw -= ry;
+            transform.rotation = Quaternion.Euler(0, yaw, 0);
+            head.localRotation = Quaternion.Euler(pitch, 0, 0);
+
+            // ---------------- crouch
+            if (canAct && GameInput.CrouchPressed) IsCrouching = !IsCrouching;
+            if (canAct && GameInput.JumpPressed && IsCrouching) IsCrouching = false;
+            if (!IsCrouching && cc.height < StandHeight - 0.01f)
+            {
+                // check headroom
+                if (Physics.SphereCast(transform.position + Vector3.up * (cc.height - 0.3f), 0.3f, Vector3.up, out _, StandHeight - cc.height + 0.1f, Layers.ShootMask, QueryTriggerInteraction.Ignore))
+                    IsCrouching = true;
+            }
+            float targetH = IsCrouching ? CrouchHeight : StandHeight;
+            cc.height = Mathf.MoveTowards(cc.height, targetH, dt * 4f);
+            cc.center = new Vector3(0, cc.height * 0.5f, 0);
+            eye = Mathf.MoveTowards(eye, IsCrouching ? EyeCrouch : EyeStand, dt * 3.5f);
+
+            // ---------------- move
+            Vector2 mv = canAct ? GameInput.Move : Vector2.zero;
+            bool wantSprint = canAct && GameInput.SprintHeld && mv.y > 0.1f && !IsCrouching && !IsAiming && (pistol == null || !pistol.Reloading);
+            IsSprinting = wantSprint && stamina > 0.05f;
+            stamina = Mathf.Clamp01(stamina + (IsSprinting ? -dt / 7f : dt / 5f));
+            float speed = IsCrouching ? crouchSpeed : (IsSprinting ? runSpeed : walkSpeed);
+            if (IsAiming) speed *= 0.6f;
+            Vector3 wish = (transform.right * mv.x + transform.forward * mv.y) * speed;
+            grounded = cc.isGrounded;
+            float accel = grounded ? 12f : 2.5f;
+            velocity.x = Mathf.Lerp(velocity.x, wish.x, dt * accel);
+            velocity.z = Mathf.Lerp(velocity.z, wish.z, dt * accel);
+            if (grounded && velocity.y < 0f) velocity.y = -3f;
+            if (canAct && grounded && GameInput.JumpPressed && !IsCrouching) velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            velocity.y += gravity * dt;
+            cc.Move(velocity * dt);
+            if (!wasGrounded && cc.isGrounded) { landDip = Mathf.Min(0.12f, -velocity.y * 0.01f); Footstep(0.9f); }
+            wasGrounded = cc.isGrounded;
+            if (!WorldMap.InsideBounds(transform.position))
+            {
+                Vector3 p = transform.position;
+                p.x = Mathf.Clamp(p.x, -WorldMap.Boundary + 0.5f, WorldMap.Boundary - 0.5f);
+                p.z = Mathf.Clamp(p.z, -WorldMap.Boundary + 0.5f, WorldMap.Boundary - 0.5f);
+                cc.enabled = false; transform.position = p; cc.enabled = true;
+            }
+            if (transform.position.y < -50f) Teleport(SpawnPoint, SpawnYaw);
+
+            // ---------------- footsteps / bob
+            Vector3 hv = new Vector3(velocity.x, 0, velocity.z);
+            float hs = hv.magnitude;
+            Speed01 = hs / runSpeed;
+            if (cc.isGrounded && hs > 0.5f)
+            {
+                stepDist += hs * dt;
+                float stride = IsSprinting ? 2.3f : (IsCrouching ? 1.25f : 1.75f);
+                if (stepDist > stride) { stepDist = 0f; Footstep(IsCrouching ? 0.35f : (IsSprinting ? 1f : 0.7f)); }
+                bobT += dt * hs * (IsSprinting ? 1.45f : 1.8f);
+            }
+            float bobAmt = cc.isGrounded ? Mathf.Clamp01(hs / walkSpeed) * (IsSprinting ? 0.055f : 0.03f) * (IsAiming ? 0.3f : 1f) : 0f;
+            landDip = Mathf.MoveTowards(landDip, 0f, dt * 0.5f);
+            Vector3 bob = new Vector3(Mathf.Cos(bobT) * bobAmt * 0.5f, Mathf.Abs(Mathf.Sin(bobT)) * bobAmt - landDip, 0f);
+
+            // ---------------- noise for AI
+            noiseTimer -= dt;
+            if (noiseTimer <= 0f && hs > 0.5f)
+            {
+                noiseTimer = 0.5f;
+                GameEvents.MakeNoise(transform.position, IsCrouching ? 2f : (IsSprinting ? 16f : 7f));
+            }
+
+            // ---------------- camera rig
+            head.localPosition = new Vector3(0, eye, 0);
+            trauma = Mathf.Max(0f, trauma - dt * 1.4f);
+            float sh = trauma * trauma;
+            Vector3 shake = new Vector3(Noise.Perlin(Time.time * 25f, 1f) - 0.5f, Noise.Perlin(Time.time * 25f, 2f) - 0.5f, Noise.Perlin(Time.time * 25f, 3f) - 0.5f) * sh * 6f;
+            camRig.localPosition = bob;
+            camRig.localRotation = Quaternion.Euler(shake.x + bob.y * 20f, shake.y, shake.z + Mathf.Cos(bobT) * bobAmt * 15f);
+            float targetFov = baseFov + (IsSprinting ? 6f : 0f) - (IsAiming ? 20f : 0f);
+            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, targetFov, dt * 10f);
+
+            // ---------------- actions
+            if (canAct)
+            {
+                if (GameInput.FlashlightPressed) ToggleFlashlight();
+                if (GameInput.MedkitPressed) UseMedkit();
+                UpdateInteraction();
+            }
+            else Focus = null;
+            UpdateFlashlight();
+
+            // healing over time
+            if (healAmount > 0f)
+            {
+                float h = Mathf.Min(healAmount, dt * 40f);
+                healAmount -= h; health = Mathf.Min(maxHealth, health + h);
+            }
+            hurtCooldown -= dt;
+
+            indoorTimer -= dt;
+            if (indoorTimer <= 0f)
+            {
+                indoorTimer = 0.4f;
+                IsIndoors = Physics.Raycast(transform.position + Vector3.up * 1.5f, Vector3.up, 8f, Layers.ShootMask, QueryTriggerInteraction.Ignore);
+            }
+        }
+
+        void Footstep(float vol)
+        {
+            Surface s = Surface.Grass;
+            if (Physics.Raycast(transform.position + Vector3.up * 0.3f, Vector3.down, out var hit, 1.2f, Layers.ShootMask, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider is TerrainCollider) s = TerrainBuilder.SurfaceAt(hit.point, out _);
+                else s = SurfaceTag.Of(hit.collider);
+            }
+            if (SoundBank.I == null) return;
+            if (SoundBank.I.Steps.TryGetValue(s, out var arr))
+                AudioManager.At(AudioManager.Pick(arr), transform.position, vol * 0.55f, 0.1f, 1f, 18f);
+        }
+
+        void UpdateInteraction()
+        {
+            Focus = null;
+            var ray = new Ray(cam.transform.position, cam.transform.forward);
+            var hits = Physics.RaycastAll(ray, 2.7f, Layers.ShootMask, QueryTriggerInteraction.Collide);
+            float best = float.MaxValue;
+            float wallDist = float.MaxValue;
+            foreach (var h in hits)
+                if (!h.collider.isTrigger && h.collider.GetComponentInParent<Interactable>() == null) wallDist = Mathf.Min(wallDist, h.distance);
+            foreach (var h in hits)
+            {
+                var it = h.collider.GetComponentInParent<Interactable>();
+                if (it == null || !it.CanInteract) continue;
+                if (h.distance > wallDist + 0.05f) continue;
+                if (h.distance < best) { best = h.distance; Focus = it; }
+            }
+            if (Focus != null && GameInput.InteractPressed) Focus.Interact(this);
+        }
+
+        public void ToggleFlashlight()
+        {
+            flashlight.enabled = !flashlight.enabled;
+            flashTargetI = flashlight.enabled ? 9f : 0f;
+            if (flashlight.enabled) flashlight.intensity = 0f;
+            AudioManager.UI(SoundBank.I?.FlashClick, 0.5f);
+        }
+
+        public bool FlashlightOn => flashlight != null && flashlight.enabled;
+
+        void UpdateFlashlight()
+        {
+            if (flashlight == null || cam == null) return;
+            var t = flashlight.transform;
+            t.position = cam.transform.position + cam.transform.right * 0.18f - cam.transform.up * 0.12f;
+            flashRot = Quaternion.Slerp(flashRot, cam.transform.rotation, Time.deltaTime * 14f);
+            t.rotation = flashRot;
+            if (flashlight.enabled)
+            {
+                float flick = 1f;
+                // flickers when creatures are near
+                if (EnemyBase.NearestCreatureDistance(transform.position) < 18f && Random.value < 0.08f) flick = Random.Range(0.1f, 0.6f);
+                flashlight.intensity = Mathf.Lerp(flashlight.intensity, flashTargetI * flick, Time.deltaTime * 20f);
+            }
+        }
+
+        void UseMedkit()
+        {
+            if (Inv.Medkits <= 0) { UIManager.I?.Notify("Sem kits médicos"); return; }
+            if (health >= maxHealth - 1f) { UIManager.I?.Notify("Vida já está cheia"); return; }
+            Inv.Medkits--;
+            healAmount += 55f;
+            AudioManager.UI(SoundBank.I?.Medkit, 0.8f);
+            UIManager.I?.Notify("Kit médico usado");
+        }
+
+        public void TakeDamage(DamageInfo info)
+        {
+            if (IsDead || (GameManager.I != null && GameManager.I.State != GameState.Playing)) return;
+            float amt = info.amount * (GameManager.I != null ? GameManager.I.DamageTakenMultiplier : 1f);
+            health -= amt;
+            Shake(Mathf.Clamp(amt / 40f, 0.2f, 0.7f));
+            AddRecoil(Random.Range(1f, 3f), Random.Range(-2f, 2f));
+            UIManager.I?.DamageFlash(amt / 40f, info.point);
+            if (hurtCooldown <= 0f) { AudioManager.UI(SoundBank.I?.PlayerHurt, 0.8f, Random.Range(0.9f, 1.1f)); hurtCooldown = 0.5f; }
+            GameEvents.Add("damage_taken", Mathf.RoundToInt(amt));
+            if (health <= 0f)
+            {
+                health = 0f;
+                AudioManager.UI(SoundBank.I?.PlayerDeath, 1f);
+                GameManager.I?.OnPlayerDied();
+            }
+        }
+
+        public void Revive()
+        {
+            health = maxHealth; healAmount = 0f; trauma = 0f; stamina = 1f;
+            if (Inv.AmmoReserve + (pistol != null ? pistol.Mag : 0) < 16) Inv.AmmoReserve = 16;
+            if (Inv.Medkits < 1) Inv.Medkits = 1;
+            IsCrouching = false;
+            Teleport(SpawnPoint, SpawnYaw);
+        }
+
+        public float Yaw => yaw;
+    }
+}

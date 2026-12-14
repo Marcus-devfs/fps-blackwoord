@@ -1,0 +1,154 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace TheLastCounty
+{
+    /// <summary>
+    /// Material factory. Clones template materials that the editor setup script stores in
+    /// Resources/Generated (this guarantees the URP shader variants are included in builds).
+    /// Falls back to Shader.Find when templates are missing.
+    /// </summary>
+    public static class Mats
+    {
+        static Material tLit, tLitNormal, tEmissive, tCutout, tTransparent, tUnlit, tPartAdd, tPartAlpha, tSkybox, tTerrain;
+        static bool loaded;
+        static readonly Dictionary<string, Material> named = new Dictionary<string, Material>();
+
+        public static void Reset() { named.Clear(); loaded = false; }
+
+        static void Load()
+        {
+            if (loaded) return;
+            loaded = true;
+            tLit = Resources.Load<Material>("Generated/Mat_Lit");
+            tLitNormal = Resources.Load<Material>("Generated/Mat_LitNormal");
+            tEmissive = Resources.Load<Material>("Generated/Mat_LitEmissive");
+            tCutout = Resources.Load<Material>("Generated/Mat_LitCutout");
+            tTransparent = Resources.Load<Material>("Generated/Mat_LitTransparent");
+            tUnlit = Resources.Load<Material>("Generated/Mat_Unlit");
+            tPartAdd = Resources.Load<Material>("Generated/Mat_ParticleAdd");
+            tPartAlpha = Resources.Load<Material>("Generated/Mat_ParticleAlpha");
+            tSkybox = Resources.Load<Material>("Generated/Mat_Skybox");
+            tTerrain = Resources.Load<Material>("Generated/Mat_Terrain");
+
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            if (tLit == null) tLit = new Material(lit);
+            if (tLitNormal == null) { tLitNormal = new Material(tLit); tLitNormal.EnableKeyword("_NORMALMAP"); }
+            if (tEmissive == null) { tEmissive = new Material(tLit); tEmissive.EnableKeyword("_EMISSION"); }
+            if (tCutout == null) { tCutout = new Material(tLit); tCutout.EnableKeyword("_ALPHATEST_ON"); tCutout.SetFloat("_AlphaClip", 1f); tCutout.SetFloat("_Cull", 0f); }
+            if (tTransparent == null) { tTransparent = new Material(tLit); }
+            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+            if (tUnlit == null) tUnlit = new Material(unlit);
+            Shader part = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
+            if (tPartAdd == null) tPartAdd = new Material(part);
+            if (tPartAlpha == null) tPartAlpha = new Material(part);
+            if (tSkybox == null) tSkybox = new Material(Shader.Find("Skybox/Procedural"));
+        }
+
+        static void SetTex(Material m, Texture tex, float tile)
+        {
+            if (tex == null) return;
+            if (m.HasProperty("_BaseMap")) { m.SetTexture("_BaseMap", tex); m.SetTextureScale("_BaseMap", new Vector2(tile, tile)); }
+            if (m.HasProperty("_MainTex")) { m.SetTexture("_MainTex", tex); m.SetTextureScale("_MainTex", new Vector2(tile, tile)); }
+        }
+
+        static void SetColor(Material m, Color c)
+        {
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", c);
+        }
+
+        /// <param name="tile">texture repeats per meter (UVs are in meters)</param>
+        public static Material Lit(Color c, Texture2D tex = null, float tile = 1f, float smooth = 0.15f, float metal = 0f, Texture2D normal = null, float normalScale = 1f)
+        {
+            Load();
+            var m = new Material(normal != null ? tLitNormal : tLit);
+            SetColor(m, c);
+            SetTex(m, tex, tile);
+            if (normal != null && m.HasProperty("_BumpMap"))
+            {
+                m.SetTexture("_BumpMap", normal);
+                m.SetTextureScale("_BumpMap", new Vector2(tile, tile));
+                m.SetFloat("_BumpScale", normalScale);
+                m.EnableKeyword("_NORMALMAP");
+            }
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
+            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", smooth);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metal);
+            m.enableInstancing = true;
+            return m;
+        }
+
+        public static Material Emissive(Color baseC, Color emission, Texture2D tex = null, float tile = 1f)
+        {
+            Load();
+            var m = new Material(tEmissive);
+            SetColor(m, baseC);
+            SetTex(m, tex, tile);
+            m.EnableKeyword("_EMISSION");
+            if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", emission);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.4f);
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            return m;
+        }
+
+        public static Material Cutout(Texture2D tex, Color c, float cutoff = 0.5f, float smooth = 0.1f)
+        {
+            Load();
+            var m = new Material(tCutout);
+            SetColor(m, c);
+            SetTex(m, tex, 1f);
+            if (m.HasProperty("_Cutoff")) m.SetFloat("_Cutoff", cutoff);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
+            m.enableInstancing = true;
+            return m;
+        }
+
+        public static Material Transparent(Color c, float smooth = 0.9f)
+        {
+            Load();
+            var m = new Material(tTransparent);
+            SetColor(m, c);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
+            return m;
+        }
+
+        public static Material Unlit(Color c, Texture2D tex = null)
+        {
+            Load();
+            var m = new Material(tUnlit);
+            SetColor(m, c);
+            SetTex(m, tex, 1f);
+            return m;
+        }
+
+        public static Material ParticleAdditive(Texture2D tex, Color c)
+        {
+            Load();
+            var m = new Material(tPartAdd);
+            SetColor(m, c);
+            SetTex(m, tex, 1f);
+            return m;
+        }
+
+        public static Material ParticleAlpha(Texture2D tex, Color c)
+        {
+            Load();
+            var m = new Material(tPartAlpha);
+            SetColor(m, c);
+            SetTex(m, tex, 1f);
+            return m;
+        }
+
+        public static Material Skybox() { Load(); return new Material(tSkybox); }
+        public static Material TerrainTemplate() { Load(); return tTerrain != null ? new Material(tTerrain) : null; }
+
+        public static void SetEmission(Material m, Color e)
+        {
+            if (m != null && m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", e);
+        }
+
+        public static Material Named(string key) => named.TryGetValue(key, out var m) ? m : null;
+        public static Material Register(string key, Material m) { m.name = key; named[key] = m; return m; }
+    }
+}

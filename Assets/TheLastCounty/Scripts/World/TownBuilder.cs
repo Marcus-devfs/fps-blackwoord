@@ -1,0 +1,330 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace TheLastCounty
+{
+    public partial class WorldBuilder
+    {
+        static BuildingSpec Spec(string name, Vector2 pos, float yRot, float w, float d, float h, Material outer, Material inner, Material floor, Material roof, RoofType rt)
+        {
+            return new BuildingSpec
+            {
+                name = name, pos = pos, yRot = yRot, w = w, d = d, h = h, outer = outer, inner = inner, floor = floor, roof = roof, roofType = rt,
+                trim = WM.Trim, ceiling = WM.Plaster, foundation = WM.ConcreteDark
+            };
+        }
+
+        /// <summary>Axis-aligned interior wall with an optional doorway (local coords).</summary>
+        static void Partition(Kit k, Material m, Vector3 a, Vector3 b, float h, float doorT = -1f, float doorW = 1.3f)
+        {
+            bool alongX = Mathf.Abs(b.x - a.x) > Mathf.Abs(b.z - a.z);
+            float len = alongX ? Mathf.Abs(b.x - a.x) : Mathf.Abs(b.z - a.z);
+            Vector3 dir = (b - a).normalized;
+            void Seg(float s0, float s1, float y0, float y1)
+            {
+                if (s1 - s0 < 0.02f) return;
+                Vector3 c = a + dir * ((s0 + s1) * 0.5f) + Vector3.up * ((y0 + y1) * 0.5f);
+                Vector3 size = alongX ? new Vector3(s1 - s0, y1 - y0, 0.12f) : new Vector3(0.12f, y1 - y0, s1 - s0);
+                k.Box(m, c, size);
+            }
+            if (doorT < 0f) { Seg(0, len, 0, h); return; }
+            float dc = doorT * len;
+            Seg(0, dc - doorW * 0.5f, 0, h);
+            Seg(dc + doorW * 0.5f, len, 0, h);
+            Seg(dc - doorW * 0.5f, dc + doorW * 0.5f, 2.3f, h);
+        }
+
+        void HouseInterior(Kit k, BuildingSpec s, int seed, bool abandoned)
+        {
+            float w = s.w, d = s.d;
+            var rng = new Rng(seed);
+            // bedroom partition at the back
+            float pz = d * 0.5f - 3.4f;
+            Partition(k, s.inner, new Vector3(-w * 0.5f, 0, pz), new Vector3(w * 0.5f, 0, pz), s.h, 0.75f);
+            Props.Bed(k, new Vector3(-w * 0.5f + 1.1f, 0, d * 0.5f - 1.3f), 0f, abandoned);
+            Props.Cabinet(k, new Vector3(-w * 0.5f + 2.6f, 0, d * 0.5f - 0.4f), 180f, 0.9f, 1.4f);
+            Props.Picture(k, new Vector3(-1f, 1.7f, d * 0.5f - 0.13f), 180f);
+            // living room (left front)
+            Props.Sofa(k, new Vector3(-w * 0.5f + 0.6f, 0, -0.4f), 90f, rng.Chance(0.5f) ? WM.FabricRed : WM.Fabric);
+            Props.Rug(k, new Vector3(-w * 0.25f, 0, -0.5f), 0f, new Vector2(2.2f, 1.6f), rng.Chance(0.5f) ? WM.FabricRed : WM.Fabric);
+            Props.Table(k, new Vector3(-w * 0.25f + 0.2f, 0, -0.5f), 0f, 0.9f, 0.6f);
+            Props.Shelf(k, new Vector3(-w * 0.5f + 0.3f, 0, -d * 0.5f + 1.2f), 90f, true, 1.1f, seed);
+            // kitchen (right)
+            Props.Stove(k, new Vector3(w * 0.5f - 0.5f, 0, pz - 0.6f), -90f);
+            Props.FridgeUnit(k, new Vector3(w * 0.5f - 0.5f, 0, pz - 1.6f), -90f);
+            Props.Counter(k, new Vector3(w * 0.5f - 0.45f, 0, pz - 3f), -90f, 1.6f);
+            Props.Table(k, new Vector3(w * 0.25f, 0, -0.6f), 0f, 1.2f, 0.8f);
+            Props.Chair(k, new Vector3(w * 0.25f - 0.5f, 0, -1.2f), 0f);
+            Props.Chair(k, new Vector3(w * 0.25f + 0.5f, 0, 0.1f), abandoned ? 140f : 180f);
+            if (abandoned)
+            {
+                Props.Crate(k, new Vector3(1.5f, 0, -d * 0.5f + 1f), 20f, 0.6f);
+                Props.Chair(k, new Vector3(0.8f, 0, 0.8f), 70f);
+            }
+        }
+
+        NpcCharacter Npc(string name, Vector3 pos, float yaw, Color shirt, Color pants, Color skin, bool hat, bool female)
+        {
+            return NpcCharacter.Create(root, pos, yaw, name, shirt, pants, skin, hat, female);
+        }
+
+        void BuildTown()
+        {
+            var parent = root.NewChild("Town");
+            var doors = new List<DoorInteractable>();
+
+            // ---------------- sidewalks
+            var sk = new Kit("Sidewalks", parent, new Vector3(0, WorldMap.SmoothHeight(0, 0), 0), 0f);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float z = side * 6.6f;
+                float[] xs = side > 0 ? new[] { -95f, -4f, 4f, 95f } : new[] { -95f, 42f, 50f, 95f };
+                for (int i = 0; i < xs.Length; i += 2)
+                {
+                    float x0 = xs[i], x1 = xs[i + 1];
+                    for (float x = x0; x < x1; x += 10f)
+                    {
+                        float xe = Mathf.Min(x1, x + 10f);
+                        float cx = (x + xe) * 0.5f;
+                        float y = WorldMap.Height(cx, z) - sk.root.position.y;
+                        sk.Box(WM.Concrete, new Vector3(cx, y + 0.02f, z), new Vector3(xe - x - 0.04f, 0.3f, 3.2f));
+                    }
+                }
+            }
+            sk.Finish();
+
+            // ---------------- sheriff station
+            {
+                var s = Spec("Delegacia", WorldMap.Sheriff, 0f, 16f, 12f, 3.6f, WM.Brick, WM.PlasterGreen, WM.FloorDark, WM.ConcreteDark, RoofType.Flat);
+                s.front.Add(new Opening { center = 0f, width = 1.8f, bottom = 0f, top = 2.4f, door = true, doubleDoor = true });
+                s.front.Add(Opening.Window(-4.5f, 1.8f)); s.front.Add(Opening.Window(4.5f, 1.8f));
+                s.left.Add(Opening.Window(-2f, 1.2f)); s.right.Add(Opening.Window(-2f, 1.2f));
+                s.back.Add(Opening.Window(3f, 0.8f, 1.6f, 2.3f)); s.back.Add(Opening.Window(-3f, 0.8f, 1.6f, 2.3f));
+                s.floorSurface = Surface.Wood; s.lightColor = new Color(0.9f, 0.95f, 1f); s.lightIntensity = 2.6f;
+                var k = BuildingBuilder.Build(s, parent, doors);
+                Partition(k, WM.PlasterGreen, new Vector3(-8, 0, 1.2f), new Vector3(8, 0, 1.2f), 3.6f, 0.5f);
+                Props.Desk(k, new Vector3(-3f, 0, -1.5f), 180f);
+                Props.Desk(k, new Vector3(3.5f, 0, -1.5f), 180f);
+                Props.Chair(k, new Vector3(-3f, 0, -0.6f), 180f);
+                Props.Cabinet(k, new Vector3(-7.4f, 0, -2f), 90f, 0.9f, 1.6f, WM.Metal);
+                Props.Cabinet(k, new Vector3(-7.4f, 0, -3.2f), 90f, 0.9f, 1.6f, WM.Metal);
+                Props.Shelf(k, new Vector3(7.5f, 0, -3f), -90f, true, 1.4f, 4);
+                Props.Bench(k, new Vector3(-4.5f, 0, -5.2f), 0f);
+                Props.Picture(k, new Vector3(0f, 2f, 1.1f), 0f);
+                // cells
+                Props.JailBars(k, new Vector3(-7.9f, 0, 3.4f), new Vector3(-1.5f, 0, 3.4f), 2.6f);
+                Props.JailBars(k, new Vector3(1.5f, 0, 3.4f), new Vector3(7.9f, 0, 3.4f), 2.6f);
+                Partition(k, WM.PlasterGreen, new Vector3(-1.5f, 0, 3.4f), new Vector3(-1.5f, 0, 6f), 3.6f);
+                Partition(k, WM.PlasterGreen, new Vector3(1.5f, 0, 3.4f), new Vector3(1.5f, 0, 6f), 3.6f);
+                Props.Bed(k, new Vector3(-6f, 0, 4.8f), 90f); Props.Bed(k, new Vector3(6f, 0, 4.8f), -90f, true);
+                k.Finish();
+                Refs.sheriffStation = k.root;
+                Props.Document(parent, k.World(new Vector3(3.3f, 0.8f, -1.6f)), 20f, "sheriff_report");
+                Props.Ammo(parent, k.World(new Vector3(-7.3f, 1.62f, -2f)), 10);
+                Props.Medkit(parent, k.World(new Vector3(7.4f, 1.13f, -3f)));
+                Refs.sheriff = Npc(StoryContent.Sheriff, k.World(new Vector3(-3f, 0, -0.4f)), 180f, new Color(0.55f, 0.48f, 0.32f), new Color(0.25f, 0.24f, 0.2f), new Color(0.85f, 0.68f, 0.55f), true, true);
+                Refs.calebSafeSpot = k.World(new Vector3(-4.5f, 0, -5f)); Refs.calebSafeYaw = 180f;
+                Props.SignText(parent, k.World(new Vector3(0, 4.15f, -6.2f)), k.root.rotation, "DELEGACIA DO CONDADO", 7f, 0.8f, 40, new Color(0.9f, 0.88f, 0.8f), null);
+                var flag = Props.Standalone("Flagpole", parent, WorldMap.Sheriff + new Vector2(-9.5f, -7.5f), 0f);
+                flag.Cyl(WM.Metal, Vector3.zero, 7f, 0.06f, true, 8, 0.04f);
+                flag.Finish();
+                Props.Car(parent, WorldMap.Ground(WorldMap.Sheriff + new Vector2(6f, -9.5f), 0f), 90f, WM.CarPolice, false);
+            }
+
+            // ---------------- general store (false front)
+            {
+                var s = Spec("Mercearia", new Vector2(-14f, 18f), 0f, 12f, 14f, 4f, WM.SidingBlue, WM.Wallpaper, WM.Floor, WM.MetalRoof, RoofType.Flat);
+                s.front.Add(Opening.Door(0f)); s.front.Add(Opening.Window(-3.6f, 2.4f, 0.8f, 2.8f)); s.front.Add(Opening.Window(3.6f, 2.4f, 0.8f, 2.8f));
+                s.porch = true; s.porchDepth = 2.2f;
+                var k = BuildingBuilder.Build(s, parent, doors);
+                k.Box(WM.SidingBlue, new Vector3(0, 5.2f, -7f), new Vector3(12.3f, 2.2f, 0.25f), false); // false front
+                for (int i = 0; i < 3; i++) Props.Shelf(k, new Vector3(-4f + i * 4f, 0, 2.5f), 0f, true, 2.5f, 10 + i);
+                Props.Counter(k, new Vector3(3.5f, 0, -3f), 0f, 3f);
+                Props.Crate(k, new Vector3(-5f, 0, -5.5f), 15f); Props.Crate(k, new Vector3(-5.2f, 0.8f, -5.4f), 40f, 0.6f);
+                Props.Barrel(k, new Vector3(-4.8f, 0, -3.8f), WM.Wood);
+                k.Finish();
+                Props.SignText(parent, k.World(new Vector3(0, 5.3f, -7.2f)), k.root.rotation, "MERCEARIA HOLLIS", 9f, 1.2f, 60, new Color(0.95f, 0.92f, 0.82f), null);
+                Props.Ammo(parent, k.World(new Vector3(3.2f, 1.06f, -3f)), 12);
+            }
+
+            // ---------------- boarded hardware store
+            {
+                var s = Spec("Ferragens", new Vector2(17f, 17f), 0f, 10f, 10f, 3.4f, WM.SidingGrey, WM.Plaster, WM.Floor, WM.Shingles, RoofType.Gable);
+                s.front.Add(new Opening { center = 0f, width = 1.3f, top = 2.25f, door = true, locked = true, lockedMsg = "Pregada com tábuas por dentro. Ninguém entra aqui há meses." });
+                s.front.Add(new Opening { center = -3f, width = 1.6f, bottom = 0.9f, top = 2.2f, boarded = true });
+                s.front.Add(new Opening { center = 3f, width = 1.6f, bottom = 0.9f, top = 2.2f, boarded = true });
+                s.lights = false;
+                var k = BuildingBuilder.Build(s, parent, doors);
+                k.Finish();
+                Props.SignText(parent, k.World(new Vector3(0, 3.05f, -5.25f)), k.root.rotation, "FERRAGENS — FECHADO", 6f, 0.7f, 36, new Color(0.15f, 0.12f, 0.1f), WM.Sign);
+            }
+
+            // ---------------- houses
+            var houses = new[]
+            {
+                (new Vector2(45f, 21f), 0f, WM.SidingWhite, WM.Wallpaper, 1, false, "Casa dos Miller"),
+                (new Vector2(70f, 21f), 0f, WM.SidingYellow, WM.Plaster, 2, false, "Casa"),
+                (new Vector2(-18f, -20f), 180f, WM.SidingBlue, WM.WallpaperRed, 3, false, "Casa"),
+                (new Vector2(-45f, -21f), 180f, WM.SidingGrey, WM.Wallpaper, 4, true, "Casa Abandonada"),
+                (new Vector2(66f, -22f), 180f, WM.SidingGreen, WM.Plaster, 5, false, "Casa"),
+                (new Vector2(-70f, 22f), 0f, WM.SidingWhite, WM.PlasterGreen, 6, false, "Casa"),
+            };
+            foreach (var h in houses)
+            {
+                var s = Spec(h.Item7, h.Item1, h.Item2, 10f, 9f, 2.9f, h.Item3, h.Item4, WM.Floor, h.Item6 ? WM.Shingles : (h.Item5 % 2 == 0 ? WM.ShinglesRed : WM.Shingles), RoofType.Gable);
+                s.front.Add(Opening.Door(0f)); s.front.Add(Opening.Window(-3f)); s.front.Add(Opening.Window(3f));
+                s.left.Add(Opening.Window(-1.5f)); s.right.Add(Opening.Window(1.5f)); s.back.Add(Opening.Window(2.5f)); s.back.Add(Opening.Window(-2.5f));
+                s.porch = true;
+                s.brokenGlass = h.Item6; s.flicker = h.Item6; s.lightIntensity = h.Item6 ? 0.8f : 1.8f;
+                var k = BuildingBuilder.Build(s, parent, doors);
+                HouseInterior(k, s, h.Item5 * 7, h.Item6);
+                Props.Mailbox(k, new Vector3(3.5f, 0, -9f), 0f);
+                k.Finish();
+                if (h.Item6)
+                {
+                    Props.Document(parent, k.World(new Vector3(2.5f, 0.8f, -0.6f)), 30f, "house_letter");
+                    Props.Ammo(parent, k.World(new Vector3(-4.6f, 0.62f, 3.3f)), 8);
+                }
+                if (h.Item5 == 1) Props.Ammo(parent, k.World(new Vector3(2.5f, 0.8f, -0.4f)), 8);
+                if (h.Item5 == 2) Props.Medkit(parent, k.World(new Vector3(-2.3f, 1.42f, 4.1f)));
+                if (h.Item5 == 3) Props.Ammo(parent, k.World(new Vector3(-2.5f, 0.8f, -0.5f)), 8);
+                if (h.Item5 == 6) Props.Medkit(parent, k.World(new Vector3(2.5f, 0.8f, -0.5f)));
+            }
+
+            // ---------------- bar
+            {
+                var s = Spec("Bar Cervo Negro", WorldMap.Bar, 180f, 16f, 12f, 3.8f, WM.SidingRed, WM.WallpaperRed, WM.FloorDark, WM.MetalRoof, RoofType.Flat);
+                s.front.Add(Opening.Door(-3f)); s.front.Add(Opening.Window(2f, 2.2f)); s.front.Add(Opening.Window(5.6f, 2.2f));
+                s.right.Add(Opening.Window(0f, 1.4f)); s.back.Add(Opening.Door(5f));
+                s.lightColor = new Color(1f, 0.6f, 0.3f); s.lightIntensity = 2.4f; s.flicker = true;
+                var k = BuildingBuilder.Build(s, parent, doors);
+                Props.Counter(k, new Vector3(-3f, 0, 3f), 0f, 7f, WM.WoodLight, WM.Wood);
+                for (int i = 0; i < 6; i++) Props.BarStool(k, new Vector3(-6f + i * 1.15f, 0, 2.2f));
+                Props.Shelf(k, new Vector3(-3f, 0, 5.7f), 180f, false, 6f);
+                for (int sh = 0; sh < 3; sh++) Props.Bottles(k, new Vector3(-3f, 0.62f + sh * 0.5f, 5.6f), 0f, 14, 50 + sh);
+                Props.PoolTable(k, new Vector3(4f, 0, 1.5f), 0f);
+                for (int i = 0; i < 2; i++)
+                {
+                    Props.Table(k, new Vector3(-5f + i * 3.5f, 0, -3.5f), 0f, 1f, 1f);
+                    Props.Chair(k, new Vector3(-5f + i * 3.5f, 0, -4.3f), 0f); Props.Chair(k, new Vector3(-5f + i * 3.5f, 0, -2.7f), 180f);
+                }
+                k.Box(WM.Wood, new Vector3(7.2f, 0.8f, 4.8f), new Vector3(1f, 1.6f, 0.6f)); // jukebox
+                Prim.Part(k.root, PrimitiveType.Cube, new Vector3(7.2f, 1.1f, 4.49f), new Vector3(0.8f, 0.6f, 0.02f), WM.Neon, null, "jukebox_glow", false);
+                k.Finish();
+                Refs.bar = k.root;
+                Refs.bartender = Npc(StoryContent.Bartender, k.World(new Vector3(-3f, 0, 4.2f)), 180f, new Color(0.85f, 0.83f, 0.78f), new Color(0.15f, 0.13f, 0.12f), new Color(0.78f, 0.6f, 0.48f), false, false);
+                Props.Document(parent, k.World(new Vector3(-1f, 1.07f, 3f)), 10f, "bar_ledger");
+                var poster = Props.Document(parent, k.World(new Vector3(-7.85f, 1.5f, -1f)), 0f, "missing_poster");
+                poster.transform.rotation = k.root.rotation * Quaternion.Euler(0, 90, 90);
+                // neon sign + hum
+                var neon = Props.SignText(parent, k.World(new Vector3(0, 4.4f, -6.25f)), k.root.rotation, "CERVO NEGRO", 6f, 1.1f, 64, new Color(1f, 0.45f, 0.2f), null, true);
+                var nl = new GameObject("NeonLight").AddComponent<Light>();
+                nl.transform.position = k.World(new Vector3(0, 4.2f, -7.2f));
+                nl.type = LightType.Point; nl.color = new Color(1f, 0.4f, 0.15f); nl.range = 9f; nl.intensity = 2.5f; nl.shadows = LightShadows.None;
+                nl.gameObject.AddComponent<LightFlicker>().strength = 0.8f;
+                nl.transform.SetParent(parent, true);
+                var hum = nl.gameObject.AddComponent<AudioSource>();
+                hum.clip = SoundBank.I?.NeonHum; hum.loop = true; hum.spatialBlend = 1f; hum.minDistance = 1.5f; hum.maxDistance = 14f; hum.volume = 0.4f;
+                if (hum.clip != null) hum.Play();
+                Props.Car(parent, WorldMap.Ground(WorldMap.Bar + new Vector2(-10f, 9.5f), 0f), 95f, WM.CarBlue);
+            }
+
+            // ---------------- church + graveyard
+            {
+                var s = Spec("Capela", WorldMap.Church, 0f, 9f, 16f, 5.5f, WM.SidingWhite, WM.Plaster, WM.FloorDark, WM.Shingles, RoofType.Gable);
+                s.roofPitch = 0.65f;
+                s.front.Add(new Opening { center = 0f, width = 2f, top = 2.8f, door = true, doubleDoor = true });
+                for (int i = 0; i < 3; i++) { s.left.Add(Opening.Window(-4f + i * 4f, 1f, 1.5f, 4.2f)); s.right.Add(Opening.Window(-4f + i * 4f, 1f, 1.5f, 4.2f)); }
+                s.lightColor = new Color(1f, 0.8f, 0.55f); s.lightIntensity = 1.6f;
+                var k = BuildingBuilder.Build(s, parent, doors);
+                for (int r = 0; r < 6; r++)
+                {
+                    Props.Bench(k, new Vector3(-2.2f, 0, -5f + r * 1.6f), 180f);
+                    Props.Bench(k, new Vector3(2.2f, 0, -5f + r * 1.6f), 180f);
+                }
+                k.Box(WM.Wood, new Vector3(0, 0.5f, 6.5f), new Vector3(2.2f, 1f, 0.9f));
+                k.Box(WM.Wood, new Vector3(0, 0.15f, 6.8f), new Vector3(5f, 0.3f, 2.2f));
+                k.Box(WM.Wood, new Vector3(0, 3.2f, 7.8f), new Vector3(0.18f, 2.6f, 0.1f), false);
+                k.Box(WM.Wood, new Vector3(0, 3.8f, 7.8f), new Vector3(1.3f, 0.18f, 0.1f), false);
+                for (int c = 0; c < 6; c++) k.mb.Cylinder(WM.Candle, new Vector3(-0.8f + c * 0.32f, 1f, 6.5f), 0.18f, 0.025f, 0.025f, 6, true);
+                // steeple
+                k.Box(WM.SidingWhite, new Vector3(0, 7.5f, -7f), new Vector3(2.4f, 4f, 2.4f), false);
+                k.mb.Cylinder(WM.Shingles, new Vector3(0, 9.5f, -7f), 4f, 1.9f, 0.05f, 4, true, Quaternion.Euler(0, 45, 0));
+                k.Box(WM.Metal, new Vector3(0, 14.2f, -7f), new Vector3(0.08f, 1.2f, 0.08f), false);
+                k.Box(WM.Metal, new Vector3(0, 14.4f, -7f), new Vector3(0.6f, 0.08f, 0.08f), false);
+                k.Finish();
+                Props.Document(parent, k.World(new Vector3(0.4f, 1.02f, 6.4f)), 0f, "church_note");
+                var candleLight = new GameObject("CandleLight").AddComponent<Light>();
+                candleLight.transform.position = k.World(new Vector3(0, 1.6f, 6.3f)); candleLight.transform.SetParent(parent, true);
+                candleLight.type = LightType.Point; candleLight.range = 6f; candleLight.intensity = 1.5f; candleLight.color = new Color(1f, 0.65f, 0.3f); candleLight.shadows = LightShadows.None;
+                candleLight.gameObject.AddComponent<LightFlicker>().strength = 0.3f;
+
+                var gk = new Kit("Graveyard", parent, WorldMap.Ground(WorldMap.Church), 0f);
+                var rng = new Rng(77);
+                for (int i = 0; i < 26; i++)
+                {
+                    float x = (i % 2 == 0 ? -1 : 1) * rng.Range(7f, 16f);
+                    float z = rng.Range(-12f, 14f);
+                    Vector3 lp = new Vector3(x, WorldMap.GroundHeight(WorldMap.Church.x + x, WorldMap.Church.y + z) - gk.root.position.y, z);
+                    Props.Tombstone(gk, lp, rng.Range(-8f, 8f), i);
+                }
+                // mausoleum (secret stash)
+                gk.Box(WM.Stone, new Vector3(15f, 1.4f, 15f), new Vector3(3.6f, 0.2f, 4f));
+                gk.Box(WM.Stone, new Vector3(13.4f, 0.7f, 15f), new Vector3(0.3f, 1.4f, 3.6f));
+                gk.Box(WM.Stone, new Vector3(16.6f, 0.7f, 15f), new Vector3(0.3f, 1.4f, 3.6f));
+                gk.Box(WM.Stone, new Vector3(15f, 0.7f, 16.8f), new Vector3(3.4f, 1.4f, 0.3f));
+                gk.Box(WM.Stone, new Vector3(15f, 1.8f, 15f), new Vector3(2.8f, 0.6f, 3.2f), false);
+                gk.Finish();
+                Props.Ammo(parent, gk.World(new Vector3(15f, 0.05f, 15.8f)), 16);
+                Props.Medkit(parent, gk.World(new Vector3(14.4f, 0.05f, 15.6f)));
+                Props.Fence(parent, WorldMap.Church + new Vector2(-18f, -16f), WorldMap.Church + new Vector2(-6f, -16f), WM.Metal);
+                Props.Fence(parent, WorldMap.Church + new Vector2(6f, -16f), WorldMap.Church + new Vector2(18f, -16f), WM.Metal);
+                Props.Fence(parent, WorldMap.Church + new Vector2(-18f, -16f), WorldMap.Church + new Vector2(-18f, 19f), WM.Metal, true);
+                Props.Fence(parent, WorldMap.Church + new Vector2(18f, -16f), WorldMap.Church + new Vector2(18f, 19f), WM.Metal, true);
+            }
+
+            // ---------------- water tower (secret)
+            Props.WaterTower(parent, new Vector2(-74f, -36f));
+            Props.Document(parent, WorldMap.Ground(new Vector2(-73.5f, -34.5f), 0.05f), 0f, "tower_note");
+            Props.Ammo(parent, WorldMap.Ground(new Vector2(-75f, -35f), 0.05f), 24);
+            {
+                var ck = Props.Standalone("TowerCrates", parent, new Vector2(-74.5f, -35.5f), 15f);
+                Props.Crate(ck, new Vector3(1.6f, 0, 0.8f), 10f); Props.Crate(ck, new Vector3(1.7f, 0.8f, 0.9f), 35f, 0.6f);
+                ck.Finish();
+            }
+
+            // ---------------- street furniture
+            for (float x = -80f; x <= 80f; x += 22f)
+            {
+                Props.StreetLamp(parent, new Vector2(x, 8.4f), 180f, Mathf.Abs(x - 14f) < 5f);
+                Props.StreetLamp(parent, new Vector2(x + 11f, -8.4f), 0f, Mathf.Abs(x + 11f + 47f) < 6f);
+            }
+            {
+                var fk = new Kit("Furniture", parent, new Vector3(0, WorldMap.SmoothHeight(0, 0), 0), 0f);
+                float y0 = fk.root.position.y;
+                Vector3 L(float x, float z) => new Vector3(x, WorldMap.Height(x, z) - y0 + 0.15f, z);
+                Props.Bench(fk, L(-28f, 7.5f), 180f); Props.Bench(fk, L(12f, -7.6f), 0f); Props.Bench(fk, L(52f, 7.5f), 180f);
+                Props.TrashCan(fk, L(-31f, 7.4f)); Props.TrashCan(fk, L(15f, -7.4f), true); Props.TrashCan(fk, L(36f, -7.4f));
+                Props.Barrel(fk, L(22f, -12f)); Props.Barrel(fk, L(23f, -12.6f));
+                Props.Crate(fk, L(37f, -13f), 30f);
+                fk.Finish();
+            }
+            Props.Car(parent, WorldMap.Ground(new Vector2(-25f, -4.6f), 0f), 92f, WM.CarRed);
+            Props.Car(parent, WorldMap.Ground(new Vector2(58f, 4.6f), 0f), -88f, WM.CarWhite, false, true);
+            // player's truck at the start
+            Props.Car(parent, WorldMap.Ground(new Vector2(-67.5f, -4.6f), 0f), 88f, WM.CarBlue, false, false, true);
+
+            Props.RoadSign(parent, new Vector2(-104f, 9f), 90f, "BEM-VINDO A BLACKWOOD\nPop. 312");
+            Props.RoadSign(parent, new Vector2(100f, -9f), -90f, "BLACKWOOD\nVolte sempre");
+            Props.RoadSign(parent, new Vector2(118f, 9f), 90f, "ROTA 9 LESTE\nPosto Petro 9 — 150 m");
+            Props.RoadSign(parent, new Vector2(-112f, -9f), 180f, "FAZENDA HALE\nEstrada de terra ↙");
+            Props.RoadSign(parent, new Vector2(5f, 72f), 180f, "CAPELA\nTrilha do Bosque ↑");
+            Props.RoadSign(parent, new Vector2(156f, 14f), 180f, "LAGO SILENCIOSO\n↑ Trilha");
+
+            Props.PowerLine(parent, new[] { new Vector2(-150, 12), new Vector2(-110, 12), new Vector2(-70, 12), new Vector2(-30, 12), new Vector2(10, 12), new Vector2(50, 12), new Vector2(90, 12), new Vector2(130, 16), new Vector2(170, 22), new Vector2(210, 27), new Vector2(250, 29) });
+            Props.PowerLine(parent, new[] { new Vector2(-110, -10), new Vector2(-135, -45), new Vector2(-160, -88), new Vector2(-185, -132), new Vector2(-205, -170) });
+
+            Refs.townLights.AddRange(Props.NightLights);
+        }
+    }
+}

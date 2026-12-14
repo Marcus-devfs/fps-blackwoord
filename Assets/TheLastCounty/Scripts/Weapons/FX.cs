@@ -1,0 +1,304 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace TheLastCounty
+{
+    /// <summary>Pooled particle effects, decals, tracers and flashes.</summary>
+    public class FX : MonoBehaviour
+    {
+        public static FX I;
+        ParticleSystem dust, sparks, blood, ichor, smoke, embers, splinters;
+        readonly List<Transform> decals = new List<Transform>();
+        int decalIdx;
+        Material holeMat, bloodMat, ichorMat, flashMat, tracerMat;
+        public Texture2D softDot, smokeTex, flashTex;
+        readonly List<Light> flashLights = new List<Light>();
+
+        public void Init()
+        {
+            I = this;
+            softDot = ProceduralTextures.SoftDot();
+            smokeTex = ProceduralTextures.Smoke(5);
+            flashTex = ProceduralTextures.MuzzleFlash();
+            var dotAlpha = Mats.ParticleAlpha(softDot, Color.white);
+            var dotAdd = Mats.ParticleAdditive(softDot, Color.white);
+            var smokeMat = Mats.ParticleAlpha(smokeTex, Color.white);
+            flashMat = Mats.ParticleAdditive(flashTex, new Color(1f, 0.85f, 0.6f, 1f));
+            tracerMat = Mats.ParticleAdditive(softDot, new Color(1f, 0.8f, 0.5f, 0.8f));
+
+            dust = MakeSystem("Dust", smokeMat, 0.6f, 1.2f, ParticleSystemRenderMode.Billboard);
+            sparks = MakeSystem("Sparks", dotAdd, 0.2f, 0.4f, ParticleSystemRenderMode.Stretch);
+            blood = MakeSystem("Blood", dotAlpha, 0.5f, 0.9f, ParticleSystemRenderMode.Billboard);
+            ichor = MakeSystem("Ichor", dotAlpha, 0.6f, 1.0f, ParticleSystemRenderMode.Billboard);
+            smoke = MakeSystem("Smoke", smokeMat, 2f, 4f, ParticleSystemRenderMode.Billboard);
+            embers = MakeSystem("Embers", dotAdd, 1f, 2.5f, ParticleSystemRenderMode.Billboard);
+            splinters = MakeSystem("Splinters", dotAlpha, 0.5f, 0.8f, ParticleSystemRenderMode.Stretch);
+            SetGravity(sparks, 1.2f); SetGravity(blood, 1.5f); SetGravity(ichor, 1.3f); SetGravity(splinters, 1.8f); SetGravity(dust, -0.03f); SetGravity(smoke, -0.05f); SetGravity(embers, -0.15f);
+
+            holeMat = Mats.Cutout(ProceduralTextures.BulletHole(), Color.white, 0.3f);
+            var splat = ProceduralTextures.BloodSplat(3);
+            bloodMat = Mats.Cutout(splat, new Color(0.35f, 0.02f, 0.02f), 0.4f, 0.6f);
+            ichorMat = Mats.Cutout(splat, new Color(0.03f, 0.03f, 0.04f), 0.4f, 0.7f);
+            for (int i = 0; i < 3; i++)
+            {
+                var lgo = new GameObject("FlashLight" + i);
+                lgo.transform.SetParent(transform, false);
+                var l = lgo.AddComponent<Light>();
+                l.type = LightType.Point; l.range = 12f; l.color = new Color(1f, 0.7f, 0.4f); l.intensity = 0f; l.enabled = false;
+                l.shadows = LightShadows.None;
+                flashLights.Add(l);
+            }
+        }
+
+        ParticleSystem MakeSystem(string name, Material mat, float lifeMin, float lifeMax, ParticleSystemRenderMode mode)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = true; main.playOnAwake = false; main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 2000;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(lifeMin, lifeMax);
+            main.startSpeed = 0f;
+            var em = ps.emission; em.enabled = false;
+            var sh = ps.shape; sh.enabled = false;
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                      new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.8f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            col.color = new ParticleSystem.MinMaxGradient(g);
+            var sol = ps.sizeOverLifetime; sol.enabled = true;
+            sol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 1.4f));
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = mat; r.renderMode = mode;
+            r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
+            if (mode == ParticleSystemRenderMode.Stretch) { r.velocityScale = 0.04f; r.lengthScale = 1.5f; }
+            ps.Play();
+            return ps;
+        }
+
+        static void SetGravity(ParticleSystem ps, float g) { var m = ps.main; m.gravityModifier = g; }
+
+        static void Emit(ParticleSystem ps, Vector3 pos, Vector3 dir, float spread, float speedMin, float speedMax, float sizeMin, float sizeMax, Color c, int count, float life = -1f)
+        {
+            if (ps == null) return;
+            var ep = new ParticleSystem.EmitParams();
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 d = (dir + Random.insideUnitSphere * spread).normalized;
+                ep.position = pos;
+                ep.velocity = d * Random.Range(speedMin, speedMax);
+                ep.startSize = Random.Range(sizeMin, sizeMax);
+                ep.startColor = c;
+                if (life > 0f) ep.startLifetime = life * Random.Range(0.7f, 1.3f);
+                ep.rotation = Random.Range(0f, 360f);
+                ps.Emit(ep, 1);
+            }
+        }
+
+        // ------------------------------------------------------------------ public api
+
+        public static void Impact(Vector3 pos, Vector3 normal, Surface s, Collider col)
+        {
+            if (I == null) return;
+            var sb = SoundBank.I;
+            switch (s)
+            {
+                case Surface.Flesh:
+                    Emit(I.blood, pos, normal, 0.6f, 1f, 4f, 0.05f, 0.14f, new Color(0.45f, 0.02f, 0.02f, 1f), 16);
+                    AudioManager.At(AudioManager.Pick(sb.ImpactFlesh), pos, 0.9f);
+                    I.Decal(pos, normal, I.bloodMat, 0.5f, col, true);
+                    return;
+                case Surface.Creature:
+                    Emit(I.ichor, pos, normal, 0.7f, 1f, 4.5f, 0.06f, 0.16f, new Color(0.04f, 0.04f, 0.05f, 1f), 18);
+                    AudioManager.At(AudioManager.Pick(sb.ImpactFlesh), pos, 0.9f);
+                    I.Decal(pos, normal, I.ichorMat, 0.6f, col, true);
+                    return;
+                case Surface.Metal:
+                    Emit(I.sparks, pos, normal, 0.5f, 3f, 9f, 0.02f, 0.05f, new Color(1f, 0.7f, 0.3f, 1f), 14);
+                    AudioManager.At(AudioManager.Pick(sb.ImpactMetal), pos, 0.9f);
+                    break;
+                case Surface.Wood:
+                case Surface.Hay:
+                    Emit(I.splinters, pos, normal, 0.5f, 2f, 5f, 0.02f, 0.05f, new Color(0.45f, 0.33f, 0.2f, 1f), 10);
+                    Emit(I.dust, pos, normal, 0.3f, 0.3f, 1f, 0.2f, 0.45f, new Color(0.5f, 0.42f, 0.32f, 0.5f), 3);
+                    AudioManager.At(AudioManager.Pick(sb.ImpactWood), pos, 0.9f);
+                    break;
+                case Surface.Concrete:
+                    Emit(I.dust, pos, normal, 0.35f, 0.4f, 1.5f, 0.2f, 0.5f, new Color(0.6f, 0.58f, 0.55f, 0.6f), 5);
+                    Emit(I.sparks, pos, normal, 0.6f, 2f, 5f, 0.015f, 0.03f, new Color(1f, 0.8f, 0.5f, 1f), 3);
+                    AudioManager.At(AudioManager.Pick(sb.ImpactConcrete), pos, 0.9f);
+                    break;
+                default:
+                    Emit(I.dust, pos, normal, 0.4f, 0.5f, 2f, 0.25f, 0.6f, new Color(0.36f, 0.29f, 0.2f, 0.65f), 6);
+                    AudioManager.At(AudioManager.Pick(sb.ImpactDirt), pos, 0.9f);
+                    break;
+            }
+            if (!(col is TerrainCollider)) I.Decal(pos, normal, I.holeMat, 0.12f, col, false);
+        }
+
+        void Decal(Vector3 pos, Vector3 normal, Material mat, float size, Collider col, bool randomScale)
+        {
+            Transform t;
+            if (decals.Count < 80)
+            {
+                var go = new GameObject("Decal");
+                go.AddComponent<MeshFilter>().sharedMesh = Prim.Get(PrimitiveType.Quad);
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.shadowCastingMode = ShadowCastingMode.Off;
+                t = go.transform; decals.Add(t);
+            }
+            else { t = decals[decalIdx]; decalIdx = (decalIdx + 1) % decals.Count; }
+            t.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            t.SetParent(null);
+            t.position = pos + normal * 0.012f;
+            t.rotation = Quaternion.LookRotation(-normal) * Quaternion.Euler(0, 0, Random.Range(0f, 360f));
+            t.localScale = Vector3.one * size * (randomScale ? Random.Range(0.7f, 1.6f) : Random.Range(0.85f, 1.15f));
+            // follow moving objects (doors, enemies) but avoid inheriting non-uniform scale
+            if (col != null && !(col is TerrainCollider) && col.attachedRigidbody == null && col.transform.lossyScale == Vector3.one) t.SetParent(col.transform, true);
+            t.gameObject.SetActive(true);
+        }
+
+        public static void Smoke(Vector3 pos, Vector3 dir, int count, Color c, float size = 0.4f)
+        {
+            if (I == null) return;
+            Emit(I.smoke, pos, dir, 0.4f, 0.2f, 0.8f, size * 0.6f, size * 1.4f, c, count);
+        }
+
+        public static void Embers(Vector3 pos, int count, float spread = 0.3f)
+        {
+            if (I == null) return;
+            Emit(I.embers, pos + Random.insideUnitSphere * spread, Vector3.up, 0.5f, 0.5f, 2f, 0.03f, 0.08f, new Color(1f, 0.5f, 0.15f, 1f), count);
+        }
+
+        public static void Burst(Vector3 pos, Color c, int count, float speed = 4f, bool dark = true)
+        {
+            if (I == null) return;
+            Emit(dark ? I.ichor : I.blood, pos, Vector3.up, 1.2f, speed * 0.5f, speed, 0.08f, 0.25f, c, count);
+            Emit(I.smoke, pos, Vector3.up, 0.8f, 0.5f, 1.5f, 0.6f, 1.4f, new Color(0.05f, 0.05f, 0.05f, 0.7f), count / 2);
+        }
+
+        public static void Flash(Vector3 pos, float intensity = 7f, float duration = 0.06f)
+        {
+            if (I == null) return;
+            I.StartCoroutine(I.FlashRoutine(pos, intensity, duration));
+        }
+
+        System.Collections.IEnumerator FlashRoutine(Vector3 pos, float intensity, float duration)
+        {
+            Light l = null;
+            foreach (var fl in flashLights) if (!fl.enabled) { l = fl; break; }
+            if (l == null) l = flashLights[0];
+            l.transform.position = pos; l.enabled = true;
+            float t = 0f;
+            while (t < duration)
+            {
+                l.intensity = intensity * (1f - t / duration);
+                t += Time.deltaTime; yield return null;
+            }
+            l.enabled = false;
+        }
+
+        public static void Tracer(Vector3 from, Vector3 to)
+        {
+            if (I == null) return;
+            I.StartCoroutine(I.TracerRoutine(from, to));
+        }
+
+        System.Collections.IEnumerator TracerRoutine(Vector3 from, Vector3 to)
+        {
+            var go = new GameObject("Tracer");
+            var lr = go.AddComponent<LineRenderer>();
+            lr.sharedMaterial = tracerMat;
+            lr.positionCount = 2;
+            lr.startWidth = 0.03f; lr.endWidth = 0.01f;
+            lr.shadowCastingMode = ShadowCastingMode.Off;
+            float t = 0f, len = Vector3.Distance(from, to);
+            Vector3 dir = (to - from).normalized;
+            while (t < 0.08f)
+            {
+                float a = t / 0.08f;
+                lr.SetPosition(0, from + dir * len * a);
+                lr.SetPosition(1, from + dir * Mathf.Min(len, len * a + 4f));
+                t += Time.deltaTime; yield return null;
+            }
+            Destroy(go);
+        }
+
+        /// <summary>Muzzle flash quad for enemy weapons.</summary>
+        public static void WorldMuzzle(Vector3 pos, Vector3 dir)
+        {
+            if (I == null) return;
+            I.StartCoroutine(I.MuzzleRoutine(pos, dir));
+        }
+
+        System.Collections.IEnumerator MuzzleRoutine(Vector3 pos, Vector3 dir)
+        {
+            var go = new GameObject("Muzzle");
+            go.AddComponent<MeshFilter>().sharedMesh = Prim.Get(PrimitiveType.Quad);
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = flashMat; mr.shadowCastingMode = ShadowCastingMode.Off;
+            go.transform.position = pos;
+            var cam = Camera.main;
+            if (cam != null) go.transform.rotation = Quaternion.LookRotation(pos - cam.transform.position) * Quaternion.Euler(0, 0, Random.Range(0, 360f));
+            go.transform.localScale = Vector3.one * 0.6f;
+            Flash(pos, 6f, 0.07f);
+            yield return new WaitForSeconds(0.05f);
+            Destroy(go);
+        }
+
+        /// <summary>Creates a looping fire effect (flames + embers + smoke + flickering light + sound).</summary>
+        public static GameObject Fire(Transform parent, Vector3 worldPos, float scale, bool withSound = true)
+        {
+            var root = new GameObject("Fire");
+            root.transform.SetParent(parent, true);
+            root.transform.position = worldPos;
+            var flameMat = Mats.ParticleAdditive(I.softDot, new Color(1f, 0.55f, 0.18f, 1f));
+            var ps = root.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main; main.loop = true; main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 1.0f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.8f * scale, 1.8f * scale);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.35f * scale, 0.8f * scale);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.6f, 0.2f), new Color(1f, 0.35f, 0.08f));
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 300;
+            var em = ps.emission; em.rateOverTime = 45f * scale;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 8f; sh.radius = 0.35f * scale; sh.rotation = new Vector3(-90, 0, 0);
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.9f, 0.6f), 0f), new GradientColorKey(new Color(1f, 0.4f, 0.1f), 0.5f), new GradientColorKey(new Color(0.4f, 0.1f, 0.05f), 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f), new GradientAlphaKey(0f, 1f) });
+            col.color = new ParticleSystem.MinMaxGradient(g);
+            var sol = ps.sizeOverLifetime; sol.enabled = true; sol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 1f, 1, 0.3f));
+            var r = root.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = flameMat; r.shadowCastingMode = ShadowCastingMode.Off;
+            ps.Play();
+
+            var lgo = new GameObject("FireLight");
+            lgo.transform.SetParent(root.transform, false);
+            lgo.transform.localPosition = Vector3.up * 0.8f * scale;
+            var l = lgo.AddComponent<Light>();
+            l.type = LightType.Point; l.color = new Color(1f, 0.55f, 0.2f); l.range = 9f * scale; l.intensity = 3f * scale;
+            l.shadows = LightShadows.None;
+            var fl = lgo.AddComponent<LightFlicker>(); fl.strength = 0.35f;
+            root.AddComponent<FireEmbers>().scale = scale;
+            if (withSound && SoundBank.I != null)
+            {
+                var a = root.AddComponent<AudioSource>();
+                a.clip = SoundBank.I.FireLoop; a.loop = true; a.spatialBlend = 1f; a.minDistance = 1.5f * scale; a.maxDistance = 20f; a.volume = 0.7f;
+                a.Play();
+            }
+            return root;
+        }
+    }
+
+    public class FireEmbers : MonoBehaviour
+    {
+        public float scale = 1f; float t;
+        void Update()
+        {
+            t -= Time.deltaTime;
+            if (t <= 0f) { t = 0.15f; FX.Embers(transform.position + Vector3.up * 0.5f * scale, 1, 0.3f * scale); if (Random.value < 0.3f) FX.Smoke(transform.position + Vector3.up * 1.4f * scale, Vector3.up, 1, new Color(0.15f, 0.14f, 0.13f, 0.35f), 0.8f * scale); }
+        }
+    }
+}

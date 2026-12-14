@@ -1,0 +1,103 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+using Debug = UnityEngine.Debug;
+
+namespace TheLastCounty.EditorTools
+{
+    /// <summary>
+    /// macOS (Apple Silicon) build. Menu: The Last County > Build macOS (Apple Silicon)
+    /// Command line: Unity -batchmode -quit -projectPath . -executeMethod TheLastCounty.EditorTools.BuildScript.BuildMacOS
+    /// </summary>
+    public static class BuildScript
+    {
+        public const string OutputDir = "Builds/macOS";
+        public const string AppName = "TheLastCounty.app";
+
+        [MenuItem("The Last County/Build macOS (Apple Silicon)", priority = 20)]
+        static void BuildMenu()
+        {
+            if (!EditorSceneManagerSave()) return;
+            bool ok = BuildMac(false);
+            if (ok) EditorUtility.RevealInFinder(Path.Combine(OutputDir, AppName));
+        }
+
+        static bool EditorSceneManagerSave() => UnityEditor.SceneManagement.EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo();
+
+        /// <summary>Entry point for -executeMethod.</summary>
+        public static void BuildMacOS()
+        {
+            bool ok = BuildMac(true);
+            if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
+        }
+
+        static bool BuildMac(bool batch)
+        {
+            ProjectSetup.Run(false);
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneOSX)
+                EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneOSX);
+            SetAppleSilicon();
+
+            Directory.CreateDirectory(OutputDir);
+            string appPath = Path.Combine(OutputDir, AppName);
+            var options = new BuildPlayerOptions
+            {
+                scenes = new[] { ProjectSetup.ScenePath },
+                locationPathName = appPath,
+                target = BuildTarget.StandaloneOSX,
+                targetGroup = BuildTargetGroup.Standalone,
+                options = BuildOptions.None,
+            };
+            BuildReport report = BuildPipeline.BuildPlayer(options);
+            var s = report.summary;
+            if (s.result != BuildResult.Succeeded)
+            {
+                Debug.LogError("[The Last County] Build falhou: " + s.result + " (" + s.totalErrors + " erros). Veja o Console/log.");
+                return false;
+            }
+            Debug.Log("[The Last County] Build concluído: " + Path.GetFullPath(appPath) + "  (" + (s.totalSize / (1024 * 1024)) + " MB, " + s.totalTime + ")");
+            AdHocSign(appPath);
+            return true;
+        }
+
+        /// <summary>Sets the macOS architecture to ARM64 (Apple Silicon) via the platform extension API.</summary>
+        static void SetAppleSilicon()
+        {
+            try
+            {
+                var t = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("UnityEditor.OSXStandalone.UserBuildSettings")).FirstOrDefault(x => x != null);
+                var prop = t?.GetProperty("architecture", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                if (prop != null)
+                {
+                    var arm = Enum.GetNames(prop.PropertyType).FirstOrDefault(n => n.Equals("ARM64", StringComparison.OrdinalIgnoreCase));
+                    if (arm != null) { prop.SetValue(null, Enum.Parse(prop.PropertyType, arm)); return; }
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("[The Last County] Arquitetura via API: " + e.Message); }
+            // fallback used by older editors
+            EditorUserBuildSettings.SetPlatformSettings("Standalone", "OSXUniversal", "Architecture", "ARM64");
+        }
+
+        /// <summary>Ad-hoc code signature so Apple Silicon Macs accept the locally built app.</summary>
+        static void AdHocSign(string appPath)
+        {
+            if (Application.platform != RuntimePlatform.OSXEditor) return;
+            try
+            {
+                var psi = new ProcessStartInfo("/usr/bin/codesign", "--force --deep --sign - \"" + Path.GetFullPath(appPath) + "\"")
+                { UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true, CreateNoWindow = true };
+                using (var p = Process.Start(psi))
+                {
+                    p.WaitForExit(120000);
+                    if (p.ExitCode == 0) Debug.Log("[The Last County] Assinatura ad-hoc aplicada.");
+                    else Debug.LogWarning("[The Last County] codesign retornou " + p.ExitCode + ": " + p.StandardError.ReadToEnd());
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("[The Last County] codesign indisponível: " + e.Message); }
+        }
+    }
+}

@@ -1,0 +1,382 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace TheLastCounty
+{
+    /// <summary>
+    /// GPU-instanced rendering for trees, rocks, bushes and grass (thousands of objects at low cost).
+    /// Trees get lightweight capsule colliders.
+    /// </summary>
+    public class Vegetation : MonoBehaviour
+    {
+        public static Vegetation I;
+
+        class Batch
+        {
+            public Mesh mesh; public int sub; public Material mat;
+            public List<Matrix4x4> list = new List<Matrix4x4>();
+            public Matrix4x4[] arr; public Bounds bounds; public bool shadows = true; public float maxDist = 330f;
+        }
+
+        class Cell
+        {
+            public Vector2Int key; public Vector3 center; public readonly List<Batch> batches = new List<Batch>();
+            public Batch Get(Mesh m, int sub, Material mat, bool shadows, float maxDist)
+            {
+                foreach (var b in batches) if (b.mesh == m && b.sub == sub && b.mat == mat) return b;
+                var nb = new Batch { mesh = m, sub = sub, mat = mat, shadows = shadows, maxDist = maxDist };
+                batches.Add(nb); return nb;
+            }
+        }
+
+        const float CellSize = 64f;
+        readonly Dictionary<Vector2Int, Cell> cells = new Dictionary<Vector2Int, Cell>();
+        readonly Dictionary<Vector2Int, Cell> grassCells = new Dictionary<Vector2Int, Cell>();
+        const float GrassCell = 16f, GrassDist = 70f;
+
+        public readonly List<Rect> NoVegetation = new List<Rect>();
+
+        // meshes/materials
+        Mesh[] pineMeshes, oakMeshes, deadMesh, bushMesh, rockMeshes; Mesh grassMesh, fernMesh, cornMesh;
+        Material bark, pine, leaves, leavesAutumn, rockMat, grassMat, fernMat, cornMat, deadBark;
+        Transform colliderRoot;
+        Camera cam;
+        Plane[] planes = new Plane[6];
+
+        public void Init(Transform parent)
+        {
+            I = this;
+            colliderRoot = parent.NewChild("TreeColliders");
+            bark = Mats.Lit(new Color(0.55f, 0.48f, 0.42f), ProceduralTextures.Bark(new Color(0.42f, 0.34f, 0.27f), 3, out var bn), 0.6f, 0.05f, 0f, bn, 1.2f);
+            deadBark = Mats.Lit(new Color(0.6f, 0.58f, 0.55f), ProceduralTextures.Bark(new Color(0.45f, 0.43f, 0.4f), 8, out var dbn), 0.6f, 0.05f, 0f, dbn, 1.2f);
+            pine = Mats.Lit(Color.white, ProceduralTextures.PineFoliage(4, out var pn), 0.5f, 0.05f, 0f, pn, 1.5f);
+            leaves = Mats.Cutout(ProceduralTextures.LeafCard(new Color(0.24f, 0.33f, 0.12f), 5), Color.white, 0.45f);
+            leavesAutumn = Mats.Cutout(ProceduralTextures.LeafCard(new Color(0.55f, 0.32f, 0.1f), 6), Color.white, 0.45f);
+            rockMat = Mats.Lit(Color.white, ProceduralTextures.Rock(new Color(0.48f, 0.47f, 0.44f), 7, out var rn), 0.4f, 0.15f, 0f, rn, 1.2f);
+            grassMat = Mats.Cutout(ProceduralTextures.GrassCard(8), new Color(0.95f, 0.95f, 0.85f), 0.4f);
+            fernMat = Mats.Cutout(ProceduralTextures.LeafCard(new Color(0.16f, 0.26f, 0.09f), 9), Color.white, 0.45f);
+            cornMat = Mats.Cutout(ProceduralTextures.GrassCard(10), new Color(0.95f, 0.78f, 0.5f), 0.4f);
+
+            pineMeshes = new[] { PineMesh(1, 14f), PineMesh(2, 18f), PineMesh(3, 11f), PineMesh(4, 22f) };
+            oakMeshes = new[] { OakMesh(11), OakMesh(12) };
+            deadMesh = new[] { DeadMesh(21), DeadMesh(22) };
+            bushMesh = new[] { BushMesh(31), BushMesh(32) };
+            rockMeshes = new[] { RockMesh(41), RockMesh(42), RockMesh(43) };
+            grassMesh = CardMesh(0.9f, 0.55f, 3);
+            fernMesh = CardMesh(1.2f, 0.7f, 4);
+            cornMesh = CardMesh(1.1f, 2.1f, 2);
+        }
+
+        // ------------------------------------------------------------------ meshes
+
+        Mesh PineMesh(int seed, float height)
+        {
+            var mb = new MeshBuilder(); var rng = new Rng(seed);
+            mb.Cylinder(bark, Vector3.down * 0.5f, height * 0.75f, 0.32f * height / 16f + 0.1f, 0.08f, 7, false);
+            int layers = 7;
+            for (int i = 0; i < layers; i++)
+            {
+                float t = i / (float)layers;
+                float y = height * (0.18f + t * 0.7f);
+                float r = Mathf.Lerp(height * 0.24f, height * 0.06f, t) * rng.Range(0.85f, 1.1f);
+                float h = height * 0.28f * (1f - t * 0.4f);
+                mb.Cylinder(pine, new Vector3(rng.Range(-0.2f, 0.2f), y, rng.Range(-0.2f, 0.2f)), h, r, 0.02f, 9, true,
+                    Quaternion.Euler(rng.Range(-4f, 4f), rng.Range(0f, 360f), rng.Range(-4f, 4f)));
+            }
+            mb.Cylinder(pine, new Vector3(0, height * 0.86f, 0), height * 0.18f, height * 0.05f, 0f, 7, false);
+            return mb.Build("pine");
+        }
+
+        Mesh OakMesh(int seed)
+        {
+            var mb = new MeshBuilder(); var rng = new Rng(seed);
+            float h = rng.Range(5f, 7f);
+            mb.Cylinder(bark, Vector3.down * 0.4f, h, 0.45f, 0.25f, 8, false);
+            for (int b = 0; b < 4; b++)
+            {
+                var rot = Quaternion.Euler(rng.Range(35f, 60f), b * 90f + rng.Range(-20f, 20f), 0f);
+                mb.Cylinder(bark, new Vector3(0, h * rng.Range(0.6f, 0.85f), 0), rng.Range(2.5f, 3.5f), 0.2f, 0.08f, 6, false, rot);
+            }
+            for (int c = 0; c < 7; c++)
+            {
+                Vector3 p = new Vector3(rng.Range(-2.6f, 2.6f), h + rng.Range(-0.5f, 2.5f), rng.Range(-2.6f, 2.6f));
+                float s = rng.Range(1.8f, 2.8f);
+                mb.Sphere(leaves, p, new Vector3(s, s * 0.8f, s), 10, 7, 0.25f, seed * 10 + c);
+            }
+            return mb.Build("oak");
+        }
+
+        Mesh DeadMesh(int seed)
+        {
+            var mb = new MeshBuilder(); var rng = new Rng(seed);
+            float h = rng.Range(7f, 11f);
+            mb.Cylinder(deadBark, Vector3.down * 0.4f, h, 0.32f, 0.05f, 7, false);
+            for (int b = 0; b < 6; b++)
+            {
+                var rot = Quaternion.Euler(rng.Range(40f, 75f), rng.Range(0f, 360f), 0f);
+                mb.Cylinder(deadBark, new Vector3(0, h * rng.Range(0.35f, 0.9f), 0), rng.Range(1.2f, 3f), 0.1f, 0.02f, 5, false, rot);
+            }
+            return mb.Build("dead");
+        }
+
+        Mesh BushMesh(int seed)
+        {
+            var mb = new MeshBuilder(); var rng = new Rng(seed);
+            for (int c = 0; c < 4; c++)
+            {
+                Vector3 p = new Vector3(rng.Range(-0.6f, 0.6f), rng.Range(0.3f, 0.7f), rng.Range(-0.6f, 0.6f));
+                float s = rng.Range(0.6f, 0.95f);
+                mb.Sphere(leaves, p, new Vector3(s, s * 0.75f, s), 8, 6, 0.3f, seed + c);
+            }
+            return mb.Build("bush");
+        }
+
+        Mesh RockMesh(int seed)
+        {
+            var mb = new MeshBuilder();
+            mb.Sphere(rockMat, Vector3.zero, new Vector3(1f, 0.6f, 0.85f), 10, 7, 0.28f, seed);
+            return mb.Build("rock");
+        }
+
+        Mesh CardMesh(float w, float h, int cards)
+        {
+            var mb = new MeshBuilder();
+            var dummy = grassMat;
+            for (int i = 0; i < cards; i++)
+            {
+                float a = i * Mathf.PI / cards;
+                Vector3 d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * w * 0.5f;
+                Vector3 up = Vector3.up * h;
+                mb.Quad(dummy, -d, d, d + up, -d + up, new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1));
+            }
+            // upward-facing normals look better for grass lighting
+            for (int i = 0; i < mb.N.Count; i++) mb.N[i] = Vector3.Lerp(mb.N[i], Vector3.up, 0.7f).normalized;
+            return mb.Build("card");
+        }
+
+        // ------------------------------------------------------------------ placement
+
+        bool Blocked(float x, float z)
+        {
+            foreach (var r in NoVegetation) if (r.Contains(new Vector2(x, z))) return true;
+            return false;
+        }
+
+        Cell CellFor(Dictionary<Vector2Int, Cell> dict, Vector3 p, float size)
+        {
+            var key = new Vector2Int(Mathf.FloorToInt(p.x / size), Mathf.FloorToInt(p.z / size));
+            if (!dict.TryGetValue(key, out var c))
+            {
+                c = new Cell { key = key, center = new Vector3((key.x + 0.5f) * size, p.y, (key.y + 0.5f) * size) };
+                dict[key] = c;
+            }
+            return c;
+        }
+
+        void AddInstance(Mesh mesh, Matrix4x4 m, Vector3 pos, bool shadows = true, float maxDist = 330f)
+        {
+            var cell = CellFor(cells, pos, CellSize);
+            var mr = mesh.subMeshCount;
+            for (int s = 0; s < mr; s++)
+            {
+                // material is encoded by submesh order the mesh was built with
+                Material mat = MaterialFor(mesh, s);
+                cell.Get(mesh, s, mat, shadows, maxDist).list.Add(m);
+            }
+        }
+
+        readonly Dictionary<Mesh, Material[]> meshMats = new Dictionary<Mesh, Material[]>();
+        Material MaterialFor(Mesh mesh, int sub) => meshMats.TryGetValue(mesh, out var arr) && sub < arr.Length ? arr[sub] : rockMat;
+
+        void Register(Mesh m, params Material[] mats) { meshMats[m] = mats; }
+
+        public void Populate(int seed)
+        {
+            foreach (var m in pineMeshes) Register(m, bark, pine);
+            foreach (var m in oakMeshes) Register(m, bark, leaves);
+            foreach (var m in deadMesh) Register(m, deadBark);
+            foreach (var m in bushMesh) Register(m, leaves);
+            foreach (var m in rockMeshes) Register(m, rockMat);
+            Register(grassMesh, grassMat); Register(fernMesh, fernMat); Register(cornMesh, cornMat);
+
+            var rng = new Rng(seed);
+            int trees = 0;
+            float spacing = 7.5f;
+            for (float x = -WorldMap.Boundary - 60f; x < WorldMap.Boundary + 60f; x += spacing)
+                for (float z = -WorldMap.Boundary - 60f; z < WorldMap.Boundary + 60f; z += spacing)
+                {
+                    float px = x + rng.Range(-3f, 3f), pz = z + rng.Range(-3f, 3f);
+                    float dens = WorldMap.ForestDensity(px, pz);
+                    float roll = rng.Value;
+                    if (Blocked(px, pz)) continue;
+                    var p = new Vector2(px, pz);
+                    if (WorldMap.NearestRoad(p, out _) < 2.5f) continue;
+                    float y = WorldMap.GroundHeight(px, pz);
+                    Vector3 pos = new Vector3(px, y, pz);
+                    if (roll < dens * 0.85f)
+                    {
+                        PlaceTree(rng, pos, dens);
+                        trees++;
+                    }
+                    else if (roll < dens * 0.85f + 0.035f && WorldMap.ZoneInfluence(p, 4f) < 0.5f)
+                    {
+                        // lonely field trees
+                        PlaceTree(rng, pos, 0.2f);
+                        trees++;
+                    }
+                    // undergrowth
+                    if (dens > 0.3f && rng.Chance(0.5f))
+                    {
+                        var q = pos + new Vector3(rng.Range(-3f, 3f), 0, rng.Range(-3f, 3f));
+                        q.y = WorldMap.GroundHeight(q.x, q.z);
+                        if (rng.Chance(0.5f)) AddInstance(rng.Pick(bushMesh), Matrix4x4.TRS(q, Quaternion.Euler(0, rng.Range(0, 360f), 0), Vector3.one * rng.Range(0.7f, 1.4f)), q, true, 160f);
+                        else AddInstance(fernMesh, Matrix4x4.TRS(q, Quaternion.Euler(0, rng.Range(0, 360f), 0), Vector3.one * rng.Range(0.8f, 1.4f)), q, false, 90f);
+                    }
+                    if (rng.Chance(0.04f + dens * 0.05f))
+                    {
+                        var q = pos + new Vector3(rng.Range(-3f, 3f), 0, rng.Range(-3f, 3f));
+                        q.y = WorldMap.GroundHeight(q.x, q.z) - 0.2f;
+                        if (!Blocked(q.x, q.z) && WorldMap.NearestRoad(new Vector2(q.x, q.z), out _) > 2f)
+                        {
+                            float s = rng.Range(0.5f, 2.2f);
+                            AddInstance(rng.Pick(rockMeshes), Matrix4x4.TRS(q, Quaternion.Euler(rng.Range(-10, 10), rng.Range(0, 360f), rng.Range(-10, 10)), Vector3.one * s), q, true, 220f);
+                            if (s > 1.2f) AddCollider(q + Vector3.up * 0.3f * s, 0.8f * s, 1.2f * s);
+                        }
+                    }
+                }
+
+            // corn field at the farm
+            for (float x = -205f; x < -160f; x += 1.3f)
+                for (float z = -265f; z < -225f; z += 1.6f)
+                {
+                    if (rng.Chance(0.12f)) continue;
+                    var q = new Vector3(x + rng.Range(-0.3f, 0.3f), 0, z + rng.Range(-0.3f, 0.3f));
+                    q.y = WorldMap.GroundHeight(q.x, q.z);
+                    AddInstance(cornMesh, Matrix4x4.TRS(q, Quaternion.Euler(rng.Range(-6, 6), rng.Range(0, 360f), rng.Range(-6, 6)), Vector3.one * rng.Range(0.8f, 1.15f)), q, true, 200f);
+                }
+
+            foreach (var c in cells.Values) Finalize(c, CellSize);
+            Debug.Log("[Vegetation] trees: " + trees + " cells: " + cells.Count);
+        }
+
+        void PlaceTree(Rng rng, Vector3 pos, float dens)
+        {
+            Mesh m; float scale = rng.Range(0.8f, 1.25f);
+            float k = rng.Value;
+            bool forest = dens > 0.5f;
+            if (forest) m = k < 0.78f ? rng.Pick(pineMeshes) : (k < 0.92f ? rng.Pick(oakMeshes) : rng.Pick(deadMesh));
+            else m = k < 0.45f ? rng.Pick(oakMeshes) : (k < 0.8f ? rng.Pick(pineMeshes) : rng.Pick(deadMesh));
+            var rot = Quaternion.Euler(rng.Range(-3f, 3f), rng.Range(0f, 360f), rng.Range(-3f, 3f));
+            AddInstance(m, Matrix4x4.TRS(pos, rot, Vector3.one * scale), pos, true, 380f);
+            AddCollider(pos + Vector3.up * 2f, 0.4f * scale, 5f);
+        }
+
+        void AddCollider(Vector3 pos, float radius, float height)
+        {
+            var go = new GameObject("c");
+            go.transform.SetParent(colliderRoot, false);
+            go.transform.position = pos;
+            var c = go.AddComponent<CapsuleCollider>();
+            c.radius = radius; c.height = height;
+        }
+
+        void Finalize(Cell c, float size)
+        {
+            foreach (var b in c.batches)
+            {
+                b.arr = b.list.ToArray();
+                var bounds = new Bounds(c.center, Vector3.zero);
+                bool first = true;
+                foreach (var m in b.arr)
+                {
+                    Vector3 p = m.GetColumn(3);
+                    if (first) { bounds = new Bounds(p, Vector3.one); first = false; }
+                    else bounds.Encapsulate(p);
+                }
+                bounds.Expand(new Vector3(14f, 30f, 14f));
+                bounds.center += Vector3.up * 10f;
+                b.bounds = bounds;
+            }
+        }
+
+        // ------------------------------------------------------------------ grass near the player
+
+        Cell BuildGrassCell(Vector2Int key)
+        {
+            var cell = new Cell { key = key, center = new Vector3((key.x + 0.5f) * GrassCell, 0, (key.y + 0.5f) * GrassCell) };
+            var rng = new Rng(key.x * 73856093 ^ key.y * 19349663);
+            int count = 160;
+            for (int i = 0; i < count; i++)
+            {
+                float x = (key.x + rng.Value) * GrassCell, z = (key.y + rng.Value) * GrassCell;
+                if (Blocked(x, z)) continue;
+                var p = new Vector2(x, z);
+                if (WorldMap.NearestRoad(p, out _) < 0.6f) continue;
+                if (Vector2.Distance(p, WorldMap.Lake) < 40f) continue;
+                float y = WorldMap.GroundHeight(x, z);
+                var pos = new Vector3(x, y, z);
+                TerrainBuilder.SurfaceAt(pos, out float gw);
+                if (rng.Value > gw * 1.1f) continue;
+                var m = Matrix4x4.TRS(pos, Quaternion.Euler(0, rng.Range(0f, 360f), 0), new Vector3(1f, rng.Range(0.6f, 1.4f), 1f) * rng.Range(0.8f, 1.3f));
+                cell.Get(grassMesh, 0, grassMat, false, GrassDist).list.Add(m);
+            }
+            Finalize(cell, GrassCell);
+            return cell;
+        }
+
+        // ------------------------------------------------------------------ rendering
+
+        void Update()
+        {
+            if (cam == null) cam = Camera.main;
+            if (cam == null) return;
+            Vector3 cp = cam.transform.position;
+            GeometryUtility.CalculateFrustumPlanes(cam, planes);
+
+            foreach (var c in cells.Values)
+            {
+                float d = Ext.FlatDistance(c.center, cp);
+                if (d > 420f) continue;
+                foreach (var b in c.batches) Draw(b, d, cp);
+            }
+
+            // grass
+            if (pineMeshes == null) return;
+            int r = Mathf.CeilToInt(GrassDist / GrassCell);
+            var center = new Vector2Int(Mathf.FloorToInt(cp.x / GrassCell), Mathf.FloorToInt(cp.z / GrassCell));
+            int built = 0;
+            for (int x = -r; x <= r; x++)
+                for (int z = -r; z <= r; z++)
+                {
+                    var key = new Vector2Int(center.x + x, center.y + z);
+                    Vector3 cc = new Vector3((key.x + 0.5f) * GrassCell, cp.y, (key.y + 0.5f) * GrassCell);
+                    float d = Ext.FlatDistance(cc, cp);
+                    if (d > GrassDist + GrassCell) continue;
+                    if (!grassCells.TryGetValue(key, out var cell))
+                    {
+                        if (built > 3) continue; // spread generation across frames
+                        cell = BuildGrassCell(key); grassCells[key] = cell; built++;
+                    }
+                    foreach (var b in cell.batches) Draw(b, d, cp);
+                }
+        }
+
+        void Draw(Batch b, float dist, Vector3 cp)
+        {
+            if (b.arr == null || b.arr.Length == 0) return;
+            if (dist - CellSize > b.maxDist) return;
+            if (!GeometryUtility.TestPlanesAABB(planes, b.bounds)) return;
+            var rp = new RenderParams(b.mat)
+            {
+                worldBounds = b.bounds,
+                shadowCastingMode = b.shadows && dist < 170f ? ShadowCastingMode.On : ShadowCastingMode.Off,
+                receiveShadows = true,
+                layer = 0
+            };
+            const int chunk = 500;
+            for (int i = 0; i < b.arr.Length; i += chunk)
+                Graphics.RenderMeshInstanced(rp, b.mesh, b.sub, b.arr, Mathf.Min(chunk, b.arr.Length - i), i);
+        }
+    }
+}

@@ -1,0 +1,231 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace TheLastCounty
+{
+    /// <summary>References to world objects that missions need.</summary>
+    public class WorldRefs
+    {
+        public NpcCharacter sheriff, bartender, caleb;
+        public Transform sheriffStation, bar;
+        public DocumentItem gasNotebook;
+        public Transform garageDoor; public Vector3 garageInside;
+        public List<GameObject> gasClues = new List<GameObject>();
+        public DoorInteractable barnDoor;
+        public Vector3 barnInside, farmYard;
+        public Transform barnRitual;
+        public ActionInteractable altar;
+        public Vector3 altarPos, cabinPos;
+        public Transform altarRoot;
+        public Vector3 calebSafeSpot;
+        public float calebSafeYaw;
+        public List<Light> townLights = new List<Light>();
+    }
+
+    /// <summary>Builds the whole county at runtime (deterministic).</summary>
+    public partial class WorldBuilder : MonoBehaviour
+    {
+        public static WorldBuilder I;
+        public WorldRefs Refs = new WorldRefs();
+        Transform root;
+        NavMeshData navData;
+        NavMeshDataInstance navInstance;
+
+        public IEnumerator Build(System.Action<float, string> progress)
+        {
+            I = this;
+            root = transform;
+            progress(0.02f, "Gerando materiais...");
+            yield return null;
+            WM.Init();
+            progress(0.15f, "Esculpindo o terreno...");
+            yield return null;
+            var veg = new GameObject("Vegetation").AddComponent<Vegetation>();
+            veg.transform.SetParent(root, false);
+            veg.Init(root);
+            TerrainBuilder.Build(root);
+            progress(0.3f, "Abrindo estradas...");
+            yield return null;
+            BuildRoads();
+            BuildBoundary();
+            progress(0.4f, "Erguendo a cidade de Blackwood...");
+            yield return null;
+            BuildTown();
+            progress(0.5f, "Posto Petro 9...");
+            yield return null;
+            BuildGasStation();
+            progress(0.58f, "Fazenda Hale...");
+            yield return null;
+            BuildFarm();
+            progress(0.66f, "Bosque dos Corvos...");
+            yield return null;
+            BuildForestAndCabin();
+            BuildLake();
+            progress(0.74f, "Plantando a floresta...");
+            yield return null;
+            veg.Populate(2024);
+            progress(0.85f, "Calculando caminhos (IA)...");
+            yield return null;
+            yield return BuildNavMesh();
+            progress(0.95f, "Finalizando...");
+            yield return null;
+        }
+
+        // ------------------------------------------------------------------ roads
+
+        void BuildRoads()
+        {
+            var parent = root.NewChild("Roads");
+            foreach (var r in WorldMap.Roads)
+            {
+                if (!r.asphalt) continue;
+                var mb = new MeshBuilder();
+                var lines = new MeshBuilder();
+                float dist = 0f;
+                for (int i = 0; i < r.pts.Length - 1; i++)
+                {
+                    Vector2 a = r.pts[i], b = r.pts[i + 1];
+                    float len = Vector2.Distance(a, b);
+                    int steps = Mathf.Max(1, Mathf.CeilToInt(len / 2.5f));
+                    Vector2 dir = (b - a).normalized;
+                    Vector2 perp = new Vector2(-dir.y, dir.x);
+                    for (int s = 0; s < steps; s++)
+                    {
+                        Vector2 p0 = Vector2.Lerp(a, b, s / (float)steps), p1 = Vector2.Lerp(a, b, (s + 1) / (float)steps);
+                        float hw = r.width * 0.5f;
+                        Vector3 l0 = G(p0 + perp * hw), r0 = G(p0 - perp * hw), l1 = G(p1 + perp * hw), r1 = G(p1 - perp * hw);
+                        float d0 = dist, d1 = dist + Vector2.Distance(p0, p1);
+                        mb.Quad(WM.Asphalt, r0, l0, l1, r1, new Vector2(0, d0), new Vector2(r.width, d0), new Vector2(r.width, d1), new Vector2(0, d1));
+                        // edges (shoulder skirt so the ribbon never floats)
+                        mb.Quad(WM.Asphalt, l0 + Vector3.down * 0.4f, l1 + Vector3.down * 0.4f, l1, l0, new Vector2(d0, 0), new Vector2(d1, 0), new Vector2(d1, 0.4f), new Vector2(d0, 0.4f));
+                        mb.Quad(WM.Asphalt, r1 + Vector3.down * 0.4f, r0 + Vector3.down * 0.4f, r0, r1, new Vector2(d1, 0), new Vector2(d0, 0), new Vector2(d0, 0.4f), new Vector2(d1, 0.4f));
+                        // dashed center line
+                        if (r.width > 8f && Mathf.Repeat(d0, 6f) < 3f)
+                        {
+                            Vector3 c0 = G(p0) + Vector3.up * 0.01f, c1 = G(p1) + Vector3.up * 0.01f;
+                            Vector3 pp = new Vector3(perp.x, 0, perp.y) * 0.07f;
+                            lines.Quad(WM.LineYellow, c0 - pp, c0 + pp, c1 + pp, c1 - pp, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                        }
+                        if (r.width > 8f)
+                            foreach (float side in new[] { -1f, 1f })
+                            {
+                                Vector2 o = perp * (hw - 0.35f) * side;
+                                Vector3 c0 = G(p0 + o) + Vector3.up * 0.01f, c1 = G(p1 + o) + Vector3.up * 0.01f;
+                                Vector3 pp = new Vector3(perp.x, 0, perp.y) * 0.06f;
+                                lines.Quad(WM.LineWhite, c0 - pp, c0 + pp, c1 + pp, c1 - pp, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                            }
+                        dist = d1;
+                    }
+                }
+                var go = mb.BuildObject("Road_" + r.name, parent);
+                var mc = go.AddComponent<MeshCollider>();
+                mc.sharedMesh = go.GetComponent<MeshFilter>().sharedMesh;
+                go.AddComponent<SurfaceTag>().surface = Surface.Concrete;
+                if (!lines.IsEmpty) lines.BuildObject("Lines_" + r.name, parent, false);
+            }
+        }
+
+        static Vector3 G(Vector2 p) => new Vector3(p.x, WorldMap.Height(p.x, p.y) + 0.07f, p.y);
+
+        void BuildBoundary()
+        {
+            var parent = root.NewChild("Boundary");
+            float b = WorldMap.Boundary + 1f;
+            void Wall(Vector3 c, Vector3 s) { var go = new GameObject("Wall"); go.transform.SetParent(parent, false); go.transform.position = c; go.AddComponent<BoxCollider>().size = s; go.layer = 1; }
+            Wall(new Vector3(0, 100, b), new Vector3(b * 2, 300, 2));
+            Wall(new Vector3(0, 100, -b), new Vector3(b * 2, 300, 2));
+            Wall(new Vector3(b, 100, 0), new Vector3(2, 300, b * 2));
+            Wall(new Vector3(-b, 100, 0), new Vector3(2, 300, b * 2));
+
+            // diegetic roadblocks where the highway leaves the county
+            Roadblock(parent, new Vector2(-382, -13), 90f, "ESTRADA INTERDITADA\nPONTE DO RIO CROW DESABADA");
+            Roadblock(parent, new Vector2(382, 27), -90f, "ESTRADA INTERDITADA\nDESLIZAMENTO DE TERRA");
+        }
+
+        void Roadblock(Transform parent, Vector2 pos, float rot, string text)
+        {
+            var k = Props.Standalone("Roadblock", parent, pos, rot);
+            var stripe = Mats.Named("stripe") ?? Mats.Register("stripe", Mats.Lit(new Color(0.85f, 0.55f, 0.1f), null, 1f, 0.3f));
+            for (int i = -2; i <= 2; i++)
+            {
+                k.Box(stripe, new Vector3(i * 2.2f, 1f, 0), new Vector3(2f, 0.25f, 0.08f));
+                k.Box(WM.Plank, new Vector3(i * 2.2f - 0.8f, 0.5f, 0), new Vector3(0.1f, 1f, 0.6f), false);
+                k.Box(WM.Plank, new Vector3(i * 2.2f + 0.8f, 0.5f, 0), new Vector3(0.1f, 1f, 0.6f), false);
+            }
+            k.mb.Cylinder(WM.Log, new Vector3(-7f, 0.5f, 5f), 16f, 0.5f, 0.35f, 10, true, Quaternion.Euler(0, 0, -85f));
+            k.Collider(new Vector3(1f, 0.5f, 5f), new Vector3(16f, 1f, 1f), Quaternion.identity, Surface.Wood);
+            k.Finish();
+            Props.SignText(k.root, k.World(new Vector3(0, 2.2f, -0.2f)), k.root.rotation, text, 4.2f, 1.2f, 28, new Color(0.1f, 0.08f, 0.05f), stripe);
+        }
+
+        // ------------------------------------------------------------------ lake
+
+        void BuildLake()
+        {
+            var parent = root.NewChild("Lake");
+            float level = WorldMap.LakeWaterLevel;
+            var mb = new MeshBuilder();
+            Vector3 c = new Vector3(WorldMap.Lake.x, level, WorldMap.Lake.y);
+            int seg = 48; float r = 46f;
+            for (int i = 0; i < seg; i++)
+            {
+                float a0 = i / (float)seg * Mathf.PI * 2f, a1 = (i + 1) / (float)seg * Mathf.PI * 2f;
+                Vector3 p0 = c + new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0)) * r, p1 = c + new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1)) * r;
+                mb.Triangle(WM.Water, c, p1, p0, false);
+            }
+            var w = mb.BuildObject("Water", parent, false);
+            // dock
+            Vector2 dockBase = WorldMap.Lake + new Vector2(-2f, -36f);
+            var k = new Kit("Dock", parent, new Vector3(dockBase.x, level + 0.5f, dockBase.y), 0f);
+            k.surface = Surface.Wood;
+            k.Box(WM.Plank, new Vector3(0, 0, 6f), new Vector3(2.4f, 0.15f, 14f));
+            for (int i = 0; i < 5; i++)
+            {
+                k.Box(WM.Log, new Vector3(-1.15f, -1f, i * 3.2f), new Vector3(0.2f, 2.4f, 0.2f), false);
+                k.Box(WM.Log, new Vector3(1.15f, -1f, i * 3.2f), new Vector3(0.2f, 2.4f, 0.2f), false);
+            }
+            // rowboat
+            k.mb.Box(WM.Plank, new Vector3(3f, -0.35f, 9f), new Vector3(1.2f, 0.4f, 3.2f), Quaternion.Euler(0, 12f, 3f));
+            k.Finish();
+            Props.Document(parent, k.World(new Vector3(0.3f, 0.08f, 12.5f)), 0f, "lake_note");
+            Props.Medkit(parent, k.World(new Vector3(-0.6f, 0.08f, 11.5f)));
+            Props.Bench(new Kit("LakeBench", parent, WorldMap.Ground(dockBase + new Vector2(4f, -5f)), 200f), Vector3.zero, 0f);
+        }
+
+        // ------------------------------------------------------------------ navmesh
+
+        IEnumerator BuildNavMesh()
+        {
+            var sources = new List<NavMeshBuildSource>();
+            var markups = new List<NavMeshBuildMarkup>();
+            var bounds = new Bounds(new Vector3(0, 60, 0), new Vector3(WorldMap.Boundary * 2f + 10f, 200f, WorldMap.Boundary * 2f + 10f));
+            int mask = ~((1 << 1) | (1 << Layers.Player) | (1 << Layers.Viewmodel) | (1 << EnemyBase.EnemyLayer));
+            NavMeshBuilder.CollectSources(root, mask, NavMeshCollectGeometry.PhysicsColliders, 0, markups, sources);
+            sources.RemoveAll(s => s.component != null && s.component.GetComponent<Collider>() != null && s.component.GetComponent<Collider>().isTrigger);
+            var settings = NavMesh.GetSettingsByID(0);
+            settings.agentRadius = 0.35f;
+            settings.agentHeight = 2f;
+            settings.agentClimb = 0.5f;
+            settings.agentSlope = 45f;
+            settings.overrideVoxelSize = true;
+            settings.voxelSize = 0.2f;
+            settings.overrideTileSize = true;
+            settings.tileSize = 256;
+            navData = new NavMeshData(0);
+            navInstance = NavMesh.AddNavMeshData(navData);
+            var op = NavMeshBuilder.UpdateNavMeshDataAsync(navData, settings, sources, bounds);
+            float t = 0f;
+            while (!op.isDone && t < 90f) { t += Time.unscaledDeltaTime; yield return null; }
+            EnemyBase.NavReady = true;
+            Debug.Log("[World] NavMesh ready in " + t.ToString("0.0") + "s, sources: " + sources.Count);
+        }
+
+        void OnDestroy()
+        {
+            if (navInstance.valid) navInstance.Remove();
+            EnemyBase.NavReady = false;
+        }
+    }
+}

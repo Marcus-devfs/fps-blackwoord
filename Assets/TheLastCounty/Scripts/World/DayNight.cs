@@ -1,0 +1,371 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace TheLastCounty
+{
+    /// <summary>
+    /// Day/night cycle: sun & moon light, procedural sky, stars, fog, ambient light,
+    /// street lights and post-processing grading. One in-game hour = SecondsPerHour.
+    /// </summary>
+    public class DayNight : MonoBehaviour
+    {
+        public static DayNight I;
+        public float hour = 17.2f;
+        public float SecondsPerHour = 45f;
+        public bool paused;
+
+        Light sun;
+        Material sky;
+        Transform starDome, moonQuad;
+        Material starMat, moonMat;
+        ReflectionProbe probe;
+        float probeT;
+        bool lightsOn = true;
+
+        public float SunAltitude { get; private set; }
+        public bool IsNight => SunAltitude < -3f;
+        public float Night01 => Mathf.Clamp01(Mathf.InverseLerp(4f, -10f, SunAltitude));
+
+        public static DayNight Create(Transform parent)
+        {
+            var go = new GameObject("DayNight");
+            go.transform.SetParent(parent, false);
+            return go.AddComponent<DayNight>();
+        }
+
+        void Awake()
+        {
+            I = this;
+            var sgo = new GameObject("Sun");
+            sgo.transform.SetParent(transform, false);
+            sun = sgo.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 0.9f;
+            sun.shadowBias = 0.04f; sun.shadowNormalBias = 0.5f;
+            RenderSettings.sun = sun;
+
+            sky = Mats.Skybox();
+            if (sky != null)
+            {
+                if (sky.HasProperty("_SunDisk")) sky.SetFloat("_SunDisk", 2f);
+                sky.SetFloat("_SunSize", 0.035f);
+                sky.SetFloat("_SunSizeConvergence", 6f);
+                RenderSettings.skybox = sky;
+            }
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+
+            BuildStars();
+
+            var pgo = new GameObject("SkyProbe");
+            pgo.transform.SetParent(transform, false);
+            probe = pgo.AddComponent<ReflectionProbe>();
+            probe.mode = ReflectionProbeMode.Realtime;
+            probe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
+            probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.AllFacesAtOnce;
+            probe.resolution = 64;
+            probe.size = new Vector3(3000, 3000, 3000);
+            probe.cullingMask = 0;
+            probe.clearFlags = ReflectionProbeClearFlags.Skybox;
+            probe.importance = 0;
+            probe.intensity = 1f;
+        }
+
+        void BuildStars()
+        {
+            // hemisphere dome around the camera; occluded by nearby geometry, fades at the horizon
+            var tex = ProceduralTextures.Stars(7);
+            starMat = Mats.ParticleAdditive(tex, Color.white);
+            starMat.renderQueue = 2990;
+            var mesh = new Mesh { name = "stardome" };
+            int lon = 32, lat = 10;
+            var v = new System.Collections.Generic.List<Vector3>();
+            var uv = new System.Collections.Generic.List<Vector2>();
+            var col = new System.Collections.Generic.List<Color>();
+            var tri = new System.Collections.Generic.List<int>();
+            for (int y = 0; y <= lat; y++)
+            {
+                float el = Mathf.Lerp(-0.05f, 1f, y / (float)lat) * Mathf.PI * 0.5f;
+                for (int x = 0; x <= lon; x++)
+                {
+                    float az = x / (float)lon * Mathf.PI * 2f;
+                    Vector3 d = new Vector3(Mathf.Cos(el) * Mathf.Cos(az), Mathf.Sin(el), Mathf.Cos(el) * Mathf.Sin(az));
+                    v.Add(d);
+                    uv.Add(new Vector2(d.x * 1.6f + 0.5f, d.z * 1.6f + 0.5f));
+                    float a = Mathf.Clamp01((Mathf.Sin(el) - 0.08f) / 0.25f);
+                    col.Add(new Color(1, 1, 1, a));
+                }
+            }
+            for (int y = 0; y < lat; y++)
+                for (int x = 0; x < lon; x++)
+                {
+                    int i0 = y * (lon + 1) + x, i1 = i0 + 1, i2 = i0 + lon + 1, i3 = i2 + 1;
+                    // inward facing
+                    tri.Add(i0); tri.Add(i1); tri.Add(i2);
+                    tri.Add(i1); tri.Add(i3); tri.Add(i2);
+                }
+            mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetColors(col); mesh.SetTriangles(tri, 0);
+            mesh.RecalculateBounds();
+            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 2f);
+            var go = new GameObject("StarDome");
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = starMat;
+            mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+            starDome = go.transform;
+            starDome.localScale = Vector3.one * 70f;
+
+            moonMat = Mats.ParticleAdditive(ProceduralTextures.Moon(), Color.white);
+            moonMat.renderQueue = 2991;
+            var mgo = new GameObject("Moon");
+            mgo.transform.SetParent(transform, false);
+            mgo.AddComponent<MeshFilter>().sharedMesh = Prim.Get(PrimitiveType.Quad);
+            var mmr = mgo.AddComponent<MeshRenderer>();
+            mmr.sharedMaterial = moonMat; mmr.shadowCastingMode = ShadowCastingMode.Off;
+            moonQuad = mgo.transform;
+            moonQuad.localScale = Vector3.one * 5f;
+        }
+
+        static Color G(float alt, Color night, Color dusk, Color day)
+        {
+            if (alt < 0f) return Color.Lerp(dusk, night, Mathf.Clamp01(-alt / 12f));
+            return Color.Lerp(dusk, day, Mathf.Clamp01(alt / 18f));
+        }
+
+        static float G(float alt, float night, float dusk, float day)
+        {
+            if (alt < 0f) return Mathf.Lerp(dusk, night, Mathf.Clamp01(-alt / 12f));
+            return Mathf.Lerp(dusk, day, Mathf.Clamp01(alt / 18f));
+        }
+
+        void Update()
+        {
+            if (!paused && GameManager.I != null && GameManager.I.State == GameState.Playing)
+                hour = Mathf.Repeat(hour + Time.deltaTime / SecondsPerHour, 24f);
+            Apply();
+        }
+
+        public void SetHour(float h) { hour = Mathf.Repeat(h, 24f); Apply(); probeT = 0f; }
+
+        public void Apply()
+        {
+            float a = ((hour / 24f) * 360f - 90f) * Mathf.Deg2Rad;     // 6h -> 0 (east horizon), 12h -> 90 deg
+            Vector3 toSun = Quaternion.Euler(0f, -30f, 0f) * new Vector3(Mathf.Cos(a), Mathf.Sin(a), -0.35f).normalized;
+            Vector3 sunDir = -toSun;                                    // direction light travels
+            SunAltitude = Mathf.Asin(Mathf.Clamp(toSun.y, -1f, 1f)) * Mathf.Rad2Deg;
+            float alt = SunAltitude;
+
+            // moon roughly opposite the sun, so it is up during the night
+            Vector3 moonTravel = Quaternion.AngleAxis(20f, Vector3.right) * toSun;
+            if (moonTravel.y > -0.3f) moonTravel = (moonTravel + Vector3.down * 0.5f).normalized;
+
+            float dayW = Mathf.Clamp01((alt + 2f) / 8f);
+            if (alt > -2f)
+            {
+                sun.transform.rotation = Quaternion.LookRotation(sunDir);
+                sun.color = G(Mathf.Max(alt, 0f), new Color(1f, 0.5f, 0.3f), new Color(1f, 0.55f, 0.32f), new Color(1f, 0.95f, 0.86f));
+                sun.intensity = Mathf.Lerp(0.05f, 1.35f, Mathf.Clamp01(alt / 25f)) * dayW + 0.02f;
+            }
+            else
+            {
+                sun.transform.rotation = Quaternion.LookRotation(moonTravel);
+                sun.color = new Color(0.55f, 0.66f, 0.95f);
+                sun.intensity = Mathf.Lerp(0.02f, 0.28f, Mathf.Clamp01((-alt - 2f) / 8f));
+            }
+
+            RenderSettings.ambientSkyColor = G(alt, new Color(0.055f, 0.07f, 0.11f), new Color(0.32f, 0.26f, 0.3f), new Color(0.5f, 0.58f, 0.68f));
+            RenderSettings.ambientEquatorColor = G(alt, new Color(0.04f, 0.045f, 0.06f), new Color(0.3f, 0.2f, 0.16f), new Color(0.42f, 0.42f, 0.38f));
+            RenderSettings.ambientGroundColor = G(alt, new Color(0.02f, 0.02f, 0.025f), new Color(0.12f, 0.09f, 0.07f), new Color(0.2f, 0.18f, 0.14f));
+            RenderSettings.fogColor = G(alt, new Color(0.025f, 0.03f, 0.042f), new Color(0.45f, 0.32f, 0.26f), new Color(0.58f, 0.63f, 0.66f));
+            RenderSettings.fogDensity = G(alt, 0.0125f, 0.0075f, 0.0034f);
+
+            if (sky != null)
+            {
+                sky.SetFloat("_Exposure", G(alt, 0.08f, 0.9f, 1.25f));
+                sky.SetColor("_SkyTint", G(alt, new Color(0.25f, 0.3f, 0.45f), new Color(0.6f, 0.45f, 0.45f), new Color(0.5f, 0.55f, 0.6f)));
+                sky.SetColor("_GroundColor", G(alt, new Color(0.03f, 0.03f, 0.04f), new Color(0.35f, 0.25f, 0.2f), new Color(0.4f, 0.38f, 0.33f)));
+                sky.SetFloat("_AtmosphereThickness", G(alt, 0.6f, 1.6f, 1.0f));
+            }
+
+            float n = Night01;
+            if (starMat != null) starMat.SetColor("_BaseColor", new Color(1f, 1f, 1f, n * 0.9f));
+            if (moonMat != null) moonMat.SetColor("_BaseColor", new Color(0.9f, 0.92f, 1f, Mathf.Clamp01(n * 1.2f)));
+            var cam = Camera.main;
+            if (cam != null)
+            {
+                starDome.position = cam.transform.position;
+                starDome.gameObject.SetActive(n > 0.01f);
+                moonQuad.gameObject.SetActive(n > 0.01f);
+                moonQuad.position = cam.transform.position - moonTravel * 60f;
+                moonQuad.rotation = Quaternion.LookRotation(-moonTravel);
+                probe.transform.position = cam.transform.position;
+            }
+
+            bool wantLights = alt < 5f;
+            if (wantLights != lightsOn)
+            {
+                lightsOn = wantLights;
+                foreach (var l in Props.NightLights) if (l != null) l.enabled = wantLights;
+                foreach (var r in Props.NightEmissives) if (r != null) r.enabled = wantLights;
+            }
+
+            PostFX.I?.SetNight(n);
+
+            probeT -= Time.unscaledDeltaTime;
+            if (probeT <= 0f)
+            {
+                probeT = 8f;
+                probe.RenderProbe();
+            }
+        }
+
+        public string ClockText()
+        {
+            int h = Mathf.FloorToInt(hour);
+            int m = Mathf.FloorToInt((hour - h) * 60f);
+            return h.ToString("00") + ":" + m.ToString("00");
+        }
+    }
+
+    /// <summary>Global URP post-processing volume.</summary>
+    public class PostFX : MonoBehaviour
+    {
+        public static PostFX I;
+        Volume vol;
+        ColorAdjustments color;
+        Vignette vignette;
+        Bloom bloom;
+        ChromaticAberration chroma;
+        FilmGrain grain;
+        float hurt, nightBlend, lowHealth;
+
+        public static PostFX Create(Transform parent)
+        {
+            var go = new GameObject("PostFX");
+            go.transform.SetParent(parent, false);
+            return go.AddComponent<PostFX>();
+        }
+
+        void Awake()
+        {
+            I = this;
+            vol = gameObject.AddComponent<Volume>();
+            vol.isGlobal = true;
+            vol.priority = 10;
+            var p = ScriptableObject.CreateInstance<VolumeProfile>();
+            vol.profile = p;
+            var tone = p.Add<Tonemapping>(true);
+            tone.mode.Override(TonemappingMode.ACES);
+            bloom = p.Add<Bloom>(true);
+            bloom.intensity.Override(0.65f);
+            bloom.threshold.Override(1.0f);
+            bloom.scatter.Override(0.65f);
+            color = p.Add<ColorAdjustments>(true);
+            color.postExposure.Override(0.15f);
+            color.contrast.Override(12f);
+            color.saturation.Override(-8f);
+            vignette = p.Add<Vignette>(true);
+            vignette.intensity.Override(0.3f);
+            vignette.smoothness.Override(0.45f);
+            vignette.color.Override(Color.black);
+            chroma = p.Add<ChromaticAberration>(true);
+            chroma.intensity.Override(0.06f);
+            grain = p.Add<FilmGrain>(true);
+            grain.type.Override(FilmGrainLookup.Medium1);
+            grain.intensity.Override(0.18f);
+            var smh = p.Add<ShadowsMidtonesHighlights>(true);
+            smh.shadows.Override(new Vector4(0.95f, 1f, 1.08f, 0f));
+            smh.highlights.Override(new Vector4(1.05f, 1f, 0.95f, 0f));
+        }
+
+        public void SetNight(float n) { nightBlend = n; }
+        public void Hurt(float amount) { hurt = Mathf.Clamp01(hurt + amount); }
+        public void SetLowHealth(float v) { lowHealth = v; }
+
+        void Update()
+        {
+            hurt = Mathf.MoveTowards(hurt, 0f, Time.unscaledDeltaTime * 1.4f);
+            float pulse = lowHealth > 0f ? (0.5f + 0.5f * Mathf.Sin(Time.time * 6f)) * lowHealth : 0f;
+            float h = Mathf.Max(hurt, pulse * 0.6f);
+            vignette.intensity.Override(Mathf.Lerp(0.3f, 0.5f, nightBlend) + h * 0.25f);
+            vignette.color.Override(Color.Lerp(Color.black, new Color(0.45f, 0f, 0f), h));
+            color.saturation.Override(Mathf.Lerp(-8f, -28f, nightBlend) - lowHealth * 40f);
+            color.postExposure.Override(Mathf.Lerp(0.15f, 0.55f, nightBlend));
+            color.colorFilter.Override(Color.Lerp(Color.white, new Color(0.82f, 0.9f, 1.05f), nightBlend));
+            chroma.intensity.Override(0.06f + h * 0.5f);
+            grain.intensity.Override(Mathf.Lerp(0.18f, 0.35f, nightBlend));
+        }
+    }
+
+    /// <summary>Low ground mist that follows the player; thicker at night.</summary>
+    public class MistFollower : MonoBehaviour
+    {
+        ParticleSystem ps;
+        ParticleSystem.MainModule main;
+        Material mat;
+
+        public static MistFollower Create(Transform parent)
+        {
+            var go = new GameObject("Mist");
+            go.transform.SetParent(parent, false);
+            return go.AddComponent<MistFollower>();
+        }
+
+        void Awake()
+        {
+            ps = gameObject.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            main = ps.main;
+            main.loop = true; main.playOnAwake = true;
+            main.startLifetime = 16f;
+            main.startSpeed = 0.25f;
+            main.startSize = new ParticleSystem.MinMaxCurve(7f, 13f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 220;
+            main.startColor = new Color(0.7f, 0.72f, 0.75f, 0.08f);
+            var em = ps.emission; em.rateOverTime = 14f;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(90f, 1.5f, 90f);
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.3f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
+            col.color = g;
+            var rot = ps.rotationOverLifetime; rot.enabled = true; rot.z = new ParticleSystem.MinMaxCurve(-0.05f, 0.05f);
+            var r = GetComponent<ParticleSystemRenderer>();
+            mat = Mats.ParticleAlpha(FX.I != null ? FX.I.smokeTex : ProceduralTextures.Smoke(3), Color.white);
+            if (mat.HasProperty("_CameraFadingEnabled"))
+            {
+                mat.SetFloat("_CameraFadingEnabled", 1f);
+                mat.EnableKeyword("_FADING_ON");
+                mat.SetVector("_CameraFadeParams", new Vector4(2f, 1f / 6f, 0, 0));
+            }
+            r.sharedMaterial = mat;
+            r.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+            r.maxParticleSize = 4f;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            ps.Play();
+        }
+
+        void LateUpdate()
+        {
+            var p = PlayerController.I;
+            if (p == null) return;
+            Vector3 pos = p.transform.position;
+            pos.y = WorldMap.GroundHeight(pos.x, pos.z) + 0.6f;
+            transform.position = pos;
+            float n = DayNight.I != null ? DayNight.I.Night01 : 0f;
+            float forest = WorldMap.ForestDensity(pos.x, pos.z);
+            float a = Mathf.Lerp(0.035f, 0.11f, n) * (0.6f + forest * 0.8f);
+            Color c = RenderSettings.fogColor * 1.6f + new Color(0.08f, 0.08f, 0.09f);
+            c.a = a;
+            main.startColor = c;
+        }
+    }
+}

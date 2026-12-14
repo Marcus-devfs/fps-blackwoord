@@ -1,0 +1,143 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace TheLastCounty
+{
+    public enum GameState { Loading, Menu, Playing, Paused, Dead, Ending }
+
+    /// <summary>Top level game flow: menu, pause, death/respawn, ending, restart.</summary>
+    public class GameManager : MonoBehaviour
+    {
+        public static GameManager I;
+        public GameState State = GameState.Loading;
+        public float DamageTakenMultiplier = 1f;
+        public int Difficulty = 1; // 0 easy, 1 normal, 2 hard
+        public float PlayTime;
+        public int Deaths;
+        public bool OverlayOpen; // document / dialogue / journal
+        int overlayCount;
+        int blockUntilFrame = -10;
+
+        void Awake() { I = this; }
+
+        public void SetDifficulty(int d)
+        {
+            Difficulty = Mathf.Clamp(d, 0, 2);
+            DamageTakenMultiplier = Difficulty == 0 ? 0.55f : (Difficulty == 1 ? 1f : 1.5f);
+        }
+
+        public void PushOverlay()
+        {
+            overlayCount++;
+            OverlayOpen = true;
+            GameInput.BlockGameplay = true;
+            Time.timeScale = 0f;
+        }
+
+        public void PopOverlay()
+        {
+            overlayCount = Mathf.Max(0, overlayCount - 1);
+            if (overlayCount > 0) return;
+            OverlayOpen = false;
+            blockUntilFrame = Time.frameCount + 1; // swallow the key that closed the overlay
+            if (State == GameState.Playing) Time.timeScale = 1f;
+        }
+
+        void Update()
+        {
+            bool lockCursor = State == GameState.Playing && !OverlayOpen;
+            Cursor.lockState = lockCursor ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !lockCursor;
+            if (!OverlayOpen && Time.frameCount > blockUntilFrame) GameInput.BlockGameplay = false;
+            bool fresh = !OverlayOpen && Time.frameCount > blockUntilFrame && (UIManager.I == null || !UIManager.I.ClosedThisFrame);
+
+            switch (State)
+            {
+                case GameState.Playing:
+                    PlayTime += Time.deltaTime;
+                    if (fresh)
+                    {
+                        if (GameInput.PausePressed) SetPaused(true);
+                        else if (GameInput.InventoryPressed) UIManager.I?.ToggleJournal(true);
+                    }
+                    break;
+                case GameState.Paused:
+                    if (GameInput.PausePressed) SetPaused(false);
+                    break;
+            }
+        }
+
+        public void StartNewGame()
+        {
+            State = GameState.Playing;
+            Time.timeScale = 1f;
+            UIManager.I?.ShowMenu(false);
+            UIManager.I?.ShowHUD(true);
+            AudioManager.I?.Sting(SoundBank.I.StingStart, 0.7f);
+            MissionManager.I?.Begin();
+        }
+
+        public void SetPaused(bool p)
+        {
+            if (State != GameState.Playing && State != GameState.Paused) return;
+            State = p ? GameState.Paused : GameState.Playing;
+            Time.timeScale = p ? 0f : (OverlayOpen ? 0f : 1f);
+            UIManager.I?.ShowPause(p);
+            AudioListener.pause = false;
+            AudioManager.UI(SoundBank.I.UIClick, 0.6f);
+        }
+
+        public void OnPlayerDied()
+        {
+            if (State != GameState.Playing) return;
+            State = GameState.Dead;
+            Deaths++;
+            UIManager.I?.ShowDeath(true);
+            StartCoroutine(RespawnRoutine());
+        }
+
+        IEnumerator RespawnRoutine()
+        {
+            yield return new WaitForSecondsRealtime(4f);
+            UIManager.I?.Fade(1f, 0.6f);
+            yield return new WaitForSecondsRealtime(0.7f);
+            var p = PlayerController.I;
+            p.Revive();
+            p.pistol?.RefillOnRespawn();
+            foreach (var e in EnemyBase.All.ToArray()) if (e != null) e.ResetForCheckpoint();
+            MissionManager.I?.OnRespawn();
+            UIManager.I?.ShowDeath(false);
+            State = GameState.Playing;
+            Time.timeScale = 1f;
+            yield return new WaitForSecondsRealtime(0.3f);
+            UIManager.I?.Fade(0f, 1.2f);
+            UIManager.I?.Notify("Você voltou ao último ponto de controle");
+        }
+
+        public void ShowEnding()
+        {
+            State = GameState.Ending;
+            Time.timeScale = 1f;
+            AudioManager.I?.Sting(SoundBank.I.StingEnding, 0.9f);
+            UIManager.I?.ShowHUD(false);
+            UIManager.I?.ShowEnding();
+        }
+
+        public void Restart()
+        {
+            Time.timeScale = 1f;
+            GameInput.BlockGameplay = false;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        public void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+    }
+}
