@@ -147,7 +147,7 @@ namespace TheLastCounty
                 Diag(name);
                 Capture(System.IO.Path.Combine(dir, name + ".png"));
             }
-            Calibrate(dir);
+            yield return Lineup(dir);
             Aerial(dir, "00_aerial_town", G(WorldMap.Town) + new Vector3(-70f, 45f, -70f), G(WorldMap.Town));
             Aerial(dir, "00_aerial_church", G(WorldMap.Church) + new Vector3(30f, 25f, -40f), G(WorldMap.Church));
             Vector3 town = G(new Vector2(-48f, -3f));
@@ -166,6 +166,39 @@ namespace TheLastCounty
             yield return Shot("13_lake", G(WorldMap.Lake + new Vector2(-20f, -58f)), G(WorldMap.Lake), 8f);
             DayNight.I?.SetHour(8.5f);
             Debug.Log("TLC_SMOKE screenshots written to " + dir);
+        }
+
+        /// <summary>All modelled characters side by side, animated (idle / walk / talk / aim), far from the world.</summary>
+        static IEnumerator Lineup(string dir)
+        {
+            var root = new GameObject("SmokeLineup").transform;
+            root.position = new Vector3(0f, 900f, 0f);
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane); ground.transform.SetParent(root, false);
+            ground.transform.localScale = Vector3.one * 4f; ground.GetComponent<Renderer>().sharedMaterial = Mats.Lit(new Color(0.42f, 0.4f, 0.36f));
+            string[] ids = { "harper", "ruth", "hank", "caleb", "eli", "dorothy", "gene", "joe", "abernathy", "tommy", "ray", "martha", "bud", "lucy", "poss0", "poss1", "poss2", "poss3", "gunner", "creature" };
+            int n = 0;
+            for (int i = 0; i < ids.Length; i++)
+            {
+                var h = new GameObject(ids[i]).transform; h.SetParent(root, false);
+                h.localPosition = new Vector3((i % 10 - 4.5f) * 0.95f + (i / 10) * 0.47f, 0f, (i / 10) * 2.4f);
+                h.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                var b = CharacterModels.Spawn(ids[i], h);
+                if (b == null) { Debug.LogWarning("TLC_SMOKE character missing " + ids[i]); continue; }
+                var a = HumanAnimator.Attach(b, h);
+                if (i % 4 == 1) a.speedOverride = 1.3f; else if (i % 4 == 2) a.talking = true; else if (i % 4 == 3 && i >= 14) a.aiming = true;
+                n++;
+            }
+            DayNight.I?.SetHour(11f);
+            yield return Wait(1.5f);
+            var c = TempCam(root.position + new Vector3(0f, 2.4f, -8.5f), root.position + new Vector3(0f, 0.9f, 1.2f));
+            c.fieldOfView = 50f;
+            Render(c, System.IO.Path.Combine(dir, "00_characters.png"));
+            c.transform.position = root.position + new Vector3(-3.3f, 1.62f, -1.5f);
+            c.transform.rotation = Quaternion.LookRotation(new Vector3(0f, -0.08f, 1f));
+            c.fieldOfView = 40f;
+            Render(c, System.IO.Path.Combine(dir, "00_characters_close.png"));
+            Debug.Log("TLC_SMOKE characters spawned=" + n + "/" + ids.Length);
+            Destroy(c.gameObject); Destroy(root.gameObject);
         }
 
         static Camera TempCam(Vector3 pos, Vector3 look)

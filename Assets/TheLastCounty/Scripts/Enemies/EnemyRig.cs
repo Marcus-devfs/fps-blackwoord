@@ -22,11 +22,20 @@ namespace TheLastCounty
         float deathT = -1f; float deathSide = 1f;
         Quaternion headBase;
 
-        public void Hurt(Vector3 dirLocal) { hurtT = 1f; hurtAxis = new Vector3(dirLocal.z, 0, -dirLocal.x); }
-        public void Die() { deathT = 0f; deathSide = Random.value < 0.5f ? 1f : -1f; }
+        public HumanAnimator human;   // real skinned character (null = primitive body)
+
+        public void Hurt(Vector3 dirLocal) { if (human != null) { human.Hurt(dirLocal); return; } hurtT = 1f; hurtAxis = new Vector3(dirLocal.z, 0, -dirLocal.x); }
+        public void Die() { if (human != null) { human.Die(); return; } deathT = 0f; deathSide = Random.value < 0.5f ? 1f : -1f; }
 
         public void Animate(float speed, float attack, float dt, bool aiming = false)
         {
+            if (human != null)
+            {
+                human.AttackPhase(attack);
+                human.aiming = aiming && attack <= 0f;
+                if (creature) human.leanForward = Mathf.Lerp(8f, 28f, crawl);
+                return;
+            }
             if (deathT >= 0f)
             {
                 deathT += dt;
@@ -148,6 +157,70 @@ namespace TheLastCounty
             else { var bc = go.AddComponent<BoxCollider>(); bc.size = scale; c = bc; }
             var hb = go.AddComponent<Hitbox>(); hb.isHead = head; hb.surface = surf; hb.multiplier = head ? 2.6f : mult;
             return go;
+        }
+
+        /// <summary>Real skinned human/creature (MakeHuman CC0 + CMU mocap). Returns null when the model is missing.</summary>
+        public static EnemyRig BuildHuman(Transform root, string id, float scale, bool creature, bool gunner, bool boss)
+        {
+            if (!CharacterModels.Has(id)) return null;
+            EnsureMats();
+            var vis = Seg(root, "Visual", Vector3.zero); vis.localScale = Vector3.one * scale;
+            var body = CharacterModels.Spawn(id, vis);
+            if (body == null) { Object.Destroy(vis.gameObject); return null; }
+            var anim = HumanAnimator.Attach(body, root);
+            var rig = root.gameObject.AddComponent<EnemyRig>();
+            rig.human = anim; rig.visual = vis; rig.creature = creature;
+            rig.hipHeight = body.hipHeight * scale; rig.stride = scale;
+            rig.hips = body.root; rig.torso = body.spine; rig.neck = body.neck; rig.head = body.head; rig.jaw = body.jaw;
+            rig.uArmL = body.armL; rig.lArmL = body.foreL; rig.uArmR = body.armR; rig.lArmR = body.foreR;
+            rig.thighL = body.thighL; rig.shinL = body.shinL; rig.thighR = body.thighR; rig.shinR = body.shinR;
+            if (creature) { anim.SetClips("prowl", "zombie", "run"); anim.headTwitch = boss ? 0.4f : 0.8f; anim.runScale = 1.15f; }
+            else if (gunner) anim.SetClips("idle", "walk", "run");
+            else { anim.SetClips("look", "zombie", "run2"); anim.headTwitch = 0.6f; }
+            var surf = creature ? Surface.Creature : Surface.Flesh;
+            HitCap(body.head, new Vector3(0, 0.1f, 0.02f), 0.125f, 0f, 1, true, surf, 1f);
+            HitCap(body.spine, new Vector3(0, 0.18f, 0f), 0.18f, 0.62f, 1, false, surf, 1f);
+            HitCap(body.root, new Vector3(0, -0.02f, 0f), 0.17f, 0.42f, 0, false, surf, 0.8f);
+            foreach (var (a, b) in new[] { (body.thighL, body.shinL), (body.thighR, body.shinR), (body.shinL, body.footL), (body.shinR, body.footR) })
+                if (a != null && b != null) HitCap(a, b.localPosition * 0.5f, 0.075f, b.localPosition.magnitude + 0.1f, 1, false, surf, 0.75f);
+            foreach (var (a, b) in new[] { (body.armL, body.foreL), (body.armR, body.foreR), (body.foreL, body.handL), (body.foreR, body.handR) })
+                if (a != null && b != null) HitCap(a, b.localPosition * 0.5f, 0.06f, b.localPosition.magnitude + 0.08f, 0, false, surf, 0.75f);
+            if (gunner && body.handR != null)
+            {
+                rig.weapon = Seg(body.handR, "Revolver", new Vector3(0.075f, -0.03f, 0.01f));
+                rig.weapon.localRotation = Quaternion.LookRotation(Vector3.right, Vector3.forward);
+                Prim.Part(rig.weapon, PrimitiveType.Cube, new Vector3(0, 0.02f, 0.06f), new Vector3(0.028f, 0.035f, 0.2f), gunMetal);
+                Prim.Part(rig.weapon, PrimitiveType.Cylinder, new Vector3(0, 0.02f, 0.0f), new Vector3(0.045f, 0.022f, 0.045f), gunMetal, Quaternion.Euler(90, 0, 0));
+                Prim.Part(rig.weapon, PrimitiveType.Cube, new Vector3(0, -0.04f, -0.035f), new Vector3(0.026f, 0.08f, 0.035f), hatMat, Quaternion.Euler(-15, 0, 0));
+            }
+            if (creature && body.head != null)
+            {
+                // antler-like bone growths: the creature reads as something that used to be a man
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    var a = Seg(body.head, "Antler", new Vector3(0.06f * side, 0.2f, -0.01f));
+                    a.localRotation = Quaternion.Euler(-20f, 0, -28f * side);
+                    Prim.Part(a, PrimitiveType.Capsule, new Vector3(0, 0.12f, 0), new Vector3(0.025f, 0.13f, 0.025f), creatureClaw);
+                    var b = Seg(a, "Tine", new Vector3(0, 0.2f, 0)); b.localRotation = Quaternion.Euler(-10f, 0, 35f * side);
+                    Prim.Part(b, PrimitiveType.Capsule, new Vector3(0, 0.08f, 0), new Vector3(0.02f, 0.09f, 0.02f), creatureClaw);
+                    var c = Seg(a, "Tine2", new Vector3(0, 0.12f, 0)); c.localRotation = Quaternion.Euler(-35f, 0, -30f * side);
+                    Prim.Part(c, PrimitiveType.Capsule, new Vector3(0, 0.06f, 0), new Vector3(0.018f, 0.07f, 0.018f), creatureClaw);
+                }
+            }
+            rig.CaptureBase();
+            return rig;
+        }
+
+        static void HitCap(Transform t, Vector3 center, float radius, float height, int dir, bool head, Surface surf, float mult)
+        {
+            if (t == null) return;
+            var go = new GameObject(head ? "HeadHitbox" : "Hitbox");
+            go.layer = EnemyBase.EnemyLayer;
+            go.transform.SetParent(t, false);
+            go.transform.localPosition = center;
+            if (height <= 0f) { var sc = go.AddComponent<SphereCollider>(); sc.radius = radius; }
+            else { var cc = go.AddComponent<CapsuleCollider>(); cc.radius = radius; cc.height = height; cc.direction = dir; }
+            var hb = go.AddComponent<Hitbox>(); hb.isHead = head; hb.surface = surf; hb.multiplier = head ? 2.6f : mult;
         }
 
         public static EnemyRig BuildCreature(Transform root, float scale, bool boss)

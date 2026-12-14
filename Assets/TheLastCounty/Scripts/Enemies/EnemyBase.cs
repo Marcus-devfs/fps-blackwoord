@@ -72,19 +72,19 @@ namespace TheLastCounty
             switch (type)
             {
                 case EnemyType.Creature:
-                    e.rig = EnemyBodies.BuildCreature(go.transform, 1.0f, false);
+                    e.rig = EnemyBodies.BuildHuman(go.transform, "creature", 1.0f, true, false, false) ?? EnemyBodies.BuildCreature(go.transform, 1.0f, false);
                     e.maxHealth = 130f; e.walkSpeed = 1.8f; e.runSpeed = 7.2f; e.attackRange = 2.3f; e.attackDamage = 18f; e.attackTime = 0.9f; e.canLeap = true; e.sightRange = 34f;
                     break;
                 case EnemyType.Possessed:
-                    e.rig = EnemyBodies.BuildPossessed(go.transform, Random.Range(0, 4), false);
+                    e.rig = EnemyBodies.BuildHuman(go.transform, "poss" + Random.Range(0, 4), 1.0f, false, false, false) ?? EnemyBodies.BuildPossessed(go.transform, Random.Range(0, 4), false);
                     e.maxHealth = 95f; e.walkSpeed = 1.3f; e.runSpeed = 4.6f; e.attackRange = 1.8f; e.attackDamage = 14f; e.attackTime = 1.0f; e.sightRange = 26f;
                     break;
                 case EnemyType.PossessedGunner:
-                    e.rig = EnemyBodies.BuildPossessed(go.transform, Random.Range(0, 4), true);
+                    e.rig = EnemyBodies.BuildHuman(go.transform, "gunner", 1.0f, false, true, false) ?? EnemyBodies.BuildPossessed(go.transform, Random.Range(0, 4), true);
                     e.maxHealth = 90f; e.walkSpeed = 1.3f; e.runSpeed = 3.8f; e.attackRange = 22f; e.attackDamage = 11f; e.attackTime = 0.6f; e.ranged = true; e.sightRange = 36f;
                     break;
                 case EnemyType.Boss:
-                    e.rig = EnemyBodies.BuildCreature(go.transform, 1.65f, true);
+                    e.rig = EnemyBodies.BuildHuman(go.transform, "creature", 1.6f, true, false, true) ?? EnemyBodies.BuildCreature(go.transform, 1.65f, true);
                     e.maxHealth = 1100f; e.walkSpeed = 2.2f; e.runSpeed = 6.2f; e.attackRange = 3.6f; e.attackDamage = 28f; e.attackTime = 1.2f; e.isBoss = true; e.sightRange = 60f; e.leashRange = 400f;
                     break;
             }

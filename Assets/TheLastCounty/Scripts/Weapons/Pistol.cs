@@ -18,6 +18,7 @@ namespace TheLastCounty
 
         PlayerController owner;
         Transform holder, gun, slide, mag, armR, armL, muzzle, sight;
+        FpsArms arms; float leftAwayT;
         Renderer flashQuad;
         Vector3 hipPos = new Vector3(0.13f, -0.135f, 0.33f);
         Vector3 adsPos;
@@ -107,6 +108,15 @@ namespace TheLastCounty
             lgo.AddComponent<MeshFilter>().sharedMesh = hl.Build("handL"); lgo.AddComponent<MeshRenderer>().sharedMaterials = hl.Materials.ToArray();
 
             bool real = UseRealModel(bgo, sgo, mgo);
+            // real hands and sleeves (Harper's own model) replace the box hands when available
+            arms = FpsArms.Create(transform, gun, Layers.Viewmodel);
+            if (arms != null)
+            {
+                hgo.GetComponent<MeshRenderer>().enabled = false;
+                lgo.GetComponent<MeshRenderer>().enabled = false;
+                arms.magGrab = mag.NewChild("MagGrab", new Vector3(-0.012f, -0.15f, -0.09f));
+                arms.magGrab.localRotation = Quaternion.LookRotation(Vector3.up, Vector3.left) * Quaternion.Euler(0, 0, -60f);
+            }
             muzzle = gun.NewChild("Muzzle", real ? new Vector3(0, 0.024f, 0.14f) : new Vector3(0, 0.022f, 0.15f));
             sight = gun.NewChild("Sight", real ? new Vector3(0, 0.049f, 0.0f) : new Vector3(0, 0.0535f, 0.0f));
             adsPos = new Vector3(-sight.localPosition.x, -sight.localPosition.y, 0.25f);
@@ -262,6 +272,12 @@ namespace TheLastCounty
                                 + new Vector3(sway.x, sway.y, 0) + new Vector3(0, -0.3f * equipT - reloadDrop, 0);
             gun.localRotation = Quaternion.Euler(rotOffset.x - sprintT * 22f + meleePitch + reloadDrop * 300f, rotOffset.y - sprintT * 28f + sway.x * 200f + meleeYaw, -reloadRoll + sprintT * 12f + rotOffset.z);
             armL.gameObject.SetActive(!(Reloading && reloadT > 0.1f && reloadT < 1.4f) && meleeT <= 0f);
+            if (arms != null)
+            {
+                arms.leftOnMag = Reloading ? Mathf.SmoothStep(0f, 1f, (reloadT - 0.04f) / 0.12f) * (1f - Mathf.SmoothStep(0f, 1f, (reloadT - 0.86f) / 0.22f)) : 0f;
+                leftAwayT = Mathf.MoveTowards(leftAwayT, meleeT > 0f || sprintT > 0.6f ? 1f : 0f, dt * 6f);
+                arms.leftAway = leftAwayT;
+            }
 
             if (owner.viewCam != null) owner.viewCam.fieldOfView = Mathf.Lerp(viewFovBase, 38f, aimT);
 

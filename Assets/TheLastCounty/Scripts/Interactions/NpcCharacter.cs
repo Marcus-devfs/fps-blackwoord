@@ -8,6 +8,7 @@ namespace TheLastCounty
     {
         public string npcName;
         public EnemyRig rig;
+        public HumanAnimator human;
         public NpcTalk talk;
         Transform lookTarget;
         float lookT;
@@ -24,12 +25,46 @@ namespace TheLastCounty
             go.transform.localScale = Vector3.one * scale;
             var n = go.AddComponent<NpcCharacter>();
             n.npcName = name;
-            n.rig = EnemyBodies.BuildCivilian(go.transform, shirt, pants, skin, hat, female);
-            EnemyBodies.DisableShadowsOnSmallParts(go.transform);
+            string model = ModelFor(name, female);
+            var body = model != null ? CharacterModels.Spawn(model, go.transform) : null;
+            if (body != null)
+            {
+                go.transform.localScale = Vector3.one;   // real bodies already have the right size (children are modelled as children)
+                n.human = HumanAnimator.Attach(body, go.transform);
+                n.human.SetClips(name.GetHashCode() % 3 == 0 ? "idle2" : "idle", "walkslow", "walk");
+                var col = go.AddComponent<CapsuleCollider>(); col.center = new Vector3(0, body.def.height * 0.5f, 0); col.height = body.def.height; col.radius = 0.28f;
+            }
+            else
+            {
+                n.rig = EnemyBodies.BuildCivilian(go.transform, shirt, pants, skin, hat, female);
+                EnemyBodies.DisableShadowsOnSmallParts(go.transform);
+            }
             n.talk = go.AddComponent<NpcTalk>();
             n.talk.npcName = name;
             n.yaw = n.targetYaw = yaw;
             return n;
+        }
+
+        /// <summary>Which modelled character plays this NPC (story cast by name, extras by gender).</summary>
+        public static string ModelFor(string name, bool female)
+        {
+            string n = name.ToLowerInvariant();
+            if (n.Contains("ruth") || n.Contains("xerife")) return "ruth";
+            if (n.Contains("hank")) return "hank";
+            if (n.Contains("caleb")) return "caleb";
+            if (n.Contains("eli marsh") || n.Contains("coveiro")) return "eli";
+            if (n.Contains("dorothy")) return "dorothy";
+            if (n.Contains("gene")) return "gene";
+            if (n.Contains("joe")) return "joe";
+            if (n.Contains("abernathy")) return "abernathy";
+            if (n.Contains("tommy")) return "tommy";
+            if (n.Contains("ray")) return "ray";
+            if (n.Contains("martha")) return "martha";
+            if (n.Contains("bud")) return "bud";
+            if (n.Contains("lucy")) return "lucy";
+            if (n.Contains("harper")) return "harper";
+            string[] pool = female ? new[] { "martha", "lucy", "dorothy" } : new[] { "bud", "joe", "ray", "gene" };
+            return pool[Mathf.Abs(name.GetHashCode()) % pool.Length];
         }
 
         public void SetLines(Func<DialogueLine[]> lines, Action onFinished = null)
@@ -85,7 +120,14 @@ namespace TheLastCounty
             }
             yaw = Mathf.MoveTowardsAngle(yaw, targetYaw, 240f * dt);
             transform.rotation = Quaternion.Euler(0, yaw, 0);
-            if (rig != null)
+            if (human != null)
+            {
+                human.talking = talk != null && talk.talking;
+                human.crouched = crouched;
+                human.lookTarget = lookTarget;
+                human.lookWeight = Mathf.MoveTowards(human.lookWeight, lookT > 0f ? 1f : 0f, dt * 2f);
+            }
+            else if (rig != null)
             {
                 rig.Animate(speed, 0f, dt);
                 if (crouched && rig.visual != null) rig.visual.localPosition += new Vector3(0, -0.42f, 0);
