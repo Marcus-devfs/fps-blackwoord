@@ -9,7 +9,7 @@ namespace TheLastCounty
     public enum Surface { Grass, Dirt, Gravel, Wood, Concrete, Metal, Flesh, Creature, Hay }
 
     /// <summary>All game audio, synthesized procedurally at startup (no placeholder/missing sounds).</summary>
-    public class SoundBank
+    public class SoundBank : MonoBehaviour
     {
         public static SoundBank I;
 
