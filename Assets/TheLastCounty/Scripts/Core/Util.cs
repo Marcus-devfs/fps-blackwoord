@@ -182,6 +182,20 @@ namespace TheLastCounty
             if (flags.Add(f)) FlagSet?.Invoke(f);
         }
         public static bool Has(string f) => flags.Contains(f);
+
+        public static void Export(List<string> outFlags, List<string> keys, List<int> values)
+        {
+            outFlags.AddRange(flags);
+            foreach (var kv in counters) { keys.Add(kv.Key); values.Add(kv.Value); }
+        }
+
+        /// <summary>Loading a save: sets flags and counters without firing FlagSet (their effects are restored separately).</summary>
+        public static void Restore(List<string> inFlags, List<string> keys, List<int> values)
+        {
+            flags.Clear(); counters.Clear();
+            foreach (var f in inFlags) if (!string.IsNullOrEmpty(f)) flags.Add(f);
+            for (int i = 0; i < keys.Count && i < values.Count; i++) counters[keys[i]] = values[i];
+        }
         public static int Count(string key) => counters.TryGetValue(key, out var v) ? v : 0;
         public static void Add(string key, int amount = 1) { counters[key] = Count(key) + amount; }
 

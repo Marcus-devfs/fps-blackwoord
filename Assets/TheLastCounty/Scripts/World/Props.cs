@@ -672,6 +672,54 @@ namespace TheLastCounty
             return p;
         }
 
+        /// <summary>Box of 12-gauge shells or .30-06 cartridges.</summary>
+        public static PickupItem AmmoBox(Transform parent, Vector3 pos, ItemKind kind, int amount, bool glint = true)
+        {
+            var go = PickupBase(kind == ItemKind.Shells ? "Shells" : "RifleAmmo", pos, Random.Range(0, 360f), parent);
+            bool shells = kind == ItemKind.Shells;
+            var box = shells ? (Mats.Named("shell_box") ?? Mats.Register("shell_box", Mats.Lit(new Color(0.62f, 0.12f, 0.08f), null, 1f, 0.3f)))
+                             : (Mats.Named("rifle_box") ?? Mats.Register("rifle_box", Mats.Lit(new Color(0.75f, 0.6f, 0.25f), null, 1f, 0.3f)));
+            Prim.Part(go.transform, PrimitiveType.Cube, new Vector3(0, 0.05f, 0), shells ? new Vector3(0.16f, 0.1f, 0.11f) : new Vector3(0.14f, 0.05f, 0.09f), box);
+            Prim.Part(go.transform, PrimitiveType.Cube, new Vector3(0, shells ? 0.101f : 0.076f, 0), shells ? new Vector3(0.12f, 0.004f, 0.07f) : new Vector3(0.1f, 0.004f, 0.06f), WM.Paper);
+            var p = go.AddComponent<PickupItem>();
+            p.kind = kind; p.amount = amount; p.itemId = shells ? "shells" : "rifle_ammo";
+            p.displayName = (shells ? "cartuchos calibre 12 (" : "balas .30-06 (") + amount + ")";
+            p.EnsureTrigger(new Vector3(0.45f, 0.35f, 0.45f), new Vector3(0, 0.12f, 0));
+            if (glint) Glint.Attach(go.transform, new Vector3(0, 0.28f, 0));
+            return p;
+        }
+
+        /// <summary>A firearm lying/leaning in the world; picking it up adds it to the weapon slots with some ammo.</summary>
+        public static PickupItem WeaponPickup(Transform parent, Vector3 pos, Quaternion rot, string weaponId, int ammo)
+        {
+            var go = new GameObject("Weapon_" + weaponId);
+            go.transform.SetParent(parent, true);
+            go.transform.position = pos; go.transform.rotation = rot;
+            if (weaponId == "shotgun") LongGun.ShotgunModel(go.transform, out _);
+            else if (weaponId == "rifle")
+            {
+                var mrot = Quaternion.Euler(0, 90f, 0);
+                var m = PH.GetMesh("rifle", "body", out var mats);
+                if (m != null)
+                {
+                    var h = go.transform.NewChild("Model"); h.localRotation = mrot;
+                    var b = PH.PartBounds("rifle", "body"); h.localPosition = -(mrot * b.center);
+                    var mgo = new GameObject("Body"); mgo.transform.SetParent(h, false);
+                    mgo.AddComponent<MeshFilter>().sharedMesh = m; mgo.AddComponent<MeshRenderer>().sharedMaterials = mats;
+                    var bm = PH.GetMesh("rifle", "bolt", out var bmats);
+                    if (bm != null) { var bgo = new GameObject("Bolt"); bgo.transform.SetParent(h, false); bgo.AddComponent<MeshFilter>().sharedMesh = bm; bgo.AddComponent<MeshRenderer>().sharedMaterials = bmats; }
+                }
+                else Prim.Part(go.transform, PrimitiveType.Cube, Vector3.zero, new Vector3(0.05f, 0.1f, 1.1f), WM.Wood);
+            }
+            var p = go.AddComponent<PickupItem>();
+            int slot = WeaponCatalog.IndexOf(weaponId);
+            p.kind = ItemKind.Weapon; p.itemId = weaponId; p.amount = ammo;
+            p.displayName = slot >= 0 ? WeaponCatalog.Names[slot].ToLowerInvariant() : weaponId;
+            p.EnsureTrigger(new Vector3(0.5f, 0.4f, 1.3f), Vector3.zero);
+            Glint.Attach(go.transform, new Vector3(0, 0.15f, 0));
+            return p;
+        }
+
         public static PickupItem Medkit(Transform parent, Vector3 pos, bool glint = true)
         {
             var go = PickupBase("Medkit", pos, Random.Range(0, 360f), parent);

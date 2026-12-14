@@ -370,7 +370,7 @@ namespace TheLastCounty
             Props.Car(parent, WorldMap.Ground(new Vector2(-25f, -4.6f), 0f), 92f, WM.CarRed);
             Props.Car(parent, WorldMap.Ground(new Vector2(58f, 4.6f), 0f), -88f, WM.CarWhite, false, true);
             // player's truck at the start
-            Props.Car(parent, WorldMap.Ground(new Vector2(-67.5f, -4.6f), 0f), 88f, WM.CarBlue, false, false, true);
+            Vehicle.Create(parent, WorldMap.Ground(new Vector2(-67.5f, -4.6f), 0f), 88f);   // drivable
 
             Props.RoadSign(parent, new Vector2(-104f, 9f), 90f, "BEM-VINDO A BLACKWOOD\nPop. 312");
             Props.RoadSign(parent, new Vector2(100f, -9f), -90f, "BLACKWOOD\nVolte sempre");

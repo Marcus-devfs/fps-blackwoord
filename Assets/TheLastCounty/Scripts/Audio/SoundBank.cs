@@ -26,7 +26,7 @@ namespace TheLastCounty
         public AudioClip UIClick, UINotify, Pickup, Paper, DoorThud, RollUpDoor,
             CarDoorOpen, CarDoorClose, CarCrash, EngineStart, EngineIdle, EngineLoad, TireRoll;
         public AudioClip[] DoorOpen, DoorClose, BirdSongs;
-        public AudioClip StingAction;
+        public AudioClip StingAction, ShotgunBlast, ShotgunPump, ShellInsert, RifleShot, RifleBolt, Holster, Draw;
         public AudioClip KeyJingle, Heartbeat, FlashClick, PlayerHurt, PlayerDeath, Medkit, Locked, Burn;
 
         System.Random r = new System.Random(1234);
@@ -59,6 +59,10 @@ namespace TheLastCounty
                 () => { UIClick = MakeClick("ui", 1800f, 0.03f); UINotify = MakeChime("notify", new[] { 880f, 1318f }, 0.8f); Pickup = MakeChime("pickup", new[] { 1046f, 1568f, 2093f }, 0.5f); Paper = MakePaper(); },
                 () => { DoorOpen = Variants(2, i => MakeDoorOpen(i)); DoorClose = Variants(2, i => MakeDoorClose(i)); RollUpDoor = MakeRollUp(); DoorThud = MakePunchHit(0.6f); KeyJingle = MakeJingle(); Heartbeat = MakeHeartbeat(); FlashClick = MakeClick("flash", 3500f, 0.02f); },
                 () => { BirdSongs = Variants(6, i => MakeBirdSong(i)); },
+                () => { ShotgunBlast = MakeShotgun(); RifleShot = MakeGunshot("rifle", 1.3f, 7); },
+                () => { ShotgunPump = MakeMechanism("pump", 11, (0f, 1700f, 0.7f), (0.17f, 1300f, 0.9f)); ShellInsert = MakeMechanism("shell_in", 12, (0f, 2600f, 0.5f), (0.05f, 900f, 0.4f));
+                        RifleBolt = MakeMechanism("bolt", 13, (0f, 3200f, 0.5f), (0.12f, 2100f, 0.7f), (0.32f, 2300f, 0.7f), (0.42f, 3400f, 0.5f));
+                        Holster = MakeHolster(false); Draw = MakeHolster(true); },
                 () => { EngineIdle = MakeEngine(false); EngineLoad = MakeEngine(true); TireRoll = MakeTireRoll(); },
                 () => { EngineStart = MakeEngineStart(); CarDoorOpen = MakeCarDoor(false); CarDoorClose = MakeCarDoor(true); CarCrash = MakeCarCrash(); },
                 () => { PlayerHurt = MakeVoice("hurt", 0.35f, 130f, 4); PlayerDeath = MakeVoice("pdeath", 1.2f, 110f, 2); Medkit = MakeMedkit(); Locked = MakeLocked(); Burn = MakeBurn(); },
@@ -96,6 +100,55 @@ namespace TheLastCounty
             SoftClip(d, 1.6f);
             FadeOut(d, 0.3f, SR);
             return Clip(name, d, SR, 0.95f);
+        }
+
+        AudioClip MakeShotgun()
+        {
+            var rr = new System.Random(40);
+            var d = Buf(2f, SR);
+            AddNoiseBurst(d, 0, SR, 1.0f, 45f, 7000f, 600f, rr);
+            AddNoiseBurst(d, 0, SR, 1.0f, 12f, 1100f, 40f, rr);
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = i / (float)SR;
+                float f = Mathf.Lerp(38f, 110f, Mathf.Exp(-t * 22f));
+                d[i] += Mathf.Sin(2f * Mathf.PI * f * t) * Mathf.Exp(-t * 11f) * 1.3f;
+            }
+            var tail = Buf(2f, SR);
+            AddNoiseBurst(tail, (int)(0.01f * SR), SR, 0.45f, 2.4f, 600f, 60f, rr, 0.03f);
+            for (int i = 0; i < d.Length; i++) d[i] += tail[i];
+            Echo(d, SR, 0.22f, 0.25f, 1);
+            Echo(d, SR, 0.5f, 0.14f, 1);
+            SoftClip(d, 2f);
+            FadeOut(d, 0.4f, SR);
+            return Clip("shotgun", d, SR, 0.97f);
+        }
+
+        /// <summary>Metallic action noises (pump, bolt, shell): a click + short resonance per event (time, pitch, amp).</summary>
+        AudioClip MakeMechanism(string name, int seed, params (float t, float f, float a)[] ev)
+        {
+            var rr = new System.Random(500 + seed);
+            float len = 0.15f; foreach (var e in ev) len = Mathf.Max(len, e.t + 0.15f);
+            var d = Buf(len, SR);
+            foreach (var e in ev)
+            {
+                int st = (int)(e.t * SR);
+                AddNoiseBurst(d, st, SR, 0.7f * e.a, 220f, 9000f, e.f * 0.7f, rr, 0.0005f);
+                AddDecaySines(d, st, SR, 0.3f * e.a, 90f, e.f, e.f * 1.53f, e.f * 2.27f);
+                AddNoiseBurst(d, st, SR, 0.25f * e.a, 40f, 1500f, 200f, rr, 0.004f);   // slide friction
+            }
+            return Clip(name, d, SR, 0.8f);
+        }
+
+        /// <summary>Leather holster: cloth swish and a soft slap (draw = rising, holster = settling).</summary>
+        AudioClip MakeHolster(bool draw)
+        {
+            var rr = new System.Random(draw ? 61 : 62);
+            var d = Buf(0.5f, SR);
+            AddNoiseBurst(d, 0, SR, 0.25f, 14f, draw ? 4500f : 3000f, 700f, rr, 0.06f);
+            AddNoiseBurst(d, (int)((draw ? 0.02f : 0.18f) * SR), SR, 0.4f, 70f, 1800f, 120f, rr, 0.002f);
+            AddDecaySines(d, (int)((draw ? 0.02f : 0.18f) * SR), SR, 0.08f, 60f, 240f, 520f);
+            return Clip(draw ? "draw" : "holster", d, SR, 0.5f);
         }
 
         AudioClip MakeGunshotDistant()

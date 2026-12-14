@@ -10,6 +10,15 @@ namespace TheLastCounty
         public bool oneShot;
         protected bool used;
         public virtual bool CanInteract => isActiveAndEnabled && !(oneShot && used);
+        public bool Used => used;
+
+        /// <summary>Loading a save: put this object in its already-used state without replaying its effects.</summary>
+        public virtual void RestoreUsed()
+        {
+            used = true;
+            var g = GetComponentInChildren<Glint>(true);
+            if (g != null) Destroy(g.gameObject);
+        }
         public virtual string Prompt => prompt;
         public abstract void Interact(PlayerController p);
 
@@ -93,7 +102,7 @@ namespace TheLastCounty
         }
     }
 
-    public enum ItemKind { Ammo, Medkit, Key, Quest }
+    public enum ItemKind { Ammo, Medkit, Key, Quest, Shells, RifleAmmo, Weapon }
 
     public class PickupItem : Interactable
     {
@@ -105,6 +114,7 @@ namespace TheLastCounty
         public string description;
 
         public override string Prompt => "Pegar " + displayName;
+        public override void RestoreUsed() => Destroy(gameObject);
 
         public override void Interact(PlayerController p)
         {
@@ -113,6 +123,25 @@ namespace TheLastCounty
                 case ItemKind.Ammo:
                     p.Inv.AmmoReserve += amount;
                     UIManager.I?.Notify("+" + amount + " munições .45");
+                    break;
+                case ItemKind.Shells:
+                    p.Inv.Shells += amount;
+                    UIManager.I?.Notify("+" + amount + " cartuchos calibre 12");
+                    break;
+                case ItemKind.RifleAmmo:
+                    p.Inv.RifleRounds += amount;
+                    UIManager.I?.Notify("+" + amount + " balas .30-06");
+                    break;
+                case ItemKind.Weapon:
+                    {
+                        int slot = WeaponCatalog.IndexOf(itemId);
+                        if (slot >= 0 && p.Weapons != null)
+                        {
+                            p.Weapons.Give(slot);
+                            if (slot == WeaponCatalog.Shotgun) p.Inv.Shells += amount; else if (slot == WeaponCatalog.Rifle) p.Inv.RifleRounds += amount;
+                            GameEvents.SetFlag("got_" + itemId);
+                        }
+                    }
                     break;
                 case ItemKind.Medkit:
                     p.Inv.Medkits += amount;
@@ -141,6 +170,8 @@ namespace TheLastCounty
         public string docId;
         public bool keepInWorld;
         public Action onRead;
+
+        public override void RestoreUsed() { used = true; if (!keepInWorld) gameObject.SetActive(false); }
 
         public override string Prompt
         {
@@ -231,6 +262,7 @@ namespace TheLastCounty
             var l = lines?.Invoke();
             if (l == null || l.Length == 0) return;
             talking = true;
+            p.Weapons?.HolsterNow();   // conversations happen with the weapon put away
             var npc = GetComponent<NpcCharacter>();
             if (npc != null) npc.LookAt(p.transform);
             UIManager.I?.ShowDialogue(l, () => { talking = false; onFinished?.Invoke(); });

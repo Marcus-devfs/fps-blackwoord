@@ -10,7 +10,7 @@ namespace TheLastCounty
         // loading
         RectTransform loading; Image loadFill; Text loadText, loadTip;
         // menu
-        RectTransform menu, controlsPanel; Button diffBtn;
+        RectTransform menu, controlsPanel; Button diffBtn, continueBtn; Text saveInfo;
         // pause
         RectTransform pause; Button invertBtn;
         // journal
@@ -90,8 +90,10 @@ namespace TheLastCounty
             float y = 230;
             UIB.Btn(pause, "Continuar", new Vector2(0.5f, 0.5f), new Vector2(-380, y), new Vector2(380, 60), () => GameManager.I.SetPaused(false));
             UIB.Btn(pause, "Diário / Inventário", new Vector2(0.5f, 0.5f), new Vector2(-380, y - 80), new Vector2(380, 60), () => { GameManager.I.SetPaused(false); ToggleJournal(true); });
-            UIB.Btn(pause, "Recomeçar do início", new Vector2(0.5f, 0.5f), new Vector2(-380, y - 160), new Vector2(380, 60), () => GameManager.I.Restart());
-            UIB.Btn(pause, "Sair do jogo", new Vector2(0.5f, 0.5f), new Vector2(-380, y - 240), new Vector2(380, 60), () => GameManager.I.Quit());
+            UIB.Btn(pause, "Salvar jogo", new Vector2(0.5f, 0.5f), new Vector2(-380, y - 160), new Vector2(380, 60), () => SaveSystem.SaveNow(true));
+            UIB.Btn(pause, "Carregar último jogo salvo", new Vector2(0.5f, 0.5f), new Vector2(-380, y - 240), new Vector2(380, 60), () => GameManager.I.LoadSaved(), 24);
+            UIB.Btn(pause, "Recomeçar do início", new Vector2(0.5f, 0.5f), new Vector2(-380, y - 320), new Vector2(380, 60), () => GameManager.I.Restart());
+            UIB.Btn(pause, "Salvar e sair", new Vector2(0.5f, 0.5f), new Vector2(-380, y - 400), new Vector2(380, 60), () => GameManager.I.Quit());
             var ot = UIB.Txt(pause, "OptTitle", "OPÇÕES", 28, UIB.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIB.Place(ot.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 0.5f), new Vector2(0, y + 10), new Vector2(600, 40));
             UIB.MakeSlider(pause, "Sensibilidade do mouse", new Vector2(0.5f, 0.5f), new Vector2(320, y - 50), 0.2f, 3f, GameInput.MouseSensitivity, v => { GameInput.MouseSensitivity = v; PlayerPrefs.SetFloat("sens", v); });
@@ -139,10 +141,13 @@ namespace TheLastCounty
             var mt = UIB.Txt(menu, "Title", "THE LAST\nCOUNTY", 104, new Color(0.93f, 0.9f, 0.82f), TextAnchor.UpperLeft, FontStyle.Bold);
             UIB.Place(mt.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(110, -110), new Vector2(700, 260));
             mt.lineSpacing = 0.85f;
-            var ms = UIB.Txt(menu, "Sub", "Condado de Blackwood. Algo acordou no bosque.", 26, UIB.Gold, TextAnchor.UpperLeft, FontStyle.Italic);
+            var ms = UIB.Txt(menu, "Sub", "Condado de Blackwood. Um investigador estadual e uma cidade cheia de segredos.", 26, UIB.Gold, TextAnchor.UpperLeft, FontStyle.Italic);
             UIB.Place(ms.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(114, -380), new Vector2(640, 40));
             Vector2 a = new Vector2(0, 0.5f);
+            continueBtn = UIB.Btn(menu, "Continuar", a, new Vector2(300, 90), new Vector2(380, 56), () => GameManager.I.ContinueGame(), 28);
             UIB.Btn(menu, "Novo Jogo", a, new Vector2(300, 20), new Vector2(380, 64), () => GameManager.I.StartNewGame(), 30);
+            saveInfo = UIB.Txt(menu, "SaveInfo", "", 19, new Color(0.78f, 0.74f, 0.66f), TextAnchor.UpperLeft, FontStyle.Italic);
+            UIB.Place(saveInfo.rectTransform, a, new Vector2(0, 1), new Vector2(114, -240), new Vector2(640, 60));
             diffBtn = UIB.Btn(menu, DiffLabel(), a, new Vector2(300, -60), new Vector2(380, 56), () =>
             {
                 GameManager.I.SetDifficulty((GameManager.I.Difficulty + 1) % 3);
@@ -154,9 +159,10 @@ namespace TheLastCounty
             var cbg = controlsPanel.gameObject.AddComponent<Image>(); cbg.sprite = UIB.Round; cbg.type = Image.Type.Sliced; cbg.color = new Color(0, 0, 0, 0.75f);
             var ctext = UIB.Txt(controlsPanel, "Text",
                 "<b><color=#dcb873>CONTROLES</color></b>\n\n" +
-                "WASD — mover\nMouse — olhar\nShift — correr\nCtrl / C — agachar\nEspaço — pular\nE — interagir\nF — lanterna\n" +
-                "Botão esquerdo — atirar\nBotão direito — mirar\nR — recarregar\nV — ataque corpo a corpo\nH — usar kit médico\nTab / I — diário e inventário\nEsc — pausa",
-                24, new Color(0.92f, 0.9f, 0.84f), TextAnchor.UpperLeft);
+                "WASD — mover · Mouse — olhar\nShift — correr · Ctrl / C — agachar\nEspaço — pular · E — interagir\nF — lanterna · Q — sacar / guardar arma\n1 / 2 / 3 ou roda — escolher arma\n" +
+                "Botão esquerdo — atirar · Botão direito — mirar\nR — recarregar · V — corpo a corpo\nH — kit médico · Tab / I — diário\nEsc — pausa (salvar / carregar)\n\n" +
+                "<b><color=#dcb873>CAMINHONETE</color></b>\nW / S — acelerar, frear e ré · A / D — direção\nEspaço — freio de mão · F — faróis\nV — câmera 1ª/3ª pessoa · E — sair",
+                22, new Color(0.92f, 0.9f, 0.84f), TextAnchor.UpperLeft);
             UIB.Stretch(ctext.rectTransform, 40, 30, 30, 30);
             controlsPanel.gameObject.SetActive(false);
             var foot = UIB.Txt(menu, "Footer", "Aventura, ação e investigação em primeira pessoa · modelos 3D CC0 (Poly Haven) e áudio procedural", 16, new Color(0.6f, 0.58f, 0.52f), TextAnchor.LowerLeft);
@@ -201,7 +207,8 @@ namespace TheLastCounty
             return "Dificuldade: " + (d == 0 ? "Fácil" : d == 1 ? "Normal" : "Difícil");
         }
         static string ControlsText() =>
-            "WASD mover · Shift correr · Ctrl agachar · Espaço pular · E interagir · F lanterna · Botão esq. atirar · Botão dir. mirar\nR recarregar · V corpo a corpo · H kit médico · Tab diário · Esc pausa";
+            "WASD mover · Shift correr · Ctrl agachar · Espaço pular · E interagir · F lanterna · Q sacar/guardar arma · 1/2/3 escolher arma · Botão esq. atirar · Botão dir. mirar\n" +
+            "R recarregar · V corpo a corpo · H kit médico · Tab diário · Esc pausa  —  Na caminhonete: W/S acelerar/frear · A/D direção · Espaço freio de mão · F faróis · V câmera · E sair";
 
         RectTransform Column(RectTransform parent, string header, float x)
         {
@@ -231,7 +238,13 @@ namespace TheLastCounty
         public void ShowMenu(bool v)
         {
             menu.gameObject.SetActive(v);
-            if (v) { UIB.SetLabel(diffBtn, DiffLabel()); ShowHUD(false); }
+            if (v)
+            {
+                UIB.SetLabel(diffBtn, DiffLabel()); ShowHUD(false);
+                bool has = SaveSystem.HasSave;
+                if (continueBtn != null) continueBtn.gameObject.SetActive(has);
+                if (saveInfo != null) saveInfo.text = has ? "Último salvamento: " + SaveSystem.Describe() : "";
+            }
         }
 
         public void ShowPause(bool v) { pause.gameObject.SetActive(v); }
@@ -306,8 +319,15 @@ namespace TheLastCounty
             sb.Clear();
             if (p != null)
             {
-                sb.Append("<b>Revólver .45</b>\n  Carregador: ").Append(p.pistol != null ? p.pistol.Mag : 0).Append(" / ").Append(p.pistol != null ? p.pistol.MagSize : 8)
-                  .Append("\n  Munição reserva: ").Append(p.Inv.AmmoReserve).Append("\n\n");
+                if (p.Weapons != null)
+                    for (int w = 0; w < WeaponCatalog.Count; w++)
+                    {
+                        if (!p.Weapons.Owns(w)) continue;
+                        var f = p.Weapons.Slot(w);
+                        sb.Append("<b>").Append(f.DisplayName).Append("</b>   <color=#9a9284>[").Append(w + 1).Append("]</color>\n  Carregada: ").Append(f.Mag).Append(" / ").Append(f.MagSize)
+                          .Append("   ·   Reserva (").Append(f.AmmoName).Append("): ").Append(f.Reserve).Append("\n");
+                    }
+                sb.Append("<color=#9a9284>Q: sacar / guardar a arma</color>\n\n");
                 sb.Append("<b>Kits médicos:</b> ").Append(p.Inv.Medkits).Append("   <color=#9a9284>(H para usar)</color>\n");
                 sb.Append("<b>Lanterna</b>   <color=#9a9284>(F)</color>\n\n");
                 if (p.Inv.Items.Count == 0) sb.Append("<color=#6d675e>Nenhum item especial.</color>");

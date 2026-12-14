@@ -119,6 +119,88 @@ namespace TheLastCounty
             if (s.checkpoint.HasValue) SetCheckpoint(s.checkpoint.Value, s.checkpointYaw);
             s.enter?.Invoke();
             UIManager.I?.ObjectiveChanged();
+            SaveSystem.RequestAutosave();
+        }
+
+        bool suppressSpawns;
+
+        /// <summary>
+        /// Loading a save (flags, case file and inventory are already restored): re-applies the lasting
+        /// world changes of the story so far, then re-enters the saved step. Earlier steps of the current
+        /// mission are replayed silently (NPC lines, cast) without their enemies.
+        /// </summary>
+        public void Resume(int mission, int step, int completed)
+        {
+            Started = true;
+            CompletedMissions = completed;
+            bartenderFirst = !GameEvents.Has("talked_bartender");
+            missionIndex = Mathf.Clamp(mission, 0, missions.Count);
+            RestoreWorld();
+            var m = Current;
+            if (m == null) { UIManager.I?.ObjectiveChanged(); return; }
+            stepIndex = Mathf.Clamp(step, 0, m.steps.Count - 1);
+            int target = stepIndex;
+            for (int i = 0; i <= target; i++)
+            {
+                stepIndex = i;
+                suppressSpawns = i < target;
+                var s = m.steps[i];
+                try
+                {
+                    if (s.checkpoint.HasValue) SetCheckpoint(s.checkpoint.Value, s.checkpointYaw);
+                    s.enter?.Invoke();
+                }
+                catch (Exception e) { if (i == target) Debug.LogWarning("[Save] etapa " + m.id + "/" + i + ": " + e.Message); }
+            }
+            suppressSpawns = false;
+            stepIndex = target;
+            // the garage ambush is spawned when the door opens, not by a step
+            if (m.id == "m1" && GameEvents.Has("garage_open") && stepIndex == 4) SpawnGarageAmbush();
+            UIManager.I?.ObjectiveChanged();
+        }
+
+        /// <summary>Lasting world changes of the story, derived from the flags.</summary>
+        void RestoreWorld()
+        {
+            var roll = R.garageDoor != null ? R.garageDoor.GetComponent<RollUpDoor>() : null;
+            if (GameEvents.Has("garage_open") && roll != null) roll.OpenInstant();
+            if (reyesNpc != null && GameEvents.Has("garage_open")) reyesNpc.gameObject.SetActive(true);
+            if (reyesNpc != null && GameEvents.Has("reyes_freed"))
+            {
+                reyesNpc.SetCrouched(false);
+                reyesNpc.Teleport(Floor(Station(3.5f, -0.6f)), StationYaw + 180f);
+            }
+            if (GameEvents.Has("ray_caught"))
+            {
+                rayNpc = TownLife.I != null ? TownLife.I.Claim("Ray") : null;
+                if (rayNpc != null)
+                {
+                    rayNpc.Teleport(Floor(Station(-3.6f, 4.6f)), StationYaw);
+                    rayNpc.SetLines(() => new[] { new DialogueLine(StoryContent.Ray, "Eu já falei tudo, investigador. Só... não deixa o Lyle saber que fui eu que abri a boca.") });
+                }
+            }
+            if (GameEvents.Has("caleb_rescued") && R.caleb != null)
+            {
+                R.caleb.SetCrouched(false);
+                R.caleb.Teleport(R.calebSafeSpot, R.calebSafeYaw);
+            }
+            int m3 = missions.FindIndex(x => x.id == "m3");
+            if (GameEvents.Has("mission_done_m2") || (m3 >= 0 && missionIndex >= m3))
+                foreach (var n in new[] { craneNpc, walterNpc, marthaNpc, pruittNpc }) if (n != null) n.gameObject.SetActive(true);
+            if (GameEvents.Has("ending_talk")) MoveCastForEpilogue();
+            if (GameEvents.Has("altar_burned") && R.altarRoot != null)
+            {
+                FX.Fire(R.altarRoot, R.altarPos + Vector3.up * 1.1f, 1.6f, true);
+                if (!GameEvents.Has("boss_dead")) StartCoroutine(BossArrives());
+            }
+            if (GameEvents.Has("boss_dead")) NightSpawner.I?.Disable();
+        }
+
+        void SpawnGarageAmbush()
+        {
+            var a = EnemyBase.Spawn(EnemyType.Thug, R.garageInside + new Vector3(-1.2f, 0f, -1.6f), "m1_garage", null, true);
+            var b = EnemyBase.Spawn(EnemyType.Gunman, R.garageInside + new Vector3(0.6f, 0f, 0.4f), "m1_garage", null, true);
+            a.ForceAlert(); b.ForceAlert();
         }
 
         void SetCheckpoint(Vector3 pos, float yaw)
@@ -171,7 +253,7 @@ namespace TheLastCounty
                 GameEvents.SetFlag("mission_done_" + m.id);
             }
             if (missionIndex + 1 < missions.Count) StartMission(missionIndex + 1);
-            else { missionIndex = missions.Count; UIManager.I?.ObjectiveChanged(); }
+            else { missionIndex = missions.Count; UIManager.I?.ObjectiveChanged(); SaveSystem.RequestAutosave(); }
         }
 
         public string ObjectiveTitle => Current != null ? Current.title : (Started ? "Livre" : "");
@@ -209,6 +291,7 @@ namespace TheLastCounty
 
         EnemyBase Spawn(EnemyType t, Vector2 pos, string group, float patrolR = 10f, bool aggressive = false)
         {
+            if (suppressSpawns) return null;   // replaying an earlier step while loading a save
             Vector3 w = WorldMap.Ground(pos, 0.1f);
             return EnemyBase.Spawn(t, w, group, PatrolAround(w, patrolR, 4, (int)(pos.x * 7 + pos.y)), aggressive);
         }
@@ -798,9 +881,7 @@ namespace TheLastCounty
             GameEvents.SetFlag("garage_open");
             AudioManager.I?.Sting(SoundBank.I.StingAction, 0.8f);
             P.Shake(0.3f);
-            var a = EnemyBase.Spawn(EnemyType.Thug, R.garageInside + new Vector3(-1.2f, 0f, -1.6f), "m1_garage", null, true);
-            var b = EnemyBase.Spawn(EnemyType.Gunman, R.garageInside + new Vector3(0.6f, 0f, 0.4f), "m1_garage", null, true);
-            a.ForceAlert(); b.ForceAlert();
+            SpawnGarageAmbush();
             if (reyesNpc != null) reyesNpc.gameObject.SetActive(true);
             UIManager.I?.Thought("Emboscada! Eles estavam esperando do lado de dentro!", 2.5f);
         }

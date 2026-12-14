@@ -78,6 +78,28 @@ namespace TheLastCounty
             MissionManager.I?.Begin();
         }
 
+        /// <summary>Main menu "Continuar": rebuilds the saved session on the freshly generated world.</summary>
+        public void ContinueGame()
+        {
+            var d = SaveSystem.ReadFile();
+            if (d == null) { UIManager.I?.Notify("Nenhum jogo salvo encontrado"); StartNewGame(); return; }
+            State = GameState.Playing;
+            Time.timeScale = 1f;
+            UIManager.I?.ShowMenu(false);
+            UIManager.I?.ShowHUD(true);
+            SaveSystem.Apply(d);
+            UIManager.I?.Fade(0f, 1.2f);
+            UIManager.I?.Notify("Jogo carregado: " + (string.IsNullOrEmpty(d.missionTitle) ? "Blackwood" : d.missionTitle));
+        }
+
+        /// <summary>Pause menu "Carregar último jogo salvo": regenerates the world and continues from the save.</summary>
+        public void LoadSaved()
+        {
+            if (!SaveSystem.HasSave) { UIManager.I?.Notify("Nenhum jogo salvo encontrado"); return; }
+            SaveSystem.LoadAfterBoot = true;
+            Restart();
+        }
+
         public void SetPaused(bool p)
         {
             if (State != GameState.Playing && State != GameState.Paused) return;
@@ -104,7 +126,7 @@ namespace TheLastCounty
             yield return new WaitForSecondsRealtime(0.7f);
             var p = PlayerController.I;
             p.Revive();
-            p.pistol?.RefillOnRespawn();
+            p.Weapons?.RefillOnRespawn();
             foreach (var e in EnemyBase.All.ToArray()) if (e != null) e.ResetForCheckpoint();
             MissionManager.I?.OnRespawn();
             UIManager.I?.ShowDeath(false);
@@ -144,6 +166,7 @@ namespace TheLastCounty
 
         public void Quit()
         {
+            if (MissionManager.I != null && MissionManager.I.Started && (State == GameState.Playing || State == GameState.Paused)) SaveSystem.SaveNow(true);
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else

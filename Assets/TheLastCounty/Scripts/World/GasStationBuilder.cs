@@ -164,6 +164,7 @@ namespace TheLastCounty
                 k.Box(WM.Black, new Vector3(-0.6f, 0.12f, -1.8f), new Vector3(0.9f, 0.24f, 0.6f), false, 0f, 25f);
                 k.Finish();
                 Refs.garageInside = k.World(new Vector3(0, 0.1f, 2.5f));
+                Props.AmmoBox(parent, k.World(new Vector3(-4.3f, 1.08f, 0.4f)), ItemKind.Shells, 6);
 
                 // roll-up door
                 var dgo = new GameObject("RollUpDoor");
@@ -255,6 +256,15 @@ namespace TheLastCounty
                 return;
             }
             Open();
+        }
+
+        /// <summary>Loading a save: already open, no animation, no callback.</summary>
+        public void OpenInstant()
+        {
+            if (isOpen) return;
+            isOpen = true;
+            transform.localPosition += Vector3.up * 3.2f;
+            transform.localScale = new Vector3(1f, 0.15f, 1f);
         }
 
         public void Open()

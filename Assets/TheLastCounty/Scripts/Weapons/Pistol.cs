@@ -7,10 +7,18 @@ namespace TheLastCounty
     /// .45 semi-automatic pistol with procedural viewmodel and animation: recoil, slide blowback,
     /// reload with magazine swap, aim down sights, sway/bob, sprint pose and pistol-whip melee.
     /// </summary>
-    public class Pistol : MonoBehaviour
+    public class Pistol : MonoBehaviour, IFirearm
     {
-        public int MagSize = 8;
-        public int Mag = 8;
+        public int MagSize { get; set; } = 8;
+        public int Mag { get; set; } = 8;
+        public string DisplayName => WeaponCatalog.Names[WeaponCatalog.Pistol];
+        public string AmmoName => ".45";
+        public int Reserve => owner != null ? owner.Inv.AmmoReserve : 0;
+        public bool Busy => Reloading || Meleeing || holstering || equipT > 0.05f;
+        public bool Holstered => !gameObject.activeSelf;
+        public GameObject Go => gameObject;
+        bool holstering;
+        Transform mountLight;
         public float Damage = 34f;
         public bool Aiming { get; private set; }
         public bool Reloading { get; private set; }
@@ -117,6 +125,15 @@ namespace TheLastCounty
                 arms.magGrab = mag.NewChild("MagGrab", new Vector3(-0.012f, -0.15f, -0.09f));
                 arms.magGrab.localRotation = FpsArms.HandFrame(false, new Vector3(0.3f, 0.8f, 0.5f), new Vector3(-1f, 0f, -0.2f));
             }
+            mountLight = gun.NewChild("MountedLight", new Vector3(0, -0.012f, 0.07f));
+            {
+                var lm = new MeshBuilder(); var cz = Quaternion.Euler(90, 0, 0);
+                lm.Cylinder(metalDark, new Vector3(0, -0.006f, -0.035f), 0.07f, 0.011f, 0.012f, 10, true, cz);
+                lm.Cylinder(Mats.Emissive(new Color(1f, 0.97f, 0.88f), new Color(2f, 1.9f, 1.5f)), new Vector3(0, -0.006f, 0.035f), 0.003f, 0.011f, 0.011f, 10, true, cz);
+                var lgo2 = new GameObject("MountedLightMesh"); lgo2.transform.SetParent(mountLight, false);
+                lgo2.AddComponent<MeshFilter>().sharedMesh = lm.Build("pistol_light"); lgo2.AddComponent<MeshRenderer>().sharedMaterials = lm.Materials.ToArray();
+                mountLight.gameObject.SetActive(false);
+            }
             muzzle = gun.NewChild("Muzzle", real ? new Vector3(0, 0.024f, 0.14f) : new Vector3(0, 0.022f, 0.15f));
             sight = gun.NewChild("Sight", real ? new Vector3(0, 0.049f, 0.0f) : new Vector3(0, 0.0535f, 0.0f));
             adsPos = new Vector3(-sight.localPosition.x, -sight.localPosition.y, 0.25f);
@@ -185,7 +202,13 @@ namespace TheLastCounty
             bool playing = GameManager.I == null || GameManager.I.State == GameState.Playing;
             bool canAct = playing && owner.InputEnabled && !owner.IsDead && !GameInput.BlockGameplay;
 
-            equipT = Mathf.MoveTowards(equipT, 0f, dt * 2.5f);
+            if (holstering)
+            {
+                canAct = false;
+                equipT = Mathf.MoveTowards(equipT, 1f, dt * 3.5f);
+                if (equipT >= 1f) { HolsterInstant(); return; }
+            }
+            else equipT = Mathf.MoveTowards(equipT, 0f, dt * 2.5f);
             meleeCooldown -= dt;
 
             // ---- aim
@@ -269,8 +292,9 @@ namespace TheLastCounty
             Vector3 sprintPos = new Vector3(0.02f, -0.04f, -0.02f) * sprintT;
             Vector3 crouchPos = owner.IsCrouching ? new Vector3(-0.01f, 0.005f, 0) * (1f - aimT) : Vector3.zero;
             gun.localPosition = basePos + sprintPos + crouchPos + bob + breathe + posOffset + meleePos
-                                + new Vector3(sway.x, sway.y, 0) + new Vector3(0, -0.3f * equipT - reloadDrop, 0);
-            gun.localRotation = Quaternion.Euler(rotOffset.x - sprintT * 22f + meleePitch + reloadDrop * 300f, rotOffset.y - sprintT * 28f + sway.x * 200f + meleeYaw, -reloadRoll + sprintT * 12f + rotOffset.z);
+                                + new Vector3(sway.x, sway.y, 0) + new Vector3(0.03f * equipT, -0.28f * equipT - reloadDrop, -0.06f * equipT);
+            // draw/holster: the gun comes up from the hip holster, muzzle rising, instead of popping in
+            gun.localRotation = Quaternion.Euler(rotOffset.x - sprintT * 22f + meleePitch + reloadDrop * 300f + 55f * equipT, rotOffset.y - sprintT * 28f + sway.x * 200f + meleeYaw - 20f * equipT, -reloadRoll + sprintT * 12f + rotOffset.z + 25f * equipT);
             armL.gameObject.SetActive(!(Reloading && reloadT > 0.1f && reloadT < 1.4f) && meleeT <= 0f);
             if (arms != null)
             {
@@ -408,6 +432,17 @@ namespace TheLastCounty
                 owner.Shake(0.1f);
             }
         }
+
+        public void Draw() { gameObject.SetActive(true); holstering = false; equipT = 1f; Reloading = false; meleeT = 0f; }
+        public void Holster() { if (gameObject.activeSelf) { holstering = true; Reloading = false; mag.localPosition = Vector3.zero; mag.gameObject.SetActive(true); } }
+        public void HolsterInstant()
+        {
+            holstering = false; Reloading = false; meleeT = 0f; aimT = 0f; Aiming = false;
+            if (mag != null) { mag.localPosition = Vector3.zero; mag.gameObject.SetActive(true); }
+            if (owner != null && owner.viewCam != null) owner.viewCam.fieldOfView = viewFovBase;
+            gameObject.SetActive(false);
+        }
+        public void SetMountedLight(bool on) { if (mountLight != null && mountLight.gameObject.activeSelf != on) mountLight.gameObject.SetActive(on); }
 
         public void RefillOnRespawn() { if (Mag < MagSize) Mag = MagSize; Reloading = false; slideLocked = false; mag.localPosition = Vector3.zero; mag.gameObject.SetActive(true); }
     }

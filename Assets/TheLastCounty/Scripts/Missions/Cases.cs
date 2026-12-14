@@ -65,6 +65,33 @@ namespace TheLastCounty
             if (flagToEvidence.TryGetValue(f, out var ev)) Collect(ev);
         }
 
+        public static void Export(List<SaveCase> outCases, List<string> outEvidence, List<SaveTestimony> outTestimonies)
+        {
+            foreach (var c in cases) { var sc = new SaveCase { id = c.id, status = (int)c.status, resolution = c.resolution }; sc.notes.AddRange(c.notes); outCases.Add(sc); }
+            outEvidence.AddRange(collected);
+            foreach (var id in heardOrder) { var t = heard[id]; outTestimonies.Add(new SaveTestimony { id = t.id, caseId = t.caseId, speaker = t.speaker, text = t.text, contradicted = t.contradicted, contradiction = t.contradiction }); }
+        }
+
+        public static void Import(List<SaveCase> inCases, List<string> inEvidence, List<SaveTestimony> inTestimonies)
+        {
+            foreach (var sc in inCases)
+            {
+                var c = Get(sc.id); if (c == null) continue;
+                c.status = (CaseStatus)sc.status; c.resolution = sc.resolution;
+                c.notes.Clear(); c.notes.AddRange(sc.notes);
+            }
+            collected.Clear();
+            foreach (var e in inEvidence) if (evDefs.ContainsKey(e) && !collected.Contains(e)) collected.Add(e);
+            heard.Clear(); heardOrder.Clear();
+            foreach (var t in inTestimonies)
+            {
+                if (string.IsNullOrEmpty(t.id) || heard.ContainsKey(t.id)) continue;
+                heard[t.id] = new Testimony { id = t.id, caseId = t.caseId, speaker = t.speaker, text = t.text, contradicted = t.contradicted, contradiction = t.contradiction };
+                heardOrder.Add(t.id);
+            }
+            Version++;
+        }
+
         public static CaseInfo Get(string id) { foreach (var c in cases) if (c.id == id) return c; return null; }
         public static EvidenceInfo Evidence(string id) => evDefs.TryGetValue(id, out var e) ? e : null;
         public static bool Has(string evidenceId) => collected.Contains(evidenceId);

@@ -57,10 +57,10 @@ namespace TheLastCounty
             new Road("Estrada da Fazenda", 5.5f, false,
                 new Vector2(-104, 0), new Vector2(-128, -28), new Vector2(-156, -78), new Vector2(-188, -128), new Vector2(-206, -160), new Vector2(-214, -176)),
             new Road("Rua da Igreja", 6f, false, new Vector2(0, 0), new Vector2(0, 45), new Vector2(2, 78)),
-            new Road("Trilha do Bosque", 3.2f, false,
+            new Road("Trilha do Bosque", 4.4f, false,
                 new Vector2(2, 80), new Vector2(-8, 128), new Vector2(-34, 178), new Vector2(-62, 228), new Vector2(-94, 280), new Vector2(-112, 316)),
             new Road("Rua dos Fundos", 5f, false, new Vector2(46, 0), new Vector2(48, -40), new Vector2(30, -62)),
-            new Road("Trilha do Lago", 3f, false, new Vector2(150, 5), new Vector2(158, 70), new Vector2(166, 140), new Vector2(170, 168)),
+            new Road("Trilha do Lago", 4.2f, false, new Vector2(150, 5), new Vector2(158, 70), new Vector2(166, 140), new Vector2(170, 168)),
             new Road("Acesso Posto", 7f, true, new Vector2(250, 17), new Vector2(262, 32)),
         };
 

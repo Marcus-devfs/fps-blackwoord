@@ -258,9 +258,26 @@ namespace TheLastCounty
             objText.text = mm.ObjectiveText;
         }
 
+        /// <summary>While a save is being loaded: notifications, thoughts and banners are swallowed.</summary>
+        public bool Muted;
+        Text savedText; float savedT = -10f;
+
+        /// <summary>Small "saved" line in the bottom-right corner (does not interrupt anything).</summary>
+        public void SavedIndicator(string msg)
+        {
+            if (savedText == null && hud != null)
+            {
+                savedText = UIB.Txt(hud, "Saved", "", 18, new Color(0.86f, 0.74f, 0.45f), TextAnchor.LowerRight, FontStyle.Italic);
+                UIB.Place(savedText.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-48, 150), new Vector2(420, 28));
+            }
+            if (savedText == null) return;
+            savedText.text = "◆ " + msg;
+            savedT = Time.unscaledTime;
+        }
+
         public void Notify(string msg)
         {
-            if (notes.Count == 0) return;
+            if (Muted || notes.Count == 0) return;
             // shift down
             for (int i = notes.Count - 1; i > 0; i--)
             {
@@ -274,12 +291,14 @@ namespace TheLastCounty
 
         public void Thought(string text, float dur = 4f)
         {
+            if (Muted) return;
             thoughtText.text = text;
             thoughtT = Time.unscaledTime + Mathf.Max(dur, 1.5f + text.Length * 0.045f);
         }
 
         public void Banner(string top, string title, string sub)
         {
+            if (Muted) return;
             bannerTop.text = top; bannerTitle.text = title; bannerSub.text = sub;
             bannerT = Time.unscaledTime;
         }
@@ -341,13 +360,29 @@ namespace TheLastCounty
             medText.text = "KIT MÉDICO ×" + p.Inv.Medkits + "  <color=#9a9284>[H]</color>";
 
             // ammo
-            var pistol = p.pistol;
-            if (pistol != null)
+            var gun = p.Weapons != null ? p.Weapons.Current : null;
+            if (p.InVehicle)
             {
-                ammoMag.text = pistol.Mag.ToString();
-                ammoMag.color = pistol.Mag == 0 ? new Color(0.9f, 0.3f, 0.2f) : new Color(0.95f, 0.92f, 0.85f);
-                ammoRes.text = "/ " + p.Inv.AmmoReserve;
-                reloadText.text = pistol.Reloading ? "RECARREGANDO..." : (pistol.Mag == 0 ? (p.Inv.AmmoReserve > 0 ? "[R] RECARREGAR" : "SEM MUNIÇÃO") : (pistol.Mag <= 2 && p.Inv.AmmoReserve > 0 ? "[R] recarregar" : ""));
+                var v = p.InVehicleRef;
+                ammoMag.text = Mathf.RoundToInt(v.SpeedKmh).ToString();
+                ammoMag.color = new Color(0.95f, 0.92f, 0.85f);
+                ammoRes.text = "km/h";
+                weaponText.text = "CAMINHONETE  ·  [E] sair  [F] faróis  [V] câmera";
+                reloadText.text = "";
+            }
+            else if (gun != null)
+            {
+                ammoMag.text = gun.Mag.ToString();
+                ammoMag.color = gun.Mag == 0 ? new Color(0.9f, 0.3f, 0.2f) : new Color(0.95f, 0.92f, 0.85f);
+                ammoRes.text = "/ " + gun.Reserve;
+                weaponText.text = gun.DisplayName.ToUpperInvariant() + "  ·  [Q] guardar";
+                reloadText.text = gun.Reloading ? "RECARREGANDO..." : (gun.Mag == 0 ? (gun.Reserve > 0 ? "[R] RECARREGAR" : "SEM MUNIÇÃO") : (gun.Mag <= Mathf.Max(1, gun.MagSize / 4) && gun.Reserve > 0 ? "[R] recarregar" : ""));
+            }
+            else
+            {
+                ammoMag.text = ""; ammoRes.text = "";
+                weaponText.text = p.InVehicle ? "" : "DESARMADO  ·  [Q] sacar   [F] lanterna";
+                reloadText.text = "";
             }
 
             // objective text refresh (progress counters change)
@@ -384,7 +419,10 @@ namespace TheLastCounty
             // crosshair
             bool aiming = p.IsAiming;
             crossGroup.alpha = Mathf.MoveTowards(crossGroup.alpha, aiming || overlay ? 0f : 1f, dt * 8f);
-            float gap = 7f + p.Speed01 * 12f + (pistol != null && pistol.Reloading ? 6f : 0f);
+            var held = p.Weapons != null ? p.Weapons.Current : null;
+            float gap = 7f + p.Speed01 * 12f + (held != null && held.Reloading ? 6f : 0f);
+            bool showLines = held != null && !p.InVehicle;   // unarmed: just the interaction dot
+            foreach (var cl in crossLines) if (cl.gameObject.activeSelf != showLines) cl.gameObject.SetActive(showLines);
             crossLines[0].anchoredPosition = new Vector2(0, gap + 4); crossLines[1].anchoredPosition = new Vector2(0, -gap - 4);
             crossLines[2].anchoredPosition = new Vector2(gap + 4, 0); crossLines[3].anchoredPosition = new Vector2(-gap - 4, 0);
             var focus = p.Focus;
@@ -408,6 +446,7 @@ namespace TheLastCounty
 
             // thought
             thoughtGroup.alpha = Mathf.MoveTowards(thoughtGroup.alpha, t < thoughtT ? 1f : 0f, dt * 3f);
+            if (savedText != null) { float st = t - savedT; savedText.color = new Color(0.86f, 0.74f, 0.45f, st < 2.2f ? 1f : Mathf.Clamp01(1f - (st - 2.2f))); }
 
             // banner
             float ba = t - bannerT;

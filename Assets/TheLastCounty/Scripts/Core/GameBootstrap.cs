@@ -142,6 +142,7 @@ namespace TheLastCounty
                 sys.gameObject.AddComponent<NightSpawner>();
                 sys.gameObject.AddComponent<TownLife>().Init(world.Refs);
             }, true);
+            Step("save", () => { sys.gameObject.AddComponent<SaveSystem>(); SaveSystem.RegisterWorld(); }, false);
             if (fatal != null) { ShowFatal(); yield break; }
 
             ui.SetLoading(1f, "Pronto.");
@@ -149,6 +150,7 @@ namespace TheLastCounty
             ui.ShowLoading(false);
             gm.State = GameState.Menu;
             ui.ShowMenu(true);
+            if (SaveSystem.LoadAfterBoot && !SmokeTest.Requested) { SaveSystem.LoadAfterBoot = false; gm.ContinueGame(); }
             Debug.Log("[Boot] concluído em " + Time.realtimeSinceStartup.ToString("0.0") + " s");
             if (SmokeTest.Requested) sys.gameObject.AddComponent<SmokeTest>();
         }

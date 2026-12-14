@@ -37,6 +37,15 @@ namespace TheLastCounty
                 Props.Document(parent, k.World(new Vector3(-3.4f, 0.68f, 1.9f)), 10f, "letter_ada");
                 Props.Ammo(parent, k.World(new Vector3(-4f, 0.03f, -3.3f)), 12);
                 Props.Medkit(parent, k.World(new Vector3(4.2f, 0.63f, -1.4f)));
+                // Silas Crane's scoped hunting rifle on pegs over the bed, cartridges on the desk
+                {
+                    var rk = new Kit("RiflePegs", k.root, k.World(Vector3.zero), k.root.eulerAngles.y);
+                    rk.Box(WM.Wood, new Vector3(-3.9f, 1.62f, 3.9f), new Vector3(0.05f, 0.05f, 0.08f), false);
+                    rk.Box(WM.Wood, new Vector3(-2.9f, 1.62f, 3.9f), new Vector3(0.05f, 0.05f, 0.08f), false);
+                    rk.Finish();
+                    Props.WeaponPickup(parent, k.World(new Vector3(-3.4f, 1.7f, 3.84f)), k.root.rotation * Quaternion.Euler(0, 90f, 0), "rifle", 5);
+                }
+                Props.AmmoBox(parent, k.World(new Vector3(3.6f, 0.8f, 3.35f)), ItemKind.RifleAmmo, 10);
 
                 // woodpile and chopping block outside
                 var wp = Props.Standalone("Woodpile", parent, WorldMap.Cabin + new Vector2(6.5f, 1f), 10f);
@@ -197,6 +206,8 @@ namespace TheLastCounty
                 k.Collider(new Vector3(2.9f, 0.6f, 0.9f), new Vector3(2f, 1.2f, 2.2f), Quaternion.identity, Surface.Wood);
                 k.Finish();
                 Props.Ammo(parent, k.World(new Vector3(0.6f, 0.02f, -1.4f)), 8);
+                Props.AmmoBox(parent, k.World(new Vector3(-0.6f, 0.02f, -1.6f)), ItemKind.RifleAmmo, 6);
+                Props.AmmoBox(parent, k.World(new Vector3(1.4f, 0.02f, -1.8f)), ItemKind.Shells, 6);
             }
 
             // trail markers along the forest trail

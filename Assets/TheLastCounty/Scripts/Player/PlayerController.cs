@@ -22,6 +22,12 @@ namespace TheLastCounty
         public Transform head;       // pitch pivot
         public Transform camRig;     // bob/shake offset
         public Pistol pistol;
+        public WeaponHub Weapons;
+        /// <summary>0..1 extra camera zoom requested by a scoped weapon while aiming.</summary>
+        public float ExtraZoom;
+        /// <summary>Set by the vehicle while the player drives.</summary>
+        public Vehicle InVehicleRef;
+        public bool InVehicle => InVehicleRef != null;
         public Light flashlight;
         public Inventory Inv = new Inventory();
 
@@ -31,7 +37,7 @@ namespace TheLastCounty
         public bool InputEnabled = true;
         public bool IsCrouching { get; private set; }
         public bool IsSprinting { get; private set; }
-        public bool IsAiming => pistol != null && pistol.Aiming;
+        public bool IsAiming => Weapons != null && Weapons.Current != null && Weapons.Current.Aiming;
         public bool IsIndoors { get; private set; }
         public Interactable Focus { get; private set; }
         public float Speed01 { get; private set; }
@@ -117,8 +123,7 @@ namespace TheLastCounty
 
             // weapon
             var holder = camGo.transform.NewChild("WeaponHolder");
-            p.pistol = holder.gameObject.AddComponent<Pistol>();
-            p.pistol.Init(p, holder);
+            p.Weapons = WeaponHub.Create(p, holder);
             return p;
         }
 
@@ -126,6 +131,7 @@ namespace TheLastCounty
 
         public void Teleport(Vector3 pos, float yawDeg)
         {
+            if (InVehicleRef != null) InVehicleRef.Exit(false);
             cc.enabled = false;
             transform.position = pos;
             cc.enabled = true;
@@ -138,6 +144,7 @@ namespace TheLastCounty
         void Update()
         {
             if (GameManager.I != null && GameManager.I.State != GameState.Playing) { UpdateFlashlight(); return; }
+            if (InVehicle) { Focus = null; velocity = Vector3.zero; return; }   // the Vehicle drives the camera and the input
             float dt = Time.deltaTime;
             bool canAct = InputEnabled && !IsDead && !GameInput.BlockGameplay;
 
@@ -171,7 +178,7 @@ namespace TheLastCounty
 
             // ---------------- move
             Vector2 mv = canAct ? GameInput.Move : Vector2.zero;
-            bool wantSprint = canAct && GameInput.SprintHeld && mv.y > 0.1f && !IsCrouching && !IsAiming && (pistol == null || !pistol.Reloading);
+            bool wantSprint = canAct && GameInput.SprintHeld && mv.y > 0.1f && !IsCrouching && !IsAiming && (Weapons == null || Weapons.Current == null || !Weapons.Current.Reloading);
             IsSprinting = wantSprint && stamina > 0.05f;
             stamina = Mathf.Clamp01(stamina + (IsSprinting ? -dt / 7f : dt / 5f));
             float speed = IsCrouching ? crouchSpeed : (IsSprinting ? runSpeed : walkSpeed);
@@ -226,7 +233,7 @@ namespace TheLastCounty
             Vector3 shake = new Vector3(Noise.Perlin(Time.time * 25f, 1f) - 0.5f, Noise.Perlin(Time.time * 25f, 2f) - 0.5f, Noise.Perlin(Time.time * 25f, 3f) - 0.5f) * sh * 6f;
             camRig.localPosition = bob;
             camRig.localRotation = Quaternion.Euler(shake.x + bob.y * 20f, shake.y, shake.z + Mathf.Cos(bobT) * bobAmt * 15f);
-            float targetFov = baseFov + (IsSprinting ? 6f : 0f) - (IsAiming ? 20f : 0f);
+            float targetFov = (baseFov + (IsSprinting ? 6f : 0f) - (IsAiming ? 20f : 0f)) * (1f - ExtraZoom);
             cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, targetFov, dt * 10f);
 
             // ---------------- actions

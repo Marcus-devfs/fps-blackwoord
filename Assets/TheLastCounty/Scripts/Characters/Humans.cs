@@ -347,10 +347,13 @@ namespace TheLastCounty
         {
             float dt = Time.deltaTime;
             if (body == null || idle == null || pose == null) return;
+            bool worldPaused = dt <= 0f;
+            if (worldPaused && talking) dt = Time.unscaledDeltaTime;   // dialogue pauses the world, not the speaker
             if (dt <= 0f) { if (!posed) Evaluate(0f); return; }   // paused: still leave the bind pose
             // measure speed from the mover
             Vector3 p = mover.position;
-            if (hasLast)
+            if (worldPaused) speed = Mathf.Lerp(speed, 0f, 1f - Mathf.Exp(-dt * 8f));
+            else if (hasLast)
             {
                 Vector3 v = (p - lastPos) / dt; v.y = 0f;
                 float s = v.magnitude; if (s > 15f) s = 0f;  // teleports

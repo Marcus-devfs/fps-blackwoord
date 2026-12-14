@@ -16,6 +16,9 @@ namespace TheLastCounty
         bool crouched;
         Vector3 moveTarget; bool moving; Action onArrive;
         public float moveSpeed = 2.6f;
+        float homeYaw, homeT;                  // stance to return to after a conversation
+        Vector3 steer; float steerT, stuckT, progressBest;
+        const int SteerMask = ~((1 << Layers.Player) | (1 << Layers.Viewmodel));
         public bool IsMoving => moving;
 
         public static NpcCharacter Create(Transform parent, Vector3 pos, float yaw, string name, Color shirt, Color pants, Color skin, bool hat, bool female, float scale = 1f)
@@ -43,7 +46,7 @@ namespace TheLastCounty
             }
             n.talk = go.AddComponent<NpcTalk>();
             n.talk.npcName = name;
-            n.yaw = n.targetYaw = yaw;
+            n.yaw = n.targetYaw = n.homeYaw = yaw;
             return n;
         }
 
@@ -82,7 +85,7 @@ namespace TheLastCounty
             talk.onFinished = onFinished;
         }
 
-        public void LookAt(Transform t) { lookTarget = t; lookT = 6f; }
+        public void LookAt(Transform t) { lookTarget = t; lookT = 6f; homeT = 0f; }
 
         public void SetCrouched(bool c)
         {
@@ -93,41 +96,92 @@ namespace TheLastCounty
         {
             moving = false;
             transform.position = pos;
-            yaw = targetYaw = newYaw;
+            yaw = targetYaw = homeYaw = newYaw;
             transform.rotation = Quaternion.Euler(0, yaw, 0);
         }
 
         /// <summary>Simple straight-line walk (used for short scripted moves).</summary>
-        public void WalkTo(Vector3 pos, Action arrive = null) { moveTarget = pos; moving = true; onArrive = arrive; }
+        public void WalkTo(Vector3 pos, Action arrive = null)
+        {
+            if (!moving || (pos - moveTarget).sqrMagnitude > 1f) { stuckT = 0f; progressBest = float.MaxValue; }
+            moveTarget = pos; moving = true; onArrive = arrive;
+        }
+
+        /// <summary>Picks a walking direction around furniture, walls and people (short sphere probes at hip height).</summary>
+        Vector3 Steer(Vector3 want)
+        {
+            if (steerT > 0f) return steer;
+            Vector3 origin = transform.position + Vector3.up * 0.9f;
+            bool Free(Vector3 dir)
+            {
+                if (!Physics.SphereCast(origin, 0.28f, dir, out var h, 0.9f, SteerMask, QueryTriggerInteraction.Ignore)) return true;
+                var door = h.collider.GetComponentInParent<DoorInteractable>();
+                if (door != null && !door.locked) { door.SetOpen(true); return true; }   // people open doors on their way
+                return false;
+            }
+            if (Free(want)) return want;
+            foreach (float a in new[] { 35f, -35f, 70f, -70f, 105f, -105f })
+            {
+                Vector3 d = Quaternion.Euler(0, a, 0) * want;
+                if (Free(d)) { steer = d; steerT = 0.6f; return d; }
+            }
+            return Vector3.zero;
+        }
 
         void Update()
         {
+            bool talkingNow = talk != null && talk.talking;
             float dt = Time.deltaTime;
+            // dialogue pauses the world (timeScale 0): the person you talk to still turns to you and gestures
+            if (dt <= 0f && talkingNow) dt = Time.unscaledDeltaTime;
             float speed = 0f;
-            if (moving)
+            if (moving && Time.deltaTime > 0f)
             {
+                steerT -= dt;
                 Vector3 d = moveTarget - transform.position; d.y = 0f;
-                if (d.magnitude < 0.3f) { moving = false; onArrive?.Invoke(); }
+                float dist = d.magnitude;
+                if (dist < 0.3f) { moving = false; homeYaw = targetYaw; onArrive?.Invoke(); }
                 else
                 {
-                    Vector3 step = d.normalized * Mathf.Min(d.magnitude, moveSpeed * dt);
-                    Vector3 np = transform.position + step;
-                    np.y = WorldMap.GroundHeight(np.x, np.z);
-                    if (Physics.Raycast(np + Vector3.up * 1.5f, Vector3.down, out var hit, 3f, ~((1 << Layers.Player) | (1 << Layers.Viewmodel)), QueryTriggerInteraction.Ignore))
-                        np.y = hit.point.y;
-                    transform.position = np;
-                    targetYaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
-                    speed = 0.55f;
+                    Vector3 dir = Steer(d / dist);
+                    // stuck detection: if no progress for a while, finish the move off-screen-style instead of grinding into a wall
+                    if (dist < progressBest - 0.25f) { progressBest = dist; stuckT = 0f; } else stuckT += dt;
+                    if (stuckT > 4f)
+                    {
+                        Vector3 g = moveTarget;
+                        if (Physics.Raycast(g + Vector3.up * 1.5f, Vector3.down, out var gh, 3f, SteerMask, QueryTriggerInteraction.Ignore)) g.y = gh.point.y;
+                        var a = onArrive; Teleport(g, targetYaw); a?.Invoke();
+                    }
+                    else if (dir != Vector3.zero)
+                    {
+                        Vector3 np = transform.position + dir * Mathf.Min(dist, moveSpeed * dt);
+                        np.y = WorldMap.GroundHeight(np.x, np.z);
+                        if (Physics.Raycast(np + Vector3.up * 1.5f, Vector3.down, out var hit, 3f, SteerMask, QueryTriggerInteraction.Ignore))
+                            np.y = hit.point.y;
+                        transform.position = np;
+                        targetYaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+                        speed = 0.55f;
+                    }
                 }
             }
+            if (talkingNow) lookT = Mathf.Max(lookT, 2f);
             if (lookT > 0f && lookTarget != null)
             {
                 lookT -= dt;
                 Vector3 d = lookTarget.position - transform.position;
                 targetYaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
                 if (crouched && lookT < 5.5f) SetCrouched(false);
+                homeT = 0f;
             }
-            yaw = Mathf.MoveTowardsAngle(yaw, targetYaw, 240f * dt);
+            else if (!moving)
+            {
+                // after the chat, settle back into the original stance
+                homeT += dt;
+                if (homeT > 2.5f) targetYaw = homeYaw;
+            }
+            // turn the whole body: quick start, eased finish
+            float delta = Mathf.Abs(Mathf.DeltaAngle(yaw, targetYaw));
+            yaw = Mathf.MoveTowardsAngle(yaw, targetYaw, Mathf.Clamp(delta * 4f, 50f, 260f) * dt);
             transform.rotation = Quaternion.Euler(0, yaw, 0);
             if (human != null)
             {

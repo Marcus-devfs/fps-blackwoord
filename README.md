@@ -166,16 +166,40 @@ codesign --force --deep --sign - Builds/macOS/TheLastCounty.app
 | Ctrl | Agachar |
 | Espaço | Pular |
 | E | Interagir / avançar diálogo |
-| F | Lanterna |
+| F | Lanterna (na mão, quando desarmado; montada na arma, quando armado) |
+| Q | Sacar / guardar a arma (o jogo começa desarmado) |
+| 1 / 2 / 3 ou roda do mouse | Escolher arma: pistola .45, escopeta calibre 12, rifle .30-06 (as duas últimas são encontradas no mundo) |
 | Botão esquerdo | Atirar |
 | Botão direito | Mirar |
 | R | Recarregar |
 | V | Ataque corpo a corpo |
 | H | Usar kit médico |
 | Tab | Diário: missões, inventário, documentos |
-| Esc | Pausa / menu |
+| Esc | Pausa / menu (salvar, carregar) |
+
+**Caminhonete** (estacionada ao lado do ponto de chegada; `E` perto dela para entrar):
+
+| Tecla | Ação |
+|---|---|
+| W / S | Acelerar / frear e dar ré |
+| A / D | Direção |
+| Espaço | Freio de mão |
+| F | Faróis (acendem sozinhos à noite) |
+| V | Câmera em 3ª pessoa / 1ª pessoa |
+| Mouse | Olhar em volta (a câmera volta ao centro sozinha) |
+| E | Sair (abaixo de ~12 km/h) |
+| R | Desvirar, se capotar |
 
 No menu de pausa dá para ajustar a sensibilidade, inverter o eixo Y e mudar os volumes. A dificuldade é escolhida no menu principal.
+
+### Salvamento
+
+- **Salvamento automático** ao começar cada etapa de missão, ao concluir a campanha e a cada 4 minutos de jogo (aviso discreto no canto inferior direito).
+- **Salvar jogo** e **Carregar último jogo salvo** no menu de pausa; **Salvar e sair** grava antes de fechar.
+- **Continuar** no menu principal (aparece quando existe um jogo salvo, com a missão, o tempo de jogo e a data).
+- O arquivo fica em `~/Library/Application Support/<empresa>/<produto>/thelastcounty_save.json` no macOS (um único slot).
+- Ficam salvos: missão e etapa, casos/evidências/depoimentos do diário, flags da história, inventário, armas e munição (inclusive a do pente), itens coletados, documentos lidos, pistas examinadas, portas destrancadas, vida, posição do jogador, posição da caminhonete e hora do dia.
+- Ao carregar no meio de uma etapa de combate, os inimigos daquela etapa voltam (como num ponto de controle).
 
 ## História e missões
 

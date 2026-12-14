@@ -70,6 +70,9 @@ namespace TheLastCounty
             string shots = Arg("-tlcShots");
             if (!string.IsNullOrEmpty(shots)) yield return Tour(shots);
             yield return InquiryCheck();
+            yield return GearCheck(shots);
+            SaveRoundTrip("intro");
+            yield return Wait(1f);
 
             var mm = MissionManager.I;
             int guard = 0;
@@ -78,6 +81,13 @@ namespace TheLastCounty
                 var step = mm.CurrentStep;
                 if (step == null) break;
                 Debug.Log("TLC_SMOKE mission=" + mm.Current.id + " step=" + mm.stepIndex + " : " + mm.ObjectiveText);
+                if (!midSaveDone && mm.Current.id == "m3" && mm.stepIndex == 1)
+                {
+                    midSaveDone = true;
+                    SaveRoundTrip("m3");
+                    yield return Wait(1f);
+                    step = mm.CurrentStep;
+                }
                 Vector3? marker = step.marker?.Invoke();
                 if (marker.HasValue && PlayerController.I != null)
                 {
@@ -106,6 +116,72 @@ namespace TheLastCounty
             var a = Environment.GetCommandLineArgs();
             for (int i = 0; i < a.Length - 1; i++) if (string.Equals(a[i], name, StringComparison.OrdinalIgnoreCase)) return a[i + 1];
             return null;
+        }
+
+        static bool midSaveDone;
+
+        /// <summary>Writes the save file, reads it back and rebuilds the session from it in place.</summary>
+        static void SaveRoundTrip(string label)
+        {
+            var mm = MissionManager.I;
+            string before = mm.missionIndex + "/" + mm.stepIndex;
+            SaveSystem.SaveNow(true);
+            var d = SaveSystem.ReadFile();
+            if (d == null) { Debug.LogError("TLC_SMOKE save " + label + " not written to " + SaveSystem.FilePath); return; }
+            SaveSystem.Apply(d);
+            string after = mm.missionIndex + "/" + mm.stepIndex;
+            Debug.Log("TLC_SMOKE save " + label + " ok flags=" + d.flags.Count + " evidence=" + d.evidence.Count + " consumed=" + d.consumed.Count + " step " + before + " -> " + after + (before == after ? "" : " MISMATCH"));
+            if (before != after) Debug.LogError("TLC_SMOKE save resume mismatch " + before + " vs " + after);
+        }
+
+        /// <summary>Weapons (draw/switch/holster), the hand torch and the drivable truck (enter, drive, brake, exit).</summary>
+        static IEnumerator GearCheck(string dir)
+        {
+            var P = PlayerController.I; var truck = Vehicle.PlayerTruck;
+            if (P == null) yield break;
+            bool shots = !string.IsNullOrEmpty(dir);
+            void Snap(string n) { if (shots) Capture(System.IO.Path.Combine(dir, n + ".png")); }
+            DayNight.I?.SetHour(10.5f);
+            P.Teleport(P.SpawnPoint, 90f);
+            yield return Wait(0.5f);
+            var hub = P.Weapons;
+            if (hub != null)
+            {
+                hub.Give(1); hub.Give(2);
+                for (int s = 0; s < 3; s++)
+                {
+                    hub.Equip(s);
+                    yield return Wait(1.2f);
+                    Debug.Log("TLC_SMOKE gear slot=" + s + " current=" + (hub.Current != null ? hub.Current.DisplayName + " mag=" + hub.Current.Mag : "none"));
+                    Snap("14_gear_slot" + s);
+                }
+                hub.HolsterNow();
+                yield return Wait(1f);
+                if (!P.FlashlightOn) P.ToggleFlashlight();
+                yield return Wait(1f);
+                Snap("15_hand_torch");
+                P.ToggleFlashlight();
+            }
+            if (truck == null) { Debug.LogError("TLC_SMOKE truck missing"); yield break; }
+            Vector3 start = truck.transform.position;
+            truck.Enter(P);
+            Vehicle.DebugDrive = new Vector2(0f, 1f);
+            yield return Wait(4f);
+            Snap("16_truck_chase");
+            Vehicle.DebugDrive = new Vector2(0.6f, 1f);
+            yield return Wait(1.5f);
+            Vehicle.DebugDrive = new Vector2(0f, -1f);
+            yield return Wait(2.5f);
+            Vehicle.DebugDrive = Vector2.zero;
+            yield return Wait(1f);
+            float moved = Vector3.Distance(start, truck.transform.position);
+            Debug.Log("TLC_SMOKE truck moved=" + moved.ToString("0.0") + "m speedNow=" + truck.SpeedKmh.ToString("0") + "kmh upright=" + Vector3.Dot(truck.transform.up, Vector3.up).ToString("0.00"));
+            Vehicle.DebugDrive = null;
+            truck.Exit();
+            yield return Wait(1f);
+            Debug.Log("TLC_SMOKE truck exit ok, inVehicle=" + P.InVehicle + " playerY=" + P.transform.position.y.ToString("0.0"));
+            P.Teleport(P.SpawnPoint, 90f);
+            yield return Wait(0.5f);
         }
 
         /// <summary>Opens and drives the interrogation and deduction screens to catch UI errors.</summary>

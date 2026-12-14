@@ -9,7 +9,9 @@ namespace TheLastCounty
 
     public class Inventory
     {
-        public int AmmoReserve = 16;
+        public int AmmoReserve = 16;      // .45 ACP (pistol)
+        public int Shells;                // 12-gauge (shotgun)
+        public int RifleRounds;           // .30-06 (hunting rifle)
         public int Medkits = 1;
         public readonly List<InvItem> Items = new List<InvItem>();
         public readonly List<string> Docs = new List<string>();

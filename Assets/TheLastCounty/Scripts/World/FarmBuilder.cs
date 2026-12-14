@@ -28,6 +28,16 @@ namespace TheLastCounty
                 Props.KeyItem(parent, k.World(new Vector3(s.w * 0.5f - 0.45f, 1.06f, pz - 3.3f)), "barn_key", "Chave do celeiro",
                     "Chave de ferro velha, estava escondida na lata de biscoitos da Martha Hale.", "got_barn_key", true);
                 Props.Ammo(parent, k.World(new Vector3(-s.w * 0.5f + 0.4f, 0.12f, -s.d * 0.5f + 1.2f)), 8);
+                // Hale's pump shotgun on two pegs above the sofa, a box of shells on the shelf below
+                {
+                    var rk = new Kit("GunRack", k.root, k.World(Vector3.zero), k.root.eulerAngles.y);
+                    float wx = -s.w * 0.5f + 0.09f;
+                    rk.Box(WM.Wood, new Vector3(wx, 1.55f, -1.0f), new Vector3(0.06f, 0.05f, 0.05f), false);
+                    rk.Box(WM.Wood, new Vector3(wx, 1.55f, 0.2f), new Vector3(0.06f, 0.05f, 0.05f), false);
+                    rk.Finish();
+                    Props.WeaponPickup(parent, k.World(new Vector3(wx + 0.06f, 1.6f, -0.45f)), k.root.rotation * Quaternion.Euler(0, 0, 90f), "shotgun", 8);
+                }
+                Props.AmmoBox(parent, k.World(new Vector3(-s.w * 0.5f + 0.45f, 0.9f, 1.6f)), ItemKind.Shells, 8);
             }
 
             // ---------------- barn (front faces east, towards the yard)

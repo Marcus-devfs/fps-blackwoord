@@ -101,9 +101,11 @@ namespace TheLastCounty
 
         public void SetCombat(float level) { combatTarget = Mathf.Clamp01(level); }
 
+        public static bool MuteStings;
+
         public void Sting(AudioClip clip, float vol = 0.9f)
         {
-            if (clip == null) return;
+            if (clip == null || MuteStings) return;
             stinger.clip = clip; stinger.volume = vol * MusicVolume; stinger.Play();
         }
 
