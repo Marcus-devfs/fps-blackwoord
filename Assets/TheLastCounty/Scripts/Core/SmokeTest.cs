@@ -199,6 +199,18 @@ namespace TheLastCounty
                 PH.Spawn("diningchair", root, new Vector3(1f, -1f, 7f), 200f, 1f, null, false);
                 PH.Spawn("lamp1", root, new Vector3(4f, -1f, 9f), 0f, 0.6f, null, false);
                 PH.GetMesh("barrel", null, out var mats);
+                var ta = Resources.Load<TextAsset>("PH/Meshes/barrel");
+                if (ta != null)
+                {
+                    var bb = ta.bytes; long sum = 0; for (int i = 0; i < bb.Length; i++) sum = (sum * 31 + bb[i]) & 0xFFFFFFF;
+                    Debug.Log("TLC_SMOKE calib barrel.bytes len=" + bb.Length + " hash=" + sum + " head=" + BitConverter.ToString(bb, 0, Math.Min(48, bb.Length)));
+                }
+                else Debug.Log("TLC_SMOKE calib barrel.bytes missing");
+                var gm2 = PH.GetMesh("barrel", null, out _);
+                if (gm2 != null && gm2.isReadable) { var vv = gm2.vertices; Debug.Log("TLC_SMOKE calib mesh v0=" + vv[0].ToString("F4") + " v1=" + vv[1].ToString("F4") + " vlast=" + vv[vv.Length - 1].ToString("F4") + " tri0=" + string.Join(",", gm2.GetTriangles(0), 0, 6)); }
+                var tx = Resources.Load<Texture2D>("PH/Tex/barrel_01_d");
+                Debug.Log("TLC_SMOKE calib tex barrel_01_d=" + (tx != null ? tx.width + "x" + tx.height + " " + tx.format : "null") + " any=" + (Resources.Load("PH/Tex/barrel_01_d") is UnityEngine.Object o ? o.GetType().Name : "null") +
+                    " basemap=" + (mats != null && mats.Length > 0 && mats[0].GetTexture("_BaseMap") != null ? mats[0].GetTexture("_BaseMap").name : "null"));
                 if (mats != null && mats.Length > 0)
                 {
                     var s1 = GameObject.CreatePrimitive(PrimitiveType.Sphere); s1.transform.SetParent(root, false);
