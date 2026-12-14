@@ -14,12 +14,15 @@ Projeto **Unity 6 (6000.0 LTS) + URP**, single-player, voltado para Mac com Appl
 
 - **Download:** [`TheLastCounty-Mac.zip`](https://github.com/Marcus-devfs/fps-blackwoord/releases/download/mac-latest/TheLastCounty-Mac.zip), no Release `mac-latest`. Veja abaixo como abrir no macOS.
 - **Build real:** compilado pela Unity 6000.0.79f1 no GitHub Actions. O executável é arm64 (Apple Silicon) e tem assinatura ad-hoc, verificada com `codesign`.
-- **Teste automático:** o app compilado foi executado num Mac Apple Silicon (runner `macos-26-arm64`, com Metal), num smoke test que:
-  - carrega o mundo e inicia um jogo;
-  - passa por todas as etapas do prólogo e das 3 missões, teleportando até cada objetivo e eliminando os inimigos gerados ali;
+- **Teste automático no Mac:** o app compilado roda num runner macOS Apple Silicon (Metal), num smoke test que:
+  - carrega o mundo, com os 66 modelos 3D reais, e inicia um jogo;
+  - passa por todas as etapas do prólogo e das 4 missões, inclusive "A Capela Vazia". As etapas são forçadas; inimigos gerados no caminho são eliminados;
+  - abre e usa as telas de interrogatório e de dedução, apresenta uma evidência e confirma a contradição;
   - abre o diário e a tela final;
-  - terminou **sem nenhum erro ou exceção**.
-- **O que o teste não cobre:** as etapas são forçadas pelo teste, ou seja, ele não pressiona teclas como um jogador. Também não avalia balanceamento, desempenho nem a qualidade visual. Isso só se confirma jogando.
+  - termina **sem nenhum erro ou exceção**.
+- **Conferência visual:** o workflow manual **Linux preview** compila um player Linux e o executa com renderização por software (Mesa). Ele percorre 15 pontos do mapa em vários horários e publica as capturas no Release [`linux-preview`](https://github.com/Marcus-devfs/fps-blackwoord/releases/tag/linux-preview).
+  - A GPU virtual dos runners macOS ("Apple Paravirtual device") desenha distorcidas as malhas criadas em runtime. Um teste de calibração mostrou isso até com um cubo simples, por isso as capturas feitas lá servem só de diagnóstico.
+- **O que os testes não cobrem:** o teste não pressiona teclas como um jogador. Também não avalia balanceamento nem desempenho num Mac real. Isso só se confirma jogando.
 
 ---
 

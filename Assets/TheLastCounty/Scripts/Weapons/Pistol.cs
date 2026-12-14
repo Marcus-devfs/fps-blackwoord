@@ -145,8 +145,8 @@ namespace TheLastCounty
                     if (!tinted.TryGetValue(mats[i], out var t))
                     {
                         t = new Material(mats[i]) { name = mats[i].name + "_blued" };
-                        t.SetColor("_BaseColor", new Color(0.36f, 0.36f, 0.4f, 1f));
-                        if (t.HasProperty("_Smoothness")) t.SetFloat("_Smoothness", 0.7f);
+                        t.SetColor("_BaseColor", new Color(0.24f, 0.24f, 0.27f, 1f));
+                        if (t.HasProperty("_Smoothness")) t.SetFloat("_Smoothness", 0.55f);
                         tinted[mats[i]] = t;
                     }
                     mats[i] = t;

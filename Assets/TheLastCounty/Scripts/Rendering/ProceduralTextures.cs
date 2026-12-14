@@ -210,8 +210,10 @@ namespace TheLastCounty
                 float wave = Mathf.Sin(u * Mathf.PI * 2f * 12f) * 0.5f + 0.5f;
                 float n = F(u, v, 8, 4, seed);
                 float r = F(u, v, 4, 4, seed + 5);
-                bool rusty = r > 1f - rust;
-                Color c = rusty ? new Color(0.38f, 0.2f, 0.1f) * (0.7f + n * 0.5f) : Mul(tint, 0.7f + wave * 0.3f + n * 0.15f);
+                float th = 1f - rust * 0.5f;                       // fewer, soft-edged rust patches (hard blobs tiled into a visible stamp)
+                float rustT = SS(th, th + 0.06f, r);
+                bool rusty = rustT > 0.5f;
+                Color c = Color.Lerp(Mul(tint, 0.7f + wave * 0.3f + n * 0.15f), new Color(0.38f, 0.2f, 0.1f) * (0.7f + n * 0.5f), rustT);
                 float streak = F(u * 4f, v * 0.3f, 4, 3, seed + 8);
                 c = Color.Lerp(c, new Color(0.3f, 0.16f, 0.08f), Mathf.Clamp01(streak - 0.6f) * rust * 2f);
                 c.a = rusty ? 0.1f : 0.6f;
