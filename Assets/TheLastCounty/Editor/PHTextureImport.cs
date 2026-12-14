@@ -6,13 +6,15 @@ namespace TheLastCounty.EditorTools
     /// <summary>Import settings for the converted Poly Haven textures (Resources/PH/Tex).</summary>
     public class PHTextureImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 2;
+        public override uint GetVersion() => 3;
 
         void OnPreprocessTexture()
         {
             if (!assetPath.Replace('\\', '/').Contains("/Resources/PH/Tex/")) return;
             var ti = (TextureImporter)assetImporter;
             string n = System.IO.Path.GetFileNameWithoutExtension(assetPath);
+            ti.textureShape = TextureImporterShape.Texture2D;
+            ti.npotScale = TextureImporterNPOTScale.ToNearest;
             ti.mipmapEnabled = true;
             ti.isReadable = false;
             ti.wrapMode = TextureWrapMode.Repeat;

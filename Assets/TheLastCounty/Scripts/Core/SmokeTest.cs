@@ -206,8 +206,6 @@ namespace TheLastCounty
                     Debug.Log("TLC_SMOKE calib barrel.bytes len=" + bb.Length + " hash=" + sum + " head=" + BitConverter.ToString(bb, 0, Math.Min(48, bb.Length)));
                 }
                 else Debug.Log("TLC_SMOKE calib barrel.bytes missing");
-                var gm2 = PH.GetMesh("barrel", null, out _);
-                if (gm2 != null && gm2.isReadable) { var vv = gm2.vertices; Debug.Log("TLC_SMOKE calib mesh v0=" + vv[0].ToString("F4") + " v1=" + vv[1].ToString("F4") + " vlast=" + vv[vv.Length - 1].ToString("F4") + " tri0=" + string.Join(",", gm2.GetTriangles(0), 0, 6)); }
                 var tx = Resources.Load<Texture2D>("PH/Tex/barrel_01_d");
                 Debug.Log("TLC_SMOKE calib tex barrel_01_d=" + (tx != null ? tx.width + "x" + tx.height + " " + tx.format : "null") + " any=" + (Resources.Load("PH/Tex/barrel_01_d") is UnityEngine.Object o ? o.GetType().Name : "null") +
                     " basemap=" + (mats != null && mats.Length > 0 && mats[0].GetTexture("_BaseMap") != null ? mats[0].GetTexture("_BaseMap").name : "null"));
@@ -225,8 +223,39 @@ namespace TheLastCounty
                 }
             }
             catch (Exception e) { Debug.LogWarning("calib ph: " + e); }
+            // boot-time meshes vs fresh copies made now (barrel + a procedural building), behind the first row
+            Mesh bootBarrel = PH.GetMesh("barrel", null, out var bm), bootBuilding = null; Material[] bmats = null;
+            foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            {
+                var mf = r.GetComponent<MeshFilter>();
+                if (mf != null && mf.sharedMesh != null && mf.sharedMesh.name.Contains("Delegacia")) { bootBuilding = mf.sharedMesh; bmats = r.sharedMaterials; break; }
+            }
+            void Put(Mesh m, Material[] mm, Vector3 lp, float scale, string label)
+            {
+                if (m == null) { Debug.Log("TLC_SMOKE calib " + label + " missing"); return; }
+                var go = new GameObject("calib_" + label); go.transform.SetParent(root, false); go.transform.localPosition = lp; go.transform.localScale = Vector3.one * scale;
+                go.AddComponent<MeshFilter>().sharedMesh = m; go.AddComponent<MeshRenderer>().sharedMaterials = mm;
+                Debug.Log("TLC_SMOKE calib " + label + " verts=" + m.vertexCount + " readable=" + m.isReadable + " fmt=" + m.indexFormat + " attrs=" + m.vertexAttributeCount + " streams=" + m.vertexBufferCount);
+            }
+            var plain = new[] { Mats.Lit(new Color(0.7f, 0.6f, 0.5f)) };
+            Put(bootBarrel, plain, new Vector3(-3f, -1f, 12f), 1.5f, "barrel_boot");
+            Put(bootBarrel != null && bootBarrel.isReadable ? Instantiate(bootBarrel) : null, plain, new Vector3(-1f, -1f, 12f), 1.5f, "barrel_copy_now");
+            Put(bootBuilding, plain, new Vector3(-9f, -1f, 30f), 0.6f, "building_boot");
+            Put(bootBuilding != null && bootBuilding.isReadable ? Instantiate(bootBuilding) : null, plain, new Vector3(6f, -1f, 30f), 0.6f, "building_copy_now");
             var c = TempCam(root.position + new Vector3(0f, 0.6f, -1f), root.position + new Vector3(0f, 0f, 7f));
             Render(c, System.IO.Path.Combine(dir, "00_calibration.png"));
+            // re-send the boot meshes' data to the GPU and render again
+            try
+            {
+                if (bootBarrel != null && bootBarrel.isReadable) { bootBarrel.MarkModified(); bootBarrel.UploadMeshData(false); }
+                if (bootBuilding != null && bootBuilding.isReadable) { bootBuilding.MarkModified(); bootBuilding.UploadMeshData(false); }
+            }
+            catch (Exception e) { Debug.LogWarning("reupload: " + e.Message); }
+            Render(c, System.IO.Path.Combine(dir, "00_calibration_reupload.png"));
+            var allTex = Resources.LoadAll("PH/Tex");
+            var types = new System.Collections.Generic.Dictionary<string, int>();
+            foreach (var o in allTex) { var k = o.GetType().Name; types[k] = types.TryGetValue(k, out var v) ? v + 1 : 1; }
+            Debug.Log("TLC_SMOKE calib PH/Tex objects=" + allTex.Length + " types=" + string.Join(",", System.Linq.Enumerable.Select(types, kv => kv.Key + ":" + kv.Value)));
             Destroy(c.gameObject); Destroy(root.gameObject);
         }
 
