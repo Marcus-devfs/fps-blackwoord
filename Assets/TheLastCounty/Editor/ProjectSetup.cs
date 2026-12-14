@@ -148,7 +148,7 @@ namespace TheLastCounty.EditorTools
             {
                 QualitySettings.SetQualityLevel(i, false);
                 QualitySettings.renderPipeline = asset;
-                QualitySettings.shadows = ShadowQuality.All;
+                QualitySettings.shadows = UnityEngine.ShadowQuality.All;
             }
             QualitySettings.SetQualityLevel(current, false);
             return asset;
