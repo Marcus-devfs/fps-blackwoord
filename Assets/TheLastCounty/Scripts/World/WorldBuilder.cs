@@ -109,7 +109,7 @@ namespace TheLastCounty
                         // dashed center line
                         if (r.width > 8f && Mathf.Repeat(d0, 6f) < 3f)
                         {
-                            Vector3 c0 = G(p0) + Vector3.up * 0.01f, c1 = G(p1) + Vector3.up * 0.01f;
+                            Vector3 c0 = G(p0) + Vector3.up * 0.025f, c1 = G(p1) + Vector3.up * 0.025f;
                             Vector3 pp = new Vector3(perp.x, 0, perp.y) * 0.07f;
                             lines.Quad(WM.LineYellow, c0 - pp, c0 + pp, c1 + pp, c1 - pp, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
                         }
@@ -117,7 +117,7 @@ namespace TheLastCounty
                             foreach (float side in new[] { -1f, 1f })
                             {
                                 Vector2 o = perp * (hw - 0.35f) * side;
-                                Vector3 c0 = G(p0 + o) + Vector3.up * 0.01f, c1 = G(p1 + o) + Vector3.up * 0.01f;
+                                Vector3 c0 = G(p0 + o) + Vector3.up * 0.025f, c1 = G(p1 + o) + Vector3.up * 0.025f;
                                 Vector3 pp = new Vector3(perp.x, 0, perp.y) * 0.06f;
                                 lines.Quad(WM.LineWhite, c0 - pp, c0 + pp, c1 + pp, c1 - pp, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
                             }
@@ -132,7 +132,7 @@ namespace TheLastCounty
             }
         }
 
-        static Vector3 G(Vector2 p) => new Vector3(p.x, WorldMap.Height(p.x, p.y) + 0.07f, p.y);
+        static Vector3 G(Vector2 p) => new Vector3(p.x, WorldMap.Height(p.x, p.y) + 0.12f, p.y);
 
         void BuildBoundary()
         {

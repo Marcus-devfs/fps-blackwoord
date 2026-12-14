@@ -124,7 +124,7 @@ namespace TheLastCounty
 
             // foundation & floor
             k.surface = Surface.Concrete;
-            k.Box(s.foundation ?? s.outer, new Vector3(0, -1.2f, 0), new Vector3(w + 0.3f, 2.4f, d + 0.3f), false);
+            k.Box(s.foundation ?? s.outer, new Vector3(0, -1.25f, 0), new Vector3(w + 0.3f, 2.4f, d + 0.3f), false);   // top 5 cm below the floor: no z-fighting
             k.surface = s.floorSurface;
             k.Box(s.floor, new Vector3(0, -0.15f, 0), new Vector3(w - 0.05f, 0.3f, d - 0.05f));
             // ceiling

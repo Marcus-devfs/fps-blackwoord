@@ -151,7 +151,7 @@ namespace TheLastCounty
             B(k, WM.Paper, p, rot, new Vector3(0, 0, -0.017f), new Vector3(1.2f, 0.85f, 0.005f), false);
             var rng = new Rng(5);
             for (int i = 0; i < 9; i++)
-                B(k, i % 3 == 0 ? WM.Grass : (i % 3 == 1 ? WM.Water : WM.Sign), p, rot, new Vector3(rng.Range(-0.5f, 0.5f), rng.Range(-0.35f, 0.35f), -0.021f), new Vector3(rng.Range(0.1f, 0.3f), rng.Range(0.06f, 0.2f), 0.002f), false);
+                B(k, i % 3 == 0 ? WM.Grass : (i % 3 == 1 ? WM.PaintBlue : WM.Sign), p, rot, new Vector3(rng.Range(-0.5f, 0.5f), rng.Range(-0.35f, 0.35f), -0.021f), new Vector3(rng.Range(0.1f, 0.3f), rng.Range(0.06f, 0.2f), 0.002f), false);
             B(k, WM.CarRed, p, rot, new Vector3(-0.1f, 0.05f, -0.024f), new Vector3(0.9f, 0.012f, 0.002f), false, 0f, 8f);     // Route 9
             B(k, WM.CarRed, p, rot, new Vector3(0.18f, -0.08f, -0.024f), new Vector3(0.012f, 0.6f, 0.002f), false, 0f, -15f);
         }

@@ -89,12 +89,16 @@ namespace TheLastCounty
                 for (int i = 0; i < xs.Length; i += 2)
                 {
                     float x0 = xs[i], x1 = xs[i + 1];
-                    for (float x = x0; x < x1; x += 10f)
+                    for (float x = x0; x < x1; x += 5f)
                     {
-                        float xe = Mathf.Min(x1, x + 10f);
+                        float xe = Mathf.Min(x1, x + 5f);
                         float cx = (x + xe) * 0.5f;
-                        float y = WorldMap.Height(cx, z) - sk.root.position.y;
-                        sk.Box(WM.Concrete, new Vector3(cx, y + 0.02f, z), new Vector3(xe - x - 0.04f, 0.3f, 3.2f));
+                        // highest ground under the slab, so the terrain never pokes through the top
+                        float top = float.MinValue;
+                        for (int sx = 0; sx <= 2; sx++) for (int sz = -1; sz <= 1; sz++)
+                            top = Mathf.Max(top, WorldMap.Height(Mathf.Lerp(x, xe, sx * 0.5f), z + sz * 1.6f));
+                        float y = top - sk.root.position.y + 0.14f;
+                        sk.Box(WM.Concrete, new Vector3(cx, y - 0.25f, z), new Vector3(xe - x - 0.02f, 0.5f, 3.2f));
                     }
                 }
             }
