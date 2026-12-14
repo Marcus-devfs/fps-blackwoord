@@ -1,0 +1,81 @@
+# Capturas de referência: compila um player Linux e o executa com renderização por
+# software (Mesa llvmpipe) no runner Ubuntu. Serve para conferir o visual do jogo
+# sem depender da GPU virtual dos runners macOS. Publica no Release "linux-preview".
+name: Linux preview (capturas por software)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: linux-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Liberar espaço em disco
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: false
+          swap-storage: false
+
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-TLC-StandaloneLinux64-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-TLC-StandaloneLinux64-
+
+      - name: Compilar com a Unity (Linux)
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: StandaloneLinux64
+          unityVersion: auto
+          buildMethod: TheLastCounty.EditorTools.BuildScript.BuildLinux
+          customParameters: -tlcOutput build/linux/TheLastCounty.x86_64
+          versioning: None
+          allowDirtyBuild: true
+
+      - name: Executar com Mesa (software) e capturar telas
+        run: |
+          sudo chown -R "$(id -u)" build
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglu1-mesa mesa-utils > /dev/null
+          chmod +x build/linux/TheLastCounty.x86_64
+          mkdir -p shots
+          export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
+          timeout 1500 xvfb-run -a -s "-screen 0 1600x900x24" \
+            build/linux/TheLastCounty.x86_64 -force-glcore -screen-fullscreen 0 -screen-width 1600 -screen-height 900 \
+            -tlcSmokeTest -tlcShots "$PWD/shots" -logFile "$PWD/smoke-linux.log" || echo "saída: $?"
+          grep "TLC_SMOKE" smoke-linux.log | grep -v "TLC_SMOKE near" | tail -40 || true
+          grep -n "GL_RENDERER\|Renderer:\|OpenGL" smoke-linux.log | head -5 || true
+          ls shots | head -50
+
+      - name: Publicar capturas no Release "linux-preview"
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip -q -9 -j TheLastCounty-Linux-Screenshots.zip shots/*.png smoke-linux.log || true
+          [ -f TheLastCounty-Linux-Screenshots.zip ] || exit 0
+          gh release delete linux-preview --yes --cleanup-tag 2>/dev/null || true
+          gh release create linux-preview TheLastCounty-Linux-Screenshots.zip --title "Capturas de referência (Linux, renderização por software)" --notes "Commit ${GITHUB_SHA::7}" --prerelease --target "$GITHUB_SHA"

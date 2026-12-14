@@ -35,6 +35,27 @@ namespace TheLastCounty.EditorTools
             if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
         }
 
+        /// <summary>Linux x86_64 player, used by CI only to render reference screenshots in software (Mesa).</summary>
+        public static void BuildLinux()
+        {
+            ProjectSetup.Run(false);
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneLinux64)
+                EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneLinux64);
+            string path = OutputArg() ?? "build/linux/TheLastCounty.x86_64";
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { ProjectSetup.ScenePath },
+                locationPathName = path,
+                target = BuildTarget.StandaloneLinux64,
+                targetGroup = BuildTargetGroup.Standalone,
+                options = BuildOptions.None,
+            });
+            bool ok = report.summary.result == BuildResult.Succeeded;
+            Debug.Log("[The Last County] Build Linux: " + report.summary.result);
+            if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
+        }
+
         static bool BuildMac(bool batch)
         {
             ProjectSetup.Run(false);

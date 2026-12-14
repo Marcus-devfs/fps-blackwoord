@@ -238,6 +238,14 @@ namespace TheLastCounty
                 Debug.Log("TLC_SMOKE calib " + label + " verts=" + m.vertexCount + " readable=" + m.isReadable + " fmt=" + m.indexFormat + " attrs=" + m.vertexAttributeCount + " streams=" + m.vertexBufferCount);
             }
             var plain = new[] { Mats.Lit(new Color(0.7f, 0.6f, 0.5f)) };
+            try
+            {   // the built-in cube rebuilt through the runtime Mesh API (same path as every procedural/PH mesh)
+                var src = Prim.Get(PrimitiveType.Cube);
+                var rc = new Mesh { name = "runtime_cube" };
+                rc.vertices = src.vertices; rc.normals = src.normals; rc.uv = src.uv; rc.SetTriangles(src.triangles, 0); rc.RecalculateBounds(); rc.RecalculateTangents();
+                Put(rc, plain, new Vector3(-1f, 3.2f, 7f), 1f, "runtime_cube");
+            }
+            catch (Exception e) { Debug.LogWarning("runtime cube: " + e.Message); }
             Put(bootBarrel, plain, new Vector3(-3f, -1f, 12f), 1.5f, "barrel_boot");
             Put(bootBarrel != null && bootBarrel.isReadable ? Instantiate(bootBarrel) : null, plain, new Vector3(-1f, -1f, 12f), 1.5f, "barrel_copy_now");
             Put(bootBuilding, plain, new Vector3(-9f, -1f, 30f), 0.6f, "building_boot");
