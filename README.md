@@ -5,7 +5,10 @@ O sobrenatural aparece de vez em quando; o resto é cidade viva, testemunhas, pr
 Projeto **Unity 6 (6000.0 LTS) + URP**, single-player, voltado para Mac com Apple Silicon.
 
 - **Modelos 3D reais:** 66 modelos com materiais PBR (móveis, postes, hidrantes, barris, ferramentas, rochas, troncos, samambaias e a pistola em primeira pessoa). Vêm do [Poly Haven](https://polyhaven.com) e são licenciados em **CC0** (domínio público, uso comercial livre). Créditos em `Assets/TheLastCounty/Resources/PH/CREDITS.md`; o conversor está em `Tools/polyhaven/`.
-- **Gerado por código:** terreno, construções, personagens, sons e música continuam sendo gerados na inicialização.
+- **Personagens humanos reais:** 20 modelos com esqueleto (77 ossos) e skinning, um por personagem: Harper, Xerife Ruth, Hank, Caleb, Eli, Dorothy e os demais moradores, além de possuídos, atirador e criatura. A base é o corpo do [MakeHuman](http://www.makehumancommunity.org/) (**CC0**). Roupas, pele, olhos, cabelo, chapéus e sapatos são gerados por scripts próprios, com tecidos do Poly Haven (CC0). Créditos em `Assets/TheLastCounty/Resources/Characters/CREDITS.md`.
+- **Animações de captura de movimento:** 16 clipes (parado, andar, correr, conversar, mirar, atacar, ajoelhar, assustado, morrer…). Foram retargetados da base de mocap da Carnegie Mellon University, cujos termos permitem uso em produtos comerciais. Sobre eles há camadas procedurais: olhar para o alvo, mandíbula ao falar, respiração e reação a tiros.
+- **Primeira pessoa:** os braços e as mãos são os da própria Harper, posicionados por IK de dois ossos na pistola real (Poly Haven). A mão de apoio busca o carregador na recarga.
+- **Gerado por código:** terreno, construções, sons e música continuam sendo gerados na inicialização.
 - **Sem dependências proprietárias:** nenhum asset pago, e nenhum personagem ou marca protegidos.
 
 ---
@@ -239,7 +242,7 @@ Estradas de terra e asfalto ligam todos os locais, num único mundo contínuo e 
 | Criatura | Rápida, salta sobre o jogador |
 | O Oco | Chefe final |
 
-Todos patrulham, investigam ruídos, perseguem, atacam, sofrem dano (com dano extra na cabeça) e morrem com animação de queda procedural, sons e efeitos (criaturas se desfazem).
+Todos patrulham, investigam ruídos, perseguem, atacam, sofrem dano (com dano extra na cabeça) e morrem com animação de queda (mocap), sons e efeitos (criaturas se desfazem). Possuídos, atirador e criatura usam modelos humanos com esqueleto; os hitboxes seguem os ossos.
 Os inimigos usam NavMesh gerado em tempo real.
 
 ---

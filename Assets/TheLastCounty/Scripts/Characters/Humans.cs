@@ -128,7 +128,7 @@ namespace TheLastCounty
             if (mt != null)
             {
                 m.SetTexture("_MetallicGlossMap", mt); m.SetTexture("_OcclusionMap", mt);
-                m.SetFloat("_Smoothness", kind == "body" ? 0.62f : 0.8f); m.SetFloat("_OcclusionStrength", 1f); m.SetFloat("_Metallic", 0f);
+                m.SetFloat("_Smoothness", kind == "body" ? 0.45f : 0.6f); m.SetFloat("_OcclusionStrength", 1f); m.SetFloat("_Metallic", 0f);   // smoothness is also the fallback if the mask variant is stripped
                 m.EnableKeyword("_METALLICSPECGLOSSMAP"); m.EnableKeyword("_OCCLUSIONMAP");
             }
             else
