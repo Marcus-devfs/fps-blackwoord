@@ -162,11 +162,13 @@ namespace TheLastCounty
                 float n = F(u, v, 8, 5, seed);
                 float stain = F(u, v, 2, 3, seed + 1);
                 float speck = Noise.Hash(Mathf.FloorToInt(u * 256), Mathf.FloorToInt(v * 256), 256, seed) > 0.97f ? 0.75f : 1f;
-                float crack = Mathf.Abs(F(u, v, 3, 4, seed + 7) - 0.5f) < 0.006f ? 0.5f : 1f;
-                Color c = Mul(tint, (0.8f + n * 0.35f) * speck * crack);
-                c = Color.Lerp(c, new Color(0.25f, 0.22f, 0.18f), Mathf.Clamp01(stain - 0.55f) * 1.5f);
+                // straight expansion joints (sidewalk slabs), no noise contour lines: those read as strange symbols
+                float ju = Mathf.Repeat(u * 2f, 1f), jv = Mathf.Repeat(v * 2f, 1f);
+                float joint = (ju < 0.006f || jv < 0.006f) ? 0.72f : 1f;
+                Color c = Mul(tint, (0.84f + n * 0.26f) * speck * joint);
+                c = Color.Lerp(c, new Color(0.42f, 0.4f, 0.36f), Mathf.Clamp01(stain - 0.6f) * 0.6f);
                 c.a = 1f;
-                return new Sample(c, n * 0.6f + (crack < 1f ? -0.4f : 0f));
+                return new Sample(c, n * 0.5f + (joint < 1f ? -0.35f : 0f));
             }, 2f, out normal, "concrete");
         }
 
@@ -179,8 +181,7 @@ namespace TheLastCounty
                 float patch = F(u, v, 2, 3, seed + 2);
                 float g = 0.17f + n * 0.08f + (grit - 0.5f) * 0.06f;
                 if (patch > 0.62f) g *= 0.75f;
-                float crack = Mathf.Abs(F(u, v, 4, 4, seed + 9) - 0.5f) < 0.005f ? 0.55f : 1f;
-                var c = new Color(g, g * 0.98f, g * 0.95f) * crack; c.a = 1f;
+                var c = new Color(g, g * 0.98f, g * 0.95f); c.a = 1f;
                 return new Sample(c, grit * 0.5f + n * 0.5f);
             }, 2.5f, out normal, "asphalt");
         }
