@@ -172,6 +172,19 @@ namespace TheLastCounty
                     yield return Wait(1.2f);
                     Debug.Log("TLC_SMOKE gear slot=" + s + " current=" + (hub.Current != null ? hub.Current.DisplayName + " mag=" + hub.Current.Mag : "none"));
                     Snap("14_gear_slot" + s);
+                    // reload from empty: exercises the hand choreography (magazine/slide, shell feeding, bolt work)
+                    var gun = hub.Current;
+                    if (gun != null)
+                    {
+                        P.Inv.AmmoReserve = Mathf.Max(P.Inv.AmmoReserve, 16); P.Inv.Shells = Mathf.Max(P.Inv.Shells, 12); P.Inv.RifleRounds = Mathf.Max(P.Inv.RifleRounds, 10);
+                        gun.Mag = 0;
+                        if (gun is Pistol pi) pi.StartReload(); else if (gun is LongGun lg) lg.StartReload();
+                        yield return Wait(1.2f);
+                        Snap("14_gear_reload" + s);
+                        yield return Wait(3.4f);
+                        if (gun.Mag != gun.MagSize || gun.Busy) Debug.LogError("TLC_SMOKE reload failed slot=" + s + " mag=" + gun.Mag + "/" + gun.MagSize + " busy=" + gun.Busy);
+                        else Debug.Log("TLC_SMOKE reload ok slot=" + s + " mag=" + gun.Mag);
+                    }
                 }
                 hub.HolsterNow();
                 yield return Wait(1f);

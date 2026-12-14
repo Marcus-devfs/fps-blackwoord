@@ -18,6 +18,9 @@ namespace TheLastCounty
         {
             public Mesh mesh; public Material[] mats; public string[] bones; public int[] parents; public Vector3[] heads; public float height;
             public bool[] subVisibleFirstPerson;
+            /// <summary>Generated face bones (-1 when absent) and how far each upper lid rotates to close (degrees).</summary>
+            public int lidL = -1, lidR = -1, browL = -1, browR = -1;
+            public float lidCloseL = 30f, lidCloseR = 30f;
         }
 
         static readonly Dictionary<string, Def> cache = new Dictionary<string, Def>();
@@ -83,6 +86,7 @@ namespace TheLastCounty
                 var mesh = new Mesh { name = "Human_" + id, indexFormat = nv > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
                 mesh.vertices = pos; mesh.normals = nrm; mesh.uv = uv; mesh.boneWeights = bw;
                 mesh.subMeshCount = ns;
+                var subIdx = new int[ns][]; var subKind = new string[ns];
                 d.mats = new Material[ns];
                 d.subVisibleFirstPerson = new bool[ns];
                 if (tpl == null) tpl = Resources.Load<Material>("Generated/Mat_PBR");
@@ -96,9 +100,13 @@ namespace TheLastCounty
                     var idx = new int[ni];
                     for (int k = 0; k < ni; k++) idx[k] = r.ReadInt32();
                     mesh.SetTriangles(idx, s, false);
+                    subIdx[s] = idx; subKind[s] = kind;
                     d.mats[s] = MakeMat(kind, tex, ntex, mtex, col, smooth, metal, flags, emis);
                     d.subVisibleFirstPerson[s] = kind == "body";
                 }
+                FaceRig.Build(d, pos, bw, subIdx, subKind);
+                mesh.boneWeights = bw;
+                nb = d.bones.Length;
                 var bind = new Matrix4x4[nb];
                 for (int i = 0; i < nb; i++) bind[i] = Matrix4x4.Translate(-d.heads[i]);
                 mesh.bindposes = bind;
@@ -189,6 +197,81 @@ namespace TheLastCounty
     }
 
     /// <summary>A retargeted motion-capture clip (local bone rotations at 30 fps + root offset in hip-heights).</summary>
+    /// <summary>
+    /// The MakeHuman game skeleton has no eyelid or brow bones, so characters stared without blinking. At load time
+    /// this adds four bones under the head (upper lid and brow per eye, pivot at the eyeball centre) and re-skins the
+    /// lid skin, eyelashes and brow skin to them with smooth falloffs. Lid rotation about +X closes the eye; the
+    /// angle is measured per character from the gap between the upper and lower lid margins.
+    /// </summary>
+    static class FaceRig
+    {
+        static float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3f - 2f * t); }
+
+        public static void Build(CharacterModels.Def d, Vector3[] pos, BoneWeight[] bw, int[][] subIdx, string[] subKind)
+        {
+            int eL = Array.IndexOf(d.bones, "eye.L"), eR = Array.IndexOf(d.bones, "eye.R"), head = Array.IndexOf(d.bones, "head");
+            if (eL < 0 || eR < 0 || head < 0) return;
+            // vertex class: 1 = body skin, 2 = eyelashes
+            var cls = new byte[pos.Length];
+            for (int s = 0; s < subIdx.Length; s++)
+            {
+                byte c = subKind[s] == "body" ? (byte)1 : subKind[s] == "lashes" ? (byte)2 : (byte)0;
+                if (c == 0 || subIdx[s] == null) continue;
+                foreach (int i in subIdx[s]) cls[i] = c;
+            }
+            int nb0 = d.bones.Length;
+            Array.Resize(ref d.bones, nb0 + 4); Array.Resize(ref d.parents, nb0 + 4); Array.Resize(ref d.heads, nb0 + 4);
+            string[] names = { "lid.L", "lid.R", "brow.L", "brow.R" };
+            for (int k = 0; k < 4; k++) { d.bones[nb0 + k] = names[k]; d.parents[nb0 + k] = head; d.heads[nb0 + k] = d.heads[k % 2 == 0 ? eL : eR]; }
+            d.lidL = nb0; d.lidR = nb0 + 1; d.browL = nb0 + 2; d.browR = nb0 + 3;
+            for (int e = 0; e < 2; e++)
+            {
+                Vector3 c = d.heads[e == 0 ? eL : eR];
+                // lid margins: innermost skin ring in front of the eye, above and below the opening
+                float up = 8f, lo = -22f; bool fu = false, fl = false;
+                for (int i = 0; i < pos.Length; i++)
+                {
+                    if (cls[i] != 1) continue;
+                    Vector3 q = pos[i] - c; float r = q.magnitude;
+                    if (r > 0.0155f || q.z <= 0f || Mathf.Abs(Mathf.Atan2(q.x, q.z) * Mathf.Rad2Deg) > 12f) continue;
+                    float el = Mathf.Asin(Mathf.Clamp(q.y / Mathf.Max(r, 1e-6f), -1f, 1f)) * Mathf.Rad2Deg;
+                    if (el > -8f) { if (!fu || el < up) up = el; fu = true; }
+                    else { if (!fl || el > lo) lo = el; fl = true; }
+                }
+                float close = Mathf.Clamp(up - lo - 1f, 12f, 45f), mid = (up + lo) * 0.5f;
+                if (e == 0) d.lidCloseL = close; else d.lidCloseR = close;
+                int lidB = e == 0 ? d.lidL : d.lidR, browB = e == 0 ? d.browL : d.browR;
+                for (int i = 0; i < pos.Length; i++)
+                {
+                    if (cls[i] == 0) continue;
+                    Vector3 q = pos[i] - c; float r = q.magnitude;
+                    if (r > 0.05f || r < 1e-5f) continue;
+                    float az = Mathf.Abs(Mathf.Atan2(q.x, q.z) * Mathf.Rad2Deg);
+                    float el = Mathf.Asin(Mathf.Clamp(q.y / r, -1f, 1f)) * Mathf.Rad2Deg;
+                    float wl = 0f, wb = 0f;
+                    if (el > mid && q.z > -0.002f)
+                        wl = (1f - Smooth(up + 5f, up + 40f, el)) * (1f - Smooth(0.017f, 0.023f, r)) * (1f - Smooth(30f, 65f, az));
+                    if (cls[i] == 1 && q.z > 0f)
+                        wb = Mathf.Min(1f - wl, Smooth(0.018f, 0.024f, r) * (1f - Smooth(0.034f, 0.048f, r)) * Smooth(up + 15f, up + 35f, el) * (1f - Smooth(25f, 60f, az)));
+                    if (wl > 0.005f) Add(ref bw[i], lidB, wl);
+                    if (wb > 0.005f) Add(ref bw[i], browB, wb);
+                }
+            }
+        }
+
+        /// <summary>Gives bone a share w of the vertex, scaling the other influences down (4 slots, sorted, normalised).</summary>
+        static void Add(ref BoneWeight b, int bone, float w)
+        {
+            var ib = new int[5] { b.boneIndex0, b.boneIndex1, b.boneIndex2, b.boneIndex3, bone };
+            var iw = new float[5] { b.weight0 * (1f - w), b.weight1 * (1f - w), b.weight2 * (1f - w), b.weight3 * (1f - w), w };
+            Array.Sort(iw, ib); Array.Reverse(iw); Array.Reverse(ib);
+            float sum = iw[0] + iw[1] + iw[2] + iw[3];
+            if (sum <= 1e-6f) return;
+            b.boneIndex0 = ib[0]; b.boneIndex1 = ib[1]; b.boneIndex2 = ib[2]; b.boneIndex3 = ib[3];
+            b.weight0 = iw[0] / sum; b.weight1 = iw[1] / sum; b.weight2 = iw[2] / sum; b.weight3 = iw[3] / sum;
+        }
+    }
+
     public class HumanClip
     {
         public string name; public int frames, bones; public float fps; public bool loop, hold; public float speed;
@@ -267,7 +350,7 @@ namespace TheLastCounty
 
     /// <summary>
     /// Pose blender: locomotion (idle/walk/run by measured ground speed) plus full-body or upper-body
-    /// overlays (talk, aim, attack, death), with procedural head look, jaw while talking and hit flinches.
+    /// overlays (talk, aim, attack, death), with procedural head look, jaw while talking, blinking lids, brows and hit flinches.
     /// </summary>
     [RequireComponent(typeof(HumanBody))]
     public class HumanAnimator : MonoBehaviour
@@ -277,6 +360,7 @@ namespace TheLastCounty
         public float walkScale = 1f, runScale = 1f;      // playback multipliers
         public Transform mover;                          // transform whose motion drives locomotion (defaults to parent)
         public float speedOverride = -1f;
+        public float stepInPlace;                        // >0: feet step (walk blend) while turning on the spot
         public bool talking, aiming, crouched, scared;
         public Transform lookTarget; public float lookWeight;
         public float leanForward;                        // extra spine bend (creatures)
@@ -296,6 +380,12 @@ namespace TheLastCounty
         int eyeLI = -1, eyeRI = -1;
         Vector2 gaze, gazeTarget; float saccadeT, seed;
         public float talkPhase;
+        // face: blinks (with the odd double blink), lids that follow the gaze, brows that lift on emphasis
+        int lidLI = -1, lidRI = -1, browLI = -1, browRI = -1;
+        float blinkClock, blinkT = -1f, lid, brow;
+        bool doubleBlink;
+        /// <summary>0 = neutral, &gt;0 lifts the brows (surprise, emphasis), &lt;0 lowers them (frown). Scripts may set it.</summary>
+        public float browBias;
 
         public static HumanAnimator Attach(HumanBody b, Transform mover)
         {
@@ -311,6 +401,7 @@ namespace TheLastCounty
             Load();
             int n = body.bones.Length;
             pose = new Quaternion[n]; tmp = new Quaternion[n]; upper = new bool[n];
+            for (int i = 0; i < n; i++) pose[i] = Quaternion.identity;   // bones past the clips' skeleton (face rig) start at rest
             int sp = body.Index("spine03");
             for (int i = 0; i < n; i++)
             {
@@ -319,6 +410,10 @@ namespace TheLastCounty
                            nm.StartsWith("upperarm") || nm.StartsWith("lowerarm") || nm.StartsWith("wrist") || nm.StartsWith("finger") || nm.StartsWith("metacarpal");
             }
             eyeLI = body.Index("eye.L"); eyeRI = body.Index("eye.R"); seed = UnityEngine.Random.value * 100f;
+            lidLI = body.def.lidL; lidRI = body.def.lidR; browLI = body.def.browL; browRI = body.def.browR;
+            if (lidLI >= n || lidRI >= n) lidLI = lidRI = -1;
+            if (browLI >= n || browRI >= n) browLI = browRI = -1;
+            blinkClock = UnityEngine.Random.Range(0.5f, 4f);
             jawI = body.Index("jaw"); headI = body.Index("head"); neckI = body.Index("neck01"); spineI = sp; chestI = body.Index("spine01");
             tIdle = UnityEngine.Random.value * 10f; tTalk = UnityEngine.Random.value * 10f; tWalk = UnityEngine.Random.value;
         }
@@ -365,6 +460,7 @@ namespace TheLastCounty
             }
             lastPos = p; hasLast = true;
             if (speedOverride >= 0f) speed = speedOverride;
+            else if (stepInPlace > 0f) speed = Mathf.Max(speed, stepInPlace);
 
             // cheap LOD: far or invisible characters update less often
             accDt += dt;
@@ -454,9 +550,51 @@ namespace TheLastCounty
                 pose[headI] = pose[headI] * Quaternion.Euler(twitch);
             }
 
+            // eyelids: relaxed droop, lids follow a downward gaze, blinks every few seconds; dead eyes half shut
+            if (lidLI >= 0)
+            {
+                float blink = 0f;
+                if (dieT < 0f && dt > 0f)
+                {
+                    blinkClock -= dt;
+                    if (blinkClock <= 0f && blinkT < 0f)
+                    {
+                        blinkT = 0f;
+                        bool engaged = talking || (lookTarget != null && lookWeight > 0.3f);
+                        blinkClock = doubleBlink ? 0.18f : (engaged ? UnityEngine.Random.Range(1.6f, 4.2f) : UnityEngine.Random.Range(2.2f, 6.5f));
+                        doubleBlink = !doubleBlink && UnityEngine.Random.value < 0.15f;
+                    }
+                    if (blinkT >= 0f)
+                    {
+                        blinkT += dt;
+                        // ~70 ms to close, brief hold, ~130 ms to reopen
+                        blink = blinkT < 0.07f ? blinkT / 0.07f : blinkT < 0.1f ? 1f : 1f - (blinkT - 0.1f) / 0.13f;
+                        if (blinkT > 0.23f) { blinkT = -1f; blink = 0f; }
+                    }
+                }
+                float rest = scared ? 0f : 0.12f + Mathf.Max(0f, -gaze.y) * 0.025f;
+                float want = dieT >= 0f ? Mathf.Lerp(rest, 0.72f, Mathf.Clamp01(dieT * 2f)) : Mathf.Max(Mathf.Clamp01(rest), Mathf.Clamp01(blink));
+                lid = blink > 0f ? want : Mathf.Lerp(lid, want, dt > 0f ? 1f - Mathf.Exp(-dt * 12f) : 1f);
+                pose[lidLI] = Quaternion.Euler(body.def.lidCloseL * lid, 0f, 0f);
+                pose[lidRI] = Quaternion.Euler(body.def.lidCloseR * lid, 0f, 0f);
+            }
+            if (browLI >= 0)
+            {
+                float emph = wTalk * Mathf.Max(0f, Mathf.Sin(talkPhase * 0.31f)) * Mathf.Max(0f, Mathf.Sin(talkPhase * 0.11f + seed));
+                float wantB = dieT >= 0f ? 0f : Mathf.Clamp(browBias + emph * 0.9f + (scared ? 0.8f : 0f) + (lookTarget != null ? lookWeight * 0.15f : 0f), -1f, 1f);
+                brow = Mathf.Lerp(brow, wantB, dt > 0f ? 1f - Mathf.Exp(-dt * 8f) : 1f);
+                pose[browLI] = pose[browRI] = Quaternion.identity;
+            }
+
             // apply
             var bones = body.bones;
             for (int i = 0; i < n; i++) bones[i].localRotation = pose[i];
+            if (browLI >= 0)
+            {
+                Vector3 lift = new Vector3(0f, 0.0032f * brow, 0.0006f * Mathf.Max(0f, brow));
+                bones[browLI].localPosition = body.restPos[browLI] + lift;
+                bones[browRI].localPosition = body.restPos[browRI] + lift;
+            }
             bones[rootI].localPosition = body.restPos[rootI] + ro * body.hipHeight;
 
             // look-at on neck + head (after the pose so it is relative to the animated body)

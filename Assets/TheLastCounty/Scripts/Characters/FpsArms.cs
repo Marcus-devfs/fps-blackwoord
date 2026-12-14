@@ -14,8 +14,16 @@ namespace TheLastCounty
         public Transform gripR, gripL, magGrab;
         public float leftOnMag;      // 0 = support grip, 1 = hand on the magazine
         public float leftAway;       // 0..1 left hand drops out of view (melee)
+        /// <summary>How each hand's fingers close: on a pistol grip / stock wrist, cradling a fore-end, a fist round a torch, pinching a cartridge, on a bolt knob.</summary>
+        public enum Grip { Pistol, ForeEnd, Fist, Shell, Bolt }
+        public Grip styleR = Grip.Pistol, styleL = Grip.Pistol;
+        public float trigger;                    // 0..1 right index finger squeezes the trigger
+        public Transform altR, altL;             // secondary IK targets (bolt handle, loading port, slide...)
+        public float altRW, altLW;               // blend toward them
         HumanBody body;
         Transform upR, foreR, handR, upL, foreL, handL;
+        public Transform HandR => handR;
+        public Transform HandL => handL;
         float lenUpR, lenForeR, lenUpL, lenForeL;
         Transform[] fingersR, fingersL;
 
@@ -105,33 +113,64 @@ namespace TheLastCounty
         {
             if (gripR == null) return;
             Vector3 down = -transform.up;
-            SolveArm(upR, foreR, handR, lenUpR, lenForeR, gripR.position, gripR.rotation, (down + transform.right * 0.6f).normalized, true);
+            Vector3 rp = gripR.position; Quaternion rr = gripR.rotation;
+            if (altR != null && altRW > 0f) { rp = Vector3.Lerp(rp, altR.position, altRW); rr = Quaternion.Slerp(rr, altR.rotation, altRW); }
+            SolveArm(upR, foreR, handR, lenUpR, lenForeR, rp, rr, (down + transform.right * 0.6f).normalized, true);
             Vector3 lp = gripL.position; Quaternion lr = gripL.rotation;
             if (magGrab != null && leftOnMag > 0f)
             {
                 lp = Vector3.Lerp(lp, magGrab.position, leftOnMag);
                 lr = Quaternion.Slerp(lr, magGrab.rotation, leftOnMag);
             }
+            if (altL != null && altLW > 0f) { lp = Vector3.Lerp(lp, altL.position, altLW); lr = Quaternion.Slerp(lr, altL.rotation, altLW); }
             if (leftAway > 0f) lp = Vector3.Lerp(lp, upL.position + (-transform.up * 0.5f + transform.forward * 0.1f), leftAway);
             SolveArm(upL, foreL, handL, lenUpL, lenForeL, lp, lr, (down - transform.right * 0.6f).normalized, false);
-            // grip: right index finger rests on the trigger guard, the rest wrap the grip
-            Curl(fingersR, -1f, true);
-            Curl(fingersL, 1f, false);
+            // fingers ease between grips (~40 ms) instead of snapping
+            float dt = Time.deltaTime;
+            float k = dt > 0f ? 1f - Mathf.Exp(-dt * 25f) : 1f;
+            Curl(fingersR, -1f, true, styleR, Mathf.Clamp01(trigger), k);
+            Curl(fingersL, 1f, false, styleL, 0f, k);
         }
 
-        static void Curl(Transform[] f, float sign, bool trigger)
+        static void Curl(Transform[] f, float sign, bool right, Grip style, float pull, float k)
         {
-            // fitted offline against the real pistol: right thumb along the left side of the frame, left thumb forward under it
+            // pistol angles were fitted offline against the real pistol: right thumb along the left side of the frame,
+            // left thumb forward under it; the other grips are variations of the same hand
             foreach (var t in f)
             {
                 string n = t.name; int finger = n[6] - '0'; int seg = n[8] - '0';
+                Quaternion q;
                 if (finger == 1)
                 {
-                    t.localRotation = seg == 1 ? (trigger ? Quaternion.Euler(0f, 20f, 0f) : Quaternion.Euler(-80f, -40f, 0f)) : Quaternion.Euler(0f, sign * -10f, sign * 15f);
-                    continue;
+                    if (seg == 1)
+                    {
+                        if (right) q = style == Grip.Fist ? Quaternion.Euler(-25f, 25f, 0f) : style == Grip.Bolt ? Quaternion.Euler(-35f, 10f, 0f) : Quaternion.Euler(0f, 20f, 0f);
+                        else q = style == Grip.ForeEnd ? Quaternion.Euler(-60f, -30f, 0f) : style == Grip.Shell ? Quaternion.Euler(-55f, -25f, 0f) : Quaternion.Euler(-80f, -40f, 0f);
+                    }
+                    else q = Quaternion.Euler(0f, sign * -10f, sign * (style == Grip.Shell || style == Grip.Bolt ? 25f : 15f));
                 }
-                float ang = (finger == 2 && trigger) ? (seg == 1 ? 35f : seg == 2 ? 45f : 20f) : (seg == 1 ? 70f : seg == 2 ? 85f : 55f);
-                t.localRotation = Quaternion.Euler(0, 0, sign * ang);
+                else
+                {
+                    float a1, a2, a3;
+                    switch (style)
+                    {
+                        case Grip.ForeEnd: a1 = 55f; a2 = 65f; a3 = 45f; break;
+                        case Grip.Fist: a1 = 78f; a2 = 92f; a3 = 62f; break;
+                        case Grip.Shell:
+                        case Grip.Bolt:
+                            if (finger <= 3) { a1 = finger == 2 ? 40f : 48f; a2 = finger == 2 ? 45f : 55f; a3 = 32f; }
+                            else { a1 = 78f; a2 = 92f; a3 = 62f; }
+                            break;
+                        default: a1 = 70f; a2 = 85f; a3 = 55f; break;
+                    }
+                    if (right && finger == 2 && style == Grip.Pistol)
+                    {
+                        // index finger on the trigger; squeezing curls it further
+                        a1 = 35f + 18f * pull; a2 = 45f + 24f * pull; a3 = 20f + 14f * pull;
+                    }
+                    q = Quaternion.Euler(0, 0, sign * (seg == 1 ? a1 : seg == 2 ? a2 : a3));
+                }
+                t.localRotation = Quaternion.Slerp(t.localRotation, q, k);
             }
         }
 
@@ -168,6 +207,102 @@ namespace TheLastCounty
             var target = Quaternion.LookRotation(axis, upHint);
             var rest = Quaternion.LookRotation(restAxis, restUp);
             return target * Quaternion.Inverse(rest);
+        }
+    }
+    /// <summary>
+    /// The viewmodel is drawn by an overlay camera without shadows, so under a roof or a tree the hands and the gun
+    /// were still lit by the full sun. This probes the sun direction from around the camera and dims the viewmodel's
+    /// base colour toward the ambient-only level when it is in shade (per-renderer property blocks, cleared in sun).
+    /// </summary>
+    public class ViewmodelShade : MonoBehaviour
+    {
+        Transform cam;
+        float shade = 1f, target = 1f, probeT, scanT;
+        Renderer[] rends = new Renderer[0];
+        readonly Dictionary<Renderer, Color[]> baseCols = new Dictionary<Renderer, Color[]>();
+        MaterialPropertyBlock mpb;
+        bool applied;
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        static readonly Vector3[] Probes = { new Vector3(0.14f, -0.14f, 0.32f), new Vector3(-0.12f, -0.16f, 0.3f), new Vector3(0f, 0.05f, 0f) };
+
+        public void Init(Transform camera) { cam = camera; mpb = new MaterialPropertyBlock(); }
+
+        void LateUpdate()
+        {
+            if (cam == null) return;
+            float dt = Time.deltaTime;
+            scanT -= dt;
+            if (scanT <= 0f) { scanT = 1f; Scan(); }
+            probeT -= dt;
+            if (probeT <= 0f) { probeT = 0.1f; target = Probe(); }
+            shade = Mathf.Lerp(shade, target, dt > 0f ? 1f - Mathf.Exp(-dt * 6f) : 1f);
+            if (shade > 0.985f) { if (applied) Clear(); return; }
+            Apply();
+        }
+
+        float Probe()
+        {
+            var sun = RenderSettings.sun;
+            if (sun == null || !sun.isActiveAndEnabled || sun.intensity <= 0.01f) return 1f;
+            Vector3 toSun = -sun.transform.forward;
+            if (toSun.y <= 0.02f) return 1f;
+            int hits = 0;
+            int mask = ~((1 << Layers.Player) | (1 << Layers.Viewmodel) | (1 << 2));
+            foreach (var o in Probes)
+                if (Physics.Raycast(cam.TransformPoint(o), toSun, 80f, mask, QueryTriggerInteraction.Ignore)) hits++;
+            if (hits == 0) return 1f;
+            // shaded surfaces keep only the ambient share of their light
+            float sunL = sun.intensity * sun.color.grayscale * Mathf.Clamp01(toSun.y * 1.5f + 0.3f);
+            float amb = RenderSettings.ambientSkyColor.grayscale * 0.5f + RenderSettings.ambientEquatorColor.grayscale * 0.5f;
+            amb *= Mathf.Max(0.2f, RenderSettings.ambientIntensity);
+            float ambientOnly = Mathf.Clamp(amb / Mathf.Max(0.001f, amb + sunL * 0.6f), 0.32f, 1f);
+            return Mathf.Lerp(1f, ambientOnly, hits / (float)Probes.Length);
+        }
+
+        void Scan()
+        {
+            rends = GetComponentsInChildren<Renderer>(true);
+            foreach (var r in rends)
+            {
+                if (r == null || baseCols.ContainsKey(r)) continue;
+                var mats = r.sharedMaterials;
+                var cols = new Color[mats.Length];
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var m = mats[i];
+                    // skip flashes, lenses and other transparent/unlit materials
+                    bool lit = m != null && m.HasProperty(BaseColor) && m.renderQueue < 2500 && m.shader != null && m.shader.name.Contains("Lit") && !m.shader.name.Contains("Unlit");
+                    cols[i] = lit ? m.GetColor(BaseColor) : new Color(-1f, 0f, 0f, 0f);
+                }
+                baseCols[r] = cols;
+            }
+        }
+
+        void Apply()
+        {
+            applied = true;
+            foreach (var r in rends)
+            {
+                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy || !baseCols.TryGetValue(r, out var cols)) continue;
+                for (int i = 0; i < cols.Length; i++)
+                {
+                    if (cols[i].r < 0f) continue;
+                    var c = cols[i];
+                    mpb.Clear();
+                    mpb.SetColor(BaseColor, new Color(c.r * shade, c.g * shade, c.b * shade, c.a));
+                    r.SetPropertyBlock(mpb, i);
+                }
+            }
+        }
+
+        void Clear()
+        {
+            applied = false;
+            foreach (var r in rends)
+            {
+                if (r == null || !baseCols.TryGetValue(r, out var cols)) continue;
+                for (int i = 0; i < cols.Length; i++) if (cols[i].r >= 0f) r.SetPropertyBlock(null, i);
+            }
         }
     }
 }

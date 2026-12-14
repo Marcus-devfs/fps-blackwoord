@@ -37,6 +37,8 @@ namespace TheLastCounty
                 go.transform.localScale = Vector3.one;   // real bodies already have the right size (children are modelled as children)
                 n.human = HumanAnimator.Attach(body, go.transform);
                 n.human.SetClips(name.GetHashCode() % 3 == 0 ? "idle2" : "idle", "walkslow", "walk");
+                // nobody walks at exactly the same cadence
+                n.human.walkScale = 0.93f + (Mathf.Abs(name.GetHashCode()) % 100) * 0.0014f;
                 var col = go.AddComponent<CapsuleCollider>(); col.center = new Vector3(0, body.def.height * 0.5f, 0); col.height = body.def.height; col.radius = 0.28f;
             }
             else
@@ -181,8 +183,10 @@ namespace TheLastCounty
             }
             // turn the whole body: quick start, eased finish
             float delta = Mathf.Abs(Mathf.DeltaAngle(yaw, targetYaw));
-            yaw = Mathf.MoveTowardsAngle(yaw, targetYaw, Mathf.Clamp(delta * 4f, 50f, 260f) * dt);
+            yaw = Mathf.MoveTowardsAngle(yaw, targetYaw, Mathf.Clamp(delta * 3.2f, 45f, 190f) * dt);
             transform.rotation = Quaternion.Euler(0, yaw, 0);
+            // big turns on the spot are taken in small steps instead of spinning on planted feet
+            if (human != null) human.stepInPlace = !moving && !crouched && delta > 8f ? Mathf.Lerp(0.35f, 0.75f, Mathf.InverseLerp(8f, 60f, delta)) : 0f;
             if (human != null)
             {
                 human.talking = talk != null && talk.talking;

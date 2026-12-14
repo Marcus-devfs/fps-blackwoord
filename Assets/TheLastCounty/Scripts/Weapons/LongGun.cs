@@ -43,6 +43,11 @@ namespace TheLastCounty
         Vector2 sway;
         Material shellMat;
         int shellIdx; readonly GameObject[] shells = new GameObject[6];
+        // hands: rifle right hand works the bolt and feeds rounds; shotgun left hand fetches shells into the loading port
+        Transform boltGrab, rhTarget, portGrab; Vector3 portBase, rhPortPos; Quaternion rhPortRot;
+        GameObject roundR, shellL;
+        float triggerT, boltOpen, rhPort; bool closing;
+        Vector3 moveLag;
         const float ViewFovBase = 55f;
 
         public void Init(PlayerController p, Kind k)
@@ -86,27 +91,40 @@ namespace TheLastCounty
             var g = parent.NewChild("ShotgunModel");
             var mb = new MeshBuilder();
             var cz = Quaternion.Euler(90, 0, 0);
-            mb.Box(metal, new Vector3(0, -0.012f, 0.0f), new Vector3(0.042f, 0.068f, 0.21f));                              // receiver
+            // receiver: rounded slab with a slightly lower, narrower rear
+            mb.Loft(metal, new[] { new Vector4(-0.105f, -0.016f, 0.02f, 0.03f), new Vector4(-0.08f, -0.013f, 0.021f, 0.033f), new Vector4(0.09f, -0.012f, 0.021f, 0.034f), new Vector4(0.105f, -0.014f, 0.019f, 0.03f) }, 6f, 20);
             mb.Box(dark, new Vector3(0.0215f, 0.0f, 0.02f), new Vector3(0.002f, 0.022f, 0.07f));                          // ejection port
-            mb.Cylinder(metal, new Vector3(0, 0.008f, 0.1f), 0.52f, 0.0115f, 0.0105f, 14, true, cz);                       // barrel
+            mb.Cylinder(metal, new Vector3(0, 0.008f, 0.1f), 0.52f, 0.0115f, 0.0105f, 20, true, cz);                       // barrel
+            mb.Cylinder(dark, new Vector3(0, 0.008f, 0.6195f), 0.001f, 0.0085f, 0.0085f, 16, true, cz);                     // bore
             mb.Box(metal, new Vector3(0, 0.0215f, 0.36f), new Vector3(0.006f, 0.003f, 0.5f));                              // vent rib
             mb.Sphere(WM.Brass, new Vector3(0, 0.026f, 0.615f), Vector3.one * 0.003f, 6, 4);                              // bead sight
-            mb.Cylinder(metal, new Vector3(0, -0.019f, 0.1f), 0.46f, 0.0105f, 0.0105f, 12, true, cz);                      // magazine tube
+            mb.Cylinder(metal, new Vector3(0, -0.019f, 0.1f), 0.46f, 0.0105f, 0.0105f, 18, true, cz);                      // magazine tube
+            mb.Cylinder(metal, new Vector3(0, -0.019f, 0.56f), 0.012f, 0.0118f, 0.0118f, 18, true, cz);                     // magazine cap
             mb.Box(metal, new Vector3(0, -0.006f, 0.565f), new Vector3(0.012f, 0.036f, 0.018f));                          // barrel clamp
             mb.Box(metal, new Vector3(0, -0.056f, -0.005f), new Vector3(0.012f, 0.006f, 0.06f));                          // trigger guard
             mb.Box(metal, new Vector3(0, -0.07f, -0.035f), new Vector3(0.012f, 0.03f, 0.006f), Quaternion.Euler(-20, 0, 0));
             mb.Box(dark, new Vector3(0, -0.052f, 0.0f), new Vector3(0.005f, 0.022f, 0.006f), Quaternion.Euler(-12, 0, 0)); // trigger
-            // stock: wrist (pistol-grip angle) and butt with recoil pad
-            mb.Box(wood, new Vector3(0, -0.04f, -0.15f), new Vector3(0.036f, 0.056f, 0.12f), Quaternion.Euler(14, 0, 0));
-            mb.Box(wood, new Vector3(0, -0.062f, -0.31f), new Vector3(0.04f, 0.11f, 0.24f), Quaternion.Euler(6, 0, 0));
-            mb.Box(dark, new Vector3(0, -0.075f, -0.43f), new Vector3(0.042f, 0.125f, 0.02f), Quaternion.Euler(6, 0, 0));
+            // stock: one smooth piece from the receiver through the slim wrist (where the right hand sits) to the butt
+            mb.Loft(wood, new[] {
+                new Vector4(-0.1f, -0.017f, 0.019f, 0.029f), new Vector4(-0.13f, -0.03f, 0.0175f, 0.027f), new Vector4(-0.17f, -0.045f, 0.0165f, 0.026f),
+                new Vector4(-0.22f, -0.056f, 0.019f, 0.036f), new Vector4(-0.3f, -0.064f, 0.0205f, 0.05f), new Vector4(-0.37f, -0.069f, 0.021f, 0.058f),
+                new Vector4(-0.42f, -0.072f, 0.0212f, 0.062f) }, 2.8f, 20);
+            mb.Loft(dark, new[] { new Vector4(-0.421f, -0.072f, 0.0214f, 0.0625f), new Vector4(-0.44f, -0.073f, 0.0214f, 0.063f) }, 2.8f, 20);   // recoil pad
             var go = new GameObject("Body"); go.transform.SetParent(g, false);
             go.AddComponent<MeshFilter>().sharedMesh = mb.Build("shotgun");
             go.AddComponent<MeshRenderer>().sharedMaterials = mb.Materials.ToArray();
             pump = g.NewChild("Pump", new Vector3(0, -0.019f, 0.3f));
             var pm = new MeshBuilder();
-            for (int i = 0; i < 9; i++) pm.Box(wood, new Vector3(0, -0.004f, -0.08f + i * 0.02f), new Vector3(0.05f, 0.042f, 0.012f)); // grooved fore-end
-            pm.Box(wood, new Vector3(0, -0.004f, 0f), new Vector3(0.046f, 0.038f, 0.18f));
+            // grooved fore-end: rounded body with alternating ribs
+            var ribs = new Vector4[20];
+            for (int i = 0; i < ribs.Length; i++)
+            {
+                float z = -0.09f + i * (0.18f / (ribs.Length - 1));
+                bool rib = i > 1 && i < ribs.Length - 2 && i % 2 == 0;
+                float taper = i == 0 || i == ribs.Length - 1 ? 0.88f : 1f;
+                ribs[i] = new Vector4(z, -0.004f, (rib ? 0.0255f : 0.0235f) * taper, (rib ? 0.0215f : 0.0198f) * taper);
+            }
+            pm.Loft(wood, ribs, 2.6f, 20);
             pm.Box(metal, new Vector3(0.018f, 0.01f, -0.16f), new Vector3(0.004f, 0.008f, 0.16f));                         // action bar
             var pgo = new GameObject("PumpMesh"); pgo.transform.SetParent(pump, false);
             pgo.AddComponent<MeshFilter>().sharedMesh = pm.Build("pump");
@@ -124,6 +142,41 @@ namespace TheLastCounty
             adsPos = new Vector3(0f, -sight.localPosition.y, 0.2f);
             mountLight = MountedLight(gun, new Vector3(0, -0.04f, 0.42f));
             AttachArms(new Vector3(0.02f, -0.07f, -0.165f), new Vector3(0f, -0.045f, 0.3f), action);
+            if (arms != null)
+            {
+                // loading port under the receiver: palm up, thumb pushing the shell in
+                portBase = new Vector3(-0.022f, -0.105f, -0.06f);
+                portGrab = gun.NewChild("LoadingPort", portBase);
+                portGrab.localRotation = FpsArms.HandFrame(false, new Vector3(0.15f, 0.45f, 0.88f), new Vector3(-0.3f, -1f, 0.15f));
+                arms.altL = portGrab;
+                shellL = Cartridge(arms.HandL, false, true);
+            }
+        }
+
+        /// <summary>A round held between thumb and index of a hand bone (rest hand: fingers along ±X, palm -Y, thumb +Z).</summary>
+        GameObject Cartridge(Transform hand, bool right, bool shotshell)
+        {
+            if (hand == null) return null;
+            var mb = new MeshBuilder();
+            var along = Quaternion.Euler(0, 0, 90);   // cylinder axis along the fingers
+            if (shotshell)
+            {
+                mb.Cylinder(shellMat ?? Mats.Lit(new Color(0.6f, 0.1f, 0.08f), null, 1f, 0.4f), Vector3.zero, 0.05f, 0.0105f, 0.0105f, 12, true, along);
+                mb.Cylinder(WM.Brass, new Vector3(right ? -0.028f : 0.028f, 0, 0), 0.014f, 0.011f, 0.011f, 12, true, along);
+            }
+            else
+            {
+                mb.Cylinder(WM.Brass, Vector3.zero, 0.063f, 0.006f, 0.0045f, 10, true, along);
+            }
+            var go = new GameObject(shotshell ? "ShellInHand" : "RoundInHand");
+            go.transform.SetParent(hand, false);
+            go.transform.localPosition = new Vector3(right ? 0.075f : -0.075f, -0.018f, 0.03f);
+            go.AddComponent<MeshFilter>().sharedMesh = mb.Build(go.name);
+            go.AddComponent<MeshRenderer>().sharedMaterials = mb.Materials.ToArray();
+            go.layer = Layers.Viewmodel;
+            var mr = go.GetComponent<MeshRenderer>(); mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+            go.SetActive(false);
+            return go;
         }
 
         void BuildRifle()
@@ -148,8 +201,13 @@ namespace TheLastCounty
                 bgo.AddComponent<MeshFilter>().sharedMesh = bm; bgo.AddComponent<MeshRenderer>().sharedMaterials = bmats;
                 Vector3 bmin = rot * body.min - origin, bmax = rot * body.max - origin;
                 float front = Mathf.Max(bmin.z, bmax.z), top = Mathf.Max(bmin.y, bmax.y);
-                muzzle = gun.NewChild("Muzzle", new Vector3(0, 0f, front));
-                sight = gun.NewChild("Sight", new Vector3(0, top - 0.024f, 0f));   // scope axis
+                // the bolt part's bounds include its handle, so the bore (and the scope above it) sits off x = 0
+                float bore = (bmin.x + bmax.x) * 0.5f;
+                muzzle = gun.NewChild("Muzzle", new Vector3(bore, 0f, front));
+                sight = gun.NewChild("Sight", new Vector3(bore, top - 0.024f, 0f));   // scope axis
+                Vector3 kmin = rot * bb.min - origin, kmax = rot * bb.max - origin;
+                // bolt knob: end of the handle, low on the right of the bolt
+                boltGrab = action.NewChild("BoltKnob", new Vector3(Mathf.Max(kmin.x, kmax.x) - 0.004f, Mathf.Min(kmin.y, kmax.y) + 0.004f, 0.013f));
             }
             else
             {
@@ -165,11 +223,25 @@ namespace TheLastCounty
                 go.AddComponent<MeshFilter>().sharedMesh = mb.Build("rifle"); go.AddComponent<MeshRenderer>().sharedMaterials = mb.Materials.ToArray();
                 muzzle = gun.NewChild("Muzzle", new Vector3(0, 0.005f, 0.68f));
                 sight = gun.NewChild("Sight", new Vector3(0, 0.055f, 0f));
+                boltGrab = action.NewChild("BoltKnob", new Vector3(0.035f, -0.005f, -0.02f));
             }
             hipPos = new Vector3(0.13f, -0.15f, 0.3f);
-            adsPos = new Vector3(0f, -sight.localPosition.y, 0.16f);
+            adsPos = new Vector3(-sight.localPosition.x, -sight.localPosition.y, 0.16f);
             mountLight = MountedLight(gun, new Vector3(0.026f, -0.012f, 0.34f));
             AttachArms(new Vector3(0.02f, -0.065f, -0.13f), new Vector3(0f, -0.045f, 0.24f), null);
+            if (arms != null)
+            {
+                // right hand pose on the knob: wrist behind and right of it, fingers reaching in, back of the hand out
+                Vector3 fd = new Vector3(-0.55f, 0.1f, 0.83f).normalized;
+                boltGrab = boltGrab.NewChild("Wrist", -fd * 0.085f);
+                boltGrab.localRotation = FpsArms.HandFrame(true, fd, new Vector3(0.6f, 0.75f, -0.1f));
+                rhTarget = gun.NewChild("RightHandTarget");
+                // feeding: hand comes in from the right under the scope, fingertips in the open action above the magazine
+                rhPortPos = new Vector3(sight.localPosition.x + 0.066f, 0.029f, -0.011f);
+                rhPortRot = FpsArms.HandFrame(true, new Vector3(-0.75f, -0.25f, 0.6f), new Vector3(0.45f, 0.85f, 0.1f));
+                arms.altR = rhTarget;
+                roundR = Cartridge(arms.HandR, true, false);
+            }
         }
 
         void AttachArms(Vector3 rightWrist, Vector3 foreEnd, Transform leftParent)
@@ -205,6 +277,10 @@ namespace TheLastCounty
         {
             gameObject.SetActive(true);
             holstering = false; equipT = 1f; Reloading = false; cycleT = 0f;
+            closing = false; boltOpen = 0f; rhPort = 0f; triggerT = 0f;
+            if (arms != null) { arms.altRW = 0f; arms.altLW = 0f; arms.leftAway = 0f; }
+            if (shellL != null) shellL.SetActive(false);
+            if (roundR != null) roundR.SetActive(false);
         }
 
         public void Holster() { if (gameObject.activeSelf) { holstering = true; Reloading = false; } }
@@ -237,7 +313,8 @@ namespace TheLastCounty
             // ---- fire (also interrupts a round-by-round reload)
             if (canAct && GameInput.FirePressed && sprintT < 0.5f && equipT <= 0.05f && cycleT <= 0f)
             {
-                if (Mag > 0) { Reloading = false; Fire(); }
+                if (Reloading && kind == Kind.Rifle && boltOpen > 0.05f && Mag > 0) { Reloading = false; CloseBolt(); }   // bolt is open: close it first
+                else if (Mag > 0) { Reloading = false; Fire(); }
                 else
                 {
                     AudioManager.UI(SoundBank.I?.DryFire, 0.7f);
@@ -259,6 +336,13 @@ namespace TheLastCounty
                     actionAmt = Mathf.Sin(m * Mathf.PI);                // back then forward
                     gunKick = actionAmt * 0.5f;
                 }
+                else if (closing)
+                {
+                    // after loading: push the open bolt home, then turn the handle down
+                    actionAmt = 1f - Mathf.SmoothStep(0f, 1f, k / 0.55f);
+                    actionTwist = 1f - Mathf.SmoothStep(0f, 1f, (k - 0.55f) / 0.3f);
+                    gunKick = actionAmt * 0.3f;
+                }
                 else
                 {
                     float m = Mathf.Clamp01((k - 0.2f) / 0.65f);
@@ -266,6 +350,13 @@ namespace TheLastCounty
                     actionAmt = Mathf.Sin(m * Mathf.PI);
                     gunKick = actionAmt * 0.6f;
                 }
+                if (cycleT <= 0f) closing = false;
+            }
+            if (kind == Kind.Rifle)
+            {
+                // loading through the top: the bolt stays open (handle up, bolt back) while rounds go in
+                boltOpen = Mathf.MoveTowards(boltOpen, Reloading ? 1f : 0f, dt * (Reloading ? 3.5f : 20f));
+                if (Reloading) { actionTwist = Mathf.Clamp01(boltOpen * 2f); actionAmt = Mathf.Clamp01(boltOpen * 2f - 1f); }
             }
 
             // ---- reload: rounds go in one at a time
@@ -285,7 +376,7 @@ namespace TheLastCounty
                     if (Mag >= MagSize || Reserve <= 0)
                     {
                         Reloading = false;
-                        if (kind == Kind.Rifle) { cycleT = cycleTime * 0.8f; pendingCycle = false; AudioManager.UI(SoundBank.I?.RifleBolt, 0.6f); }
+                        if (kind == Kind.Rifle) CloseBolt();
                     }
                 }
             }
@@ -306,21 +397,75 @@ namespace TheLastCounty
             float bobAmp = (1f - aimT * 0.85f) * Mathf.Clamp01(spd * 1.5f);
             Vector3 bob = new Vector3(Mathf.Sin(t * (owner.IsSprinting ? 10f : 7.5f)) * 0.01f, Mathf.Abs(Mathf.Cos(t * (owner.IsSprinting ? 10f : 7.5f))) * 0.012f, 0f) * bobAmp;
             Vector3 breathe = new Vector3(Mathf.Sin(t * 0.8f) * 0.001f, Mathf.Sin(t * 1.4f) * 0.002f, 0) * (1f - aimT * 0.8f);
+            // heavy gun trails the body: strafes roll it, jumps and landings lift and drop it
+            Vector3 lv = owner.transform.InverseTransformDirection(owner.Velocity);
+            lv.x = Mathf.Clamp(lv.x, -6f, 6f); lv.y = Mathf.Clamp(lv.y, -8f, 8f); lv.z = Mathf.Clamp(lv.z, -6f, 6f);
+            moveLag = Vector3.Lerp(moveLag, lv, 1f - Mathf.Exp(-dt * 5f));
+            float lagAmt = 1f - aimT * 0.8f;
+            Vector3 lagPos = new Vector3(-moveLag.x * 0.004f, -moveLag.y * 0.005f, -moveLag.z * 0.002f) * lagAmt;
             posVel += (-posOffset * 120f - posVel * 16f) * dt; posOffset += posVel * dt;
             rotVel += (-rotOffset * 130f - rotVel * 14f) * dt; rotOffset += rotVel * dt;
 
             Vector3 basePos = Vector3.Lerp(hipPos, adsPos, aimT);
             Vector3 sprintPos = new Vector3(-0.02f, -0.05f, -0.04f) * sprintT;
             Vector3 reloadPos = new Vector3(-0.03f, -0.03f, 0f) * reloadTilt;
-            gun.localPosition = basePos + sprintPos + reloadPos + bob + breathe + posOffset + new Vector3(sway.x, sway.y, 0)
+            gun.localPosition = basePos + sprintPos + reloadPos + bob + breathe + lagPos + posOffset + new Vector3(sway.x, sway.y, 0)
                                 + new Vector3(0.05f * equipT, -0.32f * equipT, -0.05f * equipT) + new Vector3(0, -0.01f, -0.01f) * gunKick;
-            gun.localRotation = Quaternion.Euler(rotOffset.x - sprintT * 18f + 45f * equipT + reloadTilt * -8f + gunKick * 4f,
+            gun.localRotation = Quaternion.Euler(rotOffset.x - sprintT * 18f + 45f * equipT + reloadTilt * -8f + gunKick * 4f + moveLag.y * 0.8f * lagAmt,
                                                  rotOffset.y - sprintT * 40f + sway.x * 160f - 25f * equipT,
-                                                 rotOffset.z + sprintT * 15f + reloadTilt * 28f);
-            if (arms != null) arms.leftAway = Mathf.MoveTowards(arms.leftAway, Reloading && kind == Kind.Shotgun ? 0.35f : 0f, dt * 4f);
+                                                 rotOffset.z + sprintT * 15f + reloadTilt * 28f - moveLag.x * 1.6f * lagAmt);
+            UpdateHands(dt, actionAmt + actionTwist);
 
             if (owner.viewCam != null) owner.viewCam.fieldOfView = Mathf.Lerp(ViewFovBase, adsFov, aimT);
             owner.ExtraZoom = adsZoom * aimT;
+        }
+
+        void CloseBolt()
+        {
+            closing = true; cycleT = cycleTime * 0.8f; pendingCycle = false;
+            AudioManager.UI(SoundBank.I?.RifleBolt, 0.6f);
+        }
+
+        /// <summary>Hand choreography layered on the IK arms: trigger finger, bolt work, round/shell feeding.</summary>
+        void UpdateHands(float dt, float actionMotion)
+        {
+            triggerT = Mathf.MoveTowards(triggerT, 0f, dt * 8f);
+            if (arms == null) return;
+            arms.trigger = triggerT;
+            float ph = Reloading ? Mathf.Clamp01(reloadT / insertTime) : 0f;   // progress of the current round
+            if (kind == Kind.Shotgun)
+            {
+                // per shell: hand drops to the belt, comes back to the port with a shell, thumbs it in
+                arms.altLW = Mathf.MoveTowards(arms.altLW, Reloading ? 1f : 0f, dt * 5f);
+                arms.leftAway = Reloading && reloadT > 0f ? 0.75f * Mathf.Sin(Mathf.Clamp01(ph / 0.45f) * Mathf.PI) : Mathf.MoveTowards(arms.leftAway, 0f, dt * 4f);
+                arms.styleL = Reloading ? FpsArms.Grip.Shell : FpsArms.Grip.ForeEnd;
+                if (portGrab != null) portGrab.localPosition = portBase + new Vector3(0f, 0.014f, 0.03f) * (Reloading ? Mathf.SmoothStep(0f, 1f, (ph - 0.62f) / 0.25f) : 0f);
+                if (shellL != null) shellL.SetActive(Reloading && reloadT > 0f && ph > 0.25f && ph < 0.93f);
+                arms.styleR = FpsArms.Grip.Pistol;
+                return;
+            }
+            // rifle: right hand leaves the stock for the bolt knob whenever the bolt moves, and feeds rounds while it is open
+            arms.styleL = FpsArms.Grip.ForeEnd;
+            float onBolt = 0f;
+            if (cycleT > 0f)
+            {
+                float k = 1f - cycleT / (closing ? cycleTime * 0.8f : cycleTime);
+                onBolt = Mathf.SmoothStep(0f, 1f, (k - (closing ? 0f : 0.06f)) / 0.14f) * (1f - Mathf.SmoothStep(0f, 1f, (k - 0.86f) / 0.13f));
+            }
+            if (Reloading) onBolt = 1f;
+            arms.altRW = Mathf.MoveTowards(arms.altRW, onBolt, dt * (onBolt > arms.altRW ? 9f : 6f));
+            rhPort = Mathf.MoveTowards(rhPort, Reloading && boltOpen >= 0.99f ? 1f : 0f, dt * 5f);
+            if (rhTarget != null && boltGrab != null)
+            {
+                Vector3 bp = gun.InverseTransformPoint(boltGrab.position);
+                Quaternion br = Quaternion.Inverse(gun.rotation) * boltGrab.rotation;
+                // thumb presses each round down into the magazine
+                Vector3 push = new Vector3(0f, -0.018f, 0.006f) * (Reloading ? Mathf.SmoothStep(0f, 1f, (ph - 0.55f) / 0.25f) : 0f);
+                rhTarget.localPosition = Vector3.Lerp(bp, rhPortPos + push, rhPort);
+                rhTarget.localRotation = Quaternion.Slerp(br, rhPortRot, rhPort);
+            }
+            arms.styleR = rhPort > 0.5f ? FpsArms.Grip.Shell : arms.altRW > 0.5f ? FpsArms.Grip.Bolt : FpsArms.Grip.Pistol;
+            if (roundR != null) roundR.SetActive(rhPort > 0.6f && ph > 0.08f && ph < 0.82f);
         }
 
         public void StartReload()
@@ -331,7 +476,7 @@ namespace TheLastCounty
 
         void Fire()
         {
-            Mag--; lastShot = Time.time;
+            Mag--; lastShot = Time.time; triggerT = 1f;
             GameEvents.Add("shots_fired");
             var cam = owner.cam.transform;
             float sp = Mathf.Lerp(spreadHip, spreadAds, aimT) + owner.Speed01 * (kind == Kind.Rifle ? 3f : 1.5f) * (1f - aimT * 0.6f);

@@ -187,6 +187,66 @@ namespace TheLastCounty
             for (int i = 0; i < idx.Length; i += 3) Tri(s, start + idx[i], start + idx[i + 1], start + idx[i + 2]);
         }
 
+        /// <summary>
+        /// Smooth tube through rounded-rectangle sections along +Z (x = z position, y = centre height, z = half width,
+        /// w = half height); exponent 2 is elliptical, higher is boxier. Used for gun stocks, receivers and fore-ends.
+        /// </summary>
+        public void Loft(Material m, Vector4[] sec, float exponent = 3f, int seg = 18, bool caps = true, float xCenter = 0f)
+        {
+            if (sec == null || sec.Length < 2) return;
+            int s = Mat(m);
+            float e = 2f / Mathf.Max(1f, exponent);
+            var rings = new int[sec.Length][];
+            for (int k = 0; k < sec.Length; k++)
+            {
+                rings[k] = new int[seg + 1];
+                for (int j = 0; j <= seg; j++)
+                {
+                    float a = j / (float)seg * Mathf.PI * 2f, c = Mathf.Cos(a), sn = Mathf.Sin(a);
+                    float x = Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), e) * sec[k].z, y = Mathf.Sign(sn) * Mathf.Pow(Mathf.Abs(sn), e) * sec[k].w;
+                    float nx = Mathf.Sign(x) * Mathf.Pow(Mathf.Abs(x) / Mathf.Max(1e-5f, sec[k].z), exponent - 1f) / Mathf.Max(1e-5f, sec[k].z);
+                    float ny = Mathf.Sign(y) * Mathf.Pow(Mathf.Abs(y) / Mathf.Max(1e-5f, sec[k].w), exponent - 1f) / Mathf.Max(1e-5f, sec[k].w);
+                    var n = new Vector3(nx, ny, 0f); if (n.sqrMagnitude < 1e-8f) n = new Vector3(c, sn, 0f);
+                    rings[k][j] = AddVertex(new Vector3(xCenter + x, sec[k].y + y, sec[k].x), n.normalized, new Vector2(j / (float)seg, sec[k].x * 4f));
+                }
+            }
+            void Face(int i0, int i1, int i2, Vector3 outward)
+            {
+                Vector3 a0 = V[i0], a1 = V[i1], a2 = V[i2];
+                if (Vector3.Dot(Vector3.Cross(a1 - a0, a2 - a0), outward) >= 0f) Tri(s, i0, i1, i2); else Tri(s, i0, i2, i1);
+            }
+            for (int k = 0; k < sec.Length - 1; k++)
+                for (int j = 0; j < seg; j++)
+                {
+                    int a = rings[k][j], b = rings[k][j + 1], c = rings[k + 1][j + 1], d = rings[k + 1][j];
+                    Vector3 mid = (V[a] + V[b] + V[c] + V[d]) * 0.25f;
+                    Vector3 ctr = Transform.MultiplyPoint3x4(new Vector3(xCenter, (sec[k].y + sec[k + 1].y) * 0.5f, (sec[k].x + sec[k + 1].x) * 0.5f));
+                    Vector3 o = mid - ctr;
+                    Face(a, b, c, o); Face(a, c, d, o);
+                }
+            if (!caps) return;
+            for (int end = 0; end < 2; end++)
+            {
+                var sc = sec[end == 0 ? 0 : sec.Length - 1];
+                Vector3 nrm = new Vector3(0, 0, end == 0 ? -1f : 1f);
+                int ci = AddVertex(new Vector3(xCenter, sc.y, sc.x), nrm, new Vector2(0.5f, 0.5f));
+                for (int j = 0; j < seg; j++)
+                {
+                    var src = rings[end == 0 ? 0 : sec.Length - 1];
+                    // flat-shaded cap: duplicate the rim vertices with the cap normal
+                    int r0 = AddVertexWorld(V[src[j]], Transform.MultiplyVector(nrm), UV[src[j]]);
+                    int r1 = AddVertexWorld(V[src[j + 1]], Transform.MultiplyVector(nrm), UV[src[j + 1]]);
+                    Face(ci, r0, r1, Transform.MultiplyVector(nrm));
+                }
+            }
+        }
+
+        int AddVertexWorld(Vector3 p, Vector3 n, Vector2 uv)
+        {
+            V.Add(p); N.Add(n.normalized); UV.Add(uv); C.Add(VertexColor);
+            return V.Count - 1;
+        }
+
         public Mesh Build(string name = "mesh")
         {
             var mesh = new Mesh { name = name };
