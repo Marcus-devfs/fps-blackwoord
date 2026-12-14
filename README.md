@@ -8,15 +8,16 @@ Por isso o projeto não depende de nenhum asset externo, pago ou de terceiros, e
 
 ---
 
-## ⚠️ Estado real do projeto (leia antes)
+## ✅ Estado do projeto
 
-- O código foi escrito num ambiente **sem Unity**: os servidores de licença e de pacotes da Unity ficam bloqueados nesse ambiente. Por isso, **até agora nenhum build foi gerado ou executado**.
-- O que foi verificado ali:
-  - sintaxe e consistência do C# com o compilador Roslyn;
-  - as APIs de URP 17.0.4 e Input System 1.11.2 usadas no projeto, conferidas contra o código-fonte oficial desses pacotes no GitHub.
-- O build real foi automatizado no **GitHub Actions** (seção abaixo), que compila com a Unity de verdade. Para isso, o repositório precisa dos **secrets da licença Unity**, que só o dono da conta Unity pode criar.
-- Esse workflow também **executa o jogo compilado** num Mac Apple Silicon. O smoke test carrega o mundo, inicia um jogo e percorre todas as etapas das 3 missões. O `.zip` só vai para a página de Releases se esse teste passar.
-- Balanceamento e desempenho ainda não foram validados jogando.
+- **Download:** [`TheLastCounty-Mac.zip`](https://github.com/Marcus-devfs/fps-blackwoord/releases/download/mac-latest/TheLastCounty-Mac.zip), no Release `mac-latest`. Veja abaixo como abrir no macOS.
+- **Build real:** compilado pela Unity 6000.0.79f1 no GitHub Actions. O executável é arm64 (Apple Silicon) e tem assinatura ad-hoc, verificada com `codesign`.
+- **Teste automático:** o app compilado foi executado num Mac Apple Silicon (runner `macos-26-arm64`, com Metal), num smoke test que:
+  - carrega o mundo e inicia um jogo;
+  - passa por todas as etapas do prólogo e das 3 missões, teleportando até cada objetivo e eliminando os inimigos gerados ali;
+  - abre o diário e a tela final;
+  - terminou **sem nenhum erro ou exceção**.
+- **O que o teste não cobre:** as etapas são forçadas pelo teste, ou seja, ele não pressiona teclas como um jogador. Também não avalia balanceamento, desempenho nem a qualidade visual. Isso só se confirma jogando.
 
 ---
 
