@@ -27,7 +27,7 @@ O workflow `.github/workflows/build-macos.yml` roda a cada push e também manual
 1. **build** (runner Linux):
    - usa a Unity **6000.0.79f1**, na imagem oficial do GameCI com o módulo macOS Mono;
    - compila os scripts e gera `TheLastCounty.app` (ARM64) pelo método `BuildScript.BuildMacOS`.
-2. **package** (runner macOS 14, Apple Silicon):
+2. **package** (runner macOS mais recente, Apple Silicon):
    - confere com `lipo` que o executável é arm64;
    - aplica a assinatura ad-hoc e verifica com `codesign`;
    - gera `TheLastCounty-Mac.zip` com `ditto`;
