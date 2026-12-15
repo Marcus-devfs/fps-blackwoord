@@ -80,6 +80,8 @@ namespace TheLastCounty
             Mats.Reset();
             Props.NightLights.Clear();
             Props.NightEmissives.Clear();
+            Props.ParkedCars.Clear();
+            Economy.ResetNewGame();
             EnemyBase.NavReady = false;
             GameInput.BlockGameplay = false;
             yield return Resources.UnloadUnusedAssets();
@@ -140,7 +142,7 @@ namespace TheLastCounty
                 var missions = sys.gameObject.AddComponent<MissionManager>();
                 missions.Init(world.Refs);
                 sys.gameObject.AddComponent<NightSpawner>();
-                sys.gameObject.AddComponent<TownLife>().Init(world.Refs);
+                { var tl = sys.gameObject.AddComponent<TownLife>(); tl.Init(world.Refs); tl.SetupEvening(world.Refs); }
             }, true);
             Step("save", () => { sys.gameObject.AddComponent<SaveSystem>(); SaveSystem.RegisterWorld(); SleepSystem.Ensure(sys); }, false);
             if (fatal != null) { ShowFatal(); yield break; }

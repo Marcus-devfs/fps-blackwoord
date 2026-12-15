@@ -48,7 +48,7 @@ namespace TheLastCounty
             closedFrame = Time.frameCount;
             inq.gameObject.SetActive(false);
             GameManager.I?.PopOverlay();
-            var it = inqCur; inqCur = null; dedSteps = null;
+            var it = inqCur; inqCur = null; dedSteps = null; shopBody = null; shopEntries = null;
             it?.onClose?.Invoke();
         }
 
@@ -81,7 +81,7 @@ namespace TheLastCounty
         public void ShowInterrogation(Interrogation it)
         {
             if (it == null) return;
-            inqCur = it; dedSteps = null; inqEvidenceMode = false;
+            inqCur = it; dedSteps = null; inqEvidenceMode = false; shopBody = null; shopEntries = null;
             OpenInquiryPanel();
             inqTitle.text = it.title;
             inqBody.text = Lines(it.opening);
@@ -110,6 +110,7 @@ namespace TheLastCounty
             else
             {
                 var ev = Cases.EvidenceFor(it.caseId);
+                if (it.extraCases != null) foreach (var xc in it.extraCases) ev.AddRange(Cases.EvidenceFor(xc));
                 if (ev.Count == 0) inqBody.text = "<i>Nenhuma evidência deste caso ainda. Examine a cena e converse com outras testemunhas.</i>";
                 foreach (var e in ev)
                 {
@@ -159,7 +160,7 @@ namespace TheLastCounty
         public void ShowDeduction(Deduction[] steps, Action onDone)
         {
             if (steps == null || steps.Length == 0) { onDone?.Invoke(); return; }
-            inqCur = null; dedSteps = steps; dedIndex = 0; dedDone = onDone;
+            inqCur = null; dedSteps = steps; dedIndex = 0; dedDone = onDone; shopBody = null; shopEntries = null;
             OpenInquiryPanel();
             inqHint.text = "Escolha com base nas evidências e depoimentos do diário (Tab fecha sem decidir).";
             RefreshDeduction("");
@@ -173,7 +174,7 @@ namespace TheLastCounty
             var sb = new System.Text.StringBuilder();
             sb.Append("<size=30><b>").Append(d.question).Append("</b></size>\n\n");
             if (!string.IsNullOrEmpty(feedback)) sb.Append("<color=#e0a060>").Append(feedback).Append("</color>\n\n");
-            var c = Cases.Get("moore");
+            var c = d.anyAnswer && string.IsNullOrEmpty(d.caseId) ? null : Cases.Get(string.IsNullOrEmpty(d.caseId) ? "moore" : d.caseId);
             if (c != null) sb.Append("<size=19>").Append(Cases.Describe(c)).Append("</size>");
             inqBody.text = sb.ToString();
             float y = 0f;
@@ -184,13 +185,14 @@ namespace TheLastCounty
                 y += 72f;
             }
             y += 14f;
-            InqBtn("Ainda não tenho certeza", y, () => { dedSteps = null; CloseInquiry(); });
+            InqBtn(d.anyAnswer ? "Pensar mais um pouco" : "Ainda não tenho certeza", y, () => { dedSteps = null; CloseInquiry(); });
         }
 
         void Choose(int i)
         {
             var d = dedSteps[dedIndex];
-            if (i != d.correct)
+            if (d.anyAnswer) { d.onChoice?.Invoke(i); }
+            else if (i != d.correct)
             {
                 AudioManager.UI(SoundBank.I?.UIClick, 0.5f, 0.6f);
                 string fb = d.wrongReplies != null && i < d.wrongReplies.Length ? d.wrongReplies[i] : "Isso não se sustenta.";
@@ -218,6 +220,39 @@ namespace TheLastCounty
                 if (inqEvidenceMode) { inqEvidenceMode = false; RefreshInterrogation(); }
                 else CloseInquiry();
             }
+        }
+
+        // ------------------------------------------------------------------ shops / services
+
+        Func<string> shopBody; Func<List<ShopEntry>> shopEntries; string shopTitle;
+        public bool ShopOpen => inqOpen && shopBody != null;
+
+        /// <summary>Generic buy menu (gun counter, pumps, mechanic): body text + one button per entry; refreshes after each buy.</summary>
+        public void ShowShop(string title, Func<string> body, Func<List<ShopEntry>> entries)
+        {
+            inqCur = null; dedSteps = null; inqEvidenceMode = false;
+            shopTitle = title; shopBody = body; shopEntries = entries;
+            OpenInquiryPanel();
+            RefreshShop();
+        }
+
+        public void RefreshShop()
+        {
+            if (shopBody == null || inq == null) return;
+            inqTitle.text = shopTitle;
+            inqBody.text = shopBody();
+            inqHint.text = "Saldo: $" + Economy.Money + "   ·   [Esc] sair";
+            ClearButtons();
+            float y = 0f;
+            var list = shopEntries != null ? shopEntries() : null;
+            if (list != null)
+                foreach (var e in list)
+                {
+                    var cap = e;
+                    var b = InqBtn(e.label, y, () => { cap.buy?.Invoke(); if (shopBody != null) RefreshShop(); }, !e.enabled, 52f);
+                    b.interactable = e.enabled; y += 58f;
+                }
+            InqBtn("Sair  [Esc]", y + 8f, CloseInquiry, false, 52f);
         }
 
         // ------------------------------------------------------------------ journal: cases tab

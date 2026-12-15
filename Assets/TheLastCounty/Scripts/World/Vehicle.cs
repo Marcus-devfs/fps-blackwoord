@@ -32,6 +32,17 @@ namespace TheLastCounty
         Vector3 camPos; bool camInit;
         bool flashWasOn;
 
+        // ---- fuel (0..100 %) and condition (0..100 %): saved with the game, refilled at the pumps, repaired by a mechanic
+        public float Fuel = 100f, Condition = 100f;
+        /// <summary>% of the tank per metre driven and per second with the engine running.</summary>
+        public const float FuelPerMetre = 0.0115f, FuelIdle = 0.008f;
+        public bool EngineDead => Fuel <= 0f || Condition <= 0f;
+        public float TotalDamageTaken { get; private set; }
+        float smokeT, stutterT, stutterCut; bool warnedFuel, warnedDead;
+        Renderer bodyR; MaterialPropertyBlock bodyMpb;
+        static readonly Collider[] probe = new Collider[24];
+        readonly System.Collections.Generic.Dictionary<NpcCharacter, float> lastHit = new System.Collections.Generic.Dictionary<NpcCharacter, float>();
+
         public bool Driving => driver != null;
         public bool JustExited => Time.time - exitT < 0.6f;
         public float SpeedKmh => rb != null ? rb.linearVelocity.magnitude * 3.6f : 0f;
@@ -46,6 +57,7 @@ namespace TheLastCounty
             go.transform.SetPositionAndRotation(pos + Vector3.up * 0.15f, Quaternion.Euler(0, yaw, 0));
             var v = go.AddComponent<Vehicle>();
             v.Build();
+            Props.ParkedCars.Add(new Props.CarSpot { c = new Vector2(pos.x, pos.z), yaw = yaw, halfLen = 2.75f, halfW = 1f, name = "PlayerTruck" });
             PlayerTruck = v;
             return v;
         }
@@ -54,87 +66,35 @@ namespace TheLastCounty
         {
             var paint = Mats.Named("truck_paint") ?? Mats.Register("truck_paint", Mats.Lit(Color.white, ProceduralTextures.Paint(new Color(0.42f, 0.16f, 0.11f), 61, out var pn), 1.2f, 0.5f, 0.25f, pn));
             var cream = Mats.Named("truck_cream") ?? Mats.Register("truck_cream", Mats.Lit(Color.white, ProceduralTextures.Paint(new Color(0.85f, 0.81f, 0.7f), 62, out var cn), 1.2f, 0.5f, 0.2f, cn));
-            var chrome = WM.Chrome; var dark = WM.Black; var glass = WM.Glass;
-            var seat = Mats.Named("truck_seat") ?? Mats.Register("truck_seat", Mats.Lit(new Color(0.35f, 0.26f, 0.18f), ProceduralTextures.Fabric(new Color(0.4f, 0.3f, 0.2f), new Color(0.3f, 0.22f, 0.15f), 63), 4f, 0.2f));
+            var chrome = WM.Chrome;
             headOff = Mats.Lit(new Color(0.85f, 0.85f, 0.8f), null, 1f, 0.9f, 0.3f);
             headOn = Mats.Emissive(new Color(1f, 0.97f, 0.88f), new Color(3f, 2.8f, 2.2f));
             tailIdle = Mats.Emissive(new Color(0.5f, 0.05f, 0.04f), new Color(0.25f, 0.01f, 0.01f));
             tailOn = Mats.Emissive(new Color(0.9f, 0.08f, 0.05f), new Color(2.5f, 0.1f, 0.05f));
 
+            // lofted pickup body (same generator as the parked cars), two-tone with a cream roof
+            var spec = CarBody.Pickup(AxleFront, AxleRear, WheelRadius, Track);
             var mb = new MeshBuilder();
-            void Bx(Material m, float x, float y, float z, float sx, float sy, float sz, float xr = 0f, float yr = 0f, float zr = 0f)
-                => mb.Box(m, new Vector3(x, y, z), new Vector3(sx, sy, sz), Quaternion.Euler(xr, yr, zr));
-            var cz = Quaternion.Euler(90, 0, 0);
-            // chassis and running gear
-            Bx(dark, 0, 0.42f, 0, 1.1f, 0.16f, 4.7f);
-            Bx(dark, 0, 0.4f, AxleRear, 1.5f, 0.12f, 0.14f);
-            Bx(dark, 0, 0.4f, AxleFront, 1.5f, 0.12f, 0.14f);
-            // front end: fenders, hood, grille, round headlights, bumper
-            Bx(paint, 0, 0.86f, 1.78f, 1.96f, 0.5f, 1.6f);
-            Bx(paint, 0, 1.13f, 1.76f, 1.78f, 0.06f, 1.56f, 2.5f);
-            Bx(paint, 0.92f, 1.03f, 1.78f, 0.14f, 0.12f, 1.58f);
-            Bx(paint, -0.92f, 1.03f, 1.78f, 0.14f, 0.12f, 1.58f);
-            Bx(chrome, 0, 0.88f, 2.585f, 1.74f, 0.44f, 0.05f);
-            Bx(dark, 0, 0.88f, 2.605f, 1.1f, 0.3f, 0.02f);
-            for (int i = 0; i < 5; i++) Bx(chrome, 0, 0.76f + i * 0.06f, 2.615f, 1.08f, 0.012f, 0.01f);
-            Bx(chrome, 0, 0.55f, 2.68f, 2.02f, 0.17f, 0.12f);
-            Bx(dark, 0, 0.49f, 2.62f, 1.8f, 0.06f, 0.06f);
-            // cab: lower body, roof, pillars, windows, doors
-            Bx(paint, 0, 0.87f, 0.2f, 1.96f, 0.5f, 1.52f);
-            Bx(cream, 0, 1.84f, 0.16f, 1.82f, 0.06f, 1.22f);
-            foreach (float sx in new[] { -1f, 1f })
-            {
-                Bx(paint, 0.885f * sx, 1.47f, 0.86f, 0.06f, 0.68f, 0.07f, -18f);          // A pillar
-                Bx(paint, 0.885f * sx, 1.47f, -0.47f, 0.06f, 0.7f, 0.08f);                // B pillar
-                Bx(paint, 0.94f * sx, 1.14f, 0.2f, 0.08f, 0.08f, 1.5f);                   // window sill
-                Bx(dark, 0.982f * sx, 0.85f, 0.95f, 0.004f, 0.5f, 0.012f);                // door seams
-                Bx(dark, 0.982f * sx, 0.85f, -0.46f, 0.004f, 0.5f, 0.012f);
-                Bx(chrome, 0.99f * sx, 1.03f, -0.3f, 0.02f, 0.03f, 0.14f);                // door handle
-                Bx(dark, 1.04f * sx, 1.42f, 0.9f, 0.18f, 0.03f, 0.03f);                   // mirror arm
-                Bx(chrome, 1.13f * sx, 1.46f, 0.9f, 0.04f, 0.16f, 0.12f);                 // mirror
-                mb.Box(glass, new Vector3(0.89f * sx, 1.49f, 0.2f), new Vector3(0.015f, 0.6f, 1.25f), Quaternion.identity);
-            }
-            mb.Box(glass, new Vector3(0, 1.48f, 0.83f), new Vector3(1.7f, 0.66f, 0.02f), Quaternion.Euler(-18f, 0, 0));      // windshield
-            Bx(paint, 0, 1.48f, -0.53f, 1.82f, 0.7f, 0.05f);                                                             // back wall
-            mb.Box(glass, new Vector3(0, 1.52f, -0.505f), new Vector3(1.2f, 0.36f, 0.02f), Quaternion.identity);
-            // bed: floor, sides over the rear wheels, tailgate, tail lights, bumper
-            Bx(dark, 0, 0.74f, -1.62f, 1.76f, 0.05f, 2.1f);
-            foreach (float sx in new[] { -1f, 1f })
-            {
-                Bx(paint, 0.94f * sx, 0.95f, -1.62f, 0.08f, 0.62f, 2.12f);
-                Bx(cream, 0.94f * sx, 1.27f, -1.62f, 0.12f, 0.04f, 2.12f);
-            }
-            Bx(paint, 0, 0.95f, -2.66f, 1.96f, 0.62f, 0.07f);
-            Bx(cream, 0, 1.27f, -2.66f, 1.96f, 0.04f, 0.1f);
-            Bx(chrome, 0, 0.55f, -2.76f, 1.98f, 0.15f, 0.12f);
-            Bx(dark, 0, 0.58f, -0.55f, 1.9f, 0.08f, 0.06f);
-            mb.Cylinder(dark, new Vector3(0.55f, 0.36f, -2.5f), 0.4f, 0.03f, 0.03f, 8, true, cz);                          // exhaust
-            // interior: bench seat, dashboard, steering wheel
-            Bx(seat, 0, 0.98f, -0.15f, 1.66f, 0.16f, 0.55f);
-            Bx(seat, 0, 1.3f, -0.42f, 1.66f, 0.55f, 0.12f, -8f);
-            Bx(dark, 0, 1.17f, 0.72f, 1.78f, 0.24f, 0.32f);
-            Bx(cream, 0, 1.3f, 0.66f, 1.78f, 0.04f, 0.22f);
-            Bx(dark, -0.38f, 1.26f, 0.57f, 0.34f, 0.12f, 0.02f);                                                         // gauges
-            mb.Cylinder(dark, new Vector3(-0.38f, 1.24f, 0.62f), 0.2f, 0.025f, 0.03f, 8, true, Quaternion.Euler(-58f, 0, 0)); // column
-            mb.Cylinder(dark, new Vector3(-0.38f, 1.3f, 0.43f), 0.025f, 0.19f, 0.19f, 18, true, Quaternion.Euler(-58f + 90f, 0, 0) * Quaternion.Euler(90, 0, 0));
+            CarBody.Build(mb, spec, paint, cream, false, false, true);
 
             var body = new GameObject("Body");
             body.transform.SetParent(transform, false);
             body.AddComponent<MeshFilter>().sharedMesh = mb.Build("truck");
-            body.AddComponent<MeshRenderer>().sharedMaterials = mb.Materials.ToArray();
+            bodyR = body.AddComponent<MeshRenderer>();
+            bodyR.sharedMaterials = mb.Materials.ToArray();
 
             // lights (separate renderers so they can switch material)
             for (int i = 0; i < 2; i++)
             {
                 float sx = i == 0 ? -1f : 1f;
-                var h = Prim.Part(transform, PrimitiveType.Cylinder, new Vector3(0.68f * sx, 0.9f, 2.6f), new Vector3(0.17f, 0.02f, 0.17f), headOff, null, "headlamp", false);
+                var h = Prim.Part(transform, PrimitiveType.Cylinder, new Vector3(spec.headX * sx, spec.headY, spec.FrontZ + 0.012f), new Vector3(0.17f, 0.02f, 0.17f), headOff, null, "headlamp", false);
                 h.transform.localRotation = Quaternion.Euler(90, 0, 0);
                 headGlow[i] = h.GetComponent<Renderer>();
-                var tl = Prim.Part(transform, PrimitiveType.Cube, new Vector3(0.87f * sx, 1.05f, -2.7f), new Vector3(0.14f, 0.22f, 0.03f), tailIdle, null, "taillamp", false);
+                var tl = Prim.Part(transform, PrimitiveType.Cube, new Vector3((spec.halfW - 0.07f) * sx, spec.tailY, -spec.len * 0.5f - 0.012f), new Vector3(0.12f, 0.3f, 0.02f), tailIdle, null, "taillamp", false);
                 tailGlow[i] = tl.GetComponent<Renderer>();
                 var lgo = new GameObject("Headlight");
                 lgo.transform.SetParent(transform, false);
-                lgo.transform.localPosition = new Vector3(0.68f * sx, 0.9f, 2.7f);
+                lgo.transform.localPosition = new Vector3(spec.headX * sx, spec.headY, spec.FrontZ + 0.1f);
                 lgo.transform.localRotation = Quaternion.Euler(4.5f, 0, 0);
                 var l = lgo.AddComponent<Light>();
                 l.type = LightType.Spot; l.range = 80f; l.spotAngle = 68f; l.innerSpotAngle = 30f; l.intensity = 140f;
@@ -242,6 +202,8 @@ namespace TheLastCounty
             foreach (var s in new[] { engIdle, engLoad, tyres }) if (s != null && s.clip != null && !s.isPlaying) { s.time = Random.Range(0f, s.clip.length * 0.9f); s.Play(); }
             lightsOn = playerWantsLights || (DayNight.I != null && DayNight.I.IsNight);
             UIManager.I?.Notify("W/S acelerar · A/D direção · Espaço freio de mão · F faróis · V câmera · E sair");
+            if (Fuel <= 0f) UIManager.I?.Thought("O motor gira e morre. Tanque vazio — preciso de gasolina (posto ou um galão).", 5f);
+            else if (Condition <= 0f) UIManager.I?.Thought("O motor não pega. Está destruído — só um mecânico (ou um reboque) resolve.", 5f);
             GameEvents.SetFlag("drove_truck");
         }
 
@@ -306,6 +268,7 @@ namespace TheLastCounty
                 bool far = d > 140f * 140f;
                 if (far != rb.isKinematic) SetKinematic(far);
             }
+            DamageEffects();
             if (driver == null)
             {
                 FadeAudio(0f, 0f, 0f);
@@ -354,16 +317,25 @@ namespace TheLastCounty
             wc[0].steerAngle = steer; wc[1].steerAngle = steer;
 
             float motor = 0f, brake = 0f;
+            // a beaten engine loses power and, near the end, misfires; no fuel or a dead engine: no drive at all
+            float power = Condition >= 60f ? 1f : Mathf.Lerp(0.45f, 1f, Condition / 60f);
+            if (driver != null && Condition < 25f && !EngineDead)
+            {
+                stutterT -= dt;
+                if (stutterT <= 0f) { stutterT = Random.Range(1.5f, 4f); stutterCut = 0.35f; }
+                if (stutterCut > 0f) { stutterCut -= dt; power = 0f; }
+            }
+            if (EngineDead) power = 0f;
             if (driver == null) brake = HandbrakeTorque;
             else if (throttleSm > 0.05f)
             {
                 if (spd < -0.6f) brake = BrakeTorque * throttleSm;
-                else motor = MotorTorque * throttleSm * Mathf.Clamp01(1f - spd / TopSpeed);
+                else motor = MotorTorque * power * throttleSm * Mathf.Clamp01(1f - spd / (TopSpeed * Mathf.Lerp(0.7f, 1f, power)));
             }
             else if (throttleSm < -0.05f)
             {
                 if (spd > 0.6f) brake = BrakeTorque * -throttleSm;
-                else motor = MotorTorque * 0.6f * throttleSm * Mathf.Clamp01(1f + spd / ReverseMax);
+                else motor = MotorTorque * power * 0.6f * throttleSm * Mathf.Clamp01(1f + spd / ReverseMax);
             }
             else brake = aspd < 0.5f ? 900f : 120f;     // engine braking; holds the truck when stopped
             bool hand = driver != null && GameInput.HandbrakeHeld;
@@ -374,6 +346,13 @@ namespace TheLastCounty
                 wc[i].brakeTorque = brake * (rear ? 0.8f : 1f) + (hand && rear ? HandbrakeTorque : 0f);
             }
             AntiRollBar(wc[0], wc[1]); AntiRollBar(wc[2], wc[3]);
+            if (driver != null && !EngineDead)
+            {
+                Fuel = Mathf.Max(0f, Fuel - (rb.linearVelocity.magnitude * dt * FuelPerMetre + dt * FuelIdle));
+                if (Fuel <= 0f && !warnedFuel) { warnedFuel = true; UIManager.I?.Thought("O motor engasga e apaga. Acabou a gasolina.", 5f); }
+            }
+            if (Fuel > 0f) warnedFuel = false;
+            ImpactAssist();
             rb.AddForce(-transform.up * rb.linearVelocity.sqrMagnitude * 3.5f);    // a little downforce keeps it planted
             bool braking = driver != null && (brake > 1000f || hand);
             for (int i = 0; i < 2; i++) if (tailGlow[i] != null) tailGlow[i].sharedMaterial = braking ? tailOn : tailIdle;
@@ -448,6 +427,7 @@ namespace TheLastCounty
             }
 
             float idleV = 0.55f * (1f - Mathf.Clamp01(Mathf.Abs(throttleSm)) * 0.6f), loadV = 0.15f + Mathf.Abs(throttleSm) * 0.6f;
+            if (EngineDead) { idleV = 0f; loadV = 0f; }
             FadeAudio(idleV, loadV, Mathf.Clamp01(SpeedKmh / 60f) * 0.6f * (IsGrounded() ? 1f : 0f));
             float pitch = 0.75f + rpm01 * 1.9f;
             if (engIdle != null) engIdle.pitch = pitch;
@@ -466,12 +446,108 @@ namespace TheLastCounty
             if (tyres != null) { tyres.volume = Mathf.MoveTowards(tyres.volume, tyre * vol, k); if (tyres.volume <= 0f && tyres.isPlaying && driver == null) tyres.Stop(); }
         }
 
+        // ------------------------------------------------------------------ fuel, damage, service
+
+        public void ApplyDamage(float amount)
+        {
+            float before = Condition;
+            Condition = Mathf.Clamp(Condition - amount, 0f, 100f);
+            TotalDamageTaken += before - Condition;
+            if (driver == null) return;
+            if (before >= 60f && Condition < 60f) UIManager.I?.Notify("A caminhonete está avariada: perdeu potência");
+            if (before >= 25f && Condition < 25f) UIManager.I?.Notify("Motor falhando — procure um mecânico");
+            if (Condition <= 0f && !warnedDead) { warnedDead = true; UIManager.I?.Thought("Vapor saindo do capô. O motor morreu de vez.", 5f); }
+        }
+
+        public void Refuel(float pct) { Fuel = Mathf.Clamp(Fuel + pct, 0f, 100f); warnedFuel = false; }
+        public void Repair() { Condition = 100f; warnedDead = false; ApplyLook(); }
+        /// <summary>Loading a save (or a new game).</summary>
+        public void SetState(float fuel, float condition) { Fuel = Mathf.Clamp(fuel, 0f, 100f); Condition = Mathf.Clamp(condition, 0f, 100f); warnedFuel = Fuel <= 0f; warnedDead = Condition <= 0f; ApplyLook(); }
+
+        void ApplyLook()
+        {
+            if (bodyR == null) return;
+            if (bodyMpb == null) bodyMpb = new MaterialPropertyBlock();
+            float wear = Mathf.Clamp01((100f - Condition) / 100f);
+            // per material: darken each one's own colour (one shared colour turned the glass, trims and tyres white)
+            var mats = bodyR.sharedMaterials;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                bodyMpb.Clear();
+                var m = mats[i];
+                if (wear > 0.02f && m != null && m.HasProperty("_BaseColor") && m.renderQueue < 3000)
+                {
+                    Color c = m.GetColor("_BaseColor");
+                    Color t = Color.Lerp(c, new Color(c.r * 0.5f, c.g * 0.46f, c.b * 0.42f, c.a), wear);
+                    bodyMpb.SetColor("_BaseColor", t);
+                }
+                bodyR.SetPropertyBlock(bodyMpb, i);
+            }
+            // a front-end crash takes out a headlight
+            if (headGlow[1] != null && heads[1] != null)
+            {
+                bool broken = Condition < 30f;
+                heads[1].intensity = broken ? 0f : 140f;
+                if (broken) headGlow[1].sharedMaterial = headOff;
+            }
+        }
+
+        float lookCondition = -1f;
+        void DamageEffects()
+        {
+            if (Mathf.Abs(lookCondition - Condition) > 2f) { lookCondition = Condition; ApplyLook(); }
+            if (Condition >= 50f) return;
+            smokeT -= Time.deltaTime;
+            if (smokeT > 0f) return;
+            float bad = 1f - Condition / 50f;
+            smokeT = Mathf.Lerp(0.45f, 0.08f, bad) * (driver != null ? 1f : 2.5f);
+            var c = Color.Lerp(new Color(0.75f, 0.75f, 0.75f, 0.35f), new Color(0.08f, 0.08f, 0.08f, 0.6f), bad);
+            FX.Smoke(transform.TransformPoint(new Vector3(0f, 1.15f, 2.0f)), Vector3.up + transform.forward * 0.2f, 1, c, Mathf.Lerp(0.5f, 1.1f, bad));
+        }
+
+        /// <summary>Just before contact: light props become dynamic (so they are pushed), people fall out of the way.</summary>
+        void ImpactAssist()
+        {
+            float sp = rb.linearVelocity.magnitude;
+            if (sp < 1.2f) return;
+            Vector3 fwd = Vector3.Dot(rb.linearVelocity, transform.forward) >= 0f ? Vector3.forward : Vector3.back;
+            float reach = 0.6f + sp * 0.07f;
+            Vector3 c = transform.TransformPoint(new Vector3(0f, 1.0f, fwd.z * (2.7f + reach)));
+            int n = Physics.OverlapBoxNonAlloc(c, new Vector3(1.15f, 0.95f, reach), probe, transform.rotation, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var col = probe[i];
+                if (col == null || col.attachedRigidbody == rb) continue;
+                var pu = col.GetComponent<Pushable>();
+                if (pu != null) { pu.Release(); continue; }
+                var npc = col.GetComponentInParent<NpcCharacter>();
+                if (npc != null && sp > 2.2f && !npc.KnockedDown)
+                {
+                    npc.Knock(rb.linearVelocity, sp * 3.6f);
+                    rb.linearVelocity *= 0.93f;
+                    AudioManager.At(SoundBank.I?.CarCrash, npc.transform.position + Vector3.up, Mathf.Clamp01(sp / 20f) * 0.6f, 0.1f, 2f, 40f);
+                    ApplyDamage(Mathf.Max(0f, sp - 6f) * 0.6f);
+                    if (driver != null && (!lastHit.TryGetValue(npc, out float t0) || Time.time - t0 > 60f))
+                    {
+                        lastHit[npc] = Time.time;
+                        Reputation.Change(-3, "atropelou " + npc.npcName);
+                    }
+                }
+            }
+        }
+
         void OnCollisionEnter(Collision c)
         {
             if (crashCd > 0f || c.collider is TerrainCollider) return;
             float v = c.relativeVelocity.magnitude;
             if (v < 2.5f) return;
             crashCd = 0.4f;
+            // damage follows how hard the truck itself was stopped (impulse / mass): a trash can barely counts, a pole or a wall a lot
+            float dv = c.impulse.magnitude / Mathf.Max(1f, rb.mass);
+            var other = c.rigidbody;
+            if (other != null && !other.isKinematic && other.mass < 120f) dv *= 0.3f;
+            float hurt = Mathf.Max(0f, dv - 3f) * 4.5f;   // ~17% at 25 km/h into a wall, ~50% at 50, a wreck at 80
+            if (hurt > 0.5f) ApplyDamage(hurt);
             AudioManager.At(SoundBank.I?.CarCrash, c.GetContact(0).point, Mathf.Clamp01(v / 14f), 0.1f, 3f, 70f);
             if (driver != null) driver.Shake(Mathf.Clamp01(v / 20f) * 0.6f);
             // hitting a person or a gang member hurts them; the driver takes a knock in heavy crashes
@@ -486,8 +562,20 @@ namespace TheLastCounty
     public class VehicleEntry : Interactable
     {
         public Vehicle vehicle;
-        public override string Prompt => "Dirigir a caminhonete";
+        bool UseCan(PlayerController p) => vehicle != null && vehicle.Fuel < 75f && p != null && p.Inv.HasItem(Economy.JerricanId);
+        public override string Prompt => UseCan(PlayerController.I) ? "Abastecer com o galão de gasolina" : "Dirigir a caminhonete";
         public override bool CanInteract => base.CanInteract && vehicle != null && !vehicle.Driving && !vehicle.JustExited;
-        public override void Interact(PlayerController p) => vehicle.Enter(p);
+        public override void Interact(PlayerController p)
+        {
+            if (UseCan(p))
+            {
+                p.Inv.RemoveItem(Economy.JerricanId);
+                vehicle.Refuel(Economy.JerricanFuel);
+                AudioManager.At(SoundBank.I?.CarDoorClose, vehicle.transform.position, 0.4f, 0.1f, 2f, 20f);
+                UIManager.I?.Notify("+" + Mathf.RoundToInt(Economy.JerricanFuel) + "% de combustível (galão)");
+                return;
+            }
+            vehicle.Enter(p);
+        }
     }
 }

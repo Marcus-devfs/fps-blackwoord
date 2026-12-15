@@ -14,6 +14,8 @@ namespace TheLastCounty
         public static float MouseSensitivity = 1f;
         public static bool InvertY = false;
         public static bool BlockGameplay;
+        /// <summary>Smoke test: overrides the movement keys.</summary>
+        public static Vector2? DebugMove;
 
 #if ENABLE_INPUT_SYSTEM
         static bool K(Key k) { var kb = Keyboard.current; return kb != null && kb[k].isPressed; }
@@ -24,6 +26,7 @@ namespace TheLastCounty
         {
             get
             {
+                if (DebugMove.HasValue) return DebugMove.Value;
                 float x = (K(Key.D) || K(Key.RightArrow) ? 1f : 0f) - (K(Key.A) || K(Key.LeftArrow) ? 1f : 0f);
                 float y = (K(Key.W) || K(Key.UpArrow) ? 1f : 0f) - (K(Key.S) || K(Key.DownArrow) ? 1f : 0f);
                 var v = new Vector2(x, y);
@@ -80,6 +83,7 @@ namespace TheLastCounty
         {
             get
             {
+                if (DebugMove.HasValue) return DebugMove.Value;
                 float x = (K(KeyCode.D) || K(KeyCode.RightArrow) ? 1f : 0f) - (K(KeyCode.A) || K(KeyCode.LeftArrow) ? 1f : 0f);
                 float y = (K(KeyCode.W) || K(KeyCode.UpArrow) ? 1f : 0f) - (K(KeyCode.S) || K(KeyCode.DownArrow) ? 1f : 0f);
                 var v = new Vector2(x, y);

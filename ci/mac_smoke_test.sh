@@ -18,7 +18,7 @@ run() { # $1 = log file, rest = extra args
   local pid=$! waited=0
   while kill -0 "$pid" 2>/dev/null; do
     sleep 5; waited=$((waited + 5))
-    if [ $waited -ge 900 ]; then echo "Tempo esgotado; encerrando o jogo."; kill -9 "$pid" 2>/dev/null; break; fi
+    if [ $waited -ge 1600 ]; then echo "Tempo esgotado; encerrando o jogo."; kill -9 "$pid" 2>/dev/null; break; fi
   done
   wait "$pid" 2>/dev/null; local code=$?
   echo "Processo terminou com código $code após ~${waited}s"

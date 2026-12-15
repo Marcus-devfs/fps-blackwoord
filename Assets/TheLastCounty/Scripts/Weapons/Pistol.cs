@@ -27,6 +27,8 @@ namespace TheLastCounty
         PlayerController owner;
         Transform holder, gun, slide, mag, armR, armL, muzzle, sight;
         FpsArms arms; float leftAwayT;
+        Transform slideGrab; bool rackOnReload; float triggerT;
+        Vector3 moveLag;                   // body velocity in player space, smoothed: the gun trails strafes, jumps and landings
         Renderer flashQuad;
         Vector3 hipPos = new Vector3(0.125f, -0.115f, 0.315f);
         Vector3 adsPos;
@@ -124,6 +126,10 @@ namespace TheLastCounty
                 lgo.GetComponent<MeshRenderer>().enabled = false;
                 arms.magGrab = mag.NewChild("MagGrab", new Vector3(-0.012f, -0.15f, -0.09f));
                 arms.magGrab.localRotation = FpsArms.HandFrame(false, new Vector3(0.3f, 0.8f, 0.5f), new Vector3(-1f, 0f, -0.2f));
+                // empty-gun reload: the support hand comes over the top and racks the slide (rides the slide back)
+                slideGrab = slide.NewChild("SlideGrab", new Vector3(-0.055f, 0.045f, -0.085f));
+                slideGrab.localRotation = FpsArms.HandFrame(false, new Vector3(1f, -0.45f, 0.1f), new Vector3(-0.35f, 1f, -0.1f));
+                arms.altL = slideGrab;
             }
             mountLight = gun.NewChild("MountedLight", new Vector3(0, -0.012f, 0.07f));
             {
@@ -266,6 +272,14 @@ namespace TheLastCounty
                 if (prev > 0.55f - 0.13f && meleeT <= 0.55f - 0.13f) MeleeHit();
             }
 
+            // ---- hands: trigger finger, slide rack
+            triggerT = Mathf.MoveTowards(triggerT, 0f, dt * 9f);
+            if (arms != null)
+            {
+                arms.trigger = triggerT;
+                arms.altLW = rackOnReload && Reloading ? Mathf.SmoothStep(0f, 1f, (reloadT - 0.9f) / 0.14f) * (1f - Mathf.SmoothStep(0f, 1f, (reloadT - 1.26f) / 0.16f)) : 0f;
+            }
+
             // ---- slide
             if (!slideLocked) slideT = Mathf.MoveTowards(slideT, 0f, dt * 14f);
             slide.localPosition = new Vector3(0, 0, -0.045f * slideT);
@@ -281,6 +295,11 @@ namespace TheLastCounty
             float bobAmp = (1f - aimT * 0.85f) * Mathf.Clamp01(spd * 1.5f);
             Vector3 bob = new Vector3(Mathf.Sin(t * (owner.IsSprinting ? 11f : 8f)) * 0.008f, Mathf.Abs(Mathf.Cos(t * (owner.IsSprinting ? 11f : 8f))) * 0.01f, 0f) * bobAmp;
             Vector3 breathe = new Vector3(0, Mathf.Sin(t * 1.6f) * 0.0015f, 0) * (1f - aimT * 0.7f);
+            Vector3 lv = owner.transform.InverseTransformDirection(owner.Velocity);
+            lv.x = Mathf.Clamp(lv.x, -6f, 6f); lv.y = Mathf.Clamp(lv.y, -8f, 8f); lv.z = Mathf.Clamp(lv.z, -6f, 6f);
+            moveLag = Vector3.Lerp(moveLag, lv, 1f - Mathf.Exp(-dt * 6f));
+            float lagAmt = 1f - aimT * 0.8f;
+            Vector3 lagPos = new Vector3(-moveLag.x * 0.0035f, -moveLag.y * 0.004f, -moveLag.z * 0.0015f) * lagAmt;
 
             // recoil springs
             posVel += (-posOffset * 140f - posVel * 18f) * dt;
@@ -291,10 +310,12 @@ namespace TheLastCounty
             Vector3 basePos = Vector3.Lerp(hipPos, adsPos, aimT);
             Vector3 sprintPos = new Vector3(0.02f, -0.04f, -0.02f) * sprintT;
             Vector3 crouchPos = owner.IsCrouching ? new Vector3(-0.01f, 0.005f, 0) * (1f - aimT) : Vector3.zero;
-            gun.localPosition = basePos + sprintPos + crouchPos + bob + breathe + posOffset + meleePos
+            gun.localPosition = basePos + sprintPos + crouchPos + bob + breathe + lagPos + posOffset + meleePos
                                 + new Vector3(sway.x, sway.y, 0) + new Vector3(0.03f * equipT, -0.28f * equipT - reloadDrop, -0.06f * equipT);
             // draw/holster: the gun comes up from the hip holster, muzzle rising, instead of popping in
-            gun.localRotation = Quaternion.Euler(rotOffset.x - sprintT * 22f + meleePitch + reloadDrop * 300f + 55f * equipT, rotOffset.y - sprintT * 28f + sway.x * 200f + meleeYaw - 20f * equipT, -reloadRoll + sprintT * 12f + rotOffset.z + 25f * equipT);
+            gun.localRotation = Quaternion.Euler(rotOffset.x - sprintT * 22f + meleePitch + reloadDrop * 300f + 55f * equipT + moveLag.y * 0.7f * lagAmt,
+                                                 rotOffset.y - sprintT * 28f + sway.x * 200f + meleeYaw - 20f * equipT,
+                                                 -reloadRoll + sprintT * 12f + rotOffset.z + 25f * equipT - moveLag.x * 1.4f * lagAmt);
             armL.gameObject.SetActive(!(Reloading && reloadT > 0.1f && reloadT < 1.4f) && meleeT <= 0f);
             if (arms != null)
             {
@@ -319,7 +340,7 @@ namespace TheLastCounty
 
         void Fire()
         {
-            Mag--; lastShot = Time.time;
+            Mag--; lastShot = Time.time; triggerT = 1f;
             GameEvents.Add("shots_fired");
             var cam = owner.cam.transform;
             float sp = CurrentSpread();
@@ -395,7 +416,7 @@ namespace TheLastCounty
         public void StartReload()
         {
             if (Reloading || Mag >= MagSize || owner.Inv.AmmoReserve <= 0) return;
-            Reloading = true; reloadT = 0f;
+            Reloading = true; reloadT = 0f; rackOnReload = slideLocked;
             AudioManager.UI(SoundBank.I?.Reload, 0.85f);
         }
 

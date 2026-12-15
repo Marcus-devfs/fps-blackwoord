@@ -424,57 +424,130 @@ namespace TheLastCounty
             NightLights.Add(l); NightEmissives.Add(bulb.GetComponent<Renderer>());
         }
 
-        public static GameObject Car(Transform parent, Vector3 pos, float yRot, Material paint, bool police = false, bool wrecked = false, bool pickup = false)
+        /// <summary>Footprint of a parked (static) car: used to keep parked cars from overlapping each other and the traffic lanes.</summary>
+        public struct CarSpot { public Vector2 c; public float yaw, halfLen, halfW; public string name; }
+        public static readonly List<CarSpot> ParkedCars = new List<CarSpot>();
+
+        /// <summary>True when two oriented rectangles (plus a clearance) overlap (separating axis test).</summary>
+        public static bool Overlaps(CarSpot a, CarSpot b, float clearance = 0.3f)
         {
+            Vector2 d = b.c - a.c;
+            float ra = a.yaw * Mathf.Deg2Rad, rb = b.yaw * Mathf.Deg2Rad;
+            Vector2 af = new Vector2(Mathf.Sin(ra), Mathf.Cos(ra)), ar = new Vector2(af.y, -af.x);
+            Vector2 bf = new Vector2(Mathf.Sin(rb), Mathf.Cos(rb)), br = new Vector2(bf.y, -bf.x);
+            foreach (var ax in new[] { af, ar, bf, br })
+            {
+                float pa = a.halfLen * Mathf.Abs(Vector2.Dot(af, ax)) + a.halfW * Mathf.Abs(Vector2.Dot(ar, ax));
+                float pb = b.halfLen * Mathf.Abs(Vector2.Dot(bf, ax)) + b.halfW * Mathf.Abs(Vector2.Dot(br, ax));
+                if (Mathf.Abs(Vector2.Dot(d, ax)) > pa + pb + clearance) return false;
+            }
+            return true;
+        }
+
+        /// <summary>Moves a parked car along its own axis (then sideways) until it clears the cars already parked.</summary>
+        static Vector3 ClearParking(Vector3 pos, float yRot, CarBody.Spec spec, string name)
+        {
+            var me = new CarSpot { c = new Vector2(pos.x, pos.z), yaw = yRot, halfLen = spec.len * 0.5f, halfW = spec.halfW, name = name };
+            Vector2 f = new Vector2(Mathf.Sin(yRot * Mathf.Deg2Rad), Mathf.Cos(yRot * Mathf.Deg2Rad)), r = new Vector2(f.y, -f.x);
+            float[] along = { 0f, 1.5f, -1.5f, 3f, -3f, 4.5f, -4.5f, 6f, -6f };
+            float[] side = { 0f, 1.2f, -1.2f, 2.4f, -2.4f };
+            foreach (float sd in side)
+                foreach (float a in along)
+                {
+                    var t = me; t.c = me.c + f * a + r * sd;
+                    bool hit = false;
+                    foreach (var o in ParkedCars) if (Overlaps(t, o)) { hit = true; break; }
+                    if (hit) continue;
+                    ParkedCars.Add(t);
+                    if (a != 0f || sd != 0f) { var g = WorldMap.Ground(t.c, 0f); pos = new Vector3(g.x, pos.y + (g.y - WorldMap.GroundHeight(pos.x, pos.z)), g.z); }
+                    return pos;
+                }
+            ParkedCars.Add(me);
+            Debug.LogWarning("[Props] carro estacionado sem vaga livre: " + name + " em " + pos);
+            return pos;
+        }
+
+        public static GameObject Car(Transform parent, Vector3 pos, float yRot, Material paint, bool police = false, bool wrecked = false, bool pickup = false, bool parked = true)
+        {
+            var spec = pickup ? CarBody.Pickup() : CarBody.Sedan();
+            if (parked) pos = ClearParking(pos, yRot, spec, (police ? "PoliceCar" : pickup ? "Pickup" : "Car") + "@" + parent?.name);
             var k = new Kit(police ? "PoliceCar" : (pickup ? "Pickup" : "Car"), parent, pos, yRot);
             k.surface = Surface.Metal;
-            float len = pickup ? 5.2f : 4.8f;
-            k.Box(paint, new Vector3(0, 0.75f, 0), new Vector3(1.9f, 0.6f, len));
+            if (Vegetation.I != null) Vegetation.I.NoVegetation.Add(new Rect(pos.x - 3.4f, pos.z - 3.4f, 6.8f, 6.8f));
+            SeatOnWheels(k.root, pos, yRot, spec, wrecked ? 0.2f : 0f);
+
+            CarBody.Build(k.mb, spec, CleanPaint(paint), police ? WM.White : null);
+            // colliders: lower body, cabin, pickup bed
+            float F = spec.FrontZ, Rz = -spec.len * 0.5f;
+            k.Collider(new Vector3(0, (0.12f + spec.belt) * 0.5f, (spec.lowerZ0 + F) * 0.5f), new Vector3(2f * spec.halfW, spec.belt - 0.12f, F - spec.lowerZ0), Quaternion.identity);
+            float c0 = spec.cabZ[0], c1 = spec.cabZ[spec.cabZ.Length - 1];
+            k.Collider(new Vector3(0, (spec.belt + spec.RoofY) * 0.5f, (spec.roofZ0 + spec.roofZ1) * 0.5f), new Vector3(2f * spec.cabHalfW - 0.1f, spec.RoofY - spec.belt, (c1 - c0) * 0.75f), Quaternion.identity);
             if (pickup)
             {
-                k.Box(paint, new Vector3(0, 1.4f, 0.3f), new Vector3(1.75f, 0.7f, 1.6f));
-                k.Box(paint, new Vector3(0.9f, 1.25f, -1.4f), new Vector3(0.08f, 0.4f, 2.2f), false);
-                k.Box(paint, new Vector3(-0.9f, 1.25f, -1.4f), new Vector3(0.08f, 0.4f, 2.2f), false);
-                k.Box(paint, new Vector3(0, 1.25f, -2.55f), new Vector3(1.8f, 0.4f, 0.08f), false);
-                k.mb.Box(WM.Glass, new Vector3(0, 1.45f, 1.12f), new Vector3(1.6f, 0.55f, 0.05f), Quaternion.Euler(-20, 0, 0));
+                float bz1 = spec.lowerZ0;
+                k.Collider(new Vector3(0, (0.12f + spec.bedFloor) * 0.5f, (Rz + bz1) * 0.5f), new Vector3(2f * spec.halfW, spec.bedFloor - 0.12f, bz1 - Rz), Quaternion.identity);
+                foreach (float sx in new[] { -1f, 1f })
+                    k.Collider(new Vector3(sx * (spec.halfW - 0.065f), (spec.bedFloor + spec.bedTop) * 0.5f, (Rz + bz1) * 0.5f), new Vector3(0.13f, spec.bedTop - spec.bedFloor, bz1 - Rz), Quaternion.identity);
+                k.Collider(new Vector3(0, (spec.bedFloor + spec.bedTop) * 0.5f, Rz + 0.04f), new Vector3(2f * spec.halfW, spec.bedTop - spec.bedFloor, 0.08f), Quaternion.identity);
             }
-            else
-            {
-                k.Box(paint, new Vector3(0, 1.38f, -0.25f), new Vector3(1.7f, 0.62f, 2.4f));
-                k.mb.Box(WM.Glass, new Vector3(0, 1.38f, 0.98f), new Vector3(1.55f, 0.55f, 0.05f), Quaternion.Euler(-30, 0, 0));
-                k.mb.Box(WM.Glass, new Vector3(0, 1.38f, -1.47f), new Vector3(1.55f, 0.5f, 0.05f), Quaternion.Euler(25, 0, 0));
-            }
-            k.mb.Box(WM.Glass, new Vector3(0.86f, 1.42f, pickup ? 0.3f : -0.25f), new Vector3(0.02f, 0.45f, pickup ? 1.3f : 2.1f));
-            k.mb.Box(WM.Glass, new Vector3(-0.86f, 1.42f, pickup ? 0.3f : -0.25f), new Vector3(0.02f, 0.45f, pickup ? 1.3f : 2.1f));
-            k.mb.Box(WM.Chrome, new Vector3(0, 0.55f, len * 0.5f + 0.05f), new Vector3(1.9f, 0.18f, 0.1f));
-            k.mb.Box(WM.Chrome, new Vector3(0, 0.55f, -len * 0.5f - 0.05f), new Vector3(1.9f, 0.18f, 0.1f));
-            k.mb.Box(WM.Headlight, new Vector3(0.65f, 0.85f, len * 0.5f + 0.01f), new Vector3(0.3f, 0.15f, 0.04f));
-            k.mb.Box(WM.Headlight, new Vector3(-0.65f, 0.85f, len * 0.5f + 0.01f), new Vector3(0.3f, 0.15f, 0.04f));
-            k.mb.Box(WM.Tail, new Vector3(0.7f, 0.85f, -len * 0.5f - 0.01f), new Vector3(0.25f, 0.12f, 0.04f));
-            k.mb.Box(WM.Tail, new Vector3(-0.7f, 0.85f, -len * 0.5f - 0.01f), new Vector3(0.25f, 0.12f, 0.04f));
-            foreach (var wx in new[] { -0.88f, 0.88f })
-                foreach (var wz in new[] { -len * 0.32f, len * 0.32f })
-                {
-                    float sink = wrecked && wx > 0 && wz > 0 ? 0.25f : 0f;
-                    k.mb.Cylinder(WM.Tire, new Vector3(wx - 0.13f * Mathf.Sign(wx), 0.38f - sink, wz), 0.26f, 0.38f, 0.38f, 12, true, Quaternion.Euler(0, 0, -90f * Mathf.Sign(wx)));
-                    k.mb.Cylinder(WM.Chrome, new Vector3(wx + 0.135f * Mathf.Sign(wx), 0.38f - sink, wz), 0.01f, 0.2f, 0.2f, 10, true, Quaternion.Euler(0, 0, -90f * Mathf.Sign(wx)));
-                }
+
             if (police)
             {
-                k.mb.Box(WM.White, new Vector3(0.951f, 0.78f, 0.2f), new Vector3(0.01f, 0.35f, 2.2f));
-                k.mb.Box(WM.White, new Vector3(-0.951f, 0.78f, 0.2f), new Vector3(0.01f, 0.35f, 2.2f));
-                k.mb.Box(WM.Black, new Vector3(0, 1.72f, -0.2f), new Vector3(1.2f, 0.06f, 0.3f));
-                var red = Prim.Part(k.root, PrimitiveType.Cube, new Vector3(0.35f, 1.8f, -0.2f), new Vector3(0.45f, 0.12f, 0.22f), WM.LightBarRed, null, "barR", false);
-                var blue = Prim.Part(k.root, PrimitiveType.Cube, new Vector3(-0.35f, 1.8f, -0.2f), new Vector3(0.45f, 0.12f, 0.22f), WM.LightBarBlue, null, "barB", false);
-                var lr = new GameObject("BarLightR").AddComponent<Light>(); lr.transform.SetParent(k.root, false); lr.transform.localPosition = new Vector3(0.5f, 2.1f, -0.2f);
+                // black-and-white: white doors, roof light bar
+                foreach (float sx in new[] { -1f, 1f })
+                    k.mb.Box(WM.White, new Vector3(sx * (spec.halfW + 0.003f), spec.belt - 0.26f, 0.3f), new Vector3(0.01f, 0.3f, 1.0f));
+                float ry = spec.RoofY;
+                k.mb.Box(WM.Black, new Vector3(0, ry + 0.03f, -0.25f), new Vector3(1.2f, 0.06f, 0.3f));
+                var red = Prim.Part(k.root, PrimitiveType.Cube, new Vector3(0.35f, ry + 0.11f, -0.25f), new Vector3(0.45f, 0.12f, 0.22f), WM.LightBarRed, null, "barR", false);
+                var blue = Prim.Part(k.root, PrimitiveType.Cube, new Vector3(-0.35f, ry + 0.11f, -0.25f), new Vector3(0.45f, 0.12f, 0.22f), WM.LightBarBlue, null, "barB", false);
+                var lr = new GameObject("BarLightR").AddComponent<Light>(); lr.transform.SetParent(k.root, false); lr.transform.localPosition = new Vector3(0.5f, ry + 0.4f, -0.25f);
                 lr.type = LightType.Point; lr.color = new Color(1f, 0.1f, 0.1f); lr.range = 14f; lr.shadows = LightShadows.None;
-                var lb = new GameObject("BarLightB").AddComponent<Light>(); lb.transform.SetParent(k.root, false); lb.transform.localPosition = new Vector3(-0.5f, 2.1f, -0.2f);
+                var lb = new GameObject("BarLightB").AddComponent<Light>(); lb.transform.SetParent(k.root, false); lb.transform.localPosition = new Vector3(-0.5f, ry + 0.4f, -0.25f);
                 lb.type = LightType.Point; lb.color = new Color(0.15f, 0.3f, 1f); lb.range = 14f; lb.shadows = LightShadows.None;
                 var flasher = k.root.gameObject.AddComponent<PoliceFlasher>();
                 flasher.red = lr; flasher.blue = lb; flasher.redR = red.GetComponent<Renderer>(); flasher.blueR = blue.GetComponent<Renderer>();
             }
-            var go = k.Finish();
+            k.Finish();
             return k.root.gameObject;
+        }
+
+        static readonly Dictionary<Material, Material> cleanPaint = new Dictionary<Material, Material>();
+        /// <summary>The WM car paints carry a concrete grain texture that streaks on the lofted body: plain glossy copy.</summary>
+        static Material CleanPaint(Material m)
+        {
+            if (m == null) return null;
+            if (!cleanPaint.TryGetValue(m, out var c))
+            {
+                c = new Material(m) { name = m.name + "_clean" };
+                if (c.HasProperty("_BaseMap")) c.SetTexture("_BaseMap", null);
+                if (c.HasProperty("_MainTex")) c.SetTexture("_MainTex", null);
+                cleanPaint[m] = c;
+            }
+            return c;
+        }
+
+        /// <summary>
+        /// Rests a parked car on its four tyres: samples the surface (road ribbon, sidewalk or terrain) under each
+        /// wheel and sets height, pitch and roll from them, so cars neither sink into the raised asphalt nor float on
+        /// slopes. The caller's offset from the terrain (pos.y - terrain) is kept (e.g. a wreck half sunk in mud);
+        /// sinkFR lowers the front-right corner (a flat tyre).
+        /// </summary>
+        static void SeatOnWheels(Transform root, Vector3 pos, float yRot, CarBody.Spec s, float sinkFR)
+        {
+            Physics.SyncTransforms();
+            float off = pos.y - WorldMap.GroundHeight(pos.x, pos.z);
+            var q = Quaternion.Euler(0, yRot, 0);
+            float H(float x, float z)
+            {
+                var p = pos + q * new Vector3(x, 0f, z);
+                float g = WorldMap.GroundHeight(p.x, p.z);
+                return Ext.StandHeight(new Vector3(p.x, g, p.z), g);
+            }
+            float fl = H(-s.track, s.axleF), fr = H(s.track, s.axleF) - sinkFR, rl = H(-s.track, s.axleR), rr = H(s.track, s.axleR);
+            float pitch = Mathf.Clamp(-Mathf.Atan2((fl + fr - rl - rr) * 0.5f, s.axleF - s.axleR) * Mathf.Rad2Deg, -12f, 12f);
+            float roll = Mathf.Clamp(Mathf.Atan2((fr + rr - fl - rl) * 0.5f, 2f * s.track) * Mathf.Rad2Deg, -12f, 12f);
+            root.position = new Vector3(pos.x, (fl + fr + rl + rr) * 0.25f + off, pos.z);
+            root.rotation = q * Quaternion.Euler(pitch, 0f, roll);
         }
 
         public static void GasPump(Kit k, Vector3 p, float rot)

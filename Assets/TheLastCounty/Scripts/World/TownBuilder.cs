@@ -78,6 +78,7 @@ namespace TheLastCounty
         void BuildTown()
         {
             var parent = root.NewChild("Town");
+            townRoot = parent;
             var doors = new List<DoorInteractable>();
 
             // ---------------- sidewalks

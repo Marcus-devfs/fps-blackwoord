@@ -1,0 +1,212 @@
+# THE LAST COUNTY — Continuidade de sessão
+
+## Etapa 1 — Modernização visual (primeira pessoa, armas, NPCs) — 2026-12-14
+
+Branch: `claude/laughing-cerf-g59c5z` (contém `claude/cool-edison-cokrr5` + 1 commit). Alterações **não commitadas**.
+
+### Arquitetura encontrada (resumo)
+- Tudo é montado por código: não há Animator Controllers nem prefabs. Câmera principal + câmera overlay de viewmodel (layer 30, sem sombras) em `PlayerController`.
+- Personagens: MakeHuman (CC0) em `Resources/Characters/Meshes/*.bytes` (formato TLCC), mocap CMU em `Resources/Characters/Anim`, misturados por `HumanAnimator` (`Characters/Humans.cs`).
+- Braços FPS: malha da própria Harper recortada nos braços + IK de dois ossos (`Characters/FpsArms.cs`). Não existe corpo completo da Harper em uso no jogo (só o modelo `harper` reaproveitado nos braços).
+- Armas: pistola e rifle com modelos reais Poly Haven (CC0); escopeta procedural (não há escopeta CC0 no Poly Haven).
+
+### 1. O que foi implementado
+**Mãos/braços em primeira pessoa (`FpsArms.cs`)**
+- Perfis de dedos por empunhadura (`Grip`: Pistol, ForeEnd, Fist, Shell, Bolt) com transição suave; antes todas as armas e a lanterna usavam a pose fixa da pistola.
+- Dedo do gatilho anima a cada disparo (`trigger`).
+- Alvos secundários de IK (`altR/altL` + pesos) para manipulação de peças.
+- `ViewmodelShade`: o viewmodel não recebe sombras (câmera overlay), então mãos e arma ficavam iluminadas pelo sol mesmo dentro de casa. Agora sondas em direção ao sol escurecem as cores-base até o nível só-ambiente quando à sombra (property blocks, removidos ao sol).
+
+**Armas**
+- Pistola: mão esquerda puxa o ferrolho quando a recarga é com arma vazia (slide travado); gatilho; inércia de movimento (strafe inclina, pulo/aterrissagem levantam/abaixam).
+- Rifle: mão direita vai ao manete do ferrolho a cada ciclo; na recarga o ferrolho fica aberto, a mão alimenta cartuchos (cartucho visível na mão) e fecha o ferrolho no fim. Atirar durante a recarga primeiro fecha o ferrolho.
+- Rifle: **correção** — a luneta/cano ficavam ~1,7 cm fora do eixo da câmera na mira (o centro do modelo real não é x=0). Mira e cano agora no eixo real.
+- Escopeta: mão esquerda sai da telha, busca cartucho, volta à janela de carga e empurra cada cartucho (cartucho visível). Geometria refeita com seções arredondadas (`MeshBuilder.Loft`): receptor, coronha inteiriça com punho fino, telha com sulcos, boca do cano e tampa do tubo.
+- Lanterna na mão: punho fechado em volta do corpo.
+- Balanceamento (dano, munição, tempos de recarga, inventário) **inalterado**.
+
+**NPCs (`Humans.cs`, `NpcCharacter.cs`)**
+- `FaceRig`: o esqueleto MakeHuman de jogo não tinha pálpebras/sobrancelhas. Na carga do modelo são criados 4 ossos (pálpebra e sobrancelha por olho) e a pele/cílios ao redor são re-pesados. Ângulo de fechamento medido por personagem. Validado offline nos rostos de Ruth, Hank e Harper.
+- Piscadas naturais (intervalos variáveis, piscada dupla ocasional), pálpebra levemente relaxada, pálpebra acompanha olhar para baixo, olhos semicerrados ao morrer, olhos arregalados quando assustado.
+- Sobrancelhas sobem em ênfases da fala, ao prestar atenção e no susto (`browBias` disponível para scripts).
+- Giro no lugar com passos (em vez de girar com os pés plantados) e giro um pouco mais pesado; cadência de caminhada levemente diferente por NPC.
+- Diálogos, identificadores, missões: sem alteração.
+
+### 2. Assets adicionados
+- Nenhum asset externo novo. Os modelos reais já usados (pistola `service_pistol`, rifle `bolt_action_rifle_7_62`, Poly Haven, CC0) seguem creditados em `Resources/PH/CREDITS.md`.
+- Pesquisado: Poly Haven não tem escopeta nem lanterna de mão cilíndrica adequada (`vintage_flashlight` é uma lanterna-caixa de 30 cm). Mixamo exige login Adobe e Sketchfab não está acessível neste ambiente; os rigs atuais (MakeHuman 77 ossos + mocap CMU) não precisam deles.
+
+### 3. Sistemas modificados
+`Characters/FpsArms.cs`, `Characters/Humans.cs`, `Weapons/Pistol.cs`, `Weapons/LongGun.cs`, `Weapons/WeaponSystem.cs`, `Interactions/NpcCharacter.cs`, `Rendering/MeshBuilder.cs`, `Core/SmokeTest.cs`.
+
+### 4. Testes
+- Sem Unity neste container. Verificação de compilação local: `dotnet` + assemblies de referência `UnityEngine.Modules` (NuGet) + stubs de UGUI/URP. **Nenhum erro novo** (restam só os erros conhecidos de APIs exclusivas da Unity 6, idênticos antes/depois).
+- Pesos das pálpebras validados offline (render de malha em Python).
+- Smoke test do CI estendido: cada arma agora é esvaziada e recarregada (falha se a recarga não completar ou lançar exceção).
+- **Não executados**: jogo rodando, build macOS — dependem do CI (push) ou da Unity no Mac.
+
+### 5. Pendências / riscos
+- Poses de mão novas (ferrolho, janela da escopeta, cartucho na mão, punho na lanterna) foram posicionadas por geometria, sem visualização: podem precisar de ajuste fino de alguns centímetros/graus no Mac.
+- Corpo completo da Harper não é usado no jogo (sem sombra/reflexo do jogador) — não priorizado.
+- NPCs sem bocas/visemas além da mandíbula; sem expressões de sorriso.
+
+### 6. Próximos passos recomendados
+1. Commit + push para o CI gerar e validar o build macOS (o release só é publicado se o smoke test passar).
+2. Conferir no Mac: recarga das 3 armas, puxar o ferrolho da pistola vazia, mira do rifle, piscadas em close de conversa; ajustar offsets em `LongGun.BuildRifle/BuildShotgun` e `Pistol.BuildModel` se algo atravessar.
+3. Depois: expansão do mundo e novas missões (próxima etapa).
+
+## Etapa 2 — Personagens, rosto, mundo vivo e Capítulo 2 — 2026-12-14
+
+Branch: `claude/great-mendel-ivlm62` (fast-forward de `claude/laughing-cerf-g59c5z`). Alterações **não commitadas** (aguardando autorização).
+
+### Personagens (pipeline offline em `Tools/characters/`)
+- `build_characters.py` (+ `mhbase.py`, `outfits.py`): veste cada corpo MakeHuman com roupas/sapatos/cabelos/sobrancelhas proxy (CC0, via espelho HumanGenWeb), pele fotográfica com tom ajustado, couro cabeludo tingido, barba procedural, recolor por peça. Rig facial MakeHuman (41 ossos) + 37 *pose units* (`Resources/Characters/Face/units.bytes`, conversão Z-up validada).
+- Reconstruídos: Harper, Ruth, Reyes, Hank, Caleb, Tommy, Eli, Dorothy, Gene, Joe, Abernathy, Ray, Martha, Bud, Lucy, Nora, Walter, Crane, Pruitt, Lyle, thug0-2 + elenco novo (Earl, June, Amos, Vernon, Otis, Wade, Cody). poss0-3/gunner/creature intactos.
+- Reconstruir: `python3 build_characters.py --mh <makehuman> --proxies <hgw/data> --orig <bytes originais> [ids]`; preview: `python3 check.py <id> out.png`.
+- Runtime: `FaceExpressions.cs` (humor por fala, visemas, dor, medo); `Humans.cs` material cutout (flag 8) para cabelo/sobrancelha; `FpsArms.cs` usa mangas da roupa.
+- Texturas 2048 só para o elenco principal (`PHTextureImport.Leads`), resto 1024.
+
+### Mundo e sistemas
+- `World/Chapter2World.cs`: motel, cabana do Amos + grota, fazenda Whitaker, armazém do Blake (portão trancado), perua dos Parrish, juncos do lago.
+- `World/CountyLife.cs`: `Reputation` (contador `rep`, mostrado no diário) e `WorldEvents` (5 eventos de estrada com consequências), criado em `MissionManager.Init`.
+- `TownLife`: frequentadores vão ao bar das 17h30 às 23h e conversam; os outros voltam para casa ao entardecer; saudação por reputação e boatos do capítulo 2.
+- NPCs reagem a arma apontada (medo, reputação −2/dia).
+
+### Capítulo 2 (`Missions/Chapter2.cs`, `MissionManager` agora `partial`)
+- Missões após m3: `c2_parrish`, `c2_bar`, `c2_amos`, `c2_otis`, `c2_blake` + caso extra `luzes` (noite, perto de `Refs.lakeLights`).
+- Interrogatórios com contradição: Wade (2x), Bud, Vernon. Deduções/decisões com reputação (Parrish, Bud, Otis, notas promissórias).
+- Posição do elenco derivada de flags (`PlaceChapter2Cast`), chamada também em `RestoreWorld` → saves em qualquer etapa.
+- Smoke test: guarda 400 etapas + save/load em `c2_otis` etapa 3.
+
+### Testes
+- Compilação local (dotnet + stubs): **0 erros novos**. Previews offline dos personagens OK.
+- **Não executados**: Unity/CI (precisa de commit + push autorizado).
+
+### Pendências
+- Conferir no Mac: alpha do cabelo, mangas nos braços FPS, posições de spots/NPCs do capítulo 2 (offsets estimados pela planta dos prédios).
+- Combate (cobertura, reações, corpo a corpo) não alterado nesta etapa.
+
+## Etapa 3 — Correção técnica (posicionamento, rig) e evolução visual — 2026-12-15
+
+Branch: `claude/great-mendel-ivlm62`. Etapa 2 já commitada (222636b, CI verde). Nenhuma missão nova.
+
+### Bugs corrigidos
+- **Softlock "Confronte Wade"**: o depoimento que contradiz Wade pertence a outro caso (`amos`) e não aparecia na lista de provas. `Interrogation.extraCases` (Cases.cs) + `UIInquiry` passa a listar as provas desses casos; Wade/Blake usam. Progresso mostra "(2/2 — encerre a conversa)".
+- **NPCs flutuando / Wade em cima do balcão**: causa real era o raycast "primeiro acerto" pegando cadeira/balcão. `Ext.StandHeight` (Util.cs) escolhe a superfície de apoio mais alta *plausível* (ignora rigidbodies dinâmicos, superfícies íngremes, colisores pequenos >0,3 m acima da referência). Usado em `NpcCharacter.Create/Teleport/andar`, `MissionManager.Floor`, `TownLife.Make`. Wade movido para trás do balcão (1.8, 0, 0.5).
+- **Carros afundando na estrada**: o asfalto fica 0,12 m acima do terreno e os carros eram posicionados na altura do terreno, chatos. `Props.SeatOnWheels` mede a superfície sob cada roda e define altura + arfagem + rolagem (máx. 12°).
+- **Perua branca dos Parrish na ponte**: estava a 3 m do bloqueio "ponte desabada" (-382,-13). `WorldMap.ParrishCar` → (-352, -9.5), sobre o acostamento asfaltado norte da Rota 9 (paralelo à pista, 92,6°), lado acessível — a primeira tentativa (-6.6) caiu no barranco e ficou inclinada com roda no ar (visto na captura Linux); `Refs.parrishCar` passa a ser a posição assentada do carro (spots e Earl seguem).
+- Logo/anel branco nas camisetas: removido no pipeline (`build_characters.py`, inpaint do anel de baixa saturação) e texturas reconstruídas.
+
+### Rig e postura (`Tools/characters/fix_anim.py`, clipes reescritos em `Resources/Characters/Anim`)
+- Medido nos clipes originais: tronco inclinado −15 a −26°, cabeça 36° para baixo no idle, clavículas a ~30°, pés 6–11 cm acima do chão na caminhada (até 26 cm na corrida).
+- Correção por clipe com alvos de inclinação de peito/cabeça no espaço do mundo (distribuída em spine/neck/head), clavículas relaxadas, compensação por quadro no ombro (braço mantém a orientação), dedos semi-flexionados, e altura da raiz ajustada para o tornozelo mais baixo tocar o chão (idle/talk/walk/run/aim/scared/look/prowl).
+- Verificado só offline (renderizações LBS do Ruth/Hank). Original em git (HEAD antes desta etapa).
+
+### Veículos (`World/CarBody.cs`)
+- Carroceria procedural com seções *loft* superelípticas: capô/linha de cintura/porta-malas, caixas de roda redondas, poço escuro, estufa de vidro fumê com teto e colunas A/B/C, para-choques cromados envolventes, grade, faróis, lanternas, placas, retrovisores, frisos, maçanetas, costuras das portas, interior (painel, volante, bancos). Sedã e picape (caçamba com laterais e tampa).
+- `Props.Car` usa o novo corpo + colisores coerentes; viatura preto-e-branco com barra de luz no teto novo.
+- Caminhonete do jogador (`Vehicle.cs`) usa o mesmo gerador (picape bicolor). Física, WheelColliders, colisores, câmeras e entrada/saída **inalterados**; luzes reposicionadas no corpo novo.
+
+### Vegetação (`World/Vegetation.cs`, `Tools/vegetation/make_cards.py`)
+- Texturas-cartão renderizadas offline de modelos Poly Haven CC0: `veg_fir_top_d` (galhos de `fir_sapling`) e `veg_grass_d` (touceiras de `grass_medium_02`). Créditos em `Resources/PH/CREDITS.md`.
+- Pinheiros perto (< ~165 m): tronco + 30–70 "guarda-chuvas" de galhos com recorte alfa (~1–1,7 mil triângulos, instanciados). Longe: pinheiro de cones antigo (LOD barato).
+- Grama nova; rochas, arbustos e samambaias da vegetação usam os modelos CC0 já no projeto (rock_moss_set_01, shrub_02, fern_02). Fallback procedural se faltar.
+- Modelos Poly Haven de árvores inteiras foram descartados: 0,4–17 milhões de polígonos com agulhas em geometria (inviável no M1, e decimar destrói a folhagem).
+
+### Testes desta etapa
+- Compilação local (dotnet + stubs): **0 erros novos**.
+- Smoke test ganhou: auditoria de altura de NPCs/carros (`TLC_SMOKE ground ...`), capturas `16_parrish_car*`, `17_parked_*`, `18_motel_wade`, e o elenco do capítulo 2 no lineup de personagens.
+- CI do commit 60fee3e (run 49434184784): build Unity 6 OK, smoke test macOS `errors=0` (história inteira, saves intro/m3/c2_otis OK, recarga das 3 armas OK, caminhonete dirige e sai, sono OK, auditoria de altura: 31 NPCs/carros, nenhum fora do chão), `mac-latest` publicado.
+- Prévia Linux (renderização por software, run 49436420939) conferida visualmente: Wade atrás do balcão, postura ereta no lineup, carros novos na cidade, pinheiros de cartões na floresta. Defeitos vistos e corrigidos no commit seguinte: perua dos Parrish no barranco, ponteira clara no topo dos pinheiros, pintura branca manchada (textura de concreto) → pintura lisa.
+- As capturas do runner macOS saem escuras/instáveis em cenas externas (GPU virtual "Apple Paravirtual"; já acontecia antes desta etapa em 10_cabin/12_town_night); as capturas Linux da mesma versão têm brilho normal.
+
+### Pendências (não feitas nesta etapa)
+- Árvores de folha larga (carvalhos) ainda são as esferas antigas; postes/fachadas não alterados.
+- Armas e mãos FPS não alteradas (a recarga do rifle está intacta por definição).
+- Personagens: roupas/cabelos continuam os proxies MakeHuman da etapa 2; sem IK de pés/mãos em runtime.
+- Postura corrigida verificada apenas offline: conferir no jogo (lineup `00_characters*.png` do CI).
+
+## Etapa 4 — Capítulo 3 "Território de Ninguém" (Ashford) — 2026-12-15
+
+Branch: `claude/great-mendel-ivlm62`. Capítulos 1–2 preservados (missões, flags e ids intactos; capítulo 3 é anexado depois de `c2_blake`).
+
+### Mundo
+- Terreno único não quadrado: `WorldMap.MinX..MaxX` = −500..1300, Z −500..500 (área jogável `PlayMin/PlayMax`, `ClampInside` no `PlayerController` — única mudança no jogador). Rota 9 continua para leste pelo **Passo do Corvo** (crista aberta por `PassOpen`) e pela **ponte do rio Ash** (`BuildRiverAndBridge`, x 667–713). A barreira "obras do estado" em (382,27) (`Refs.eastRoadblock`) some quando a Ruth dá o briefing (`c3_brief`).
+- `World/AshfordWorld.cs`: rua principal (delegacia, Copper Kettle, Ferragens Tan, Mercado Lane, escritório Voss Transportes, Ashford Agro, pensão, lavanderia, farmácia, Cinema Rex fechado, fórum), posto Ashford Fuel + Oficina do Gus, Rua Elm (8 casas, casa dos Reed), distrito industrial (Armazém 1, Depósito 3 com portão `wh3_key`, caminhão Q-17, escritório do pátio), propriedade Voss no morro (muro, portão principal/fundos `OpenVossGate`, guarita, mansão com escritório e cofre), Hollow Creek, serraria abandonada, sítios Kowalski e Brennan, Trilha do Rio. Novos `Refs`: ver `WorldRefs` (ash*, voss*, hollow*, sawmill, ashCinema, yardOffice…).
+- Vegetação: o laço de Blackwood é o mesmo (mesmo RNG → Blackwood idêntico); Ashford tem laço próprio (`seed+7`).
+- `World/AshfordLife.cs`: 7 pedestres com rotina (somem à noite, 2 ficam na porta do Copper Kettle), patrulha a pé do Ortega (9h–17h30 quando a história não precisa dele), tráfego cinemático na Rota 9 (um carro abastece no posto, viatura à noite, picape do pátio), param para o jogador e para outros carros, som de motor 3D; cenas de rua (conversa/discussão, cachorro). Dorme quando o jogador está a oeste de x≈520.
+- `RegionStreamer` (mesmo arquivo): desliga renderizadores da cidade distante (Ashford ↔ Blackwood), com histerese; colisores, luzes e lógica continuam.
+
+### Personagens (24 novos, `Tools/characters/outfits.py`)
+- Elenco: Malcolm Voss, chefe Dale Mercer, Grace Okafor (promotoria), aj. Luis Ortega, Thomas e Ellen Reed, Frank Doyle, Rosa Delgado, Karl Brandt, juiz Harlan Pike (o mesmo "juiz Harlan" do mandado do Blake); cidade: Sal Romano, Gus Pell, Henry e Danny Tan, Peggy Lane, Paul Whitlock; seguranças guard0/guard1; figurantes ash_m0–2, ash_f0–2 (ash_m1 = Walt Kowalski, ash_f2 = Mae Brennan, ash_f0 = Nina Vasquez — não usados como pedestres).
+- `NpcCharacter.Create(..., modelOverride)`; mapeamento nome→modelo em `ModelFor`. Texturas 2048 para voss/okafor/mercer/rosa (`PHTextureImport.Leads`).
+
+### Capítulo 3 (`Missions/Chapter3.cs` + `Chapter3Missions.cs`)
+- Casos: `c3_reed`, `c3_depot`, `c3_route`, `c3_voss` + extras `c3s_theft` (Danny Tan), `c3s_water` (poço da Mae Brennan), `c3s_hiker` (Nina Vasquez; dá a prova opcional `s_photo`).
+- Missões: `c3_arrive`, `c3_reed`, `c3_depot`, `c3_witness`, `c3_smuggle`, `c3_estate`, `c3_siege`, `c3_voss`.
+- Interrogatórios com contradição: Doyle, Rosa, Mercer, Voss (3 mentiras; fechar a conversa sempre avança — sem softlock), Danny, Walt.
+- Decisões que pesam: onde proteger Rosa (Ashford a pé / Blackwood de viatura → emboscada em lugares diferentes), depoimento calmo × sob pressão, sabotar × rastrear o Q-17 (sabotar elimina a 3ª onda do cerco), virar × prender Mercer (virado = onda 2 menor), mandado do juiz × invasão noturna pelos fundos (prova legal vale mais), destino de Voss (prender / suborno / seguir o dinheiro até "D. Hollister"). `CaseStrength()` (0–10) decide se a prisão se sustenta (≥6).
+- Toda decisão em diálogo pode ser reaberta falando de novo com o NPC; pontos de ação reutilizáveis (`StorySpot`) para o Q-17 e o portão dos fundos.
+- Elenco posicionado só por flags (`PlaceChapter3Cast`), chamado em `RestoreWorld` → save em qualquer etapa.
+- Save antigo que terminou o capítulo 2 retoma no início de `c3_arrive` (`Resume` zera o passo antigo se `c3_brief` não existe).
+
+### Combate (`Enemies/EnemyTactics.cs`, `EnemyBase` agora `partial`)
+- Só inimigos criados com `SpawnTactical` (capítulo 3) usam: busca de cobertura (16 candidatos, oculto a 0,9 m, linha de tiro a 1,7 m), agachar e espiar, reação a supressão, um flanqueador por grupo, alerta do grupo em 45 m, defesa de área, fuga de não veteranos, reforços por ondas (cerco). Tipo novo `Guard` (veterano, 150 PV). Capítulos 1–2 sem alteração de comportamento. Armas/recargas intactas.
+
+### Testes
+- Compilação local (dotnet + stubs): **0 erros novos**.
+- Smoke test (`Core/SmokeTestC3.cs`) adiciona: save antigo do capítulo 2 → `c3_arrive/0`; amostragem da Rota 9 (x 150–1100) por buracos/degraus; caminhonete dirigida por piloto automático do passo até depois da ponte (física real; falha se cair no rio/capotar); troca de região (renderizadores) Blackwood↔Ashford; auditoria de altura em Ashford; save/load em `c3_reed` e `c3_estate`; tempo de quadro na rua principal (informativo); rendição do Brandt; os 6 interrogatórios do capítulo pela UI real (contradições esperadas); caso da trilheira; save final; lineup dos 24 personagens (`00_characters_c3.png`) e capturas `30_`–`38_`.
+- **Correção importante no harness**: até o commit 8373d0d, `SmokeTest.OnLog` ignorava toda mensagem que começasse com "TLC_SMOKE" — ou seja, as verificações do próprio smoke (recarga, caminhonete, sono, saves, capítulo 3) nunca reprovavam o build. Isso vinha desde a Etapa 2. Agora só `TLC_SMOKE_RESULT` é ignorado. Com a contagem corrigida, o run de 8373d0d teria reprovado (caminhonete caía da ponte) — mas ele já tinha publicado o mac-latest; o run 81e6235 substituiu essa release.
+
+### Resultado do CI (executado de verdade)
+- `8373d0d` — Build macOS 49457317369: `errors=0` **falso**; o log mostrava "truck did not reach Ashford" e um degrau de 1,6 m na ponte (não contados pelo bug acima). Publicou mac-latest com o defeito.
+- `81e6235` — Build macOS 49461670997: `TLC_SMOKE_RESULT phase=complete errors=0 seconds=513.8` com a contagem corrigida. Caminhonete do passo até x>760 em 16,8 s, sem cair (`rideBridge=-0.03` ≈ `rideLand=-0.02`); Rota 9 sem buracos, maior degrau 1,01 m no terreno do passo (x≈607); troca de regiões ok; auditoria de altura em Ashford 0 fora; saves c3_reed/c3_estate/c3_end ok; 6 interrogatórios com todas as contradições; rendição do Brandt ok; caso da trilheira ok. mac-latest republicado (TheLastCounty-Mac.zip, commit 81e6235).
+- `81e6235` — Linux preview 49461711039: travessia e demais checagens do capítulo 3 ok; 2 erros de **recarga** (escopeta/rifle) porque a renderização por software roda a ~1 quadro/s e a espera era em tempo real. Corrigido apenas o teste (espera em tempo de jogo, até 6 s); a mecânica de recarga não foi alterada.
+- `b5eb90d` — Build macOS 49465301517: `phase=complete errors=0 seconds=540.6` (recargas ok, travessia ok); Linux preview 49465332711: `phase=complete errors=0 seconds=971.4`. **mac-latest atual = b5eb90d** (TheLastCounty-Mac.zip, 263 MB).
+- Desempenho (informativo, VM do CI, não é um Mac de jogador): rua principal de Ashford 32,8 ms/quadro médio no runner macOS (GPU virtual), ~600 renderizadores num raio de 150 m, 48 NPCs ativos no total.
+
+### Pendências / não verificado
+- **Faixa de asfalto virada para baixo (todas as estradas, desde antes do capítulo 3)**: `WorldBuilder.BuildRoads` gera os quads com a normal para baixo; vista de cima a faixa é descartada (o que aparece é a pintura do terreno) e o MeshCollider não segura rodas. Em terra o terreno sustenta; na ponte foi resolvido com colisores próprios. Corrigir a ordem dos vértices muda o visual e o apoio dos veículos nos capítulos 1–2 — deixado para uma etapa com validação visual.
+- O smoke avança missões por `DebugAdvanceStep`; as decisões (proteção da Rosa, Q-17, Mercer, mandado, destino de Voss) e os finais não são jogados automaticamente, só a montagem dos passos. Casos do capítulo ficam `open=7 solved=0` no fim do smoke por esse motivo.
+- Combate tático (cobertura/flanco/fuga) roda sem exceções no smoke, mas a qualidade do comportamento não foi avaliada por um teste automático.
+- Desempenho real em M1 não medido (o CI não tem M1 físico com GPU real).
+
+---
+
+## Etapa 5 — Veículos, combustível, mecânico, economia e loja — 2026-12-15
+
+Branch `claude/great-mendel-ivlm62` (sem merge na main).
+
+### Bugs corrigidos
+- **Caminhonete sumindo na ponte do Ash**: ela é filha da raiz da cidade de Blackwood (`TownBuilder`), e o `RegionStreamer` desligava seus renderizadores ao entrar em Ashford. `RegionStreamer.Add` agora ignora tudo que estiver sob um `Vehicle`/`Rigidbody`.
+- **Delegacia de Ashford**: o terreno subia até +1 m dentro do prédio (influência da zona do posto). `WorldMap.Pads` nivelam o terreno sob a delegacia e a pensão na cota da cidade; calçada de entrada nivelada com o piso (sem degrau).
+- **Carros estacionados sobrepostos**: `Props.ParkedCars` registra cada vaga (retângulo orientado) e `ClearParking` empurra o carro ao longo do eixo/para o lado até liberar; faixas do trânsito de Ashford afastadas do meio-fio.
+- **Mãos nas armas longas** (pistola intacta): o braço esquerdo (0,57 m) não alcançava a telha/guarda-mão (0,85 m do ombro) e a mão ficava solta sob a culatra; a mão direita ficava abaixo do punho da coronha. Agora há postura "de lado" (`FpsArms.shoulderShiftL`, ombro esquerdo à frente só com escopeta/rifle), mão de apoio na telha/guarda-mão e mão direita no punho com o indicador no gatilho. Recargas usam os mesmos alvos de antes (não foram alteradas).
+- **Visual da caminhonete**: o tom de dano era aplicado com uma cor única em todos os materiais (vidros e para-barros ficavam brancos). Agora é por material, a partir da cor original de cada um; sem dano nada é alterado.
+
+### Novos sistemas
+- **Física de colisão** (`World/Pushable.cs`, `Vehicle.ImpactAssist`): lixeiras, caixas, baldes, barris e bancos de rua viram corpos físicos quando a caminhonete chega — são empurrados sem parar o carro; pedestres caem (queda procedural em `NpcCharacter.Knock`) e levantam após ~3 s; postes, árvores e paredes param o carro.
+- **Dano progressivo** (`Vehicle.ApplyDamage`): proporcional ao impulso do choque (~17% a 25 km/h numa parede, ~50% a 50 km/h). Abaixo de 60% o motor perde força, abaixo de 25% falha, em 0% funde; fumaça abaixo de 50%, lataria escurecida, farol quebrado abaixo de 30%.
+- **Combustível**: consumo por distância e em marcha lenta; sem combustível o motor não funciona. HUD mostra COMBUSTÍVEL/ESTADO acima do velocímetro.
+- **Economia** (`Player/Economy.cs`): dinheiro da Harper (início $80); recompensa paga uma única vez por missão/caso (flags `paid_*` no save), notificação "+$X"; saldo no HUD e no diário.
+- **Serviços** (balcões interativos nos prédios existentes): bombas do Petro 9 e do Ashford Fuel (encher/colocar 25%), mecânico do Petro 9 e Oficina do Gus (diagnóstico, preço, conserto, reboque $45, galão), balcões de munição na Mercearia Hollis e nas Ferragens Tan (.45, cal. 12, .30-06, kit médico, galão; escopeta/rifle liberados pela progressão). Compra bloqueada sem dinheiro ou no limite.
+- **Save v2**: `money`, `truckFuel`, `truckCondition`. Saves v1 recebem o pagamento retroativo do que já foi feito (uma vez) e a caminhonete cheia/intacta.
+- **Qualidade gráfica** (menu de pausa; `Core/GraphicsQuality.cs`): Desempenho / Equilibrado (padrão) / Alto (= visual anterior). Equilibrado: sombras do sol até 90 m em 2 cascatas, 80% de render scale em telas Retina grandes, sombras da vegetação acompanham.
+
+### Testes (smoke, `Core/SmokeTestEco.cs`; cada falha reprova o build)
+Caminhonete visível na ponte e em Ashford; terreno sob o piso da delegacia, entrada nivelada e o jogador entrando a pé pela porta; sobreposição entre carros estacionados e com as faixas do trânsito; objeto leve empurrado sem frear o carro; pedestre derrubado e levantando; dano numa parede a ~25 e ~50 km/h (progressivo, sem atravessar); consumo, tanque vazio parado; bomba (sem dinheiro bloqueia; com dinheiro enche e cobra); mecânico (reboque, conserto e cobrança); loja (bloqueio sem dinheiro, compra de munição); missões pagas uma vez; persistência de dinheiro/combustível/dano/inventário; save v1 com pagamento retroativo sem duplicar ao recarregar.
+Laboratório de mãos: `linux-preview` com a opção `hands` publica o release `linux-hands` (capturas de 5 ângulos por arma e números de alcance do IK).
+
+### Resultado do CI (executado de verdade)
+- `9da4829` — Mac: 2 erros reais do teste novo (porta da delegacia fechada no teste de entrada; nenhum trecho reto de 70 m na Rota 9). Corrigidos os testes. Não publicou.
+- `b65913d` — Mac 49620471929: `errors=1` — o piloto do teste derivava de lado e não tocava a caixa. Teste passa a seguir a linha da estrada. Não publicou.
+- `0313ae7` — Mac 49626090358 (2ª tentativa; a 1ª ficou sem runner macOS e foi cancelada sem rodar): **`phase=complete errors=0 seconds=612.0`**. Lixeira empurrada 7,2 m sem perder velocidade (38→38 km/h, dano 0); pedestre derrubado e de pé de novo; parede 16,9% a 25 km/h e 47,2% a 50 km/h, sem atravessar; 13%/km de consumo; tanque vazio parado; bomba/mecânico/loja cobrando o valor certo e bloqueando sem dinheiro; $3.340 ganhos na história, nenhum pagamento duplicado; persistência v2 e save v1 com retroativo. História dos capítulos 1–3 percorrida até o fim. **mac-latest = 0313ae7** (TheLastCounty-Mac.zip, 264 MB).
+- Laboratório de mãos `0313ae7` (release `linux-hands`): alcance do IK com erro ≤ 3 mm nas duas mãos; palma esquerda sob a telha/guarda-mão, mão direita no punho com o indicador no gatilho.
+- Desempenho no runner macOS (rua principal de Ashford, ~600 renderizadores, 48 NPCs): Alto 31,1 ms, Equilibrado 34,1 ms, Desempenho 35,0 ms. Sem ganho no CI: lá o gargalo é a CPU e a janela é pequena (o render scale para Retina nem entra). O efeito real em M1 com tela Retina não foi medido.
+
+### Pendências / não verificado
+- Desempenho real em M1 não medido; se o "Equilibrado" ainda ficar lento, o próximo passo é reduzir custo de CPU (NPCs/animação distantes, renderizadores fora de vista).
+- Na visão em primeira pessoa da escopeta, as pontas dos dedos esquerdos aparecem um pouco acima do cano.
+- Tom de pele dos braços em primeira pessoa é pálido (material da Harper), não foi alterado.
+- Faixa de asfalto virada para baixo (todas as estradas) continua pendente (ver Etapa 4).
+- Decisões e finais dos capítulos não são jogados automaticamente pelo smoke; casos do capítulo 3 ficam abertos no smoke.

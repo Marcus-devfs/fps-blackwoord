@@ -20,7 +20,7 @@ namespace TheLastCounty
         CanvasGroup hudGroup;
 
         // HUD
-        Image hpFill, hpTrail, stamFill; Text medText, ammoMag, ammoRes, weaponText, reloadText;
+        Image hpFill, hpTrail, stamFill; Text medText, ammoMag, ammoRes, weaponText, reloadText, vehText;
         Text objTitle, objText, locText, clockText;
         RectTransform compassStrip, compassMarker; readonly List<(RectTransform rt, float bearing)> compassItems = new List<(RectTransform, float)>();
         RectTransform marker; Text markerDist; CanvasGroup markerGroup;
@@ -123,6 +123,9 @@ namespace TheLastCounty
             UIB.Place(ammoRes.rectTransform, new Vector2(1, 0), new Vector2(0, 0), new Vector2(-104, 28), new Vector2(110, 44));
             weaponText = UIB.Txt(am, "Weapon", "REVÓLVER .45  ·  [R] recarregar", 16, new Color(0.75f, 0.72f, 0.66f), TextAnchor.LowerRight);
             UIB.Place(weaponText.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(400, 24));
+            // truck gauges, above the speedometer (only while driving)
+            vehText = UIB.Txt(am, "Vehicle", "", 17, new Color(0.85f, 0.81f, 0.72f), TextAnchor.LowerRight);
+            UIB.Place(vehText.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(0, 96), new Vector2(420, 24));
             reloadText = UIB.Txt(hud, "Reload", "", 22, UIB.Gold, TextAnchor.MiddleCenter);
             UIB.Place(reloadText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -110), new Vector2(500, 40));
 
@@ -357,7 +360,7 @@ namespace TheLastCounty
             hpFill.color = hp01 < 0.3f ? Color.Lerp(new Color(0.72f, 0.12f, 0.08f), new Color(1f, 0.3f, 0.2f), 0.5f + 0.5f * Mathf.Sin(t * 8f)) : new Color(0.72f, 0.12f, 0.08f);
             stamFill.rectTransform.localScale = new Vector3(Mathf.Clamp01(p.stamina), 1, 1);
             stamFill.transform.parent.gameObject.SetActive(p.stamina < 0.99f);
-            medText.text = "KIT MÉDICO ×" + p.Inv.Medkits + "  <color=#9a9284>[H]</color>";
+            medText.text = "KIT MÉDICO ×" + p.Inv.Medkits + "  <color=#9a9284>[H]</color>   <color=#c9b27a>$" + Economy.Money + "</color>";
 
             // ammo
             var gun = p.Weapons != null ? p.Weapons.Current : null;
@@ -367,12 +370,15 @@ namespace TheLastCounty
                 ammoMag.text = Mathf.RoundToInt(v.SpeedKmh).ToString();
                 ammoMag.color = new Color(0.95f, 0.92f, 0.85f);
                 ammoRes.text = "km/h";
-                weaponText.text = "CAMINHONETE  ·  [E] sair  [F] faróis  [V] câmera" + (DayNight.I != null && SleepSystem.IsSleepTime(DayNight.I.hour) ? "  [Z] dormir" : "");
-                reloadText.text = "";
+                weaponText.text = "[E] sair  [F] faróis  [V] câmera" + (DayNight.I != null && SleepSystem.IsSleepTime(DayNight.I.hour) ? "  [Z] dormir" : "");
+                string fc = v.Fuel < 15f ? "#e07050" : "#d9d0bd", cc = v.Condition < 25f ? "#e07050" : v.Condition < 60f ? "#e0a060" : "#d9d0bd";
+                vehText.text = "COMBUSTÍVEL <color=" + fc + ">" + Mathf.CeilToInt(v.Fuel) + "%</color>   ·   ESTADO <color=" + cc + ">" + Mathf.CeilToInt(v.Condition) + "%</color>";
+                reloadText.text = v.Fuel <= 0f ? "TANQUE VAZIO" : v.Condition <= 0f ? "MOTOR FUNDIDO — CHAME O MECÂNICO" : v.Fuel < 15f ? "COMBUSTÍVEL NA RESERVA" : v.Condition < 25f ? "MOTOR FALHANDO" : "";
             }
             else if (gun != null)
             {
                 ammoMag.text = gun.Mag.ToString();
+                vehText.text = "";
                 ammoMag.color = gun.Mag == 0 ? new Color(0.9f, 0.3f, 0.2f) : new Color(0.95f, 0.92f, 0.85f);
                 ammoRes.text = "/ " + gun.Reserve;
                 weaponText.text = gun.DisplayName.ToUpperInvariant() + "  ·  [Q] guardar";
@@ -380,7 +386,7 @@ namespace TheLastCounty
             }
             else
             {
-                ammoMag.text = ""; ammoRes.text = "";
+                ammoMag.text = ""; ammoRes.text = ""; vehText.text = "";
                 weaponText.text = p.InVehicle ? "" : "DESARMADO  ·  [Q] sacar   [F] lanterna";
                 reloadText.text = "";
             }

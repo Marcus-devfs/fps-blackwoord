@@ -75,3 +75,12 @@ Os arquivos foram convertidos (malha binária `.bytes` + texturas no layout do U
 | rifle | [bolt_action_rifle_7_62](https://polyhaven.com/a/bolt_action_rifle_7_62) | Mateusz Sadek |
 | drawercab | [drawer_cabinet](https://polyhaven.com/a/drawer_cabinet) | Ulan Cabanilla |
 | desklamp | [desk_lamp_arm_01](https://polyhaven.com/a/desk_lamp_arm_01) | Yann Kervran, Kuutti Siitonen |
+
+## Cartões de folhagem (veg_*)
+
+`veg_fir_top_d.png` e `veg_grass_d.png` são renderizações (vista ortográfica, com transparência) de modelos Poly Haven CC0, geradas por `Tools/vegetation/make_cards.py`:
+
+| Textura | Modelo Poly Haven | Autores |
+|---|---|---|
+| veg_fir_top_d | [fir_sapling](https://polyhaven.com/a/fir_sapling) | Rob Tuytel, Rico Cilliers |
+| veg_grass_d | [grass_medium_02](https://polyhaven.com/a/grass_medium_02) | Rico Cilliers |

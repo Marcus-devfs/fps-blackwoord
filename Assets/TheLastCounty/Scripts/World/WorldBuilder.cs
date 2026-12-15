@@ -10,6 +10,8 @@ namespace TheLastCounty
     {
         public NpcCharacter sheriff, bartender, caleb;
         public Transform sheriffStation, bar, church, store;
+        // services (fuel, mechanic, gun counter)
+        public Transform bwPumps, ashPumps, bwGarage;
         public DocumentItem gasNotebook;
         public Transform garageDoor; public Vector3 garageInside;
         public List<GameObject> gasClues = new List<GameObject>();
@@ -23,6 +25,18 @@ namespace TheLastCounty
         public Vector3 calebSafeSpot;
         public float calebSafeYaw;
         public List<Light> townLights = new List<Light>();
+        // chapter 2
+        public Transform motelOffice, motelRooms, hunterCabin, whitakerHouse, whitakerShed, warehouse;
+        public DoorInteractable warehouseGate;
+        public Vector3 parrishCar, ravine, lakeLights;
+        // chapter 3 (Ashford)
+        public GameObject eastRoadblock;
+        public NpcCharacter ashSheriff, ashBartender;
+        public Transform ashStation, ashDiner, ashHardware, ashMarket, vossOffice, ashAgro, ashInn, ashLaundry, ashGarage, ashGas,
+            reedHouse, warehouse3, warehouse1, vossMansion, vossGatehouse, hollowBarn, hollowHouse, sawmill, ashCourt, ashCinema, yardOffice;
+        public DoorInteractable wh3Gate, vossGate, vossSafeRoom;
+        public Vector3 reedCar, smuggleTruck, hikerCar, ashCheckpoint, vossBackGate;
+        public List<Light> ashLights = new List<Light>();
     }
 
     /// <summary>Builds the whole county at runtime (deterministic).</summary>
@@ -64,6 +78,13 @@ namespace TheLastCounty
             yield return null;
             BuildForestAndCabin();
             BuildLake();
+            try { BuildChapter2(); } catch (System.Exception e) { Debug.LogError("[Capítulo 2] mapa: " + e); }
+            progress(0.7f, "Passo do Corvo e o Rio Ash...");
+            yield return null;
+            try { BuildRiverAndBridge(); } catch (System.Exception e) { Debug.LogError("[Ashford] rio/ponte: " + e); }
+            progress(0.72f, "Erguendo Ashford...");
+            yield return null;
+            try { BuildAshford(); } catch (System.Exception e) { Debug.LogError("[Ashford] mapa: " + e); }
             progress(0.74f, "Plantando a floresta...");
             yield return null;
             veg.Populate(2024);
@@ -132,24 +153,28 @@ namespace TheLastCounty
             }
         }
 
-        static Vector3 G(Vector2 p) => new Vector3(p.x, WorldMap.Height(p.x, p.y) + 0.12f, p.y);
+        static Vector3 G(Vector2 p) => new Vector3(p.x, WorldMap.RoadSurface(p.x, p.y) + 0.12f, p.y);
 
         void BuildBoundary()
         {
             var parent = root.NewChild("Boundary");
-            float b = WorldMap.Boundary + 1f;
+            float x0 = WorldMap.PlayMinX - 1f, x1 = WorldMap.PlayMaxX + 1f, z0 = WorldMap.PlayMinZ - 1f, z1 = WorldMap.PlayMaxZ + 1f;
+            float cx = (x0 + x1) * 0.5f, cz = (z0 + z1) * 0.5f, sx = x1 - x0, sz = z1 - z0;
             void Wall(Vector3 c, Vector3 s) { var go = new GameObject("Wall"); go.transform.SetParent(parent, false); go.transform.position = c; go.AddComponent<BoxCollider>().size = s; go.layer = 1; }
-            Wall(new Vector3(0, 100, b), new Vector3(b * 2, 300, 2));
-            Wall(new Vector3(0, 100, -b), new Vector3(b * 2, 300, 2));
-            Wall(new Vector3(b, 100, 0), new Vector3(2, 300, b * 2));
-            Wall(new Vector3(-b, 100, 0), new Vector3(2, 300, b * 2));
+            Wall(new Vector3(cx, 100, z1), new Vector3(sx, 300, 2));
+            Wall(new Vector3(cx, 100, z0), new Vector3(sx, 300, 2));
+            Wall(new Vector3(x1, 100, cz), new Vector3(2, 300, sz));
+            Wall(new Vector3(x0, 100, cz), new Vector3(2, 300, sz));
 
-            // diegetic roadblocks where the highway leaves the county
+            // diegetic roadblocks where the highway leaves the region
             Roadblock(parent, new Vector2(-382, -13), 90f, "ESTRADA INTERDITADA\nPONTE DO RIO CROW DESABADA");
-            Roadblock(parent, new Vector2(382, 27), -90f, "ESTRADA INTERDITADA\nDESLIZAMENTO DE TERRA");
+            // the landslide east of Blackwood: closed until the state crews clear the Crow Pass (after chapter 2)
+            Refs.eastRoadblock = Roadblock(parent, new Vector2(382, 27), -90f, "ESTRADA INTERDITADA\nDESLIZAMENTO DE TERRA");
+            Roadblock(parent, new Vector2(1182, 41), -90f, "ESTRADA FECHADA\nOBRAS DO ESTADO — DESVIO PELA RODOVIA 41");
+            Roadblock(parent, new Vector2(1158, -385), 200f, "PROPRIEDADE PARTICULAR\nPASSAGEM PROIBIDA");
         }
 
-        void Roadblock(Transform parent, Vector2 pos, float rot, string text)
+        GameObject Roadblock(Transform parent, Vector2 pos, float rot, string text)
         {
             var k = Props.Standalone("Roadblock", parent, pos, rot);
             var stripe = Mats.Named("stripe") ?? Mats.Register("stripe", Mats.Lit(new Color(0.85f, 0.55f, 0.1f), null, 1f, 0.3f));
@@ -163,6 +188,7 @@ namespace TheLastCounty
             k.Collider(new Vector3(1f, 0.5f, 5f), new Vector3(16f, 1f, 1f), Quaternion.identity, Surface.Wood);
             k.Finish();
             Props.SignText(k.root, k.World(new Vector3(0, 2.2f, -0.2f)), k.root.rotation, text, 4.2f, 1.2f, 28, new Color(0.1f, 0.08f, 0.05f), stripe);
+            return k.root.gameObject;
         }
 
         // ------------------------------------------------------------------ lake
@@ -205,7 +231,8 @@ namespace TheLastCounty
         {
             var sources = new List<NavMeshBuildSource>();
             var markups = new List<NavMeshBuildMarkup>();
-            var bounds = new Bounds(new Vector3(0, 60, 0), new Vector3(WorldMap.Boundary * 2f + 10f, 200f, WorldMap.Boundary * 2f + 10f));
+            var bounds = new Bounds(new Vector3((WorldMap.PlayMinX + WorldMap.PlayMaxX) * 0.5f, 60, (WorldMap.PlayMinZ + WorldMap.PlayMaxZ) * 0.5f),
+                new Vector3(WorldMap.PlayMaxX - WorldMap.PlayMinX + 10f, 200f, WorldMap.PlayMaxZ - WorldMap.PlayMinZ + 10f));
             int mask = ~((1 << 1) | (1 << Layers.Player) | (1 << Layers.Viewmodel) | (1 << EnemyBase.EnemyLayer));
             NavMeshBuilder.CollectSources(root, mask, NavMeshCollectGeometry.PhysicsColliders, 0, markups, sources);
             sources.RemoveAll(s => s.component != null && s.component.GetComponent<Collider>() != null && s.component.GetComponent<Collider>().isTrigger);

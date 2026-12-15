@@ -13,7 +13,7 @@ namespace TheLastCounty
     /// Prints "TLC_SMOKE_RESULT ..." and quits with exit code 0 (ok) or 2 (errors) / 3 (timeout).
     /// Has no effect on normal play.
     /// </summary>
-    public class SmokeTest : MonoBehaviour
+    public partial class SmokeTest : MonoBehaviour
     {
         public static bool Requested
         {
@@ -46,7 +46,8 @@ namespace TheLastCounty
         static void OnLog(string msg, string stack, LogType type)
         {
             if (type != LogType.Exception && type != LogType.Error && type != LogType.Assert) return;
-            if (msg != null && msg.StartsWith("TLC_SMOKE")) return;
+            // the smoke test's own checks report failures as "TLC_SMOKE ..." errors: they count too
+            if (msg != null && msg.StartsWith("TLC_SMOKE_RESULT")) return;
             errors++;
             if (firstError == null) firstError = msg + "\n" + stack;
         }
@@ -68,6 +69,7 @@ namespace TheLastCounty
             yield return Wait(3f);
             Debug.Log("TLC_SMOKE real models spawned=" + PH.Spawned);
             string shots = Arg("-tlcShots");
+            if (HandsLabMode) { yield return HandsLab(shots); Finish("complete"); yield break; }
             if (!string.IsNullOrEmpty(shots)) yield return Tour(shots);
             yield return InquiryCheck();
             yield return GearCheck(shots);
@@ -77,7 +79,7 @@ namespace TheLastCounty
 
             var mm = MissionManager.I;
             int guard = 0;
-            while (mm.Current != null && guard++ < 200)
+            while (mm.Current != null && guard++ < 400)
             {
                 var step = mm.CurrentStep;
                 if (step == null) break;
@@ -89,18 +91,48 @@ namespace TheLastCounty
                     yield return Wait(1f);
                     step = mm.CurrentStep;
                 }
+                if (!wadeShotDone && mm.Current.id == "c2_parrish" && mm.stepIndex >= 1)
+                {
+                    wadeShotDone = true;
+                    yield return Wait(1f);
+                    GroundAudit("c2_parrish");
+                    var office = WorldBuilder.I != null ? WorldBuilder.I.Refs.motelOffice : null;
+                    if (!string.IsNullOrEmpty(shots) && office != null && PlayerController.I != null)
+                    {
+                        var at = office.TransformPoint(new Vector3(-0.6f, 0.1f, -2.4f));
+                        var look = office.TransformPoint(new Vector3(1.8f, 1f, 0.5f));
+                        DayNight.I?.SetHour(11f);
+                        PlayerController.I.Teleport(at, Mathf.Atan2(look.x - at.x, look.z - at.z) * Mathf.Rad2Deg);
+                        yield return Wait(2f);
+                        Capture(System.IO.Path.Combine(shots, "18_motel_wade.png"));
+                    }
+                    step = mm.CurrentStep;
+                }
+                if (!c2SaveDone && mm.Current.id == "c2_otis" && mm.stepIndex == 3)
+                {
+                    c2SaveDone = true;
+                    SaveRoundTrip("c2_otis");
+                    yield return Wait(1f);
+                    step = mm.CurrentStep;
+                }
+                yield return Chapter3Hooks(mm, shots);
+                step = mm.CurrentStep;
+                if (step == null) break;
                 Vector3? marker = step.marker?.Invoke();
                 if (marker.HasValue && PlayerController.I != null)
                 {
                     Vector3 p = marker.Value + new Vector3(2.5f, 0f, 2.5f);
                     PlayerController.I.Teleport(WorldMap.Ground(new Vector2(p.x, p.z), 0.2f), PlayerController.I.transform.eulerAngles.y);
                 }
-                yield return Wait(2.5f);
+                bool c3 = mm.Current.id.StartsWith("c3");
+                yield return Wait(c3 ? 1.8f : 2.5f);
                 KillNearbyEnemies(80f);
-                yield return Wait(1.0f);
+                yield return Wait(c3 ? 0.6f : 1.0f);
                 if (mm.CurrentStep == step) mm.DebugAdvanceStep();
-                yield return Wait(0.5f);
+                yield return Wait(c3 ? 0.3f : 0.5f);
             }
+            yield return Chapter3After(shots);
+            yield return UpdateChecks(shots);
 
             Debug.Log("TLC_SMOKE story walked, enemies alive=" + EnemyBase.All.Count + ", opening journal and ending");
             UIManager.I?.ToggleJournal(true);
@@ -119,7 +151,31 @@ namespace TheLastCounty
             return null;
         }
 
-        static bool midSaveDone;
+        static bool midSaveDone, c2SaveDone, wadeShotDone;
+
+        /// <summary>
+        /// Feet/tyres vs the surface below: every active NPC and parked car is probed with a ray from just above
+        /// its root; a gap over 8 cm is reported as floating, under -8 cm as sunk.
+        /// </summary>
+        static void GroundAudit(string label)
+        {
+            Physics.SyncTransforms();
+            int n = 0, bad = 0; string worst = "-"; float worstD = 0f;
+            void Probe(Transform t, float up)
+            {
+                var hits = Physics.RaycastAll(t.position + Vector3.up * up, Vector3.down, up + 2f, ~((1 << Layers.Player) | (1 << Layers.Viewmodel)), QueryTriggerInteraction.Ignore);
+                float best = float.NegativeInfinity;
+                foreach (var h in hits) if (!h.collider.transform.IsChildOf(t) && h.point.y > best) best = h.point.y;
+                if (float.IsNegativeInfinity(best)) return;
+                float d = t.position.y - best; n++;
+                if (Mathf.Abs(d) > 0.08f) { bad++; Debug.LogWarning("TLC_SMOKE ground " + label + " " + t.name + " dy=" + d.ToString("0.00") + " at " + t.position); }
+                if (Mathf.Abs(d) > Mathf.Abs(worstD)) { worstD = d; worst = t.name; }
+            }
+            foreach (var npc in FindObjectsByType<NpcCharacter>(FindObjectsSortMode.None)) if (npc.isActiveAndEnabled) Probe(npc.transform, 0.35f);
+            foreach (var tr in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+                if (tr.name == "Car" || tr.name == "Pickup" || tr.name == "PoliceCar") Probe(tr, 0.1f);
+            Debug.Log("TLC_SMOKE ground " + label + " probed=" + n + " off=" + bad + " worst=" + worst + " dy=" + worstD.ToString("0.00"));
+        }
 
         /// <summary>Sleeps through a night (bed / truck path): clock must jump to dawn on the next day.</summary>
         static IEnumerator SleepCheck()
@@ -170,8 +226,26 @@ namespace TheLastCounty
                 {
                     hub.Equip(s);
                     yield return Wait(1.2f);
+                    // the hands are judged on these shots: wait for the draw to finish (game time)
+                    { float bt = 0f, bend = Time.realtimeSinceStartup + 20f; while (hub.Current != null && hub.Current.Busy && bt < 3f && Time.realtimeSinceStartup < bend) { bt += Time.deltaTime; yield return null; } }
+                    yield return Wait(0.3f);
                     Debug.Log("TLC_SMOKE gear slot=" + s + " current=" + (hub.Current != null ? hub.Current.DisplayName + " mag=" + hub.Current.Mag : "none"));
                     Snap("14_gear_slot" + s);
+                    // reload from empty: exercises the hand choreography (magazine/slide, shell feeding, bolt work)
+                    var gun = hub.Current;
+                    if (gun != null)
+                    {
+                        P.Inv.AmmoReserve = Mathf.Max(P.Inv.AmmoReserve, 16); P.Inv.Shells = Mathf.Max(P.Inv.Shells, 12); P.Inv.RifleRounds = Mathf.Max(P.Inv.RifleRounds, 10);
+                        gun.Mag = 0;
+                        if (gun is Pistol pi) pi.StartReload(); else if (gun is LongGun lg) lg.StartReload();
+                        yield return Wait(1.2f);
+                        Snap("14_gear_reload" + s);
+                        // wait in game time (software-rendered CI runs at ~1 fps, where real seconds are not game seconds)
+                        float gameT = 0f, realEnd = Time.realtimeSinceStartup + 60f;
+                        while (gameT < 6f && (gun.Busy || gun.Mag != gun.MagSize) && Time.realtimeSinceStartup < realEnd) { gameT += Time.deltaTime; yield return null; }
+                        if (gun.Mag != gun.MagSize || gun.Busy) Debug.LogError("TLC_SMOKE reload failed slot=" + s + " mag=" + gun.Mag + "/" + gun.MagSize + " busy=" + gun.Busy);
+                        else Debug.Log("TLC_SMOKE reload ok slot=" + s + " mag=" + gun.Mag);
+                    }
                 }
                 hub.HolsterNow();
                 yield return Wait(1f);
@@ -258,6 +332,16 @@ namespace TheLastCounty
             yield return Shot("11_town_sunset", town, G(new Vector2(20f, 2f)), 17.9f);
             yield return Shot("12_town_night", town, G(new Vector2(20f, 2f)), 22.5f);
             yield return Shot("13_lake", G(WorldMap.Lake + new Vector2(-20f, -58f)), G(WorldMap.Lake), 8f);
+            // parked cars: tyres on the asphalt / shoulder, the Parrish wagon east of the collapsed-bridge roadblock
+            if (R.parrishCar != Vector3.zero)
+            {
+                var pc = new Vector2(R.parrishCar.x, R.parrishCar.z);
+                yield return Shot("16_parrish_car", G(pc + new Vector2(-5.5f, 5.5f)), R.parrishCar, 10.5f);
+                yield return Shot("16_parrish_car_road", G(pc + new Vector2(7f, -8.5f)), R.parrishCar, 10.5f);
+            }
+            yield return Shot("17_parked_car_town", G(new Vector2(-30.5f, -9.8f)), G(new Vector2(-25f, -4.6f)), 11f);
+            yield return Shot("17_parked_police", G(WorldMap.Sheriff + new Vector2(1f, -14.5f)), G(WorldMap.Sheriff + new Vector2(6f, -9.5f)), 11f);
+            GroundAudit("tour");
             DayNight.I?.SetHour(8.5f);
             Debug.Log("TLC_SMOKE screenshots written to " + dir);
         }
@@ -265,11 +349,16 @@ namespace TheLastCounty
         /// <summary>All modelled characters side by side, animated (idle / walk / talk / aim), far from the world.</summary>
         static IEnumerator Lineup(string dir)
         {
+            yield return LineupOf(dir, new[] { "harper", "ruth", "hank", "caleb", "eli", "dorothy", "gene", "joe", "abernathy", "tommy", "ray", "martha", "bud", "lucy", "poss0", "poss1", "poss2", "poss3", "gunner", "creature", "reyes", "walter", "crane", "pruitt", "lyle", "thug0", "thug1", "thug2", "nora", "wade", "earl", "june", "otis", "amos", "vernon" }, "00_characters");
+            yield return LineupOf(dir, Chapter3Ids, "00_characters_c3");
+        }
+
+        static IEnumerator LineupOf(string dir, string[] ids, string file)
+        {
             var root = new GameObject("SmokeLineup").transform;
             root.position = new Vector3(0f, 900f, 0f);
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane); ground.transform.SetParent(root, false);
             ground.transform.localScale = Vector3.one * 4f; ground.GetComponent<Renderer>().sharedMaterial = Mats.Lit(new Color(0.42f, 0.4f, 0.36f));
-            string[] ids = { "harper", "ruth", "hank", "caleb", "eli", "dorothy", "gene", "joe", "abernathy", "tommy", "ray", "martha", "bud", "lucy", "poss0", "poss1", "poss2", "poss3", "gunner", "creature", "reyes", "walter", "crane", "pruitt", "lyle", "thug0", "thug1", "thug2", "nora" };
             int n = 0;
             for (int i = 0; i < ids.Length; i++)
             {
@@ -288,11 +377,11 @@ namespace TheLastCounty
             for (int f = 0; f < 20; f++) yield return null;      // slow software renderers: let the animators run several frames
             var c = TempCam(root.position + new Vector3(0f, 2.4f, -8.5f), root.position + new Vector3(0f, 0.9f, 1.2f));
             c.fieldOfView = 50f;
-            Render(c, System.IO.Path.Combine(dir, "00_characters.png"));
+            Render(c, System.IO.Path.Combine(dir, file + ".png"));
             c.transform.position = root.position + new Vector3(-3.3f, 1.62f, -1.5f);
             c.transform.rotation = Quaternion.LookRotation(new Vector3(0f, -0.08f, 1f));
             c.fieldOfView = 40f;
-            Render(c, System.IO.Path.Combine(dir, "00_characters_close.png"));
+            Render(c, System.IO.Path.Combine(dir, file + "_close.png"));
             Debug.Log("TLC_SMOKE characters spawned=" + n + "/" + ids.Length);
             Time.timeScale = ts;
             Destroy(c.gameObject); Destroy(root.gameObject);
@@ -469,7 +558,7 @@ namespace TheLastCounty
 
         class SmokeWatchdog : MonoBehaviour
         {
-            const float Timeout = 600f;
+            const float Timeout = 1500f;
             void Update()
             {
                 if (Time.realtimeSinceStartup - startTime > Timeout) { enabled = false; Finish("timeout"); }

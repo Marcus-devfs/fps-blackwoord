@@ -36,7 +36,7 @@ SPEC={
  'wateringcan':S('watering_can_metal_01',512,6000),'basket':S('wicker_basket_01',512,6000),'hatchet':S('hatchet'),'firepit':S('stone_fire_pit'),
  'lantern':S('wooden_lantern_01'),'flashlight':S('vintage_flashlight',512,6000),
  'rifle':S('bolt_action_rifle_7_62',1024,16000,[('body','(_scope|_wrap|_7_62|_trigger)$'),('bolt','_bolt_[ab]$')],True),
- 'drawercab':S('drawer_cabinet',512,6000)
+ 'drawercab':S('drawer_cabinet',512,6000),
 'desklamp':S('desk_lamp_arm_01',512,5000),
 }
 texdone={}

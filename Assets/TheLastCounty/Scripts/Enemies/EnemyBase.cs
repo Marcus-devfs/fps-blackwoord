@@ -4,14 +4,14 @@ using UnityEngine.AI;
 
 namespace TheLastCounty
 {
-    public enum EnemyType { Creature, Possessed, PossessedGunner, Boss, Thug, Gunman, GangBoss }
-    public enum AIState { Waiting, Patrol, Investigate, Chase, Attack, Leap, Charge, Retreat, Stagger, Dead }
+    public enum EnemyType { Creature, Possessed, PossessedGunner, Boss, Thug, Gunman, GangBoss, Guard }
+    public enum AIState { Waiting, Patrol, Investigate, Chase, Attack, Leap, Charge, Retreat, Stagger, Dead, Cover, Flank, Flee }
 
     /// <summary>
     /// Shared enemy AI: patrol, sight/hearing perception, chase, melee or ranged attacks,
     /// creature leaps, boss charge/summon, hurt reactions, death and checkpoint reset.
     /// </summary>
-    public class EnemyBase : MonoBehaviour, IDamageable
+    public partial class EnemyBase : MonoBehaviour, IDamageable
     {
         public const int EnemyLayer = 29;
         public static readonly List<EnemyBase> All = new List<EnemyBase>();
@@ -30,7 +30,7 @@ namespace TheLastCounty
         // stats
         float walkSpeed = 1.6f, runSpeed = 5.5f, attackRange = 2f, attackDamage = 15f, attackTime = 1.1f, sightRange = 30f;
         bool ranged, canLeap, isBoss;
-        public bool IsHuman => type == EnemyType.Thug || type == EnemyType.Gunman || type == EnemyType.GangBoss;
+        public bool IsHuman => type == EnemyType.Thug || type == EnemyType.Gunman || type == EnemyType.GangBoss || type == EnemyType.Guard;
         float leashRange = 140f;
 
         Vector3 home; Vector3[] patrol; int patrolIdx; float waitT;
@@ -97,6 +97,13 @@ namespace TheLastCounty
                     e.rig = EnemyBodies.BuildHuman(go.transform, "thug" + Random.Range(0, 3), 1.0f, false, true, false, true) ?? EnemyBodies.BuildPossessed(go.transform, Random.Range(0, 4), true);
                     e.maxHealth = 100f; e.walkSpeed = 1.4f; e.runSpeed = 4.2f; e.attackRange = 24f; e.attackDamage = 10f; e.attackTime = 0.65f; e.ranged = true; e.sightRange = 38f;
                     break;
+                // ---- Malcolm Voss's men (chapter 3): veterans who use cover, flank and hold their ground
+                case EnemyType.Guard:
+                    e.rig = EnemyBodies.BuildHuman(go.transform, Random.value < 0.5f ? "guard0" : "guard1", 1.0f, false, true, false, true)
+                        ?? EnemyBodies.BuildHuman(go.transform, "thug" + Random.Range(0, 3), 1.0f, false, true, false, true) ?? EnemyBodies.BuildPossessed(go.transform, Random.Range(0, 4), true);
+                    e.maxHealth = 150f; e.walkSpeed = 1.5f; e.runSpeed = 4.6f; e.attackRange = 30f; e.attackDamage = 12f; e.attackTime = 0.55f; e.ranged = true; e.sightRange = 42f;
+                    e.tactical = true; e.veteran = true;
+                    break;
                 case EnemyType.GangBoss:
                     e.rig = EnemyBodies.BuildHuman(go.transform, "lyle", 1.0f, false, true, false, true) ?? EnemyBodies.BuildPossessed(go.transform, 0, true);
                     e.maxHealth = 480f; e.walkSpeed = 1.6f; e.runSpeed = 4.4f; e.attackRange = 28f; e.attackDamage = 13f; e.attackTime = 0.5f; e.ranged = true; e.sightRange = 50f; e.leashRange = 200f;
@@ -151,7 +158,8 @@ namespace TheLastCounty
 
         void OnNoise(Vector3 pos, float radius)
         {
-            if (!IsAlive || state == AIState.Chase || state == AIState.Attack || state == AIState.Leap || state == AIState.Charge) return;
+            if (tactical && IsAlive && radius >= 60f) TacticalOnGunfire(pos, radius);
+            if (!IsAlive || state == AIState.Chase || state == AIState.Cover || state == AIState.Flank || state == AIState.Flee || state == AIState.Attack || state == AIState.Leap || state == AIState.Charge) return;
             float d = Vector3.Distance(pos, transform.position);
             if (d > radius) return;
             lastKnown = pos;
@@ -176,8 +184,10 @@ namespace TheLastCounty
                 alerted = true;
                 if (!IsHuman) Vocal(type == EnemyType.Creature ? SoundBank.I?.CreatureShriek : (isBoss ? SoundBank.I?.BossRoar : SoundBank.I?.PossessedAttack), 1f);
             }
-            state = AIState.Chase; lostT = 10f;
+            if (state != AIState.Cover && state != AIState.Flank && state != AIState.Flee) state = AIState.Chase;
+            lostT = 10f;
             if (player != null) lastKnown = player.transform.position;
+            if (tactical) TacticalAlertGroup();
         }
 
         void Vocal(AudioClip c, float vol)
@@ -259,7 +269,7 @@ namespace TheLastCounty
                     agent.isStopped = true;
                     Face(player.transform.position, dt * 8f);
                     if (ranged) RangedAttack(); else MeleeAttack();
-                    if (attackT >= 1f) { agent.isStopped = false; state = AIState.Chase; cooldown = ranged ? Random.Range(1.2f, 2.2f) : Random.Range(0.3f, 0.8f); attackT = -1f; }
+                    if (attackT >= 1f) { agent.isStopped = false; state = AIState.Chase; cooldown = ranged ? (veteran ? Random.Range(0.7f, 1.4f) : Random.Range(1.2f, 2.2f)) : Random.Range(0.3f, 0.8f); attackT = -1f; if (tactical) TacticalAfterAttack(); }
                     break;
                 case AIState.Leap:
                     leapT += dt / 0.55f;
@@ -300,6 +310,11 @@ namespace TheLastCounty
                     agent.isStopped = true;
                     if (staggerT <= 0f) { agent.isStopped = false; state = AIState.Chase; }
                     break;
+                case AIState.Cover:
+                case AIState.Flank:
+                case AIState.Flee:
+                    TacticalStateUpdate(dt, sees, dist, ref animSpeed, ref aiming);
+                    break;
             }
             repathT -= dt;
 
@@ -312,6 +327,7 @@ namespace TheLastCounty
 
             // leash: give up if dragged too far from home
             if ((transform.position - home).magnitude > leashRange && state == AIState.Chase && dist > 30f) { state = AIState.Patrol; }
+            if (tactical) TacticalLate(dt);
         }
 
         void Face(Vector3 target, float k)
@@ -342,9 +358,10 @@ namespace TheLastCounty
 
         void ChaseUpdate(float dt, bool sees, float dist)
         {
-            if (player == null || player.IsDead) { state = AIState.Patrol; return; }
+            if (player == null || player.IsDead) { state = AIState.Patrol; SetCrouch(false); return; }
             agent.isStopped = false;
             agent.speed = runSpeed;
+            if (tactical && TacticalChase(dt, sees, dist)) return;
             if (!sees) { lostT -= dt; if (lostT <= 0f) { state = AIState.Investigate; lostT = 10f; return; } }
             Vector3 target = sees ? player.transform.position : lastKnown;
 
@@ -418,6 +435,8 @@ namespace TheLastCounty
             Vector3 target = player.cam.transform.position - Vector3.up * 0.3f;
             float dist = Vector3.Distance(muzzle, target);
             float hitChance = Mathf.Clamp(0.8f - dist * 0.018f - player.Speed01 * 0.35f - (player.IsCrouching ? 0.15f : 0f), 0.15f, 0.8f);
+            if (veteran) hitChance = Mathf.Min(0.85f, hitChance + 0.08f);
+            if (tactical && suppressedT > 0f) hitChance *= 0.55f;   // firing blind from behind cover
             bool hit = Random.value < hitChance && !Physics.Linecast(muzzle, target, ~((1 << Layers.Player) | (1 << Layers.Viewmodel) | (1 << EnemyLayer)), QueryTriggerInteraction.Ignore);
             Vector3 end = hit ? target : target + Random.insideUnitSphere * 1.5f + (target - muzzle).normalized * 15f;
             FX.WorldMuzzle(muzzle, (target - muzzle).normalized);
@@ -438,6 +457,7 @@ namespace TheLastCounty
             if (player != null) lastKnown = player.transform.position;
             lostT = 8f;
             if (health <= 0f) { Die(info); return; }
+            if (tactical) TacticalOnHurt(info);
             if (Random.value < 0.5f) Vocal(IsHuman ? SoundBank.I?.PlayerHurt : (type == EnemyType.Creature || isBoss ? SoundBank.I?.CreaturePain : SoundBank.I?.PossessedPain), IsHuman ? 0.6f : 0.9f);
             if (!isBoss && (info.melee || info.headshot) && state != AIState.Leap && agent != null && agent.enabled) { state = AIState.Stagger; staggerT = info.melee ? 0.6f : 0.35f; }
             if (type == EnemyType.Creature && recentDamage > 60f && Random.value < 0.35f && agent != null && agent.enabled && state != AIState.Leap)
@@ -470,7 +490,7 @@ namespace TheLastCounty
 
         void Die(DamageInfo info)
         {
-            state = AIState.Dead; health = 0f; deadT = 0f;
+            state = AIState.Dead; health = 0f; deadT = 0f; SetCrouch(false);
             if (agent != null) agent.enabled = false;
             foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;
             foreach (var a in GetComponents<AudioSource>()) if (a != voice) a.Stop();
@@ -510,6 +530,7 @@ namespace TheLastCounty
             else transform.position = home;
             state = aggressiveOnSpawn && !isBoss ? AIState.Patrol : AIState.Patrol;
             aggressiveOnSpawn = false;
+            SetCrouch(false); coverPos = null; role = 0;
         }
     }
 }

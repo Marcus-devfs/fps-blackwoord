@@ -6,8 +6,8 @@ namespace TheLastCounty
     /// <summary>Builds the Unity Terrain (heightmap + splat layers) from WorldMap.</summary>
     public static class TerrainBuilder
     {
-        public const int Res = 513;
-        public const int AlphaRes = 512;
+        public const int Res = 1025;
+        public const int AlphaRes = 1024;
         public static Terrain Terrain;
         public static float[,,] Alpha;   // [z, x, layer]
         public const int LGrass = 0, LDirt = 1, LForest = 2, LRock = 3;
@@ -16,16 +16,16 @@ namespace TheLastCounty
         {
             var td = new TerrainData();
             td.heightmapResolution = Res;
-            td.size = new Vector3(WorldMap.Size, WorldMap.HeightScale, WorldMap.Size);
+            td.size = new Vector3(WorldMap.SizeX, WorldMap.HeightScale, WorldMap.SizeZ);
 
             var hm = new float[Res, Res];
-            float step = WorldMap.Size / (Res - 1);
+            float stepX = WorldMap.SizeX / (Res - 1), stepZ = WorldMap.SizeZ / (Res - 1);
             Parallel.For(0, Res, zi =>
             {
-                float z = -WorldMap.Half + zi * step;
+                float z = WorldMap.MinZ + zi * stepZ;
                 for (int xi = 0; xi < Res; xi++)
                 {
-                    float x = -WorldMap.Half + xi * step;
+                    float x = WorldMap.MinX + xi * stepX;
                     hm[zi, xi] = Mathf.Clamp01(WorldMap.Height(x, z) / WorldMap.HeightScale);
                 }
             });
@@ -41,13 +41,13 @@ namespace TheLastCounty
             td.alphamapResolution = AlphaRes;
 
             var alpha = new float[AlphaRes, AlphaRes, 4];
-            float astep = WorldMap.Size / AlphaRes;
+            float astepX = WorldMap.SizeX / AlphaRes, astepZ = WorldMap.SizeZ / AlphaRes;
             Parallel.For(0, AlphaRes, zi =>
             {
-                float z = -WorldMap.Half + (zi + 0.5f) * astep;
+                float z = WorldMap.MinZ + (zi + 0.5f) * astepZ;
                 for (int xi = 0; xi < AlphaRes; xi++)
                 {
-                    float x = -WorldMap.Half + (xi + 0.5f) * astep;
+                    float x = WorldMap.MinX + (xi + 0.5f) * astepX;
                     ComputeSplat(x, z, out float g, out float d, out float f, out float r);
                     float sum = g + d + f + r;
                     if (sum < 0.0001f) { g = 1f; sum = 1f; }
@@ -63,7 +63,7 @@ namespace TheLastCounty
             var go = Terrain.CreateTerrainGameObject(td);
             go.name = "Terrain";
             go.transform.SetParent(parent, false);
-            go.transform.position = new Vector3(-WorldMap.Half, 0f, -WorldMap.Half);
+            go.transform.position = new Vector3(WorldMap.MinX, 0f, WorldMap.MinZ);
             var t = go.GetComponent<Terrain>();
             var mat = Mats.TerrainTemplate();
             if (mat != null) t.materialTemplate = mat;
@@ -106,6 +106,20 @@ namespace TheLastCounty
             dirt = Mathf.Max(dirt, cabin * 0.8f);
             float altar = 1f - Ext.SmoothStep01(6f, 18f, Vector2.Distance(p, WorldMap.Altar));
             dirt = Mathf.Max(dirt, altar);
+            // Ashford: gravel lots of the gas station, the industrial yards and the farms; muddy river banks
+            if (x > 700f)
+            {
+                float ag = 1f - Ext.SmoothStep01(18f, 30f, Vector2.Distance(p, WorldMap.AshGas + new Vector2(10f, -2f)));
+                dirt = Mathf.Max(dirt, ag * 0.85f);
+                float ind = 1f - Ext.SmoothStep01(34f, 52f, Vector2.Distance(p, WorldMap.AshIndustrial + new Vector2(10f, -6f)));
+                dirt = Mathf.Max(dirt, ind * (0.6f + 0.4f * n2));
+                float hc = 1f - Ext.SmoothStep01(20f, 40f, Vector2.Distance(p, WorldMap.HollowCreek));
+                dirt = Mathf.Max(dirt, hc * Ext.SmoothStep01(0.3f, 0.6f, n));
+                float sm = 1f - Ext.SmoothStep01(10f, 22f, Vector2.Distance(p, WorldMap.Sawmill));
+                dirt = Mathf.Max(dirt, sm * 0.9f);
+            }
+            float riv = WorldMap.DistanceToRiver(p, out _);
+            if (riv < 26f) { dirt = Mathf.Max(dirt, (1f - Ext.SmoothStep01(12f, 26f, riv)) * 0.9f); rock = Mathf.Max(rock, (1f - Ext.SmoothStep01(4f, 12f, riv)) * 0.6f * n2); }
             float lake = Vector2.Distance(p, WorldMap.Lake);
             dirt = Mathf.Max(dirt, (1f - Ext.SmoothStep01(36f, 46f, lake)) * 0.9f);
             dirt = Mathf.Max(dirt, Ext.SmoothStep01(0.72f, 0.9f, n) * 0.6f);
@@ -120,8 +134,8 @@ namespace TheLastCounty
         {
             grassWeight = 0f;
             if (Alpha == null) return Surface.Grass;
-            int xi = Mathf.Clamp(Mathf.FloorToInt((pos.x + WorldMap.Half) / WorldMap.Size * AlphaRes), 0, AlphaRes - 1);
-            int zi = Mathf.Clamp(Mathf.FloorToInt((pos.z + WorldMap.Half) / WorldMap.Size * AlphaRes), 0, AlphaRes - 1);
+            int xi = Mathf.Clamp(Mathf.FloorToInt((pos.x - WorldMap.MinX) / WorldMap.SizeX * AlphaRes), 0, AlphaRes - 1);
+            int zi = Mathf.Clamp(Mathf.FloorToInt((pos.z - WorldMap.MinZ) / WorldMap.SizeZ * AlphaRes), 0, AlphaRes - 1);
             float g = Alpha[zi, xi, LGrass], d = Alpha[zi, xi, LDirt], f = Alpha[zi, xi, LForest], r = Alpha[zi, xi, LRock];
             grassWeight = g;
             if (r > 0.5f) return Surface.Concrete;

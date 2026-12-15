@@ -16,16 +16,16 @@ namespace TheLastCounty
         {
             public Mesh mesh; public int sub; public Material mat;
             public List<Matrix4x4> list = new List<Matrix4x4>();
-            public Matrix4x4[] arr; public Bounds bounds; public bool shadows = true; public float maxDist = 330f;
+            public Matrix4x4[] arr; public Bounds bounds; public bool shadows = true; public float maxDist = 330f, minDist;
         }
 
         class Cell
         {
             public Vector2Int key; public Vector3 center; public readonly List<Batch> batches = new List<Batch>();
-            public Batch Get(Mesh m, int sub, Material mat, bool shadows, float maxDist)
+            public Batch Get(Mesh m, int sub, Material mat, bool shadows, float maxDist, float minDist = 0f)
             {
                 foreach (var b in batches) if (b.mesh == m && b.sub == sub && b.mat == mat) return b;
-                var nb = new Batch { mesh = m, sub = sub, mat = mat, shadows = shadows, maxDist = maxDist };
+                var nb = new Batch { mesh = m, sub = sub, mat = mat, shadows = shadows, maxDist = maxDist, minDist = minDist };
                 batches.Add(nb); return nb;
             }
         }
@@ -38,8 +38,11 @@ namespace TheLastCounty
         public readonly List<Rect> NoVegetation = new List<Rect>();
 
         // meshes/materials
-        Mesh[] pineMeshes, oakMeshes, deadMesh, bushMesh, rockMeshes; Mesh grassMesh, fernMesh, cornMesh;
-        Material bark, pine, leaves, leavesAutumn, rockMat, grassMat, fernMat, cornMat, deadBark;
+        Mesh[] pineMeshes, firMeshes, oakMeshes, deadMesh, bushMesh, rockMeshes, fernMeshes; Mesh grassMesh, fernMesh, cornMesh;
+        Material bark, pine, leaves, leavesAutumn, rockMat, grassMat, fernMat, cornMat, deadBark, needles;
+        float rockScale = 1f;
+        /// <summary>Cell-centre distance where the card-built firs give way to the cheap cone pines.</summary>
+        const float TreeLod = 165f;
         Transform colliderRoot;
         Camera cam;
         Plane[] planes = new Plane[6];
@@ -54,16 +57,26 @@ namespace TheLastCounty
             leaves = Mats.Cutout(ProceduralTextures.LeafCard(new Color(0.24f, 0.33f, 0.12f), 5), Color.white, 0.45f);
             leavesAutumn = Mats.Cutout(ProceduralTextures.LeafCard(new Color(0.55f, 0.32f, 0.1f), 6), Color.white, 0.45f);
             rockMat = Mats.Lit(Color.white, ProceduralTextures.Rock(new Color(0.48f, 0.47f, 0.44f), 7, out var rn), 0.4f, 0.15f, 0f, rn, 1.2f);
-            grassMat = Mats.Cutout(ProceduralTextures.GrassCard(8), new Color(0.95f, 0.95f, 0.85f), 0.4f);
+            // foliage cards baked from Poly Haven CC0 models (Tools/vegetation/make_cards.py); procedural fallback
+            var firTex = Resources.Load<Texture2D>("PH/Tex/veg_fir_top_d");
+            var grassTex = Resources.Load<Texture2D>("PH/Tex/veg_grass_d");
+            if (firTex != null) needles = Mats.Cutout(firTex, new Color(0.9f, 0.95f, 0.86f), 0.42f, 0.08f);
+            grassMat = grassTex != null ? Mats.Cutout(grassTex, new Color(0.93f, 0.93f, 0.86f), 0.45f, 0.05f)
+                                        : Mats.Cutout(ProceduralTextures.GrassCard(8), new Color(0.95f, 0.95f, 0.85f), 0.4f);
             fernMat = Mats.Cutout(ProceduralTextures.LeafCard(new Color(0.16f, 0.26f, 0.09f), 9), Color.white, 0.45f);
             cornMat = Mats.Cutout(ProceduralTextures.GrassCard(10), new Color(0.95f, 0.78f, 0.5f), 0.4f);
 
             pineMeshes = new[] { PineMesh(1, 14f), PineMesh(2, 18f), PineMesh(3, 11f), PineMesh(4, 22f) };
+            if (needles != null) firMeshes = new[] { FirMesh(1, 14f), FirMesh(2, 18f), FirMesh(3, 11f), FirMesh(4, 22f) };
             oakMeshes = new[] { OakMesh(11), OakMesh(12) };
             deadMesh = new[] { DeadMesh(21), DeadMesh(22) };
             bushMesh = new[] { BushMesh(31), BushMesh(32) };
             rockMeshes = new[] { RockMesh(41), RockMesh(42), RockMesh(43) };
-            grassMesh = CardMesh(0.9f, 0.55f, 3);
+            grassMesh = grassTex != null ? CardMesh(1.0f, 0.55f, 3) : CardMesh(0.9f, 0.55f, 3);
+            // scanned CC0 rocks, shrubs and ferns (Resources/PH) replace the blobs when present
+            var phRocks = PHParts("rock"); if (phRocks != null) { rockMeshes = phRocks; rockScale = 0.72f; }
+            bushMesh = PHParts("shrub") ?? bushMesh;
+            fernMeshes = PHParts("fern");
             fernMesh = CardMesh(1.2f, 0.7f, 4);
             cornMesh = CardMesh(1.1f, 2.1f, 2);
         }
@@ -79,13 +92,76 @@ namespace TheLastCounty
             {
                 float t = i / (float)layers;
                 float y = height * (0.18f + t * 0.7f);
-                float r = Mathf.Lerp(height * 0.24f, height * 0.06f, t) * rng.Range(0.85f, 1.1f);
+                float r = Mathf.Lerp(height * 0.18f, height * 0.05f, t) * rng.Range(0.85f, 1.1f);   // matches the card-built firs (far LOD)
                 float h = height * 0.28f * (1f - t * 0.4f);
                 mb.Cylinder(pine, new Vector3(rng.Range(-0.2f, 0.2f), y, rng.Range(-0.2f, 0.2f)), h, r, 0.02f, 9, true,
                     Quaternion.Euler(rng.Range(-4f, 4f), rng.Range(0f, 360f), rng.Range(-4f, 4f)));
             }
             mb.Cylinder(pine, new Vector3(0, height * 0.86f, 0), height * 0.18f, height * 0.05f, 0f, 7, false);
             return mb.Build("pine");
+        }
+
+        /// <summary>
+        /// A fir/pine built like real-time foliage: a tapering trunk and stacked, drooping branch whorls (octagonal
+        /// umbrellas textured with a whorl of needles seen from above). ~1k triangles, alpha-tested, instanced.
+        /// </summary>
+        Mesh FirMesh(int seed, float height)
+        {
+            var mb = new MeshBuilder(); var rng = new Rng(seed + 100);
+            mb.Cylinder(bark, Vector3.down * 0.5f, height * 0.98f + 0.5f, 0.2f * height / 16f + 0.08f, 0.03f, 8, false);
+            int n0 = mb.V.Count;
+            float yb = height * rng.Range(0.1f, 0.2f);
+            int n = Mathf.Max(10, Mathf.RoundToInt(height * 1.8f));
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)(n - 1);
+                float y = Mathf.Lerp(yb, height * 0.97f, Mathf.Pow(t, 1.12f));
+                float r = Mathf.Lerp(height * 0.16f, height * 0.04f, Mathf.Pow(t, 0.75f)) * rng.Range(0.85f, 1.12f);
+                var c = new Vector3(rng.Range(-0.08f, 0.08f), y, rng.Range(-0.08f, 0.08f));
+                Whorl(mb, c, r, r * rng.Range(0.3f, 0.45f), rng);
+                if (i < n - 1 && rng.Chance(0.8f)) Whorl(mb, c + Vector3.down * ((height - yb) / n) * 0.5f, r * rng.Range(0.72f, 0.92f), r * 0.4f, rng);
+            }
+            // foliage normals: mostly up and outwards, so the crown reads lit from above, dark inside
+            for (int i = n0; i < mb.N.Count; i++)
+            {
+                var v = mb.V[i]; var radial = new Vector3(v.x, 0, v.z);
+                mb.N[i] = (radial.normalized * 0.55f + Vector3.up * 0.85f).normalized;
+            }
+            return mb.Build("fir");
+        }
+
+        void Whorl(MeshBuilder mb, Vector3 c, float r, float droop, Rng rng)
+        {
+            const int seg = 8;
+            var q = Quaternion.Euler(rng.Range(-6f, 6f), rng.Range(0f, 360f), rng.Range(-6f, 6f));
+            float R = r / 0.92f;                      // the octagon fully contains the round whorl texture
+            Vector2 UV(Vector3 l) => new Vector2(0.5f + l.x / (2f * r), 0.5f + l.z / (2f * r));
+            var ctr = new Vector3(0, droop * 0.12f, 0);
+            var inner = new Vector3[seg + 1]; var outer = new Vector3[seg + 1];
+            for (int j = 0; j <= seg; j++)
+            {
+                float a = (j % seg) * Mathf.PI * 2f / seg;
+                var d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                inner[j] = d * R * 0.45f + Vector3.down * droop * 0.25f;
+                outer[j] = d * R + Vector3.down * droop;
+            }
+            for (int j = 0; j < seg; j++)
+            {
+                mb.Quad(needles, c + q * ctr, c + q * inner[j], c + q * inner[j + 1], c + q * ctr, UV(ctr), UV(inner[j]), UV(inner[j + 1]), UV(ctr));
+                mb.Quad(needles, c + q * inner[j], c + q * outer[j], c + q * outer[j + 1], c + q * inner[j + 1], UV(inner[j]), UV(outer[j]), UV(outer[j + 1]), UV(inner[j + 1]));
+            }
+        }
+
+        Mesh[] PHParts(string name)
+        {
+            if (!PH.Has(name)) return null;
+            var list = new List<Mesh>();
+            for (int i = 0; i < PH.PartCount(name); i++)
+            {
+                var m = PH.GetMesh(name, PH.PartName(name, i), out var mats);
+                if (m != null && mats != null) { list.Add(m); Register(m, mats); }
+            }
+            return list.Count > 0 ? list.ToArray() : null;
         }
 
         Mesh OakMesh(int seed)
@@ -174,7 +250,7 @@ namespace TheLastCounty
             return c;
         }
 
-        void AddInstance(Mesh mesh, Matrix4x4 m, Vector3 pos, bool shadows = true, float maxDist = 330f)
+        void AddInstance(Mesh mesh, Matrix4x4 m, Vector3 pos, bool shadows = true, float maxDist = 330f, float minDist = 0f)
         {
             var cell = CellFor(cells, pos, CellSize);
             var mr = mesh.subMeshCount;
@@ -182,7 +258,7 @@ namespace TheLastCounty
             {
                 // material is encoded by submesh order the mesh was built with
                 Material mat = MaterialFor(mesh, s);
-                cell.Get(mesh, s, mat, shadows, maxDist).list.Add(m);
+                cell.Get(mesh, s, mat, shadows, maxDist, minDist).list.Add(m);
             }
         }
 
@@ -194,57 +270,61 @@ namespace TheLastCounty
         public void Populate(int seed)
         {
             foreach (var m in pineMeshes) Register(m, bark, pine);
+            if (firMeshes != null) foreach (var m in firMeshes) Register(m, bark, needles);
             foreach (var m in oakMeshes) Register(m, bark, leaves);
             foreach (var m in deadMesh) Register(m, deadBark);
-            foreach (var m in bushMesh) Register(m, leaves);
-            foreach (var m in rockMeshes) Register(m, rockMat);
+            foreach (var m in bushMesh) if (!meshMats.ContainsKey(m)) Register(m, leaves);
+            foreach (var m in rockMeshes) if (!meshMats.ContainsKey(m)) Register(m, rockMat);
             Register(grassMesh, grassMat); Register(fernMesh, fernMat); Register(cornMesh, cornMat);
 
             var rng = new Rng(seed);
             int trees = 0;
             float spacing = 7.5f;
-            for (float x = -WorldMap.Boundary - 60f; x < WorldMap.Boundary + 60f; x += spacing)
-                for (float z = -WorldMap.Boundary - 60f; z < WorldMap.Boundary + 60f; z += spacing)
+            void Cell(Rng rg, float x, float z)
+            {
+                float px = x + rg.Range(-3f, 3f), pz = z + rg.Range(-3f, 3f);
+                float dens = WorldMap.ForestDensity(px, pz);
+                float roll = rg.Value;
+                if (Blocked(px, pz)) return;
+                var p = new Vector2(px, pz);
+                if (WorldMap.NearestRoad(p, out _) < 2.5f) return;
+                float y = WorldMap.GroundHeight(px, pz);
+                Vector3 pos = new Vector3(px, y, pz);
+                if (roll < dens * 0.85f)
                 {
-                    float px = x + rng.Range(-3f, 3f), pz = z + rng.Range(-3f, 3f);
-                    float dens = WorldMap.ForestDensity(px, pz);
-                    float roll = rng.Value;
-                    if (Blocked(px, pz)) continue;
-                    var p = new Vector2(px, pz);
-                    if (WorldMap.NearestRoad(p, out _) < 2.5f) continue;
-                    float y = WorldMap.GroundHeight(px, pz);
-                    Vector3 pos = new Vector3(px, y, pz);
-                    if (roll < dens * 0.85f)
+                    PlaceTree(rg, pos, dens);
+                    trees++;
+                }
+                else if (roll < dens * 0.85f + 0.035f && WorldMap.ZoneInfluence(p, 4f) < 0.5f)
+                {
+                    // lonely field trees
+                    PlaceTree(rg, pos, 0.2f);
+                    trees++;
+                }
+                // undergrowth
+                if (dens > 0.3f && rg.Chance(0.5f))
+                {
+                    var q = pos + new Vector3(rg.Range(-3f, 3f), 0, rg.Range(-3f, 3f));
+                    q.y = WorldMap.GroundHeight(q.x, q.z);
+                    if (rg.Chance(0.5f)) AddInstance(rg.Pick(bushMesh), Matrix4x4.TRS(q, Quaternion.Euler(0, rg.Range(0, 360f), 0), Vector3.one * rg.Range(0.7f, 1.4f)), q, false, 120f);
+                    else if (fernMeshes != null) AddInstance(rg.Pick(fernMeshes), Matrix4x4.TRS(q, Quaternion.Euler(0, rg.Range(0, 360f), 0), Vector3.one * rg.Range(1.1f, 1.9f)), q, false, 70f);
+                    else AddInstance(fernMesh, Matrix4x4.TRS(q, Quaternion.Euler(0, rg.Range(0, 360f), 0), Vector3.one * rg.Range(0.8f, 1.4f)), q, false, 90f);
+                }
+                if (rg.Chance(0.04f + dens * 0.05f))
+                {
+                    var q = pos + new Vector3(rg.Range(-3f, 3f), 0, rg.Range(-3f, 3f));
+                    q.y = WorldMap.GroundHeight(q.x, q.z) - 0.2f;
+                    if (!Blocked(q.x, q.z) && WorldMap.NearestRoad(new Vector2(q.x, q.z), out _) > 2f)
                     {
-                        PlaceTree(rng, pos, dens);
-                        trees++;
-                    }
-                    else if (roll < dens * 0.85f + 0.035f && WorldMap.ZoneInfluence(p, 4f) < 0.5f)
-                    {
-                        // lonely field trees
-                        PlaceTree(rng, pos, 0.2f);
-                        trees++;
-                    }
-                    // undergrowth
-                    if (dens > 0.3f && rng.Chance(0.5f))
-                    {
-                        var q = pos + new Vector3(rng.Range(-3f, 3f), 0, rng.Range(-3f, 3f));
-                        q.y = WorldMap.GroundHeight(q.x, q.z);
-                        if (rng.Chance(0.5f)) AddInstance(rng.Pick(bushMesh), Matrix4x4.TRS(q, Quaternion.Euler(0, rng.Range(0, 360f), 0), Vector3.one * rng.Range(0.7f, 1.4f)), q, true, 160f);
-                        else AddInstance(fernMesh, Matrix4x4.TRS(q, Quaternion.Euler(0, rng.Range(0, 360f), 0), Vector3.one * rng.Range(0.8f, 1.4f)), q, false, 90f);
-                    }
-                    if (rng.Chance(0.04f + dens * 0.05f))
-                    {
-                        var q = pos + new Vector3(rng.Range(-3f, 3f), 0, rng.Range(-3f, 3f));
-                        q.y = WorldMap.GroundHeight(q.x, q.z) - 0.2f;
-                        if (!Blocked(q.x, q.z) && WorldMap.NearestRoad(new Vector2(q.x, q.z), out _) > 2f)
-                        {
-                            float s = rng.Range(0.5f, 2.2f);
-                            AddInstance(rng.Pick(rockMeshes), Matrix4x4.TRS(q, Quaternion.Euler(rng.Range(-10, 10), rng.Range(0, 360f), rng.Range(-10, 10)), Vector3.one * s), q, true, 220f);
-                            if (s > 1.2f) AddCollider(q + Vector3.up * 0.3f * s, 0.8f * s, 1.2f * s);
-                        }
+                        float s = rg.Range(0.5f, 2.2f);
+                        AddInstance(rg.Pick(rockMeshes), Matrix4x4.TRS(q, Quaternion.Euler(rg.Range(-10, 10), rg.Range(0, 360f), rg.Range(-10, 10)), Vector3.one * s * rockScale), q, true, 220f);
+                        if (s > 1.2f) AddCollider(q + Vector3.up * 0.3f * s, 0.8f * s, 1.2f * s);
                     }
                 }
+            }
+            for (float x = -WorldMap.Boundary - 60f; x < WorldMap.Boundary + 60f; x += spacing)
+                for (float z = -WorldMap.Boundary - 60f; z < WorldMap.Boundary + 60f; z += spacing)
+                    Cell(rng, x, z);
 
             // corn field at the farm
             for (float x = -205f; x < -160f; x += 1.3f)
@@ -255,6 +335,12 @@ namespace TheLastCounty
                     q.y = WorldMap.GroundHeight(q.x, q.z);
                     AddInstance(cornMesh, Matrix4x4.TRS(q, Quaternion.Euler(rng.Range(-6, 6), rng.Range(0, 360f), rng.Range(-6, 6)), Vector3.one * rng.Range(0.8f, 1.15f)), q, true, 200f);
                 }
+
+            // east of Blackwood: the Crow Pass, the Ash river valley and Ashford (own stream, so Blackwood's woods stay as they were)
+            var rng2 = new Rng(seed + 7);
+            for (float x = WorldMap.Boundary + 60f; x < WorldMap.PlayMaxX + 60f; x += spacing)
+                for (float z = WorldMap.PlayMinZ - 60f; z < WorldMap.PlayMaxZ + 60f; z += spacing)
+                    Cell(rng2, x, z);
 
             foreach (var c in cells.Values) Finalize(c, CellSize);
             Debug.Log("[Vegetation] trees: " + trees + " cells: " + cells.Count);
@@ -268,7 +354,15 @@ namespace TheLastCounty
             if (forest) m = k < 0.78f ? rng.Pick(pineMeshes) : (k < 0.92f ? rng.Pick(oakMeshes) : rng.Pick(deadMesh));
             else m = k < 0.45f ? rng.Pick(oakMeshes) : (k < 0.8f ? rng.Pick(pineMeshes) : rng.Pick(deadMesh));
             var rot = Quaternion.Euler(rng.Range(-3f, 3f), rng.Range(0f, 360f), rng.Range(-3f, 3f));
-            AddInstance(m, Matrix4x4.TRS(pos, rot, Vector3.one * scale), pos, true, 380f);
+            var trs = Matrix4x4.TRS(pos, rot, Vector3.one * scale);
+            int pi = firMeshes != null ? System.Array.IndexOf(pineMeshes, m) : -1;
+            if (pi >= 0)
+            {
+                // near: card-built fir; far: the cone pine of the same size
+                AddInstance(firMeshes[pi], trs, pos, true, TreeLod - CellSize);
+                AddInstance(m, trs, pos, true, 380f, TreeLod);
+            }
+            else AddInstance(m, trs, pos, true, 380f);
             AddCollider(pos + Vector3.up * 2f, 0.4f * scale, 5f);
         }
 
@@ -314,6 +408,7 @@ namespace TheLastCounty
                 var p = new Vector2(x, z);
                 if (WorldMap.NearestRoad(p, out _) < 0.6f) continue;
                 if (Vector2.Distance(p, WorldMap.Lake) < 40f) continue;
+                if (WorldMap.DistanceToRiver(p, out _) < 10f) continue;
                 float y = WorldMap.GroundHeight(x, z);
                 var pos = new Vector3(x, y, z);
                 TerrainBuilder.SurfaceAt(pos, out float gw);
@@ -343,7 +438,8 @@ namespace TheLastCounty
 
             // grass
             if (pineMeshes == null) return;
-            int r = Mathf.CeilToInt(GrassDist / GrassCell);
+            float gd = GrassDist * GraphicsQuality.GrassDistScale;
+            int r = Mathf.CeilToInt(gd / GrassCell);
             var center = new Vector2Int(Mathf.FloorToInt(cp.x / GrassCell), Mathf.FloorToInt(cp.z / GrassCell));
             int built = 0;
             for (int x = -r; x <= r; x++)
@@ -352,7 +448,7 @@ namespace TheLastCounty
                     var key = new Vector2Int(center.x + x, center.y + z);
                     Vector3 cc = new Vector3((key.x + 0.5f) * GrassCell, cp.y, (key.y + 0.5f) * GrassCell);
                     float d = Ext.FlatDistance(cc, cp);
-                    if (d > GrassDist + GrassCell) continue;
+                    if (d > gd + GrassCell) continue;
                     if (!grassCells.TryGetValue(key, out var cell))
                     {
                         if (built > 3) continue; // spread generation across frames
@@ -365,12 +461,12 @@ namespace TheLastCounty
         void Draw(Batch b, float dist, Vector3 cp)
         {
             if (b.arr == null || b.arr.Length == 0) return;
-            if (dist - CellSize > b.maxDist) return;
+            if (dist - CellSize > b.maxDist || dist < b.minDist) return;
             if (!GeometryUtility.TestPlanesAABB(planes, b.bounds)) return;
             var rp = new RenderParams(b.mat)
             {
                 worldBounds = b.bounds,
-                shadowCastingMode = b.shadows && dist < 170f ? ShadowCastingMode.On : ShadowCastingMode.Off,
+                shadowCastingMode = b.shadows && dist < GraphicsQuality.VegetationShadowDist ? ShadowCastingMode.On : ShadowCastingMode.Off,
                 receiveShadows = true,
                 layer = 0
             };

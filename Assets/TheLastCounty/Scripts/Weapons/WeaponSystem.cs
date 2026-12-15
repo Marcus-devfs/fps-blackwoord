@@ -75,6 +75,7 @@ namespace TheLastCounty
             hub.slots[WeaponCatalog.Rifle] = rf;
             hub.handLight = holder.NewChild("HandLight").gameObject.AddComponent<HandLight>();
             hub.handLight.Init(p);
+            if (p.cam != null) holder.gameObject.AddComponent<ViewmodelShade>().Init(p.cam.transform);
             // the game starts unarmed: everything holstered
             foreach (var s in hub.slots) s.HolsterInstant();
             return hub;
@@ -212,6 +213,7 @@ namespace TheLastCounty
                 arms.gripR.localPosition = new Vector3(0.022f, -0.01f, -0.075f);
                 arms.gripR.localRotation = FpsArms.HandFrame(true, new Vector3(-0.15f, -1f, 0.25f), new Vector3(1f, 0.1f, 0f));
                 arms.leftAway = 1f;
+                arms.styleR = FpsArms.Grip.Fist;
             }
             gameObject.SetLayerRecursive(Layers.Viewmodel);
             foreach (var r in GetComponentsInChildren<Renderer>()) { r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; }

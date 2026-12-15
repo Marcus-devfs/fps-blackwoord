@@ -18,6 +18,7 @@ namespace TheLastCounty
         // document
         RectTransform docPanel; Text docTitle, docBody; Action docClose; bool docOpen; int docOpenFrame;
         // dialogue
+        public bool DialogueOpen => dlgOpen;
         RectTransform dialog; Text dlgSpeaker, dlgText; DialogueLine[] dlgLines; int dlgIndex; float dlgChars; Action dlgDone; bool dlgOpen; int dlgOpenFrame;
         // death / ending
         RectTransform death, ending; Text endingStats;
@@ -101,6 +102,7 @@ namespace TheLastCounty
             UIB.MakeSlider(pause, "Música", new Vector2(0.5f, 0.5f), new Vector2(320, y - 170), 0f, 1f, AudioManager.MusicVolume, v => { AudioManager.MusicVolume = v; PlayerPrefs.SetFloat("music", v); });
             UIB.MakeSlider(pause, "Efeitos", new Vector2(0.5f, 0.5f), new Vector2(320, y - 230), 0f, 1f, AudioManager.SfxVolume, v => { AudioManager.SfxVolume = v; PlayerPrefs.SetFloat("sfx", v); });
             invertBtn = UIB.Btn(pause, InvertLabel(), new Vector2(0.5f, 0.5f), new Vector2(320, y - 300), new Vector2(620, 50), () => { GameInput.InvertY = !GameInput.InvertY; PlayerPrefs.SetInt("invert", GameInput.InvertY ? 1 : 0); UIB.SetLabel(invertBtn, InvertLabel()); }, 22);
+            gfxBtn = UIB.Btn(pause, GfxLabel(), new Vector2(0.5f, 0.5f), new Vector2(320, y - 370), new Vector2(620, 50), () => { GraphicsQuality.Cycle(); UIB.SetLabel(gfxBtn, GfxLabel()); }, 22);
             var ph = UIB.Txt(pause, "Controls", ControlsText(), 19, new Color(0.75f, 0.72f, 0.66f), TextAnchor.UpperCenter);
             UIB.Place(ph.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 60), new Vector2(1500, 120));
             pause.gameObject.SetActive(false);
@@ -189,6 +191,8 @@ namespace TheLastCounty
             AudioManager.MusicVolume = PlayerPrefs.GetFloat("music", AudioManager.MusicVolume);
             AudioManager.SfxVolume = PlayerPrefs.GetFloat("sfx", AudioManager.SfxVolume);
             GameInput.InvertY = PlayerPrefs.GetInt("invert", 0) == 1;
+            GraphicsQuality.Load();
+            if (gfxBtn != null) UIB.SetLabel(gfxBtn, GfxLabel());
             foreach (var s in pause.GetComponentsInChildren<Slider>(true))
             {
                 string n = s.transform.parent.name;
@@ -199,6 +203,10 @@ namespace TheLastCounty
             }
             if (invertBtn != null) UIB.SetLabel(invertBtn, InvertLabel());
         }
+
+        Button gfxBtn;
+
+        static string GfxLabel() => "Qualidade gráfica: " + GraphicsQuality.Names[GraphicsQuality.Level] + "  (clique para trocar)";
 
         static string InvertLabel() => "Inverter eixo Y: " + (GameInput.InvertY ? "SIM" : "NÃO");
         static string DiffLabel()
@@ -309,9 +317,10 @@ namespace TheLastCounty
                         sb.Append("<color=#dcb873><b>► ").Append(m.title).Append("</b></color>\n").Append("<i>").Append(m.summary).Append("</i>\n");
                         sb.Append("Objetivo: ").Append(mm.ObjectiveText).Append("\n\n");
                     }
-                    else if (i > mm.missionIndex) sb.Append("<color=#6d675e>??? — missão bloqueada</color>\n\n");
+                    else if (i == mm.missionIndex + 1) sb.Append("<color=#6d675e>??? — próxima missão bloqueada</color>\n\n");
                 }
                 if (mm.missionIndex == 0) sb.Insert(0, "<color=#dcb873><b>► Prólogo</b></color>\nObjetivo: " + mm.ObjectiveText + "\n\n");
+                if (mm.Started) sb.Insert(0, "<size=18>Reputação no condado: <b>" + Reputation.Standing + "</b> (" + Reputation.Value + ")</size>\n\n");
             }
             jMissions.text = sb.ToString().Replace("✔", "+").Replace("►", ">");
 
@@ -328,6 +337,8 @@ namespace TheLastCounty
                           .Append("   ·   Reserva (").Append(f.AmmoName).Append("): ").Append(f.Reserve).Append("\n");
                     }
                 sb.Append("<color=#9a9284>Q: sacar / guardar a arma</color>\n\n");
+                sb.Append("<b>Dinheiro:</b> <color=#c9b27a>$").Append(Economy.Money).Append("</color>\n");
+                if (Vehicle.PlayerTruck != null) sb.Append("<b>Caminhonete:</b> combustível ").Append(Mathf.CeilToInt(Vehicle.PlayerTruck.Fuel)).Append("%   ·   estado ").Append(Mathf.CeilToInt(Vehicle.PlayerTruck.Condition)).Append("%\n");
                 sb.Append("<b>Kits médicos:</b> ").Append(p.Inv.Medkits).Append("   <color=#9a9284>(H para usar)</color>\n");
                 sb.Append("<b>Lanterna</b>   <color=#9a9284>(F)</color>\n\n");
                 if (p.Inv.Items.Count == 0) sb.Append("<color=#6d675e>Nenhum item especial.</color>");
@@ -405,12 +416,16 @@ namespace TheLastCounty
         void ShowLine()
         {
             var l = dlgLines[dlgIndex];
+            DialogueState.Line(l.speaker, l.text);
             dlgSpeaker.text = l.speaker;
             dlgSpeaker.color = l.speaker == StoryContent.PlayerName ? new Color(0.65f, 0.78f, 0.9f) : UIB.Gold;
             dlgText.text = "";
             dlgChars = 0f;
             AudioManager.UI(SoundBank.I?.UIClick, 0.25f, 0.8f);
         }
+
+        /// <summary>Smoke test only: the same as pressing the dialogue key once.</summary>
+        public void DebugAdvanceDialogue() => AdvanceDialogue();
 
         void AdvanceDialogue()
         {
@@ -420,7 +435,7 @@ namespace TheLastCounty
             dlgIndex++;
             if (dlgIndex >= dlgLines.Length)
             {
-                dlgOpen = false;
+                dlgOpen = false; DialogueState.Close();
                 closedFrame = Time.frameCount;
                 dialog.gameObject.SetActive(false);
                 GameManager.I?.PopOverlay();

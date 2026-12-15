@@ -42,6 +42,7 @@ namespace TheLastCounty
         {
             cases.Clear(); evDefs.Clear(); collected.Clear(); heard.Clear(); heardOrder.Clear(); flagToEvidence.Clear();
             CaseContent.Define();
+            MissionManager.DefineChapter2Cases(); MissionManager.DefineChapter3Cases();
             GameEvents.FlagSet -= OnFlag;
             GameEvents.FlagSet += OnFlag;
             Version++;
@@ -112,6 +113,7 @@ namespace TheLastCounty
             c.status = CaseStatus.Solved; c.resolution = resolution;
             Version++;
             UIManager.I?.Notify("Caso encerrado: " + c.title);
+            Economy.Reward("case_" + c.id, Economy.CaseReward(c), "caso encerrado");
         }
 
         public static void Note(string caseId, string note)
@@ -225,6 +227,8 @@ namespace TheLastCounty
     public class Interrogation
     {
         public string caseId, npc, title;
+        /// <summary>Other cases whose evidence can also be presented (e.g. a witness from another investigation).</summary>
+        public string[] extraCases;
         public DialogueLine[] opening;
         public readonly List<InterrogationTopic> topics = new List<InterrogationTopic>();
         public readonly List<InterrogationContradiction> contradictions = new List<InterrogationContradiction>();
@@ -241,6 +245,10 @@ namespace TheLastCounty
         public int correct;
         public string[] wrongReplies;   // per option (optional)
         public Action onCorrect;
+        /// <summary>Decision instead of a quiz: every option is accepted and reported to onChoice.</summary>
+        public bool anyAnswer; public Action<int> onChoice;
+        /// <summary>Case whose file is shown under the question (default: the Moore murder).</summary>
+        public string caseId;
     }
 
     /// <summary>Examinable scene detail that registers evidence (no combat needed).</summary>

@@ -5,6 +5,11 @@ name: Linux preview (capturas por software)
 
 on:
   workflow_dispatch:
+    inputs:
+      hands:
+        description: "Só o laboratório de mãos (armas), sem a história"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -63,9 +68,9 @@ jobs:
           chmod +x build/linux/TheLastCounty.x86_64
           mkdir -p shots
           export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
-          timeout 1500 xvfb-run -a -s "-screen 0 1600x900x24" \
+          timeout 1800 xvfb-run -a -s "-screen 0 1600x900x24" \
             build/linux/TheLastCounty.x86_64 -force-glcore -screen-fullscreen 0 -screen-width 1600 -screen-height 900 \
-            -tlcSmokeTest -tlcShots "$PWD/shots" -logFile "$PWD/smoke-linux.log" || echo "saída: $?"
+            -tlcSmokeTest ${{ inputs.hands && '-tlcHandsLab' || '' }} -tlcShots "$PWD/shots" -logFile "$PWD/smoke-linux.log" || echo "saída: $?"
           grep "TLC_SMOKE" smoke-linux.log | grep -v "TLC_SMOKE near" | tail -40 || true
           grep -n "GL_RENDERER\|Renderer:\|OpenGL" smoke-linux.log | head -5 || true
           ls shots | head -50
@@ -77,5 +82,6 @@ jobs:
         run: |
           zip -q -9 -j TheLastCounty-Linux-Screenshots.zip shots/*.png smoke-linux.log || true
           [ -f TheLastCounty-Linux-Screenshots.zip ] || exit 0
-          gh release delete linux-preview --yes --cleanup-tag 2>/dev/null || true
-          gh release create linux-preview TheLastCounty-Linux-Screenshots.zip --title "Capturas de referência (Linux, renderização por software)" --notes "Commit ${GITHUB_SHA::7}" --prerelease --target "$GITHUB_SHA"
+          tag=linux-preview; [ "${{ inputs.hands }}" = "true" ] && tag=linux-hands
+          gh release delete $tag --yes --cleanup-tag 2>/dev/null || true
+          gh release create $tag TheLastCounty-Linux-Screenshots.zip --title "Capturas de referência (Linux, renderização por software) - $tag" --notes "Commit ${GITHUB_SHA::7}" --prerelease --target "$GITHUB_SHA"

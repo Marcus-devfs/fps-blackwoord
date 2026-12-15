@@ -33,7 +33,7 @@ namespace TheLastCounty
         public static T Also<T>(this T t, Action<T> a) { a(t); return t; }
     }
 
-    public class MissionManager : MonoBehaviour
+    public partial class MissionManager : MonoBehaviour
     {
         public static MissionManager I;
         public readonly List<Mission> missions = new List<Mission>();
@@ -58,25 +58,15 @@ namespace TheLastCounty
             try { CaseContent.SetupWorld(R); } catch (Exception e) { Debug.LogError("[Casos] falha ao montar a capela: " + e); }
             try { SetupStoryCast(); } catch (Exception e) { Debug.LogError("[Missões] falha ao montar o elenco: " + e); }
             SetupStorySpots();
+            try { SetupChapter2(); } catch (Exception e) { Debug.LogError("[Capítulo 2] falha ao montar o elenco: " + e); }
+            try { SetupChapter3(); } catch (Exception e) { c3Ready = false; Debug.LogError("[Capítulo 3] falha ao montar o elenco: " + e); }
+            try { Pushable.SetupWorld(); } catch (Exception e) { Debug.LogError("[Física] falha ao preparar objetos leves: " + e); }
+            try { Economy.SetupServices(transform); } catch (Exception e) { Debug.LogError("[Economia] falha ao montar lojas e serviços: " + e); }
             BuildMissions();
+            var we = new GameObject("WorldEvents").AddComponent<WorldEvents>(); we.transform.SetParent(transform, false); we.Init();
 
             // bartender is always available
-            R.bartender.SetLines(() => StoryContent.BartenderTalk(bartenderFirst), () =>
-            {
-                if (bartenderFirst)
-                {
-                    bartenderFirst = false;
-                    P.Inv.Medkits++;
-                    UIManager.I?.Notify("+1 kit médico  (H para usar)");
-                    AudioManager.UI(SoundBank.I.Pickup, 0.6f);
-                    GameEvents.SetFlag("talked_bartender");
-                }
-                else if (GameEvents.Has("bud_asked") && !Cases.Has("hank_alibi"))
-                {
-                    Cases.Collect("hank_alibi");
-                    Cases.Hear("hank_bud", "relogio", StoryContent.Bartender, "Bud Carter passou a tarde inteira no bar, com cinco testemunhas.");
-                }
-            });
+            BartenderDefault();
             R.caleb.talk.lines = () => (GameEvents.Has("ending_talk")
                 ? new[] { new DialogueLine(StoryContent.Caleb, "O papai e a mamãe voltaram! O Sr. Crane disse que vai me ensinar a pescar truta no lago.") }
                 : GameEvents.Has("caleb_rescued")
@@ -139,6 +129,8 @@ namespace TheLastCounty
             var m = Current;
             if (m == null) { UIManager.I?.ObjectiveChanged(); return; }
             stepIndex = Mathf.Clamp(step, 0, m.steps.Count - 1);
+            // a save from a build where chapter 2 was the end of the story keeps a stale step index: start chapter 3 at the top
+            if (m.id == "c3_arrive" && !GameEvents.Has("c3_brief")) stepIndex = 0;
             int target = stepIndex;
             for (int i = 0; i <= target; i++)
             {
@@ -194,6 +186,8 @@ namespace TheLastCounty
                 if (!GameEvents.Has("boss_dead")) StartCoroutine(BossArrives());
             }
             if (GameEvents.Has("boss_dead")) NightSpawner.I?.Disable();
+            RestoreChapter2();
+            try { RestoreChapter3(); } catch (Exception e) { Debug.LogWarning("[Capítulo 3] restauração: " + e.Message); }
         }
 
         void SpawnGarageAmbush()
@@ -218,6 +212,8 @@ namespace TheLastCounty
                 AudioManager.I?.Sting(SoundBank.I.StingDiscover, 0.7f);
                 UIManager.I?.Thought("Um altar de ossos... A lenda do Oco que a cidade tanto teme. Não tem nada a ver com a quadrilha — mas tem alguma coisa me observando daqui.", 6f);
             }
+            Chapter2Update();
+            Chapter3Update();
             var s = CurrentStep;
             if (s == null) return;
             if (s.done != null && s.done())
@@ -251,6 +247,7 @@ namespace TheLastCounty
                 UIManager.I?.Banner("MISSÃO CONCLUÍDA", m.title, string.IsNullOrEmpty(m.rewardText) ? "" : "Recompensa: " + m.rewardText);
                 AudioManager.I?.Sting(SoundBank.I.StingComplete, 0.8f);
                 GameEvents.SetFlag("mission_done_" + m.id);
+                Economy.Reward("m_" + m.id, Economy.MissionReward(m.id), m.title);
             }
             if (missionIndex + 1 < missions.Count) StartMission(missionIndex + 1);
             else { missionIndex = missions.Count; UIManager.I?.ObjectiveChanged(); SaveSystem.RequestAutosave(); }
@@ -272,6 +269,26 @@ namespace TheLastCounty
         public void OnRespawn()
         {
             UIManager.I?.ObjectiveChanged();
+        }
+
+        void BartenderDefault()
+        {
+            R.bartender.SetLines(() => StoryContent.BartenderTalk(bartenderFirst), () =>
+            {
+                if (bartenderFirst)
+                {
+                    bartenderFirst = false;
+                    P.Inv.Medkits++;
+                    UIManager.I?.Notify("+1 kit médico  (H para usar)");
+                    AudioManager.UI(SoundBank.I.Pickup, 0.6f);
+                    GameEvents.SetFlag("talked_bartender");
+                }
+                else if (GameEvents.Has("bud_asked") && !Cases.Has("hank_alibi"))
+                {
+                    Cases.Collect("hank_alibi");
+                    Cases.Hear("hank_bud", "relogio", StoryContent.Bartender, "Bud Carter passou a tarde inteira no bar, com cinco testemunhas.");
+                }
+            });
         }
 
         // ------------------------------------------------------------------ helpers
@@ -323,11 +340,7 @@ namespace TheLastCounty
         static Vector3? Above(NpcCharacter n, float h = 2.1f) => n != null && n.gameObject.activeInHierarchy ? n.transform.position + Vector3.up * h : (Vector3?)null;
 
         /// <summary>Floor height under a point (building floors included).</summary>
-        static Vector3 Floor(Vector3 p)
-        {
-            if (Physics.Raycast(p + Vector3.up * 1.4f, Vector3.down, out var hit, 4f, ~((1 << Layers.Player) | (1 << Layers.Viewmodel)), QueryTriggerInteraction.Ignore)) return hit.point;
-            return p;
-        }
+        static Vector3 Floor(Vector3 p) { Physics.SyncTransforms(); return new Vector3(p.x, Ext.StandHeight(p, p.y), p.z); }
 
         NpcCharacter StoryNpc(Vector3 pos, float yaw, string name, bool female = false)
             => NpcCharacter.Create(transform, Floor(pos), yaw, name, new Color(0.4f, 0.4f, 0.38f), new Color(0.25f, 0.25f, 0.28f), new Color(0.85f, 0.68f, 0.56f), false, female);
@@ -752,6 +765,8 @@ namespace TheLastCounty
                 done = () => GameEvents.Has("ending_talk"),
             });
             missions.Add(m3);
+            BuildChapter2Missions();
+            try { BuildChapter3Missions(); } catch (Exception e) { Debug.LogError("[Capítulo 3] falha ao montar as missões: " + e); }
         }
 
         // ------------------------------------------------------------------ story cast and examine spots

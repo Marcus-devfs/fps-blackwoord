@@ -127,6 +127,32 @@ namespace TheLastCounty
 
     public static class Ext
     {
+        const int StandMask = ~((1 << Layers.Player) | (1 << Layers.Viewmodel));
+
+        /// <summary>
+        /// Height a person (or a parked car's wheel) stands at near p: the highest walkable surface below refY + a
+        /// small step. Large surfaces (terrain, roads, floors, porches) may be up to 0.75 m above refY; small colliders
+        /// (chairs, counters, tables, crates) only 0.3 m, so nobody ends up standing on the furniture. Moving rigidbodies
+        /// and the caller's own colliders are ignored. Returns refY when nothing is below.
+        /// </summary>
+        public static float StandHeight(Vector3 p, float refY, Transform self = null)
+        {
+            var hits = Physics.RaycastAll(new Vector3(p.x, refY + 1.6f, p.z), Vector3.down, 5f, StandMask, QueryTriggerInteraction.Ignore);
+            float best = float.NegativeInfinity;
+            foreach (var h in hits)
+            {
+                var c = h.collider;
+                if (self != null && c.transform.IsChildOf(self)) continue;
+                if (c.attachedRigidbody != null && !c.attachedRigidbody.isKinematic) continue;
+                if (h.normal.y < 0.55f) continue;
+                var b = c.bounds.size;
+                bool large = c is TerrainCollider || (b.x > 1.6f && b.z > 1.6f);
+                if (h.point.y > refY + (large ? 0.75f : 0.3f)) continue;
+                if (h.point.y > best) best = h.point.y;
+            }
+            return best == float.NegativeInfinity ? refY : best;
+        }
+
         public static Vector3 Flat(this Vector3 v) => new Vector3(v.x, 0f, v.z);
         public static Vector3 XZ(this Vector2 v, float y = 0f) => new Vector3(v.x, y, v.y);
         public static float FlatDistance(Vector3 a, Vector3 b) { float dx = a.x - b.x, dz = a.z - b.z; return Mathf.Sqrt(dx * dx + dz * dz); }
