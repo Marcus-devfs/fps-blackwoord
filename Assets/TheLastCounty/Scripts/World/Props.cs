@@ -432,7 +432,7 @@ namespace TheLastCounty
             if (Vegetation.I != null) Vegetation.I.NoVegetation.Add(new Rect(pos.x - 3.4f, pos.z - 3.4f, 6.8f, 6.8f));
             SeatOnWheels(k.root, pos, yRot, spec, wrecked ? 0.2f : 0f);
 
-            CarBody.Build(k.mb, spec, paint, police ? WM.White : null);
+            CarBody.Build(k.mb, spec, CleanPaint(paint), police ? WM.White : null);
             // colliders: lower body, cabin, pickup bed
             float F = spec.FrontZ, Rz = -spec.len * 0.5f;
             k.Collider(new Vector3(0, (0.12f + spec.belt) * 0.5f, (spec.lowerZ0 + F) * 0.5f), new Vector3(2f * spec.halfW, spec.belt - 0.12f, F - spec.lowerZ0), Quaternion.identity);
@@ -465,6 +465,21 @@ namespace TheLastCounty
             }
             k.Finish();
             return k.root.gameObject;
+        }
+
+        static readonly Dictionary<Material, Material> cleanPaint = new Dictionary<Material, Material>();
+        /// <summary>The WM car paints carry a concrete grain texture that streaks on the lofted body: plain glossy copy.</summary>
+        static Material CleanPaint(Material m)
+        {
+            if (m == null) return null;
+            if (!cleanPaint.TryGetValue(m, out var c))
+            {
+                c = new Material(m) { name = m.name + "_clean" };
+                if (c.HasProperty("_BaseMap")) c.SetTexture("_BaseMap", null);
+                if (c.HasProperty("_MainTex")) c.SetTexture("_MainTex", null);
+                cleanPaint[m] = c;
+            }
+            return c;
         }
 
         /// <summary>

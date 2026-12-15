@@ -94,7 +94,7 @@ Branch: `claude/great-mendel-ivlm62`. Etapa 2 já commitada (222636b, CI verde).
 - **Softlock "Confronte Wade"**: o depoimento que contradiz Wade pertence a outro caso (`amos`) e não aparecia na lista de provas. `Interrogation.extraCases` (Cases.cs) + `UIInquiry` passa a listar as provas desses casos; Wade/Blake usam. Progresso mostra "(2/2 — encerre a conversa)".
 - **NPCs flutuando / Wade em cima do balcão**: causa real era o raycast "primeiro acerto" pegando cadeira/balcão. `Ext.StandHeight` (Util.cs) escolhe a superfície de apoio mais alta *plausível* (ignora rigidbodies dinâmicos, superfícies íngremes, colisores pequenos >0,3 m acima da referência). Usado em `NpcCharacter.Create/Teleport/andar`, `MissionManager.Floor`, `TownLife.Make`. Wade movido para trás do balcão (1.8, 0, 0.5).
 - **Carros afundando na estrada**: o asfalto fica 0,12 m acima do terreno e os carros eram posicionados na altura do terreno, chatos. `Props.SeatOnWheels` mede a superfície sob cada roda e define altura + arfagem + rolagem (máx. 12°).
-- **Perua branca dos Parrish na ponte**: estava a 3 m do bloqueio "ponte desabada" (-382,-13). `WorldMap.ParrishCar` → (-352, -6.6), acostamento norte da Rota 9, lado acessível; `Refs.parrishCar` passa a ser a posição assentada do carro (spots e Earl seguem).
+- **Perua branca dos Parrish na ponte**: estava a 3 m do bloqueio "ponte desabada" (-382,-13). `WorldMap.ParrishCar` → (-352, -9.5), sobre o acostamento asfaltado norte da Rota 9 (paralelo à pista, 92,6°), lado acessível — a primeira tentativa (-6.6) caiu no barranco e ficou inclinada com roda no ar (visto na captura Linux); `Refs.parrishCar` passa a ser a posição assentada do carro (spots e Earl seguem).
 - Logo/anel branco nas camisetas: removido no pipeline (`build_characters.py`, inpaint do anel de baixa saturação) e texturas reconstruídas.
 
 ### Rig e postura (`Tools/characters/fix_anim.py`, clipes reescritos em `Resources/Characters/Anim`)
@@ -116,7 +116,9 @@ Branch: `claude/great-mendel-ivlm62`. Etapa 2 já commitada (222636b, CI verde).
 ### Testes desta etapa
 - Compilação local (dotnet + stubs): **0 erros novos**.
 - Smoke test ganhou: auditoria de altura de NPCs/carros (`TLC_SMOKE ground ...`), capturas `16_parrish_car*`, `17_parked_*`, `18_motel_wade`, e o elenco do capítulo 2 no lineup de personagens.
-- Validação na Unity 6 / build macOS: ver resultado do CI do commit desta etapa (registrado abaixo quando disponível).
+- CI do commit 60fee3e (run 49434184784): build Unity 6 OK, smoke test macOS `errors=0` (história inteira, saves intro/m3/c2_otis OK, recarga das 3 armas OK, caminhonete dirige e sai, sono OK, auditoria de altura: 31 NPCs/carros, nenhum fora do chão), `mac-latest` publicado.
+- Prévia Linux (renderização por software, run 49436420939) conferida visualmente: Wade atrás do balcão, postura ereta no lineup, carros novos na cidade, pinheiros de cartões na floresta. Defeitos vistos e corrigidos no commit seguinte: perua dos Parrish no barranco, ponteira clara no topo dos pinheiros, pintura branca manchada (textura de concreto) → pintura lisa.
+- As capturas do runner macOS saem escuras/instáveis em cenas externas (GPU virtual "Apple Paravirtual"; já acontecia antes desta etapa em 10_cabin/12_town_night); as capturas Linux da mesma versão têm brilho normal.
 
 ### Pendências (não feitas nesta etapa)
 - Árvores de folha larga (carvalhos) ainda são as esferas antigas; postes/fachadas não alterados.

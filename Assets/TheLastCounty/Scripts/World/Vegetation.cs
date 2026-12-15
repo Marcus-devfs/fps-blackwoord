@@ -121,7 +121,6 @@ namespace TheLastCounty
                 Whorl(mb, c, r, r * rng.Range(0.3f, 0.45f), rng);
                 if (i < n - 1 && rng.Chance(0.8f)) Whorl(mb, c + Vector3.down * ((height - yb) / n) * 0.5f, r * rng.Range(0.72f, 0.92f), r * 0.4f, rng);
             }
-            Whorl(mb, new Vector3(0, height * 0.995f, 0), height * 0.03f, height * 0.05f, rng);
             // foliage normals: mostly up and outwards, so the crown reads lit from above, dark inside
             for (int i = n0; i < mb.N.Count; i++)
             {

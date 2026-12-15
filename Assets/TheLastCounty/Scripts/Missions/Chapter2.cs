@@ -82,7 +82,7 @@ namespace TheLastCounty
             foreach (var n in new[] { wadeNpc, juneNpc, earlNpc, codyBody, amosNpc, otisNpc, vernonNpc }) n.gameObject.SetActive(false);
 
             // the Parrish station wagon
-            Vector3 Car(float x, float y, float z) => R.parrishCar + Quaternion.Euler(0f, 88f, 0f) * new Vector3(x, y, z);
+            Vector3 Car(float x, float y, float z) => R.parrishCar + Quaternion.Euler(0f, 92.6f, 0f) * new Vector3(x, y, z);
             Func<bool> onCase = () => F("c2p_brief");
             c2Spots.Add(ExamineSpot.Create(null, Car(-0.95f, 0.4f, 1.5f), "Examinar o pneu dianteiro", "p_tire",
                 "Um corte limpo, de lado, na banda do pneu. Faca. Ninguém fura um pneu assim numa estrada de terra.", 1.3f, onCase));
