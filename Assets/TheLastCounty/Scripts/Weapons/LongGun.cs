@@ -249,12 +249,13 @@ namespace TheLastCounty
             arms = FpsArms.Create(transform, gun, Layers.Viewmodel);
             if (arms == null) return;
             // right hand wraps the wrist of the stock, index finger toward the trigger; back of the hand outward (+X)
-            arms.gripR.localPosition = rightWrist + new Vector3(0.008f, -0.008f, 0f);
+            arms.gripR.localPosition = rightWrist + new Vector3(0.008f, 0.032f, 0f);   // up onto the wrist of the stock (it sat a hand's width below)
             arms.gripR.localRotation = FpsArms.HandFrame(true, new Vector3(-0.1f, -0.35f, 1f), new Vector3(1f, 0.45f, 0f));
             // left hand cradles the fore-end from below, fingers curling up the far side; rides the pump when present
             // (palm up under the wood, knuckle line across and forward; the fingers climb the right side, not over the top)
-            if (leftParent != null) { arms.gripL.SetParent(leftParent, false); arms.gripL.localPosition = new Vector3(-0.004f, -0.05f, 0.015f); }
-            else arms.gripL.localPosition = foreEnd + new Vector3(-0.004f, -0.035f, 0.06f);
+            if (leftParent != null) { arms.gripL.SetParent(leftParent, false); arms.gripL.localPosition = new Vector3(-0.004f, -0.05f, -0.10f); }
+            else arms.gripL.localPosition = foreEnd + new Vector3(-0.004f, -0.035f, -0.06f);
+            arms.shoulderShiftL = new Vector3(0.094f, -0.016f, 0.207f);   // bladed stance: left shoulder forward/in
             arms.gripL.localRotation = FpsArms.HandFrame(false, new Vector3(0.72f, 0.12f, 0.68f), new Vector3(-0.25f, -1f, 0.05f));
         }
 

@@ -14,6 +14,10 @@ namespace TheLastCounty
         public Transform gripR, gripL, magGrab;
         public float leftOnMag;      // 0 = support grip, 1 = hand on the magazine
         public float leftAway;       // 0..1 left hand drops out of view (melee)
+        /// <summary>Long guns: the body blades toward the target, bringing the left shoulder forward and in (arms space).
+        /// Without it the support hand cannot reach a fore-end ~0.85 m from the shoulder (the arm is ~0.57 m).</summary>
+        public Vector3 shoulderShiftL;
+        Vector3 upLRest; bool upLRestSet;
         /// <summary>How each hand's fingers close: on a pistol grip / stock wrist, cradling a fore-end, a fist round a torch, pinching a cartridge, on a bolt knob.</summary>
         public enum Grip { Pistol, ForeEnd, Fist, Shell, Bolt }
         public Grip styleR = Grip.Pistol, styleL = Grip.Pistol;
@@ -136,6 +140,8 @@ namespace TheLastCounty
         void LateUpdate()
         {
             if (gripR == null) return;
+            if (!upLRestSet) { upLRest = upL.localPosition; upLRestSet = true; }
+            upL.localPosition = upLRest + (shoulderShiftL != Vector3.zero && upL.parent != null ? upL.parent.InverseTransformVector(transform.TransformVector(shoulderShiftL)) : Vector3.zero);
             Vector3 down = -transform.up;
             Vector3 rp = gripR.position; Quaternion rr = gripR.rotation;
             if (altR != null && altRW > 0f) { rp = Vector3.Lerp(rp, altR.position, altRW); rr = Quaternion.Slerp(rr, altR.rotation, altRW); }
