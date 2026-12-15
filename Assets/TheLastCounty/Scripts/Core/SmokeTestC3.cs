@@ -107,7 +107,7 @@ namespace TheLastCounty
             // 1) the road surface along Route 9, x 150..1100: a collider under every sample, no cliffs
             Physics.SyncTransforms();
             var r9 = WorldMap.Roads[0];
-            int samples = 0, miss = 0; float maxStep = 0f, prevY = float.NaN; Vector2 worst = Vector2.zero;
+            int samples = 0, miss = 0, sunk = 0; float maxStep = 0f, prevY = float.NaN; Vector2 worst = Vector2.zero; string worstHit = "";
             int mask = ~((1 << Layers.Player) | (1 << Layers.Viewmodel));
             for (int i = 0; i + 1 < r9.pts.Length; i++)
             {
@@ -120,12 +120,15 @@ namespace TheLastCounty
                     float h = WorldMap.Height(p.x, p.y);
                     samples++;
                     if (!Physics.Raycast(new Vector3(p.x, h + 25f, p.y), Vector3.down, out var hit, 40f, mask, QueryTriggerInteraction.Ignore)) { miss++; worst = p; prevY = float.NaN; continue; }
-                    if (!float.IsNaN(prevY)) { float st = Mathf.Abs(hit.point.y - prevY); if (st > maxStep) { maxStep = st; worst = p; } }
+                    if (!float.IsNaN(prevY)) { float st = Mathf.Abs(hit.point.y - prevY); if (st > maxStep) { maxStep = st; worst = p; worstHit = hit.collider.name; } }
+                    // what the wheels ride must be the road's own height (the carved river bed is not a road)
+                    if (hit.point.y < WorldMap.RoadSurface(p.x, p.y) - 0.35f) sunk++;
                     prevY = hit.point.y;
                 }
             }
-            Debug.Log("TLC_SMOKE c3 travel route9 samples=" + samples + " miss=" + miss + " maxStep=" + maxStep.ToString("0.00") + "m at " + worst);
+            Debug.Log("TLC_SMOKE c3 travel route9 samples=" + samples + " miss=" + miss + " maxStep=" + maxStep.ToString("0.00") + "m at " + worst + " (" + worstHit + ") belowRoad=" + sunk);
             if (miss > 0) Debug.LogError("TLC_SMOKE c3 travel: holes in Route 9 near " + worst);
+            if (sunk > 0) Debug.LogError("TLC_SMOKE c3 travel: " + sunk + " Route 9 samples have no surface at road height (bridge deck?)");
             if (maxStep > 1.2f) Debug.LogError("TLC_SMOKE c3 travel: step of " + maxStep.ToString("0.0") + " m on Route 9 near " + worst);
 
             // 2) the truck down the pass and over the bridge
@@ -135,7 +138,7 @@ namespace TheLastCounty
             truck.PlaceAt(WorldMap.Ground(s, 0.6f), 92f);
             yield return Wait(0.6f);
             truck.Enter(P);
-            float t = 0f, minY = float.MaxValue; bool crossed = false;
+            float t = 0f, minY = float.MaxValue, landRide = float.NaN, minRide = float.MaxValue; bool crossed = false;
             var lane = new List<Vector2>();
             foreach (var p in r9.pts) if (p.x >= 540f && p.x <= 900f) lane.Add(p + new Vector2(0f, -2f));
             int li = 0;
@@ -149,7 +152,9 @@ namespace TheLastCounty
                 float steer = Mathf.Clamp(err / 25f, -1f, 1f);
                 float thr = truck.SpeedKmh > 62f ? -0.4f : truck.SpeedKmh > 50f ? 0f : 1f;
                 Vehicle.DebugDrive = new Vector2(steer, thr);
-                if (tp.x > 660f && tp.x < 720f) minY = Mathf.Min(minY, tp.y);
+                float ride = tp.y - WorldMap.RoadSurface(tp.x, tp.z);
+                if (tp.x > 640f && tp.x < 660f) landRide = ride;
+                if (tp.x > 660f && tp.x < 720f) { minY = Mathf.Min(minY, tp.y); minRide = Mathf.Min(minRide, ride); }
                 if (tp.x > 760f) { crossed = true; break; }
                 yield return null;
             }
@@ -158,9 +163,9 @@ namespace TheLastCounty
             float river = WorldMap.RiverLevel(WorldMap.Bridge);
             Vector3 end = truck.transform.position;
             float up = Vector3.Dot(truck.transform.up, Vector3.up);
-            Debug.Log("TLC_SMOKE c3 travel truck crossed=" + crossed + " t=" + t.ToString("0.0") + "s end=" + end + " minYOnBridge=" + minY.ToString("0.0") + " river=" + river.ToString("0.0") + " upright=" + up.ToString("0.00"));
+            Debug.Log("TLC_SMOKE c3 travel truck crossed=" + crossed + " t=" + t.ToString("0.0") + "s end=" + end + " minYOnBridge=" + minY.ToString("0.0") + " river=" + river.ToString("0.0") + " upright=" + up.ToString("0.00") + " rideLand=" + landRide.ToString("0.00") + " rideBridge=" + minRide.ToString("0.00"));
             if (!crossed) Debug.LogError("TLC_SMOKE c3 travel: truck did not reach Ashford from the pass");
-            if (minY < river + 0.5f) Debug.LogError("TLC_SMOKE c3 travel: truck fell into the river at the bridge");
+            if (minY < river + 0.5f || (!float.IsNaN(landRide) && minRide < landRide - 0.5f)) Debug.LogError("TLC_SMOKE c3 travel: truck fell off the bridge deck");
             if (up < 0.7f) Debug.LogError("TLC_SMOKE c3 travel: truck overturned");
             Vehicle.DebugDrive = null;
             truck.Exit();
@@ -191,9 +196,9 @@ namespace TheLastCounty
             int frames = 0; float t0 = Time.realtimeSinceStartup, worst = 0f;
             while (Time.realtimeSinceStartup - t0 < 3f) { frames++; worst = Mathf.Max(worst, Time.unscaledDeltaTime); yield return null; }
             float avg = (Time.realtimeSinceStartup - t0) / Mathf.Max(1, frames);
-            int rends = 0; foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None)) if (r.enabled && r.isVisible) rends++;
+            int rends = 0; foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None)) if (r.enabled && r.gameObject.activeInHierarchy && (r.bounds.center - pos).sqrMagnitude < 150f * 150f) rends++;
             int npcs = 0; foreach (var n in FindObjectsByType<NpcCharacter>(FindObjectsSortMode.None)) if (n.isActiveAndEnabled) npcs++;
-            Debug.Log("TLC_SMOKE perf " + label + " avgMs=" + (avg * 1000f).ToString("0.0") + " worstMs=" + (worst * 1000f).ToString("0.0") + " frames=" + frames + " visibleRenderers=" + rends + " npcs=" + npcs);
+            Debug.Log("TLC_SMOKE perf " + label + " avgMs=" + (avg * 1000f).ToString("0.0") + " worstMs=" + (worst * 1000f).ToString("0.0") + " frames=" + frames + " renderersWithin150m=" + rends + " npcs=" + npcs);
         }
 
         /// <summary>Opens an interrogation, asks every topic, presents the matching evidence for each lie, closes it.</summary>

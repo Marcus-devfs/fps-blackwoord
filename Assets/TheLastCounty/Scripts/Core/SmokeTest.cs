@@ -46,7 +46,8 @@ namespace TheLastCounty
         static void OnLog(string msg, string stack, LogType type)
         {
             if (type != LogType.Exception && type != LogType.Error && type != LogType.Assert) return;
-            if (msg != null && msg.StartsWith("TLC_SMOKE")) return;
+            // the smoke test's own checks report failures as "TLC_SMOKE ..." errors: they count too
+            if (msg != null && msg.StartsWith("TLC_SMOKE_RESULT")) return;
             errors++;
             if (firstError == null) firstError = msg + "\n" + stack;
         }
@@ -550,7 +551,7 @@ namespace TheLastCounty
 
         class SmokeWatchdog : MonoBehaviour
         {
-            const float Timeout = 1100f;
+            const float Timeout = 1500f;
             void Update()
             {
                 if (Time.realtimeSinceStartup - startTime > Timeout) { enabled = false; Finish("timeout"); }

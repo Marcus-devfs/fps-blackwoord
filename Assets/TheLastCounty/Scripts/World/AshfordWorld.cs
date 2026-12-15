@@ -79,6 +79,14 @@ namespace TheLastCounty
                 }
                 // deck slab under the asphalt ribbon
                 bk.Box(WM.ConcreteDark, new Vector3(mid.x, ym - 0.75f, mid.y), new Vector3(hw * 2f + 0.4f, 1.1f, len), false, yaw, pitch);
+                // the drivable deck: the road ribbon's mesh collider does not hold wheels coming from above,
+                // and on land the terrain under it does the job; over the carved river the bridge needs its own
+                // solid deck, with its top at the road's ground height (the same height the wheels ride on land)
+                var deck = new GameObject("PonteTabuleiro");
+                deck.transform.SetParent(parent, false);
+                deck.transform.SetPositionAndRotation(new Vector3(mid.x, ym - 0.12f - 0.5f, mid.y), Quaternion.Euler(pitch, yaw, 0f));
+                deck.AddComponent<BoxCollider>().size = new Vector3(hw * 2f + 0.4f, 1f, len + 0.3f);
+                deck.AddComponent<SurfaceTag>().surface = Surface.Asphalt;
             }
             // piers
             foreach (float px in new[] { 682f, 698f })
@@ -215,7 +223,7 @@ namespace TheLastCounty
                 k.Finish();
                 Refs.ashStation = k.root;
                 Props.SignText(parent, k.World(new Vector3(0, 3.9f, -6.2f)), k.root.rotation, "POLÍCIA DE ASHFORD", 7f, 0.8f, 40, new Color(0.9f, 0.92f, 0.95f), null);
-                Props.Car(parent, WorldMap.Ground(new Vector2(839f, 24.6f), 0f), -90f, WM.CarPolice, true);
+                Props.Car(parent, WorldMap.Ground(new Vector2(839f, 23.2f), 0f), -90f, WM.CarPolice, true);   // kerb-side, clear of the sidewalk
                 Props.Ammo(parent, k.World(new Vector3(7.55f, 1.34f, -2.1f)), 12);
                 Props.Medkit(parent, k.World(new Vector3(-7.5f, 0.92f, -4.8f)));
             }
