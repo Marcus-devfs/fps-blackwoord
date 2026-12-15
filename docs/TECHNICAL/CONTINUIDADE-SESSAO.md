@@ -196,3 +196,17 @@ Branch `claude/great-mendel-ivlm62` (sem merge na main).
 ### Testes (smoke, `Core/SmokeTestEco.cs`; cada falha reprova o build)
 Caminhonete visível na ponte e em Ashford; terreno sob o piso da delegacia, entrada nivelada e o jogador entrando a pé pela porta; sobreposição entre carros estacionados e com as faixas do trânsito; objeto leve empurrado sem frear o carro; pedestre derrubado e levantando; dano numa parede a ~25 e ~50 km/h (progressivo, sem atravessar); consumo, tanque vazio parado; bomba (sem dinheiro bloqueia; com dinheiro enche e cobra); mecânico (reboque, conserto e cobrança); loja (bloqueio sem dinheiro, compra de munição); missões pagas uma vez; persistência de dinheiro/combustível/dano/inventário; save v1 com pagamento retroativo sem duplicar ao recarregar.
 Laboratório de mãos: `linux-preview` com a opção `hands` publica o release `linux-hands` (capturas de 5 ângulos por arma e números de alcance do IK).
+
+### Resultado do CI (executado de verdade)
+- `9da4829` — Mac: 2 erros reais do teste novo (porta da delegacia fechada no teste de entrada; nenhum trecho reto de 70 m na Rota 9). Corrigidos os testes. Não publicou.
+- `b65913d` — Mac 49620471929: `errors=1` — o piloto do teste derivava de lado e não tocava a caixa. Teste passa a seguir a linha da estrada. Não publicou.
+- `0313ae7` — Mac 49626090358 (2ª tentativa; a 1ª ficou sem runner macOS e foi cancelada sem rodar): **`phase=complete errors=0 seconds=612.0`**. Lixeira empurrada 7,2 m sem perder velocidade (38→38 km/h, dano 0); pedestre derrubado e de pé de novo; parede 16,9% a 25 km/h e 47,2% a 50 km/h, sem atravessar; 13%/km de consumo; tanque vazio parado; bomba/mecânico/loja cobrando o valor certo e bloqueando sem dinheiro; $3.340 ganhos na história, nenhum pagamento duplicado; persistência v2 e save v1 com retroativo. História dos capítulos 1–3 percorrida até o fim. **mac-latest = 0313ae7** (TheLastCounty-Mac.zip, 264 MB).
+- Laboratório de mãos `0313ae7` (release `linux-hands`): alcance do IK com erro ≤ 3 mm nas duas mãos; palma esquerda sob a telha/guarda-mão, mão direita no punho com o indicador no gatilho.
+- Desempenho no runner macOS (rua principal de Ashford, ~600 renderizadores, 48 NPCs): Alto 31,1 ms, Equilibrado 34,1 ms, Desempenho 35,0 ms. Sem ganho no CI: lá o gargalo é a CPU e a janela é pequena (o render scale para Retina nem entra). O efeito real em M1 com tela Retina não foi medido.
+
+### Pendências / não verificado
+- Desempenho real em M1 não medido; se o "Equilibrado" ainda ficar lento, o próximo passo é reduzir custo de CPU (NPCs/animação distantes, renderizadores fora de vista).
+- Na visão em primeira pessoa da escopeta, as pontas dos dedos esquerdos aparecem um pouco acima do cano.
+- Tom de pele dos braços em primeira pessoa é pálido (material da Harper), não foi alterado.
+- Faixa de asfalto virada para baixo (todas as estradas) continua pendente (ver Etapa 4).
+- Decisões e finais dos capítulos não são jogados automaticamente pelo smoke; casos do capítulo 3 ficam abertos no smoke.
