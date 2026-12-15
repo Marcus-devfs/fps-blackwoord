@@ -237,6 +237,12 @@ def build(cid, units):
             logo = (sat > 0.45) & hue_or
             logo = np.asarray(Image.fromarray(logo.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(7))) > 0
             rgb = inpaint(rgb, logo, 80)
+            # the grey ring around the logo: thin pixels much less saturated than the cloth around them
+            sat = hsv_sat(rgb)
+            bs = np.asarray(Image.fromarray((sat * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(size / 80)), dtype=np.float64) / 255
+            ring = (sat < bs - 0.18) & (bs > 0.38) & (rgb.max(2) > 0.25)
+            ring = np.asarray(Image.fromarray(ring.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(5))) > 0
+            rgb = inpaint(rgb, ring, 60)
         if tints:
             # regions by connected piece: big pieces low on the body = bottom, big upper pieces = top, small ones keep their colour
             T0 = T - (nv - len(Pp))

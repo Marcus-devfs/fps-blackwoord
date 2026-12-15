@@ -332,11 +332,7 @@ namespace TheLastCounty
         static Vector3? Above(NpcCharacter n, float h = 2.1f) => n != null && n.gameObject.activeInHierarchy ? n.transform.position + Vector3.up * h : (Vector3?)null;
 
         /// <summary>Floor height under a point (building floors included).</summary>
-        static Vector3 Floor(Vector3 p)
-        {
-            if (Physics.Raycast(p + Vector3.up * 1.4f, Vector3.down, out var hit, 4f, ~((1 << Layers.Player) | (1 << Layers.Viewmodel)), QueryTriggerInteraction.Ignore)) return hit.point;
-            return p;
-        }
+        static Vector3 Floor(Vector3 p) { Physics.SyncTransforms(); return new Vector3(p.x, Ext.StandHeight(p, p.y), p.z); }
 
         NpcCharacter StoryNpc(Vector3 pos, float yaw, string name, bool female = false)
             => NpcCharacter.Create(transform, Floor(pos), yaw, name, new Color(0.4f, 0.4f, 0.38f), new Color(0.25f, 0.25f, 0.28f), new Color(0.85f, 0.68f, 0.56f), false, female);

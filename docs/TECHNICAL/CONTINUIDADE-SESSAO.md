@@ -85,3 +85,41 @@ Branch: `claude/great-mendel-ivlm62` (fast-forward de `claude/laughing-cerf-g59c
 ### Pendências
 - Conferir no Mac: alpha do cabelo, mangas nos braços FPS, posições de spots/NPCs do capítulo 2 (offsets estimados pela planta dos prédios).
 - Combate (cobertura, reações, corpo a corpo) não alterado nesta etapa.
+
+## Etapa 3 — Correção técnica (posicionamento, rig) e evolução visual — 2026-12-15
+
+Branch: `claude/great-mendel-ivlm62`. Etapa 2 já commitada (222636b, CI verde). Nenhuma missão nova.
+
+### Bugs corrigidos
+- **Softlock "Confronte Wade"**: o depoimento que contradiz Wade pertence a outro caso (`amos`) e não aparecia na lista de provas. `Interrogation.extraCases` (Cases.cs) + `UIInquiry` passa a listar as provas desses casos; Wade/Blake usam. Progresso mostra "(2/2 — encerre a conversa)".
+- **NPCs flutuando / Wade em cima do balcão**: causa real era o raycast "primeiro acerto" pegando cadeira/balcão. `Ext.StandHeight` (Util.cs) escolhe a superfície de apoio mais alta *plausível* (ignora rigidbodies dinâmicos, superfícies íngremes, colisores pequenos >0,3 m acima da referência). Usado em `NpcCharacter.Create/Teleport/andar`, `MissionManager.Floor`, `TownLife.Make`. Wade movido para trás do balcão (1.8, 0, 0.5).
+- **Carros afundando na estrada**: o asfalto fica 0,12 m acima do terreno e os carros eram posicionados na altura do terreno, chatos. `Props.SeatOnWheels` mede a superfície sob cada roda e define altura + arfagem + rolagem (máx. 12°).
+- **Perua branca dos Parrish na ponte**: estava a 3 m do bloqueio "ponte desabada" (-382,-13). `WorldMap.ParrishCar` → (-352, -6.6), acostamento norte da Rota 9, lado acessível; `Refs.parrishCar` passa a ser a posição assentada do carro (spots e Earl seguem).
+- Logo/anel branco nas camisetas: removido no pipeline (`build_characters.py`, inpaint do anel de baixa saturação) e texturas reconstruídas.
+
+### Rig e postura (`Tools/characters/fix_anim.py`, clipes reescritos em `Resources/Characters/Anim`)
+- Medido nos clipes originais: tronco inclinado −15 a −26°, cabeça 36° para baixo no idle, clavículas a ~30°, pés 6–11 cm acima do chão na caminhada (até 26 cm na corrida).
+- Correção por clipe com alvos de inclinação de peito/cabeça no espaço do mundo (distribuída em spine/neck/head), clavículas relaxadas, compensação por quadro no ombro (braço mantém a orientação), dedos semi-flexionados, e altura da raiz ajustada para o tornozelo mais baixo tocar o chão (idle/talk/walk/run/aim/scared/look/prowl).
+- Verificado só offline (renderizações LBS do Ruth/Hank). Original em git (HEAD antes desta etapa).
+
+### Veículos (`World/CarBody.cs`)
+- Carroceria procedural com seções *loft* superelípticas: capô/linha de cintura/porta-malas, caixas de roda redondas, poço escuro, estufa de vidro fumê com teto e colunas A/B/C, para-choques cromados envolventes, grade, faróis, lanternas, placas, retrovisores, frisos, maçanetas, costuras das portas, interior (painel, volante, bancos). Sedã e picape (caçamba com laterais e tampa).
+- `Props.Car` usa o novo corpo + colisores coerentes; viatura preto-e-branco com barra de luz no teto novo.
+- Caminhonete do jogador (`Vehicle.cs`) usa o mesmo gerador (picape bicolor). Física, WheelColliders, colisores, câmeras e entrada/saída **inalterados**; luzes reposicionadas no corpo novo.
+
+### Vegetação (`World/Vegetation.cs`, `Tools/vegetation/make_cards.py`)
+- Texturas-cartão renderizadas offline de modelos Poly Haven CC0: `veg_fir_top_d` (galhos de `fir_sapling`) e `veg_grass_d` (touceiras de `grass_medium_02`). Créditos em `Resources/PH/CREDITS.md`.
+- Pinheiros perto (< ~165 m): tronco + 30–70 "guarda-chuvas" de galhos com recorte alfa (~1–1,7 mil triângulos, instanciados). Longe: pinheiro de cones antigo (LOD barato).
+- Grama nova; rochas, arbustos e samambaias da vegetação usam os modelos CC0 já no projeto (rock_moss_set_01, shrub_02, fern_02). Fallback procedural se faltar.
+- Modelos Poly Haven de árvores inteiras foram descartados: 0,4–17 milhões de polígonos com agulhas em geometria (inviável no M1, e decimar destrói a folhagem).
+
+### Testes desta etapa
+- Compilação local (dotnet + stubs): **0 erros novos**.
+- Smoke test ganhou: auditoria de altura de NPCs/carros (`TLC_SMOKE ground ...`), capturas `16_parrish_car*`, `17_parked_*`, `18_motel_wade`, e o elenco do capítulo 2 no lineup de personagens.
+- Validação na Unity 6 / build macOS: ver resultado do CI do commit desta etapa (registrado abaixo quando disponível).
+
+### Pendências (não feitas nesta etapa)
+- Árvores de folha larga (carvalhos) ainda são as esferas antigas; postes/fachadas não alterados.
+- Armas e mãos FPS não alteradas (a recarga do rifle está intacta por definição).
+- Personagens: roupas/cabelos continuam os proxies MakeHuman da etapa 2; sem IK de pés/mãos em runtime.
+- Postura corrigida verificada apenas offline: conferir no jogo (lineup `00_characters*.png` do CI).

@@ -6,7 +6,7 @@ namespace TheLastCounty.EditorTools
     /// <summary>Import settings for the converted Poly Haven textures (Resources/PH/Tex).</summary>
     public class PHTextureImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 6;
+        public override uint GetVersion() => 7;
 
         static readonly string[] Leads = { "harper_d", "ruth_d", "hank_d", "reyes_d", "crane_d", "walter_d", "lyle_d", "earl_d", "june_d", "amos_d", "vernon_d", "otis_d", "wade_d", "bud_d" };
 
@@ -45,6 +45,13 @@ namespace TheLastCounty.EditorTools
                 ti.sRGBTexture = true;
                 ti.alphaIsTransparency = assetPath.EndsWith(".png") && !chars;
                 if (chars) ti.alphaSource = TextureImporterAlphaSource.None;
+                if (n.StartsWith("veg_"))
+                {
+                    // baked foliage cards (Tools/vegetation/make_cards.py): keep alpha coverage in the mips so far trees do not thin out
+                    ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.alphaIsTransparency = true;
+                    ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = 0.42f;
+                    ti.wrapMode = TextureWrapMode.Clamp; ti.maxTextureSize = 512;
+                }
                 if (chars && n.StartsWith("hp_"))
                 {
                     // MakeHuman hair / eyebrow cards: alpha-tested, clamped, mip alpha kept so strands do not vanish at distance

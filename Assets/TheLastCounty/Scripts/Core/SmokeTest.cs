@@ -89,6 +89,23 @@ namespace TheLastCounty
                     yield return Wait(1f);
                     step = mm.CurrentStep;
                 }
+                if (!wadeShotDone && mm.Current.id == "c2_parrish" && mm.stepIndex >= 1)
+                {
+                    wadeShotDone = true;
+                    yield return Wait(1f);
+                    GroundAudit("c2_parrish");
+                    var office = WorldBuilder.I != null ? WorldBuilder.I.Refs.motelOffice : null;
+                    if (!string.IsNullOrEmpty(shots) && office != null && PlayerController.I != null)
+                    {
+                        var at = office.TransformPoint(new Vector3(-0.6f, 0.1f, -2.4f));
+                        var look = office.TransformPoint(new Vector3(1.8f, 1f, 0.5f));
+                        DayNight.I?.SetHour(11f);
+                        PlayerController.I.Teleport(at, Mathf.Atan2(look.x - at.x, look.z - at.z) * Mathf.Rad2Deg);
+                        yield return Wait(2f);
+                        Capture(System.IO.Path.Combine(shots, "18_motel_wade.png"));
+                    }
+                    step = mm.CurrentStep;
+                }
                 if (!c2SaveDone && mm.Current.id == "c2_otis" && mm.stepIndex == 3)
                 {
                     c2SaveDone = true;
@@ -126,7 +143,31 @@ namespace TheLastCounty
             return null;
         }
 
-        static bool midSaveDone, c2SaveDone;
+        static bool midSaveDone, c2SaveDone, wadeShotDone;
+
+        /// <summary>
+        /// Feet/tyres vs the surface below: every active NPC and parked car is probed with a ray from just above
+        /// its root; a gap over 8 cm is reported as floating, under -8 cm as sunk.
+        /// </summary>
+        static void GroundAudit(string label)
+        {
+            Physics.SyncTransforms();
+            int n = 0, bad = 0; string worst = "-"; float worstD = 0f;
+            void Probe(Transform t, float up)
+            {
+                var hits = Physics.RaycastAll(t.position + Vector3.up * up, Vector3.down, up + 2f, ~((1 << Layers.Player) | (1 << Layers.Viewmodel)), QueryTriggerInteraction.Ignore);
+                float best = float.NegativeInfinity;
+                foreach (var h in hits) if (!h.collider.transform.IsChildOf(t) && h.point.y > best) best = h.point.y;
+                if (float.IsNegativeInfinity(best)) return;
+                float d = t.position.y - best; n++;
+                if (Mathf.Abs(d) > 0.08f) { bad++; Debug.LogWarning("TLC_SMOKE ground " + label + " " + t.name + " dy=" + d.ToString("0.00") + " at " + t.position); }
+                if (Mathf.Abs(d) > Mathf.Abs(worstD)) { worstD = d; worst = t.name; }
+            }
+            foreach (var npc in FindObjectsByType<NpcCharacter>(FindObjectsSortMode.None)) if (npc.isActiveAndEnabled) Probe(npc.transform, 0.35f);
+            foreach (var tr in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+                if (tr.name == "Car" || tr.name == "Pickup" || tr.name == "PoliceCar") Probe(tr, 0.1f);
+            Debug.Log("TLC_SMOKE ground " + label + " probed=" + n + " off=" + bad + " worst=" + worst + " dy=" + worstD.ToString("0.00"));
+        }
 
         /// <summary>Sleeps through a night (bed / truck path): clock must jump to dawn on the next day.</summary>
         static IEnumerator SleepCheck()
@@ -278,6 +319,16 @@ namespace TheLastCounty
             yield return Shot("11_town_sunset", town, G(new Vector2(20f, 2f)), 17.9f);
             yield return Shot("12_town_night", town, G(new Vector2(20f, 2f)), 22.5f);
             yield return Shot("13_lake", G(WorldMap.Lake + new Vector2(-20f, -58f)), G(WorldMap.Lake), 8f);
+            // parked cars: tyres on the asphalt / shoulder, the Parrish wagon east of the collapsed-bridge roadblock
+            if (R.parrishCar != Vector3.zero)
+            {
+                var pc = new Vector2(R.parrishCar.x, R.parrishCar.z);
+                yield return Shot("16_parrish_car", G(pc + new Vector2(-5.5f, 5.5f)), R.parrishCar, 10.5f);
+                yield return Shot("16_parrish_car_road", G(pc + new Vector2(7f, -8.5f)), R.parrishCar, 10.5f);
+            }
+            yield return Shot("17_parked_car_town", G(new Vector2(-30.5f, -9.8f)), G(new Vector2(-25f, -4.6f)), 11f);
+            yield return Shot("17_parked_police", G(WorldMap.Sheriff + new Vector2(1f, -14.5f)), G(WorldMap.Sheriff + new Vector2(6f, -9.5f)), 11f);
+            GroundAudit("tour");
             DayNight.I?.SetHour(8.5f);
             Debug.Log("TLC_SMOKE screenshots written to " + dir);
         }
@@ -289,7 +340,7 @@ namespace TheLastCounty
             root.position = new Vector3(0f, 900f, 0f);
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane); ground.transform.SetParent(root, false);
             ground.transform.localScale = Vector3.one * 4f; ground.GetComponent<Renderer>().sharedMaterial = Mats.Lit(new Color(0.42f, 0.4f, 0.36f));
-            string[] ids = { "harper", "ruth", "hank", "caleb", "eli", "dorothy", "gene", "joe", "abernathy", "tommy", "ray", "martha", "bud", "lucy", "poss0", "poss1", "poss2", "poss3", "gunner", "creature", "reyes", "walter", "crane", "pruitt", "lyle", "thug0", "thug1", "thug2", "nora" };
+            string[] ids = { "harper", "ruth", "hank", "caleb", "eli", "dorothy", "gene", "joe", "abernathy", "tommy", "ray", "martha", "bud", "lucy", "poss0", "poss1", "poss2", "poss3", "gunner", "creature", "reyes", "walter", "crane", "pruitt", "lyle", "thug0", "thug1", "thug2", "nora", "wade", "earl", "june", "otis", "amos", "vernon" };
             int n = 0;
             for (int i = 0; i < ids.Length; i++)
             {

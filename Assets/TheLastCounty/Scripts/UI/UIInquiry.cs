@@ -110,6 +110,7 @@ namespace TheLastCounty
             else
             {
                 var ev = Cases.EvidenceFor(it.caseId);
+                if (it.extraCases != null) foreach (var xc in it.extraCases) ev.AddRange(Cases.EvidenceFor(xc));
                 if (ev.Count == 0) inqBody.text = "<i>Nenhuma evidência deste caso ainda. Examine a cena e converse com outras testemunhas.</i>";
                 foreach (var e in ev)
                 {

@@ -25,7 +25,8 @@ namespace TheLastCounty
         {
             var go = new GameObject("NPC_" + name);
             go.transform.SetParent(parent, true);
-            go.transform.position = pos;
+            Physics.SyncTransforms();
+            go.transform.position = new Vector3(pos.x, Ext.StandHeight(pos, pos.y), pos.z);   // feet on the floor, never on the furniture
             go.transform.rotation = Quaternion.Euler(0, yaw, 0);
             go.transform.localScale = Vector3.one * scale;
             var n = go.AddComponent<NpcCharacter>();
@@ -122,7 +123,8 @@ namespace TheLastCounty
         public void Teleport(Vector3 pos, float newYaw)
         {
             moving = false;
-            transform.position = pos;
+            Physics.SyncTransforms();
+            transform.position = new Vector3(pos.x, Ext.StandHeight(pos, pos.y, transform), pos.z);
             yaw = targetYaw = homeYaw = newYaw;
             transform.rotation = Quaternion.Euler(0, yaw, 0);
         }
@@ -176,15 +178,12 @@ namespace TheLastCounty
                     if (stuckT > 4f)
                     {
                         Vector3 g = moveTarget;
-                        if (Physics.Raycast(g + Vector3.up * 1.5f, Vector3.down, out var gh, 3f, SteerMask, QueryTriggerInteraction.Ignore)) g.y = gh.point.y;
                         var a = onArrive; Teleport(g, targetYaw); a?.Invoke();
                     }
                     else if (dir != Vector3.zero)
                     {
                         Vector3 np = transform.position + dir * Mathf.Min(dist, moveSpeed * dt);
-                        np.y = WorldMap.GroundHeight(np.x, np.z);
-                        if (Physics.Raycast(np + Vector3.up * 1.5f, Vector3.down, out var hit, 3f, SteerMask, QueryTriggerInteraction.Ignore))
-                            np.y = hit.point.y;
+                        np.y = Ext.StandHeight(np, transform.position.y, transform);
                         transform.position = np;
                         targetYaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
                         speed = 0.55f;

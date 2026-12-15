@@ -53,7 +53,7 @@ namespace TheLastCounty
         public static readonly Vector2 Ravine = new Vector2(266, 322);
         public static readonly Vector2 Whitaker = new Vector2(214, -206);
         public static readonly Vector2 Warehouse = new Vector2(130, 74);
-        public static readonly Vector2 ParrishCar = new Vector2(-385, -6.2f);
+        public static readonly Vector2 ParrishCar = new Vector2(-352, -6.6f);   // north shoulder of Route 9, east of the collapsed-bridge roadblock (-382)
         public static readonly Vector2 PlayerStart = new Vector2(-62, -4);
 
         public static readonly List<Road> Roads = new List<Road>

@@ -226,6 +226,8 @@ namespace TheLastCounty
     public class Interrogation
     {
         public string caseId, npc, title;
+        /// <summary>Other cases whose evidence can also be presented (e.g. a witness from another investigation).</summary>
+        public string[] extraCases;
         public DialogueLine[] opening;
         public readonly List<InterrogationTopic> topics = new List<InterrogationTopic>();
         public readonly List<InterrogationContradiction> contradictions = new List<InterrogationContradiction>();

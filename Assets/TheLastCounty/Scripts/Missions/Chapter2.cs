@@ -72,7 +72,7 @@ namespace TheLastCounty
             Vector3 Motel(float x, float y, float z) => R.motelOffice != null ? R.motelOffice.TransformPoint(new Vector3(x, y, z)) : WorldMap.Ground(WorldMap.Motel, y);
             Vector3 Wh(float x, float z, float y = 0.4f) => WorldMap.Ground(WorldMap.Whitaker + new Vector2(x, z), y);
 
-            wadeNpc = StoryNpc(Motel(0.5f, 0f, 0.5f), (R.motelOffice != null ? R.motelOffice.eulerAngles.y : 0f) + 180f, Wade);
+            wadeNpc = StoryNpc(Motel(1.8f, 0f, 0.5f), (R.motelOffice != null ? R.motelOffice.eulerAngles.y : 0f) + 180f, Wade);
             juneNpc = StoryNpc(RoomPos(), 0f, June, true); juneNpc.baseMood = Mood.Afraid; juneNpc.baseMoodAmount = 0.5f;
             earlNpc = StoryNpc(R.parrishCar + new Vector3(0f, 0f, 2.6f), 180f, Earl); earlNpc.baseMood = Mood.Sad; earlNpc.baseMoodAmount = 0.6f;
             codyBody = StoryNpc(BarAlley(2.5f, 8.6f), 0f, Cody); codyBody.civilian = false;
@@ -84,11 +84,11 @@ namespace TheLastCounty
             // the Parrish station wagon
             Vector3 Car(float x, float y, float z) => R.parrishCar + Quaternion.Euler(0f, 88f, 0f) * new Vector3(x, y, z);
             Func<bool> onCase = () => F("c2p_brief");
-            c2Spots.Add(ExamineSpot.Create(null, Car(-0.9f, 0.45f, 1.3f), "Examinar o pneu dianteiro", "p_tire",
+            c2Spots.Add(ExamineSpot.Create(null, Car(-0.95f, 0.4f, 1.5f), "Examinar o pneu dianteiro", "p_tire",
                 "Um corte limpo, de lado, na banda do pneu. Faca. Ninguém fura um pneu assim numa estrada de terra.", 1.3f, onCase));
-            c2Spots.Add(ExamineSpot.Create(null, Car(0.4f, 0.95f, 0.6f), "Abrir o porta-luvas", "p_keytag",
+            c2Spots.Add(ExamineSpot.Create(null, Car(0.45f, 1.05f, 0.5f), "Abrir o porta-luvas", "p_keytag",
                 "Mapas rodoviários do Tennessee, uma foto de casamento... e um chaveiro de motel. \"Motel Estrela — 4\".", 1.3f, onCase));
-            c2Spots.Add(ExamineSpot.Create(null, Car(0.3f, 0.95f, -1.2f), "Examinar a pasta no banco de trás", "p_note",
+            c2Spots.Add(ExamineSpot.Create(null, Car(0.4f, 1.05f, -0.8f), "Examinar a pasta no banco de trás", "p_note",
                 "Uma nota promissória: três mil dólares para a Blake & Crédito, juros de vinte por cento ao mês. Isso não é empréstimo, é corda no pescoço.", 1.3f, onCase));
             c2Spots.Add(ExamineSpot.Create(null, Motel(0.5f, 1.05f, -0.6f), "Examinar o livro de hóspedes", "p_register",
                 "Arrancaram a página do dia 14. Mas a caneta marcou a folha de baixo: \"E. Parrish e esposa — quarto 4\".", 1.2f, () => F("c2p_motel")));
@@ -499,7 +499,7 @@ namespace TheLastCounty
             m.steps.Add(new MissionStep
             {
                 text = "Interrogue Bud Carter e exponha as mentiras",
-                progress = () => "(" + ((Cases.Contradicted("bud_home") ? 1 : 0) + (Cases.Contradicted("bud_cody") ? 1 : 0)) + "/2)",
+                progress = () => Cases.Contradicted("bud_home") && Cases.Contradicted("bud_cody") ? "(2/2 — encerre a conversa)" : "(" + ((Cases.Contradicted("bud_home") ? 1 : 0) + (Cases.Contradicted("bud_cody") ? 1 : 0)) + "/2)",
                 marker = () => Above(budNpc),
                 enter = () =>
                 {
@@ -692,7 +692,7 @@ namespace TheLastCounty
             m.steps.Add(new MissionStep
             {
                 text = "Confronte Wade Colter no motel",
-                progress = () => "(" + ((Cases.Contradicted("wade_night") ? 1 : 0) + (Cases.Contradicted("wade_poison") ? 1 : 0)) + "/2)",
+                progress = () => Cases.Contradicted("wade_night") && Cases.Contradicted("wade_poison") ? "(2/2 — encerre a conversa)" : "(" + ((Cases.Contradicted("wade_night") ? 1 : 0) + (Cases.Contradicted("wade_poison") ? 1 : 0)) + "/2)",
                 marker = () => Above(wadeNpc),
                 checkpoint = WorldMap.Ground(WorldMap.Motel + new Vector2(0f, 14f)), checkpointYaw = 180f,
                 enter = () =>
@@ -820,7 +820,7 @@ namespace TheLastCounty
             m.steps.Add(new MissionStep
             {
                 text = "Interrogue Vernon Blake",
-                progress = () => "(" + ((Cases.Contradicted("vb_land") ? 1 : 0) + (Cases.Contradicted("vb_men") ? 1 : 0)) + "/2)",
+                progress = () => Cases.Contradicted("vb_land") && Cases.Contradicted("vb_men") ? "(2/2 — encerre a conversa)" : "(" + ((Cases.Contradicted("vb_land") ? 1 : 0) + (Cases.Contradicted("vb_men") ? 1 : 0)) + "/2)",
                 marker = () => Above(vernonNpc),
                 enter = () =>
                 {
@@ -934,7 +934,7 @@ namespace TheLastCounty
 
         Interrogation WadeFireInterrogation()
         {
-            var it = new Interrogation { caseId = "whitaker", npc = Wade, title = "Interrogatório — " + Wade + " (o incêndio)" };
+            var it = new Interrogation { caseId = "whitaker", extraCases = new[] { "amos" }, npc = Wade, title = "Interrogatório — " + Wade + " (o incêndio)" };
             it.opening = new[] { L(Wade, "Eu já ajudei com os Parrish, não ajudei? O que é agora?") };
             it.wrongEvidence = new[] { L(Wade, "Isso não prova nada."), L(H, "(Preciso de algo que contradiga exatamente o que ele disse.)") };
             it.topics.Add(new InterrogationTopic
@@ -1043,7 +1043,7 @@ namespace TheLastCounty
 
         Interrogation BlakeInterrogation()
         {
-            var it = new Interrogation { caseId = "dividas", npc = Vernon, title = "Interrogatório — " + Vernon };
+            var it = new Interrogation { caseId = "dividas", extraCases = new[] { "whitaker", "amos" }, npc = Vernon, title = "Interrogatório — " + Vernon };
             it.opening = new[] { L(Vernon, "Sente-se, investigador. Vamos conversar como dois homens de negócios.") };
             it.wrongEvidence = new[] { L(Vernon, "Papéis. Eu também tenho muitos papéis."), L(H, "(Não é isso que vai derrubar o que ele disse.)") };
             it.topics.Add(new InterrogationTopic

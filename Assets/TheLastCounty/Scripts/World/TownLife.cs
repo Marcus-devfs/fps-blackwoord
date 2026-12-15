@@ -112,7 +112,7 @@ namespace TheLastCounty
         Resident Make(string name, Vector3 pos, float yaw, Color shirt, bool female, System.Func<string[]> lines, System.Action<string> onTalk)
         {
             var g = WorldMap.Ground(new Vector2(pos.x, pos.z));
-            if (Physics.Raycast(g + Vector3.up * 2f, Vector3.down, out var hit, 4f, ~((1 << Layers.Player) | (1 << Layers.Viewmodel)), QueryTriggerInteraction.Ignore)) g = hit.point;
+            g.y = Ext.StandHeight(g, g.y);
             var skin = Color.Lerp(new Color(0.92f, 0.76f, 0.64f), new Color(0.45f, 0.3f, 0.22f), Mathf.Abs(name.GetHashCode() % 100) / 140f);
             var pants = Color.Lerp(new Color(0.2f, 0.22f, 0.3f), new Color(0.4f, 0.34f, 0.26f), Mathf.Abs(name.GetHashCode() % 7) / 7f);
             var npc = NpcCharacter.Create(transform, g, yaw, name, shirt, pants, skin, !female && name.Length % 2 == 0, female);
