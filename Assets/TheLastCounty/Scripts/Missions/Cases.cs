@@ -42,7 +42,7 @@ namespace TheLastCounty
         {
             cases.Clear(); evDefs.Clear(); collected.Clear(); heard.Clear(); heardOrder.Clear(); flagToEvidence.Clear();
             CaseContent.Define();
-            MissionManager.DefineChapter2Cases();
+            MissionManager.DefineChapter2Cases(); MissionManager.DefineChapter3Cases();
             GameEvents.FlagSet -= OnFlag;
             GameEvents.FlagSet += OnFlag;
             Version++;

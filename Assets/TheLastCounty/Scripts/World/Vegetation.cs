@@ -280,49 +280,51 @@ namespace TheLastCounty
             var rng = new Rng(seed);
             int trees = 0;
             float spacing = 7.5f;
-            for (float x = -WorldMap.Boundary - 60f; x < WorldMap.Boundary + 60f; x += spacing)
-                for (float z = -WorldMap.Boundary - 60f; z < WorldMap.Boundary + 60f; z += spacing)
+            void Cell(Rng rg, float x, float z)
+            {
+                float px = x + rg.Range(-3f, 3f), pz = z + rg.Range(-3f, 3f);
+                float dens = WorldMap.ForestDensity(px, pz);
+                float roll = rg.Value;
+                if (Blocked(px, pz)) return;
+                var p = new Vector2(px, pz);
+                if (WorldMap.NearestRoad(p, out _) < 2.5f) return;
+                float y = WorldMap.GroundHeight(px, pz);
+                Vector3 pos = new Vector3(px, y, pz);
+                if (roll < dens * 0.85f)
                 {
-                    float px = x + rng.Range(-3f, 3f), pz = z + rng.Range(-3f, 3f);
-                    float dens = WorldMap.ForestDensity(px, pz);
-                    float roll = rng.Value;
-                    if (Blocked(px, pz)) continue;
-                    var p = new Vector2(px, pz);
-                    if (WorldMap.NearestRoad(p, out _) < 2.5f) continue;
-                    float y = WorldMap.GroundHeight(px, pz);
-                    Vector3 pos = new Vector3(px, y, pz);
-                    if (roll < dens * 0.85f)
+                    PlaceTree(rg, pos, dens);
+                    trees++;
+                }
+                else if (roll < dens * 0.85f + 0.035f && WorldMap.ZoneInfluence(p, 4f) < 0.5f)
+                {
+                    // lonely field trees
+                    PlaceTree(rg, pos, 0.2f);
+                    trees++;
+                }
+                // undergrowth
+                if (dens > 0.3f && rg.Chance(0.5f))
+                {
+                    var q = pos + new Vector3(rg.Range(-3f, 3f), 0, rg.Range(-3f, 3f));
+                    q.y = WorldMap.GroundHeight(q.x, q.z);
+                    if (rg.Chance(0.5f)) AddInstance(rg.Pick(bushMesh), Matrix4x4.TRS(q, Quaternion.Euler(0, rg.Range(0, 360f), 0), Vector3.one * rg.Range(0.7f, 1.4f)), q, false, 120f);
+                    else if (fernMeshes != null) AddInstance(rg.Pick(fernMeshes), Matrix4x4.TRS(q, Quaternion.Euler(0, rg.Range(0, 360f), 0), Vector3.one * rg.Range(1.1f, 1.9f)), q, false, 70f);
+                    else AddInstance(fernMesh, Matrix4x4.TRS(q, Quaternion.Euler(0, rg.Range(0, 360f), 0), Vector3.one * rg.Range(0.8f, 1.4f)), q, false, 90f);
+                }
+                if (rg.Chance(0.04f + dens * 0.05f))
+                {
+                    var q = pos + new Vector3(rg.Range(-3f, 3f), 0, rg.Range(-3f, 3f));
+                    q.y = WorldMap.GroundHeight(q.x, q.z) - 0.2f;
+                    if (!Blocked(q.x, q.z) && WorldMap.NearestRoad(new Vector2(q.x, q.z), out _) > 2f)
                     {
-                        PlaceTree(rng, pos, dens);
-                        trees++;
-                    }
-                    else if (roll < dens * 0.85f + 0.035f && WorldMap.ZoneInfluence(p, 4f) < 0.5f)
-                    {
-                        // lonely field trees
-                        PlaceTree(rng, pos, 0.2f);
-                        trees++;
-                    }
-                    // undergrowth
-                    if (dens > 0.3f && rng.Chance(0.5f))
-                    {
-                        var q = pos + new Vector3(rng.Range(-3f, 3f), 0, rng.Range(-3f, 3f));
-                        q.y = WorldMap.GroundHeight(q.x, q.z);
-                        if (rng.Chance(0.5f)) AddInstance(rng.Pick(bushMesh), Matrix4x4.TRS(q, Quaternion.Euler(0, rng.Range(0, 360f), 0), Vector3.one * rng.Range(0.7f, 1.4f)), q, false, 120f);
-                        else if (fernMeshes != null) AddInstance(rng.Pick(fernMeshes), Matrix4x4.TRS(q, Quaternion.Euler(0, rng.Range(0, 360f), 0), Vector3.one * rng.Range(1.1f, 1.9f)), q, false, 70f);
-                        else AddInstance(fernMesh, Matrix4x4.TRS(q, Quaternion.Euler(0, rng.Range(0, 360f), 0), Vector3.one * rng.Range(0.8f, 1.4f)), q, false, 90f);
-                    }
-                    if (rng.Chance(0.04f + dens * 0.05f))
-                    {
-                        var q = pos + new Vector3(rng.Range(-3f, 3f), 0, rng.Range(-3f, 3f));
-                        q.y = WorldMap.GroundHeight(q.x, q.z) - 0.2f;
-                        if (!Blocked(q.x, q.z) && WorldMap.NearestRoad(new Vector2(q.x, q.z), out _) > 2f)
-                        {
-                            float s = rng.Range(0.5f, 2.2f);
-                            AddInstance(rng.Pick(rockMeshes), Matrix4x4.TRS(q, Quaternion.Euler(rng.Range(-10, 10), rng.Range(0, 360f), rng.Range(-10, 10)), Vector3.one * s * rockScale), q, true, 220f);
-                            if (s > 1.2f) AddCollider(q + Vector3.up * 0.3f * s, 0.8f * s, 1.2f * s);
-                        }
+                        float s = rg.Range(0.5f, 2.2f);
+                        AddInstance(rg.Pick(rockMeshes), Matrix4x4.TRS(q, Quaternion.Euler(rg.Range(-10, 10), rg.Range(0, 360f), rg.Range(-10, 10)), Vector3.one * s * rockScale), q, true, 220f);
+                        if (s > 1.2f) AddCollider(q + Vector3.up * 0.3f * s, 0.8f * s, 1.2f * s);
                     }
                 }
+            }
+            for (float x = -WorldMap.Boundary - 60f; x < WorldMap.Boundary + 60f; x += spacing)
+                for (float z = -WorldMap.Boundary - 60f; z < WorldMap.Boundary + 60f; z += spacing)
+                    Cell(rng, x, z);
 
             // corn field at the farm
             for (float x = -205f; x < -160f; x += 1.3f)
@@ -333,6 +335,12 @@ namespace TheLastCounty
                     q.y = WorldMap.GroundHeight(q.x, q.z);
                     AddInstance(cornMesh, Matrix4x4.TRS(q, Quaternion.Euler(rng.Range(-6, 6), rng.Range(0, 360f), rng.Range(-6, 6)), Vector3.one * rng.Range(0.8f, 1.15f)), q, true, 200f);
                 }
+
+            // east of Blackwood: the Crow Pass, the Ash river valley and Ashford (own stream, so Blackwood's woods stay as they were)
+            var rng2 = new Rng(seed + 7);
+            for (float x = WorldMap.Boundary + 60f; x < WorldMap.PlayMaxX + 60f; x += spacing)
+                for (float z = WorldMap.PlayMinZ - 60f; z < WorldMap.PlayMaxZ + 60f; z += spacing)
+                    Cell(rng2, x, z);
 
             foreach (var c in cells.Values) Finalize(c, CellSize);
             Debug.Log("[Vegetation] trees: " + trees + " cells: " + cells.Count);
@@ -400,6 +408,7 @@ namespace TheLastCounty
                 var p = new Vector2(x, z);
                 if (WorldMap.NearestRoad(p, out _) < 0.6f) continue;
                 if (Vector2.Distance(p, WorldMap.Lake) < 40f) continue;
+                if (WorldMap.DistanceToRiver(p, out _) < 10f) continue;
                 float y = WorldMap.GroundHeight(x, z);
                 var pos = new Vector3(x, y, z);
                 TerrainBuilder.SurfaceAt(pos, out float gw);

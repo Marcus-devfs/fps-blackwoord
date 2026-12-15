@@ -57,3 +57,47 @@ SKIN.update({
     'otis': ('old_caucasian_male', (0.70, 0.54, 0.44)), 'wade': ('young_african_male', (0.42, 0.29, 0.21)),
     'cody': ('young_caucasian_male2', (0.76, 0.58, 0.47)),
 })
+# ---- chapter 3 cast (Ashford): new people on existing bodies, each with its own skin, hair, clothes and colours
+UNIFORM_ASH = ((0.46, 0.50, 0.56), (0.20, 0.22, 0.26))   # Ashford PD: slate blue shirt, dark trousers
+OUTFITS.update({
+    'voss':   dict(base='reyes', eyes='eye_blue', clothes=[('male_elegantsuit01', ((0.20, 0.21, 0.24), (0.17, 0.17, 0.19))), ('shoes03',), ('fedora01', ((0.26, 0.24, 0.22), None))], hair='short04', hair_col=(0.62, 0.60, 0.58), brows='eyebrow003', beard=0.25, beard_col=(0.60, 0.58, 0.56)),
+    'mercer': dict(base='walter', eyes='eye_brown', clothes=[('male_casualsuit01', UNIFORM_ASH), ('shoes03',)], hair='short02', hair_col=(0.50, 0.46, 0.42), brows='eyebrow004', keep_hat=True, beard=0.55, beard_col=(0.45, 0.40, 0.36)),
+    'okafor': dict(base='martha', eyes='eye_dark', clothes=[('female_elegantsuit01', ((0.22, 0.27, 0.38), (0.17, 0.17, 0.20))), ('shoes03',)], hair='bob01', hair_col=(0.05, 0.04, 0.04), brows='eyebrow009'),
+    'ortega': dict(base='pruitt', eyes='eye_dark', clothes=[('male_casualsuit01', UNIFORM_ASH), ('shoes02',)], hair='short03', hair_col=(0.05, 0.04, 0.03), brows='eyebrow005', beard=0.15, beard_col=(0.05, 0.04, 0.03)),
+    'reed':   dict(base='poss3', eyes='eye_green', clothes=[('male_casualsuit02', ((0.62, 0.68, 0.76), (0.30, 0.30, 0.33))), ('shoes01',)], hair='short03', hair_col=(0.38, 0.27, 0.17), brows='eyebrow001'),
+    'ellen':  dict(base='lucy', eyes='eye_brown', clothes=[('female_casualsuit02', ((0.50, 0.44, 0.60), None)), ('shoes05',)], hair='bob02', hair_col=(0.45, 0.19, 0.09), brows='eyebrow007'),
+    'doyle':  dict(base='hank', eyes='eye_blue', clothes=[('male_worksuit01', ((0.28, 0.36, 0.50), (0.22, 0.24, 0.30))), ('shoes01',)], hair='short01', hair_col=(0.44, 0.22, 0.11), brows='eyebrow010', beard=0.85, beard_col=(0.46, 0.24, 0.12)),
+    'rosa':   dict(base='nora', eyes='eye_dark', clothes=[('female_casualsuit01', ((0.32, 0.36, 0.30), None)), ('shoes05',)], hair='braid01', hair_col=(0.05, 0.04, 0.04), brows='eyebrow008'),
+    'brandt': dict(base='lyle', eyes='eye_blue', clothes=[('male_casualsuit05', ((0.19, 0.21, 0.17), (0.15, 0.15, 0.14))), ('shoes02',)], hair='short01', hair_col=(0.66, 0.58, 0.42), brows='eyebrow011'),
+    'sal':    dict(base='ray', eyes='eye_brown', clothes=[('male_casualsuit01', ((0.90, 0.90, 0.88), (0.15, 0.15, 0.17))), ('shoes01',)], hair='short02', hair_col=(0.30, 0.29, 0.28), brows='eyebrow012', beard=0.45, beard_col=(0.25, 0.24, 0.23)),
+    'gus':    dict(base='joe', eyes='eye_dark', clothes=[('male_worksuit01', ((0.45, 0.30, 0.18), (0.36, 0.25, 0.16))), ('shoes02',)], hair='short01', hair_col=(0.08, 0.07, 0.06), brows='eyebrow002', keep_hat=True, beard=0.3, beard_col=(0.30, 0.29, 0.28)),
+    'henry':  dict(base='eli', eyes='eye_dark', clothes=[('male_casualsuit04', ((0.40, 0.45, 0.38), None)), ('shoes03',)], hair='short02', hair_col=(0.62, 0.62, 0.62), brows='eyebrow003'),
+    'peggy':  dict(base='ruth', eyes='eye_brown', clothes=[('female_elegantsuit01', ((0.70, 0.42, 0.30), (0.30, 0.28, 0.26))), ('shoes03',)], hair='afro01', hair_col=(0.52, 0.50, 0.48), brows='eyebrow008'),
+    'danny':  dict(base='tommy', eyes='eye_brown', clothes=[('male_casualsuit06', ((0.20, 0.34, 0.30), None)), ('shoes06',)], hair='short03', hair_col=(0.06, 0.05, 0.05), brows='eyebrow001'),
+    'paul':   dict(base='poss1', eyes='eye_blue', clothes=[('male_casualsuit06', ((0.72, 0.40, 0.12), None)), ('shoes02',)], hair='short03', hair_col=(0.70, 0.56, 0.30), brows='eyebrow001', beard=0.35, beard_col=(0.60, 0.46, 0.25)),
+    'guard0': dict(base='thug0', eyes='eye_dark', clothes=[('male_casualsuit05', ((0.13, 0.13, 0.15), (0.11, 0.11, 0.12))), ('shoes02',)], hair='short01', hair_col=(0.05, 0.04, 0.04), brows='eyebrow002'),
+    'guard1': dict(base='thug2', eyes='eye_blue', clothes=[('male_casualsuit06', ((0.20, 0.22, 0.24), None)), ('shoes02',)], hair='short04', hair_col=(0.45, 0.43, 0.41), brows='eyebrow004', beard=0.5, beard_col=(0.40, 0.38, 0.36)),
+    'ash_m0': dict(base='gene', eyes='eye_dark', clothes=[('male_casualsuit03', ((0.55, 0.48, 0.36), None)), ('shoes01',)], hair='short02', hair_col=(0.55, 0.54, 0.52), brows='eyebrow002'),
+    'ash_m1': dict(base='bud', eyes='eye_green', clothes=[('male_worksuit01', ((0.55, 0.52, 0.32), (0.26, 0.28, 0.33))), ('shoes01',)], hair='short03', hair_col=(0.30, 0.22, 0.14), brows='eyebrow005', keep_hat=True, beard=0.5),
+    'ash_f0': dict(base='lucy', eyes='eye_dark', clothes=[('female_sportsuit01', ((0.62, 0.30, 0.34), None)), ('shoes05',)], hair='ponytail01', hair_col=(0.05, 0.04, 0.04), brows='eyebrow009'),
+    'ash_f1': dict(base='abernathy', eyes='eye_blue', clothes=[('female_casualsuit02', ((0.40, 0.50, 0.40), None)), ('shoes03',)], hair='bob01', hair_col=(0.85, 0.84, 0.82), brows='eyebrow008'),
+})
+SKIN.update({
+    'voss': ('middleage_caucasian_male', (0.80, 0.66, 0.58)), 'mercer': ('old_caucasian_male', (0.74, 0.56, 0.46)),
+    'okafor': ('middleage_african_female', (0.43, 0.30, 0.22)), 'ortega': ('young_caucasian_male2', (0.63, 0.46, 0.34)),
+    'reed': ('middleage_caucasian_male', (0.79, 0.63, 0.53)), 'ellen': ('middleage_caucasian_female', (0.81, 0.65, 0.56)),
+    'doyle': ('middleage_caucasian_male', (0.82, 0.60, 0.50)), 'rosa': ('young_caucasian_female2', (0.66, 0.48, 0.36)),
+    'brandt': ('middleage_caucasian_male', (0.74, 0.58, 0.48)), 'sal': ('old_caucasian_male', (0.73, 0.56, 0.45)),
+    'gus': ('middleage_african_male', (0.40, 0.28, 0.20)), 'henry': ('old_asian_male', (0.78, 0.64, 0.50)),
+    'peggy': ('old_african_female', (0.48, 0.34, 0.25)), 'danny': ('young_asian_male', (0.80, 0.66, 0.52)),
+    'paul': ('young_caucasian_male', (0.80, 0.64, 0.54)), 'guard0': ('middleage_african_male', (0.40, 0.28, 0.20)),
+    'guard1': ('middleage_caucasian_male', (0.76, 0.60, 0.50)), 'ash_m0': ('old_african_male', (0.42, 0.30, 0.22)),
+    'ash_m1': ('middleage_caucasian_male', (0.74, 0.56, 0.46)), 'ash_f0': ('young_african_female', (0.44, 0.31, 0.23)),
+    'ash_f1': ('old_caucasian_female', (0.82, 0.68, 0.60)),
+})
+OUTFITS.update({
+    'ash_m2': dict(base='poss0', eyes='eye_dark', clothes=[('male_casualsuit04', ((0.26, 0.36, 0.56), None)), ('shoes06',)], hair='afro01', hair_col=(0.06, 0.05, 0.04), brows='eyebrow002', beard=0.2, beard_col=(0.05, 0.04, 0.03)),
+    'ash_f2': dict(base='dorothy', eyes='eye_dark', clothes=[('female_elegantsuit01', ((0.30, 0.46, 0.40), (0.24, 0.24, 0.26))), ('shoes03',)], hair='bob02', hair_col=(0.20, 0.19, 0.19), brows='eyebrow009'),
+    'pike':   dict(base='crane', eyes='eye_brown', clothes=[('male_elegantsuit01', ((0.12, 0.12, 0.13), (0.12, 0.12, 0.13))), ('shoes03',)], hair='short02', hair_col=(0.80, 0.79, 0.77), brows='eyebrow004', beard=0.6, beard_col=(0.78, 0.77, 0.75)),
+})
+SKIN.update({'ash_m2': ('young_african_male', (0.42, 0.29, 0.21)), 'ash_f2': ('old_asian_female', (0.80, 0.66, 0.54)), 'pike': ('old_african_male', (0.42, 0.30, 0.22))})

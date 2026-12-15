@@ -415,6 +415,9 @@ namespace TheLastCounty
             AudioManager.UI(SoundBank.I?.UIClick, 0.25f, 0.8f);
         }
 
+        /// <summary>Smoke test only: the same as pressing the dialogue key once.</summary>
+        public void DebugAdvanceDialogue() => AdvanceDialogue();
+
         void AdvanceDialogue()
         {
             if (!dlgOpen || Time.frameCount <= dlgOpenFrame) return;

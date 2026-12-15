@@ -125,3 +125,35 @@ Branch: `claude/great-mendel-ivlm62`. Etapa 2 já commitada (222636b, CI verde).
 - Armas e mãos FPS não alteradas (a recarga do rifle está intacta por definição).
 - Personagens: roupas/cabelos continuam os proxies MakeHuman da etapa 2; sem IK de pés/mãos em runtime.
 - Postura corrigida verificada apenas offline: conferir no jogo (lineup `00_characters*.png` do CI).
+
+## Etapa 4 — Capítulo 3 "Território de Ninguém" (Ashford) — 2026-12-15
+
+Branch: `claude/great-mendel-ivlm62`. Capítulos 1–2 preservados (missões, flags e ids intactos; capítulo 3 é anexado depois de `c2_blake`).
+
+### Mundo
+- Terreno único não quadrado: `WorldMap.MinX..MaxX` = −500..1300, Z −500..500 (área jogável `PlayMin/PlayMax`, `ClampInside` no `PlayerController` — única mudança no jogador). Rota 9 continua para leste pelo **Passo do Corvo** (crista aberta por `PassOpen`) e pela **ponte do rio Ash** (`BuildRiverAndBridge`, x 667–713). A barreira "obras do estado" em (382,27) (`Refs.eastRoadblock`) some quando a Ruth dá o briefing (`c3_brief`).
+- `World/AshfordWorld.cs`: rua principal (delegacia, Copper Kettle, Ferragens Tan, Mercado Lane, escritório Voss Transportes, Ashford Agro, pensão, lavanderia, farmácia, Cinema Rex fechado, fórum), posto Ashford Fuel + Oficina do Gus, Rua Elm (8 casas, casa dos Reed), distrito industrial (Armazém 1, Depósito 3 com portão `wh3_key`, caminhão Q-17, escritório do pátio), propriedade Voss no morro (muro, portão principal/fundos `OpenVossGate`, guarita, mansão com escritório e cofre), Hollow Creek, serraria abandonada, sítios Kowalski e Brennan, Trilha do Rio. Novos `Refs`: ver `WorldRefs` (ash*, voss*, hollow*, sawmill, ashCinema, yardOffice…).
+- Vegetação: o laço de Blackwood é o mesmo (mesmo RNG → Blackwood idêntico); Ashford tem laço próprio (`seed+7`).
+- `World/AshfordLife.cs`: 7 pedestres com rotina (somem à noite, 2 ficam na porta do Copper Kettle), patrulha a pé do Ortega (9h–17h30 quando a história não precisa dele), tráfego cinemático na Rota 9 (um carro abastece no posto, viatura à noite, picape do pátio), param para o jogador e para outros carros, som de motor 3D; cenas de rua (conversa/discussão, cachorro). Dorme quando o jogador está a oeste de x≈520.
+- `RegionStreamer` (mesmo arquivo): desliga renderizadores da cidade distante (Ashford ↔ Blackwood), com histerese; colisores, luzes e lógica continuam.
+
+### Personagens (24 novos, `Tools/characters/outfits.py`)
+- Elenco: Malcolm Voss, chefe Dale Mercer, Grace Okafor (promotoria), aj. Luis Ortega, Thomas e Ellen Reed, Frank Doyle, Rosa Delgado, Karl Brandt, juiz Harlan Pike (o mesmo "juiz Harlan" do mandado do Blake); cidade: Sal Romano, Gus Pell, Henry e Danny Tan, Peggy Lane, Paul Whitlock; seguranças guard0/guard1; figurantes ash_m0–2, ash_f0–2 (ash_m1 = Walt Kowalski, ash_f2 = Mae Brennan, ash_f0 = Nina Vasquez — não usados como pedestres).
+- `NpcCharacter.Create(..., modelOverride)`; mapeamento nome→modelo em `ModelFor`. Texturas 2048 para voss/okafor/mercer/rosa (`PHTextureImport.Leads`).
+
+### Capítulo 3 (`Missions/Chapter3.cs` + `Chapter3Missions.cs`)
+- Casos: `c3_reed`, `c3_depot`, `c3_route`, `c3_voss` + extras `c3s_theft` (Danny Tan), `c3s_water` (poço da Mae Brennan), `c3s_hiker` (Nina Vasquez; dá a prova opcional `s_photo`).
+- Missões: `c3_arrive`, `c3_reed`, `c3_depot`, `c3_witness`, `c3_smuggle`, `c3_estate`, `c3_siege`, `c3_voss`.
+- Interrogatórios com contradição: Doyle, Rosa, Mercer, Voss (3 mentiras; fechar a conversa sempre avança — sem softlock), Danny, Walt.
+- Decisões que pesam: onde proteger Rosa (Ashford a pé / Blackwood de viatura → emboscada em lugares diferentes), depoimento calmo × sob pressão, sabotar × rastrear o Q-17 (sabotar elimina a 3ª onda do cerco), virar × prender Mercer (virado = onda 2 menor), mandado do juiz × invasão noturna pelos fundos (prova legal vale mais), destino de Voss (prender / suborno / seguir o dinheiro até "D. Hollister"). `CaseStrength()` (0–10) decide se a prisão se sustenta (≥6).
+- Toda decisão em diálogo pode ser reaberta falando de novo com o NPC; pontos de ação reutilizáveis (`StorySpot`) para o Q-17 e o portão dos fundos.
+- Elenco posicionado só por flags (`PlaceChapter3Cast`), chamado em `RestoreWorld` → save em qualquer etapa.
+- Save antigo que terminou o capítulo 2 retoma no início de `c3_arrive` (`Resume` zera o passo antigo se `c3_brief` não existe).
+
+### Combate (`Enemies/EnemyTactics.cs`, `EnemyBase` agora `partial`)
+- Só inimigos criados com `SpawnTactical` (capítulo 3) usam: busca de cobertura (16 candidatos, oculto a 0,9 m, linha de tiro a 1,7 m), agachar e espiar, reação a supressão, um flanqueador por grupo, alerta do grupo em 45 m, defesa de área, fuga de não veteranos, reforços por ondas (cerco). Tipo novo `Guard` (veterano, 150 PV). Capítulos 1–2 sem alteração de comportamento. Armas/recargas intactas.
+
+### Testes
+- Compilação local (dotnet + stubs): **0 erros novos**.
+- Smoke test (`Core/SmokeTestC3.cs`) adiciona: save antigo do capítulo 2 → `c3_arrive/0`; amostragem da Rota 9 (x 150–1100) por buracos/degraus; caminhonete dirigida por piloto automático do passo até depois da ponte (física real; falha se cair no rio/capotar); troca de região (renderizadores) Blackwood↔Ashford; auditoria de altura em Ashford; save/load em `c3_reed` e `c3_estate`; tempo de quadro na rua principal (informativo); rendição do Brandt; os 6 interrogatórios do capítulo pela UI real (contradições esperadas); caso da trilheira; save final; lineup dos 24 personagens (`00_characters_c3.png`) e capturas `30_`–`38_`.
+- Resultados do CI: ver a seção "Resultado do CI" abaixo (preenchida após o push).

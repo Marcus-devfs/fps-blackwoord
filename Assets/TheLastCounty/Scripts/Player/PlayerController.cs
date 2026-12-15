@@ -206,9 +206,7 @@ namespace TheLastCounty
             wasGrounded = cc.isGrounded;
             if (!WorldMap.InsideBounds(transform.position))
             {
-                Vector3 p = transform.position;
-                p.x = Mathf.Clamp(p.x, -WorldMap.Boundary + 0.5f, WorldMap.Boundary - 0.5f);
-                p.z = Mathf.Clamp(p.z, -WorldMap.Boundary + 0.5f, WorldMap.Boundary - 0.5f);
+                Vector3 p = WorldMap.ClampInside(transform.position);
                 cc.enabled = false; transform.position = p; cc.enabled = true;
             }
             if (transform.position.y < -50f) Teleport(SpawnPoint, SpawnYaw);

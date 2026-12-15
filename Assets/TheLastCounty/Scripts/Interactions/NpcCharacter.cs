@@ -21,7 +21,7 @@ namespace TheLastCounty
         const int SteerMask = ~((1 << Layers.Player) | (1 << Layers.Viewmodel));
         public bool IsMoving => moving;
 
-        public static NpcCharacter Create(Transform parent, Vector3 pos, float yaw, string name, Color shirt, Color pants, Color skin, bool hat, bool female, float scale = 1f)
+        public static NpcCharacter Create(Transform parent, Vector3 pos, float yaw, string name, Color shirt, Color pants, Color skin, bool hat, bool female, float scale = 1f, string modelOverride = null)
         {
             var go = new GameObject("NPC_" + name);
             go.transform.SetParent(parent, true);
@@ -31,7 +31,7 @@ namespace TheLastCounty
             go.transform.localScale = Vector3.one * scale;
             var n = go.AddComponent<NpcCharacter>();
             n.npcName = name;
-            string model = ModelFor(name, female);
+            string model = modelOverride ?? ModelFor(name, female);
             var body = model != null ? CharacterModels.Spawn(model, go.transform) : null;
             if (body != null)
             {
@@ -57,6 +57,23 @@ namespace TheLastCounty
         public static string ModelFor(string name, bool female)
         {
             string n = name.ToLowerInvariant();
+            // chapter 3 cast (Ashford) — before the generic "xerife"/name checks below
+            if (n.Contains("malcolm voss")) return "voss";
+            if (n.Contains("mercer")) return "mercer";
+            if (n.Contains("okafor")) return "okafor";
+            if (n.Contains("ortega")) return "ortega";
+            if (n.Contains("thomas reed")) return "reed";
+            if (n.Contains("ellen reed")) return "ellen";
+            if (n.Contains("doyle")) return "doyle";
+            if (n.Contains("rosa delgado")) return "rosa";
+            if (n.Contains("brandt")) return "brandt";
+            if (n.Contains("sal romano")) return "sal";
+            if (n.Contains("gus pell")) return "gus";
+            if (n.Contains("henry tan")) return "henry";
+            if (n.Contains("peggy lane")) return "peggy";
+            if (n.Contains("danny tan")) return "danny";
+            if (n.Contains("paul whitlock")) return "paul";
+            if (n.Contains("juiz") && n.Contains("pike")) return "pike";
             // chapter 2 cast
             if (n.Contains("earl parrish")) return "earl";
             if (n.Contains("june parrish")) return "june";

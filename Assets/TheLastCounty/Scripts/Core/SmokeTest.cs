@@ -13,7 +13,7 @@ namespace TheLastCounty
     /// Prints "TLC_SMOKE_RESULT ..." and quits with exit code 0 (ok) or 2 (errors) / 3 (timeout).
     /// Has no effect on normal play.
     /// </summary>
-    public class SmokeTest : MonoBehaviour
+    public partial class SmokeTest : MonoBehaviour
     {
         public static bool Requested
         {
@@ -113,18 +113,23 @@ namespace TheLastCounty
                     yield return Wait(1f);
                     step = mm.CurrentStep;
                 }
+                yield return Chapter3Hooks(mm, shots);
+                step = mm.CurrentStep;
+                if (step == null) break;
                 Vector3? marker = step.marker?.Invoke();
                 if (marker.HasValue && PlayerController.I != null)
                 {
                     Vector3 p = marker.Value + new Vector3(2.5f, 0f, 2.5f);
                     PlayerController.I.Teleport(WorldMap.Ground(new Vector2(p.x, p.z), 0.2f), PlayerController.I.transform.eulerAngles.y);
                 }
-                yield return Wait(2.5f);
+                bool c3 = mm.Current.id.StartsWith("c3");
+                yield return Wait(c3 ? 1.8f : 2.5f);
                 KillNearbyEnemies(80f);
-                yield return Wait(1.0f);
+                yield return Wait(c3 ? 0.6f : 1.0f);
                 if (mm.CurrentStep == step) mm.DebugAdvanceStep();
-                yield return Wait(0.5f);
+                yield return Wait(c3 ? 0.3f : 0.5f);
             }
+            yield return Chapter3After(shots);
 
             Debug.Log("TLC_SMOKE story walked, enemies alive=" + EnemyBase.All.Count + ", opening journal and ending");
             UIManager.I?.ToggleJournal(true);
@@ -336,11 +341,16 @@ namespace TheLastCounty
         /// <summary>All modelled characters side by side, animated (idle / walk / talk / aim), far from the world.</summary>
         static IEnumerator Lineup(string dir)
         {
+            yield return LineupOf(dir, new[] { "harper", "ruth", "hank", "caleb", "eli", "dorothy", "gene", "joe", "abernathy", "tommy", "ray", "martha", "bud", "lucy", "poss0", "poss1", "poss2", "poss3", "gunner", "creature", "reyes", "walter", "crane", "pruitt", "lyle", "thug0", "thug1", "thug2", "nora", "wade", "earl", "june", "otis", "amos", "vernon" }, "00_characters");
+            yield return LineupOf(dir, Chapter3Ids, "00_characters_c3");
+        }
+
+        static IEnumerator LineupOf(string dir, string[] ids, string file)
+        {
             var root = new GameObject("SmokeLineup").transform;
             root.position = new Vector3(0f, 900f, 0f);
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane); ground.transform.SetParent(root, false);
             ground.transform.localScale = Vector3.one * 4f; ground.GetComponent<Renderer>().sharedMaterial = Mats.Lit(new Color(0.42f, 0.4f, 0.36f));
-            string[] ids = { "harper", "ruth", "hank", "caleb", "eli", "dorothy", "gene", "joe", "abernathy", "tommy", "ray", "martha", "bud", "lucy", "poss0", "poss1", "poss2", "poss3", "gunner", "creature", "reyes", "walter", "crane", "pruitt", "lyle", "thug0", "thug1", "thug2", "nora", "wade", "earl", "june", "otis", "amos", "vernon" };
             int n = 0;
             for (int i = 0; i < ids.Length; i++)
             {
@@ -359,11 +369,11 @@ namespace TheLastCounty
             for (int f = 0; f < 20; f++) yield return null;      // slow software renderers: let the animators run several frames
             var c = TempCam(root.position + new Vector3(0f, 2.4f, -8.5f), root.position + new Vector3(0f, 0.9f, 1.2f));
             c.fieldOfView = 50f;
-            Render(c, System.IO.Path.Combine(dir, "00_characters.png"));
+            Render(c, System.IO.Path.Combine(dir, file + ".png"));
             c.transform.position = root.position + new Vector3(-3.3f, 1.62f, -1.5f);
             c.transform.rotation = Quaternion.LookRotation(new Vector3(0f, -0.08f, 1f));
             c.fieldOfView = 40f;
-            Render(c, System.IO.Path.Combine(dir, "00_characters_close.png"));
+            Render(c, System.IO.Path.Combine(dir, file + "_close.png"));
             Debug.Log("TLC_SMOKE characters spawned=" + n + "/" + ids.Length);
             Time.timeScale = ts;
             Destroy(c.gameObject); Destroy(root.gameObject);
@@ -540,7 +550,7 @@ namespace TheLastCounty
 
         class SmokeWatchdog : MonoBehaviour
         {
-            const float Timeout = 600f;
+            const float Timeout = 1100f;
             void Update()
             {
                 if (Time.realtimeSinceStartup - startTime > Timeout) { enabled = false; Finish("timeout"); }

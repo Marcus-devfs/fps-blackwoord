@@ -59,6 +59,7 @@ namespace TheLastCounty
             try { SetupStoryCast(); } catch (Exception e) { Debug.LogError("[Missões] falha ao montar o elenco: " + e); }
             SetupStorySpots();
             try { SetupChapter2(); } catch (Exception e) { Debug.LogError("[Capítulo 2] falha ao montar o elenco: " + e); }
+            try { SetupChapter3(); } catch (Exception e) { c3Ready = false; Debug.LogError("[Capítulo 3] falha ao montar o elenco: " + e); }
             BuildMissions();
             var we = new GameObject("WorldEvents").AddComponent<WorldEvents>(); we.transform.SetParent(transform, false); we.Init();
 
@@ -126,6 +127,8 @@ namespace TheLastCounty
             var m = Current;
             if (m == null) { UIManager.I?.ObjectiveChanged(); return; }
             stepIndex = Mathf.Clamp(step, 0, m.steps.Count - 1);
+            // a save from a build where chapter 2 was the end of the story keeps a stale step index: start chapter 3 at the top
+            if (m.id == "c3_arrive" && !GameEvents.Has("c3_brief")) stepIndex = 0;
             int target = stepIndex;
             for (int i = 0; i <= target; i++)
             {
@@ -182,6 +185,7 @@ namespace TheLastCounty
             }
             if (GameEvents.Has("boss_dead")) NightSpawner.I?.Disable();
             RestoreChapter2();
+            try { RestoreChapter3(); } catch (Exception e) { Debug.LogWarning("[Capítulo 3] restauração: " + e.Message); }
         }
 
         void SpawnGarageAmbush()
@@ -207,6 +211,7 @@ namespace TheLastCounty
                 UIManager.I?.Thought("Um altar de ossos... A lenda do Oco que a cidade tanto teme. Não tem nada a ver com a quadrilha — mas tem alguma coisa me observando daqui.", 6f);
             }
             Chapter2Update();
+            Chapter3Update();
             var s = CurrentStep;
             if (s == null) return;
             if (s.done != null && s.done())
@@ -758,6 +763,7 @@ namespace TheLastCounty
             });
             missions.Add(m3);
             BuildChapter2Missions();
+            try { BuildChapter3Missions(); } catch (Exception e) { Debug.LogError("[Capítulo 3] falha ao montar as missões: " + e); }
         }
 
         // ------------------------------------------------------------------ story cast and examine spots
