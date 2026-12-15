@@ -29,7 +29,9 @@ namespace TheLastCounty
             for (int i = 0; i + 1 < r9.pts.Length; i++)
             {
                 Vector2 p = r9.pts[i], q = r9.pts[i + 1];
-                if (p.x < 150f || q.x > 520f || Vector2.Distance(p, q) < 70f) continue;
+                if (Vector2.Distance(p, q) < 75f) continue;
+                Vector2 mid = (p + q) * 0.5f;
+                if (Vector2.Distance(mid, WorldMap.Town) < 160f || Vector2.Distance(mid, WorldMap.AshTown) < 160f) continue;
                 if (Mathf.Abs(WorldMap.RoadSurface(p.x, p.y) - WorldMap.RoadSurface(q.x, q.y)) > 3f) continue;
                 a = p + (q - p).normalized * 5f; dir = (q - p).normalized; return true;
             }
@@ -115,7 +117,13 @@ namespace TheLastCounty
                 if (float.IsNaN(outside) || Mathf.Abs(outside - landing) > 0.3f) Fail("step between sidewalk and station entrance " + (outside - landing).ToString("0.00") + " m");
                 // walk in through the door: the player must end up inside on the floor
                 Vector3 from = st.TransformPoint(new Vector3(0f, 0.1f, -8.2f)), to = st.TransformPoint(new Vector3(0f, 0.1f, -3.5f));
+                // open the front double door the way the player does (E)
+                Vector3 doorAt = st.TransformPoint(new Vector3(0f, 1f, -6f)); int opened = 0;
+                foreach (var door in FindObjectsByType<DoorInteractable>(FindObjectsSortMode.None))
+                    if (Vector3.Distance(door.transform.position, doorAt) < 2.5f && !door.isOpen && !door.locked) { door.Interact(P); opened++; break; }
+                Debug.Log("TLC_SMOKE upd station front door opened=" + opened);
                 P.Teleport(from, st.eulerAngles.y);
+                yield return Wait(1.2f);
                 yield return Wait(0.5f);
                 Snap("41_ash_station_entrance");
                 float tw = 0f;
