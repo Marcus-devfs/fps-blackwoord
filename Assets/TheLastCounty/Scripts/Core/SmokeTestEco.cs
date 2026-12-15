@@ -41,13 +41,17 @@ namespace TheLastCounty
         static float Yaw(Vector2 dir) => Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg;
 
         /// <summary>Drives the truck along dir at the target speed until stop() or the time runs out (game time).</summary>
-        static IEnumerator DriveLine(Vehicle truck, Vector2 dir, float kmh, float maxT, System.Func<bool> stop)
+        static IEnumerator DriveLine(Vehicle truck, Vector2 road, Vector2 dir, float kmh, float maxT, System.Func<bool> stop)
         {
             float t = 0f, end = Time.realtimeSinceStartup + 60f;
             Vector3 d3 = new Vector3(dir.x, 0f, dir.y);
             while (t < maxT && Time.realtimeSinceStartup < end && (stop == null || !stop()))
             {
                 t += Time.deltaTime;
+                // aim at a point 8 m ahead on the line (holds the lane, not just the heading)
+                Vector2 tp = new Vector2(truck.transform.position.x, truck.transform.position.z);
+                Vector2 aim = road + dir * (Vector2.Dot(tp - road, dir) + 8f);
+                d3 = new Vector3(aim.x - tp.x, 0f, aim.y - tp.y);
                 float err = Vector3.SignedAngle(Vector3.ProjectOnPlane(truck.transform.forward, Vector3.up), d3, Vector3.up);
                 float thr = truck.SpeedKmh > kmh + 4f ? -0.3f : truck.SpeedKmh > kmh ? 0f : 1f;
                 Vehicle.DebugDrive = new Vector2(Mathf.Clamp(err / 25f, -1f, 1f), thr);
@@ -180,9 +184,11 @@ namespace TheLastCounty
                 yield return Wait(0.5f);
                 truck.Enter(P);
                 float before = 0f, after = 999f, c0 = truck.Condition;
-                yield return DriveLine(truck, dir, 40f, 12f, () => { float dd = Vector2.Dot(new Vector2(truck.transform.position.x, truck.transform.position.z) - road, dir); if (dd < 25f) before = truck.SpeedKmh; return dd > 26f; });
-                yield return DriveLine(truck, dir, 40f, 1.2f, () => { after = Mathf.Min(after, truck.SpeedKmh); return false; });
+                yield return DriveLine(truck, road, dir, 40f, 12f, () => { float dd = Vector2.Dot(new Vector2(truck.transform.position.x, truck.transform.position.z) - road, dir); if (dd < 25f) before = truck.SpeedKmh; return dd > 26f; });
+                yield return DriveLine(truck, road, dir, 40f, 1.2f, () => { after = Mathf.Min(after, truck.SpeedKmh); return false; });
                 float moved = Vector3.Distance(prop.transform.position, pp);
+                Vector2 tq = new Vector2(truck.transform.position.x, truck.transform.position.z) - road;
+                Debug.Log("TLC_SMOKE upd push lateralOffset=" + (tq.x * dir.y - tq.y * dir.x).ToString("0.00") + "m");
                 Debug.Log("TLC_SMOKE upd push prop=" + prop.name + " released=" + prop.Released + " moved=" + moved.ToString("0.0") + "m speedBefore=" + before.ToString("0") + " minAfter=" + after.ToString("0") + " damage=" + (c0 - truck.Condition).ToString("0.0"));
                 if (!prop.Released || moved < 1f) Fail("the truck did not push the light prop " + prop.name + " (moved " + moved.ToString("0.0") + " m)");
                 if (after < before * 0.6f) Fail("a light prop stopped the truck (" + before.ToString("0") + " -> " + after.ToString("0") + " km/h)");
@@ -205,7 +211,7 @@ namespace TheLastCounty
                 yield return Wait(0.5f);
                 truck.Enter(P);
                 bool down = false;
-                yield return DriveLine(truck, dir, 30f, 12f, () => { if (npc.KnockedDown) down = true; return down || Vector2.Dot(new Vector2(truck.transform.position.x, truck.transform.position.z) - road, dir) > 34f; });
+                yield return DriveLine(truck, road, dir, 30f, 12f, () => { if (npc.KnockedDown) down = true; return down || Vector2.Dot(new Vector2(truck.transform.position.x, truck.transform.position.z) - road, dir) > 34f; });
                 if (down) Snap("42_npc_knocked");
                 yield return Brake(truck);
                 truck.Exit();
@@ -230,7 +236,7 @@ namespace TheLastCounty
                 yield return Wait(0.5f);
                 truck.Enter(P);
                 float target = k == 0 ? 25f : 50f, last = 0f;
-                yield return DriveLine(truck, dir, target, 14f, () => { if (truck.Condition < 100f) return true; last = truck.SpeedKmh; return false; });
+                yield return DriveLine(truck, road, dir, target, 14f, () => { if (truck.Condition < 100f) return true; last = truck.SpeedKmh; return false; });
                 hitKmh[k] = last;
                 yield return GameWait(0.6f);
                 dmg[k] = 100f - truck.Condition;
@@ -260,7 +266,7 @@ namespace TheLastCounty
             yield return Wait(0.4f);
             truck.Enter(P);
             Vector3 f0 = truck.transform.position;
-            yield return DriveLine(truck, dir, 50f, 6f, null);
+            yield return DriveLine(truck, road, dir, 50f, 6f, null);
             float burnt = 100f - truck.Fuel, dist = Vector3.Distance(f0, truck.transform.position);
             yield return Brake(truck);
             Debug.Log("TLC_SMOKE upd fuel burnt=" + burnt.ToString("0.00") + "% over " + dist.ToString("0") + " m (" + (dist > 1f ? (burnt / dist * 1000f).ToString("0.0") : "-") + "%/km)");
