@@ -469,9 +469,20 @@ namespace TheLastCounty
             if (bodyR == null) return;
             if (bodyMpb == null) bodyMpb = new MaterialPropertyBlock();
             float wear = Mathf.Clamp01((100f - Condition) / 100f);
-            bodyR.GetPropertyBlock(bodyMpb);
-            bodyMpb.SetColor("_BaseColor", Color.Lerp(Color.white, new Color(0.5f, 0.46f, 0.42f), wear));
-            bodyR.SetPropertyBlock(bodyMpb);
+            // per material: darken each one's own colour (one shared colour turned the glass, trims and tyres white)
+            var mats = bodyR.sharedMaterials;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                bodyMpb.Clear();
+                var m = mats[i];
+                if (wear > 0.02f && m != null && m.HasProperty("_BaseColor") && m.renderQueue < 3000)
+                {
+                    Color c = m.GetColor("_BaseColor");
+                    Color t = Color.Lerp(c, new Color(c.r * 0.5f, c.g * 0.46f, c.b * 0.42f, c.a), wear);
+                    bodyMpb.SetColor("_BaseColor", t);
+                }
+                bodyR.SetPropertyBlock(bodyMpb, i);
+            }
             // a front-end crash takes out a headlight
             if (headGlow[1] != null && heads[1] != null)
             {

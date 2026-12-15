@@ -69,6 +69,7 @@ namespace TheLastCounty
             yield return Wait(3f);
             Debug.Log("TLC_SMOKE real models spawned=" + PH.Spawned);
             string shots = Arg("-tlcShots");
+            if (HandsLabMode) { yield return HandsLab(shots); Finish("complete"); yield break; }
             if (!string.IsNullOrEmpty(shots)) yield return Tour(shots);
             yield return InquiryCheck();
             yield return GearCheck(shots);

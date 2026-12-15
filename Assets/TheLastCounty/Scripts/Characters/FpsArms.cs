@@ -64,6 +64,21 @@ namespace TheLastCounty
             return a;
         }
 
+        /// <summary>Smoke/hands lab: reach of each arm (shoulder→target vs arm length), IK miss and hand axes, in the space of `space`.</summary>
+        public string DebugReport(Transform space)
+        {
+            string V(Vector3 v) => "(" + v.x.ToString("0.000") + "," + v.y.ToString("0.000") + "," + v.z.ToString("0.000") + ")";
+            string Arm(string n, Transform up, Transform hand, Transform grip, float a, float b, bool right)
+            {
+                Vector3 sp = space.InverseTransformPoint(up.position), tp = space.InverseTransformPoint(grip.position), hp = space.InverseTransformPoint(hand.position);
+                Vector3 fd = space.InverseTransformDirection(hand.rotation * (right ? Vector3.right : Vector3.left));
+                Vector3 bk = space.InverseTransformDirection(hand.rotation * Vector3.up);
+                return n + " shoulder=" + V(sp) + " target=" + V(tp) + " hand=" + V(hp) + " reach=" + (tp - sp).magnitude.ToString("0.000") + "/" + (a + b).ToString("0.000") +
+                       " miss=" + (hp - tp).magnitude.ToString("0.000") + " fingers=" + V(fd) + " back=" + V(bk);
+            }
+            return Arm("R", upR, handR, gripR, lenUpR, lenForeR, true) + " | " + Arm("L", upL, handL, gripL, lenUpL, lenForeL, false);
+        }
+
         /// <summary>Rotation that points the rest hand's fingers along fingerDir with the back of the hand toward backDir.</summary>
         public static Quaternion HandFrame(bool right, Vector3 fingerDir, Vector3 backDir)
         {
