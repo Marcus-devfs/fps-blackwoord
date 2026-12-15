@@ -438,7 +438,8 @@ namespace TheLastCounty
 
             // grass
             if (pineMeshes == null) return;
-            int r = Mathf.CeilToInt(GrassDist / GrassCell);
+            float gd = GrassDist * GraphicsQuality.GrassDistScale;
+            int r = Mathf.CeilToInt(gd / GrassCell);
             var center = new Vector2Int(Mathf.FloorToInt(cp.x / GrassCell), Mathf.FloorToInt(cp.z / GrassCell));
             int built = 0;
             for (int x = -r; x <= r; x++)
@@ -447,7 +448,7 @@ namespace TheLastCounty
                     var key = new Vector2Int(center.x + x, center.y + z);
                     Vector3 cc = new Vector3((key.x + 0.5f) * GrassCell, cp.y, (key.y + 0.5f) * GrassCell);
                     float d = Ext.FlatDistance(cc, cp);
-                    if (d > GrassDist + GrassCell) continue;
+                    if (d > gd + GrassCell) continue;
                     if (!grassCells.TryGetValue(key, out var cell))
                     {
                         if (built > 3) continue; // spread generation across frames
@@ -465,7 +466,7 @@ namespace TheLastCounty
             var rp = new RenderParams(b.mat)
             {
                 worldBounds = b.bounds,
-                shadowCastingMode = b.shadows && dist < 170f ? ShadowCastingMode.On : ShadowCastingMode.Off,
+                shadowCastingMode = b.shadows && dist < GraphicsQuality.VegetationShadowDist ? ShadowCastingMode.On : ShadowCastingMode.Off,
                 receiveShadows = true,
                 layer = 0
             };

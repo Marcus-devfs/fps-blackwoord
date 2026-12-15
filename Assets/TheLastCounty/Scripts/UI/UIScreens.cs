@@ -102,6 +102,7 @@ namespace TheLastCounty
             UIB.MakeSlider(pause, "Música", new Vector2(0.5f, 0.5f), new Vector2(320, y - 170), 0f, 1f, AudioManager.MusicVolume, v => { AudioManager.MusicVolume = v; PlayerPrefs.SetFloat("music", v); });
             UIB.MakeSlider(pause, "Efeitos", new Vector2(0.5f, 0.5f), new Vector2(320, y - 230), 0f, 1f, AudioManager.SfxVolume, v => { AudioManager.SfxVolume = v; PlayerPrefs.SetFloat("sfx", v); });
             invertBtn = UIB.Btn(pause, InvertLabel(), new Vector2(0.5f, 0.5f), new Vector2(320, y - 300), new Vector2(620, 50), () => { GameInput.InvertY = !GameInput.InvertY; PlayerPrefs.SetInt("invert", GameInput.InvertY ? 1 : 0); UIB.SetLabel(invertBtn, InvertLabel()); }, 22);
+            gfxBtn = UIB.Btn(pause, GfxLabel(), new Vector2(0.5f, 0.5f), new Vector2(320, y - 370), new Vector2(620, 50), () => { GraphicsQuality.Cycle(); UIB.SetLabel(gfxBtn, GfxLabel()); }, 22);
             var ph = UIB.Txt(pause, "Controls", ControlsText(), 19, new Color(0.75f, 0.72f, 0.66f), TextAnchor.UpperCenter);
             UIB.Place(ph.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 60), new Vector2(1500, 120));
             pause.gameObject.SetActive(false);
@@ -190,6 +191,8 @@ namespace TheLastCounty
             AudioManager.MusicVolume = PlayerPrefs.GetFloat("music", AudioManager.MusicVolume);
             AudioManager.SfxVolume = PlayerPrefs.GetFloat("sfx", AudioManager.SfxVolume);
             GameInput.InvertY = PlayerPrefs.GetInt("invert", 0) == 1;
+            GraphicsQuality.Load();
+            if (gfxBtn != null) UIB.SetLabel(gfxBtn, GfxLabel());
             foreach (var s in pause.GetComponentsInChildren<Slider>(true))
             {
                 string n = s.transform.parent.name;
@@ -200,6 +203,10 @@ namespace TheLastCounty
             }
             if (invertBtn != null) UIB.SetLabel(invertBtn, InvertLabel());
         }
+
+        Button gfxBtn;
+
+        static string GfxLabel() => "Qualidade gráfica: " + GraphicsQuality.Names[GraphicsQuality.Level] + "  (clique para trocar)";
 
         static string InvertLabel() => "Inverter eixo Y: " + (GameInput.InvertY ? "SIM" : "NÃO");
         static string DiffLabel()

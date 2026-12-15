@@ -45,7 +45,7 @@ namespace TheLastCounty
                 p.mass = m;
                 p.rb = go.AddComponent<Rigidbody>();
                 p.rb.mass = m; p.rb.isKinematic = true; p.rb.interpolation = RigidbodyInterpolation.None;
-                p.rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+                p.rb.collisionDetectionMode = CollisionDetectionMode.Discrete;   // cheap while it stands still (kinematic)
                 p.rb.linearDamping = 0.15f; p.rb.angularDamping = 0.4f;
                 All.Add(p);
             }
