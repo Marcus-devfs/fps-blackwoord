@@ -253,8 +253,8 @@ namespace TheLastCounty
             arms.gripR.localRotation = FpsArms.HandFrame(true, new Vector3(-0.1f, -0.35f, 1f), new Vector3(1f, 0.45f, 0f));
             // left hand cradles the fore-end from below, fingers curling up the far side; rides the pump when present
             // (palm up under the wood, knuckle line across and forward; the fingers climb the right side, not over the top)
-            if (leftParent != null) { arms.gripL.SetParent(leftParent, false); arms.gripL.localPosition = new Vector3(-0.024f, -0.048f, -0.10f); }
-            else arms.gripL.localPosition = foreEnd + new Vector3(-0.024f, -0.033f, -0.06f);
+            if (leftParent != null) { arms.gripL.SetParent(leftParent, false); arms.gripL.localPosition = new Vector3(-0.032f, -0.02f, -0.10f); }
+            else arms.gripL.localPosition = foreEnd + new Vector3(-0.032f, -0.005f, -0.06f);
             arms.shoulderShiftL = new Vector3(0.094f, -0.016f, 0.207f);   // bladed stance: left shoulder forward/in
             // heel of the palm under the left-bottom, knuckles just right of centre so the curled fingers hug the right side
             arms.gripL.localRotation = FpsArms.HandFrame(false, new Vector3(0.5f, 0.12f, 0.86f), new Vector3(-0.2f, -1f, 0.1f));

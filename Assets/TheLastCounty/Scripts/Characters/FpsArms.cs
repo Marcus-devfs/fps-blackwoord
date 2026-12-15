@@ -184,7 +184,7 @@ namespace TheLastCounty
                     float a1, a2, a3;
                     switch (style)
                     {
-                        case Grip.ForeEnd: a1 = 55f; a2 = 65f; a3 = 45f; break;
+                        case Grip.ForeEnd: a1 = 62f; a2 = 74f; a3 = 50f; break;   // closed enough to hug a pump / fore-end
                         case Grip.Fist: a1 = 78f; a2 = 92f; a3 = 62f; break;
                         case Grip.Shell:
                         case Grip.Bolt:

@@ -170,3 +170,29 @@ Branch: `claude/great-mendel-ivlm62`. Capítulos 1–2 preservados (missões, fl
 - O smoke avança missões por `DebugAdvanceStep`; as decisões (proteção da Rosa, Q-17, Mercer, mandado, destino de Voss) e os finais não são jogados automaticamente, só a montagem dos passos. Casos do capítulo ficam `open=7 solved=0` no fim do smoke por esse motivo.
 - Combate tático (cobertura/flanco/fuga) roda sem exceções no smoke, mas a qualidade do comportamento não foi avaliada por um teste automático.
 - Desempenho real em M1 não medido (o CI não tem M1 físico com GPU real).
+
+---
+
+## Etapa 5 — Veículos, combustível, mecânico, economia e loja — 2026-12-15
+
+Branch `claude/great-mendel-ivlm62` (sem merge na main).
+
+### Bugs corrigidos
+- **Caminhonete sumindo na ponte do Ash**: ela é filha da raiz da cidade de Blackwood (`TownBuilder`), e o `RegionStreamer` desligava seus renderizadores ao entrar em Ashford. `RegionStreamer.Add` agora ignora tudo que estiver sob um `Vehicle`/`Rigidbody`.
+- **Delegacia de Ashford**: o terreno subia até +1 m dentro do prédio (influência da zona do posto). `WorldMap.Pads` nivelam o terreno sob a delegacia e a pensão na cota da cidade; calçada de entrada nivelada com o piso (sem degrau).
+- **Carros estacionados sobrepostos**: `Props.ParkedCars` registra cada vaga (retângulo orientado) e `ClearParking` empurra o carro ao longo do eixo/para o lado até liberar; faixas do trânsito de Ashford afastadas do meio-fio.
+- **Mãos nas armas longas** (pistola intacta): o braço esquerdo (0,57 m) não alcançava a telha/guarda-mão (0,85 m do ombro) e a mão ficava solta sob a culatra; a mão direita ficava abaixo do punho da coronha. Agora há postura "de lado" (`FpsArms.shoulderShiftL`, ombro esquerdo à frente só com escopeta/rifle), mão de apoio na telha/guarda-mão e mão direita no punho com o indicador no gatilho. Recargas usam os mesmos alvos de antes (não foram alteradas).
+- **Visual da caminhonete**: o tom de dano era aplicado com uma cor única em todos os materiais (vidros e para-barros ficavam brancos). Agora é por material, a partir da cor original de cada um; sem dano nada é alterado.
+
+### Novos sistemas
+- **Física de colisão** (`World/Pushable.cs`, `Vehicle.ImpactAssist`): lixeiras, caixas, baldes, barris e bancos de rua viram corpos físicos quando a caminhonete chega — são empurrados sem parar o carro; pedestres caem (queda procedural em `NpcCharacter.Knock`) e levantam após ~3 s; postes, árvores e paredes param o carro.
+- **Dano progressivo** (`Vehicle.ApplyDamage`): proporcional ao impulso do choque (~17% a 25 km/h numa parede, ~50% a 50 km/h). Abaixo de 60% o motor perde força, abaixo de 25% falha, em 0% funde; fumaça abaixo de 50%, lataria escurecida, farol quebrado abaixo de 30%.
+- **Combustível**: consumo por distância e em marcha lenta; sem combustível o motor não funciona. HUD mostra COMBUSTÍVEL/ESTADO acima do velocímetro.
+- **Economia** (`Player/Economy.cs`): dinheiro da Harper (início $80); recompensa paga uma única vez por missão/caso (flags `paid_*` no save), notificação "+$X"; saldo no HUD e no diário.
+- **Serviços** (balcões interativos nos prédios existentes): bombas do Petro 9 e do Ashford Fuel (encher/colocar 25%), mecânico do Petro 9 e Oficina do Gus (diagnóstico, preço, conserto, reboque $45, galão), balcões de munição na Mercearia Hollis e nas Ferragens Tan (.45, cal. 12, .30-06, kit médico, galão; escopeta/rifle liberados pela progressão). Compra bloqueada sem dinheiro ou no limite.
+- **Save v2**: `money`, `truckFuel`, `truckCondition`. Saves v1 recebem o pagamento retroativo do que já foi feito (uma vez) e a caminhonete cheia/intacta.
+- **Qualidade gráfica** (menu de pausa; `Core/GraphicsQuality.cs`): Desempenho / Equilibrado (padrão) / Alto (= visual anterior). Equilibrado: sombras do sol até 90 m em 2 cascatas, 80% de render scale em telas Retina grandes, sombras da vegetação acompanham.
+
+### Testes (smoke, `Core/SmokeTestEco.cs`; cada falha reprova o build)
+Caminhonete visível na ponte e em Ashford; terreno sob o piso da delegacia, entrada nivelada e o jogador entrando a pé pela porta; sobreposição entre carros estacionados e com as faixas do trânsito; objeto leve empurrado sem frear o carro; pedestre derrubado e levantando; dano numa parede a ~25 e ~50 km/h (progressivo, sem atravessar); consumo, tanque vazio parado; bomba (sem dinheiro bloqueia; com dinheiro enche e cobra); mecânico (reboque, conserto e cobrança); loja (bloqueio sem dinheiro, compra de munição); missões pagas uma vez; persistência de dinheiro/combustível/dano/inventário; save v1 com pagamento retroativo sem duplicar ao recarregar.
+Laboratório de mãos: `linux-preview` com a opção `hands` publica o release `linux-hands` (capturas de 5 ângulos por arma e números de alcance do IK).
