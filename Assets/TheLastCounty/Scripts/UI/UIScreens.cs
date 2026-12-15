@@ -330,6 +330,8 @@ namespace TheLastCounty
                           .Append("   ·   Reserva (").Append(f.AmmoName).Append("): ").Append(f.Reserve).Append("\n");
                     }
                 sb.Append("<color=#9a9284>Q: sacar / guardar a arma</color>\n\n");
+                sb.Append("<b>Dinheiro:</b> <color=#c9b27a>$").Append(Economy.Money).Append("</color>\n");
+                if (Vehicle.PlayerTruck != null) sb.Append("<b>Caminhonete:</b> combustível ").Append(Mathf.CeilToInt(Vehicle.PlayerTruck.Fuel)).Append("%   ·   estado ").Append(Mathf.CeilToInt(Vehicle.PlayerTruck.Condition)).Append("%\n");
                 sb.Append("<b>Kits médicos:</b> ").Append(p.Inv.Medkits).Append("   <color=#9a9284>(H para usar)</color>\n");
                 sb.Append("<b>Lanterna</b>   <color=#9a9284>(F)</color>\n\n");
                 if (p.Inv.Items.Count == 0) sb.Append("<color=#6d675e>Nenhum item especial.</color>");

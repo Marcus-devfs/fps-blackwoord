@@ -314,8 +314,29 @@ namespace TheLastCounty
                     h = Mathf.Lerp(h, SmoothHeight(zn.center.x, zn.center.y) + zn.targetOffset, t);
                 }
             }
+            // building pads: footprints that sit where two flattened zones meet are levelled to the town's ground
+            foreach (var pd in Pads)
+            {
+                Vector2 q = p - pd.center;
+                float ex = Mathf.Max(0f, Mathf.Abs(q.x) - pd.hx), ez = Mathf.Max(0f, Mathf.Abs(q.y) - pd.hz);
+                float out_ = Mathf.Sqrt(ex * ex + ez * ez);
+                if (out_ < pd.blend)
+                {
+                    float t = 1f - Ext.SmoothStep01(0f, pd.blend, out_);
+                    h = Mathf.Lerp(h, SmoothHeight(AshTown.x, AshTown.y), t);
+                }
+            }
             return h;
         }
+
+        /// <summary>Axis-aligned levelled pad (half extents include a 2 m apron) blended into the ground over <c>blend</c> metres.</summary>
+        public struct Pad { public Vector2 center; public float hx, hz, blend; public Pad(Vector2 c, float x, float z, float b) { center = c; hx = x; hz = z; blend = b; } }
+        /// <summary>Ashford's police station and inn sit on the edge of the gas station's flattened ground.</summary>
+        public static readonly Pad[] Pads =
+        {
+            new Pad(new Vector2(850f, 34.8f), 10f, 8f, 7f),
+            new Pad(new Vector2(852f, 5.2f), 9f, 8f, 6f),
+        };
 
         // ------------------------------------------------------------------ queries
 

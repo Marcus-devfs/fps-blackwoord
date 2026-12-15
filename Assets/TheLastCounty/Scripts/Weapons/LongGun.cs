@@ -249,12 +249,13 @@ namespace TheLastCounty
             arms = FpsArms.Create(transform, gun, Layers.Viewmodel);
             if (arms == null) return;
             // right hand wraps the wrist of the stock, index finger toward the trigger; back of the hand outward (+X)
-            arms.gripR.localPosition = rightWrist;
-            arms.gripR.localRotation = FpsArms.HandFrame(true, new Vector3(0f, -0.25f, 1f), new Vector3(1f, 0.2f, 0f));
+            arms.gripR.localPosition = rightWrist + new Vector3(0.008f, -0.008f, 0f);
+            arms.gripR.localRotation = FpsArms.HandFrame(true, new Vector3(-0.1f, -0.35f, 1f), new Vector3(1f, 0.45f, 0f));
             // left hand cradles the fore-end from below, fingers curling up the far side; rides the pump when present
-            if (leftParent != null) { arms.gripL.SetParent(leftParent, false); arms.gripL.localPosition = new Vector3(-0.012f, -0.03f, 0f); }
-            else arms.gripL.localPosition = foreEnd + new Vector3(-0.012f, -0.012f, 0f);
-            arms.gripL.localRotation = FpsArms.HandFrame(false, new Vector3(0.75f, 0.55f, 0.35f), new Vector3(-0.35f, -1f, 0f));
+            // (palm up under the wood, knuckle line across and forward; the fingers climb the right side, not over the top)
+            if (leftParent != null) { arms.gripL.SetParent(leftParent, false); arms.gripL.localPosition = new Vector3(-0.004f, -0.05f, 0.015f); }
+            else arms.gripL.localPosition = foreEnd + new Vector3(-0.004f, -0.035f, 0.06f);
+            arms.gripL.localRotation = FpsArms.HandFrame(false, new Vector3(0.72f, 0.12f, 0.68f), new Vector3(-0.25f, -1f, 0.05f));
         }
 
         static Transform MountedLight(Transform gun, Vector3 at)

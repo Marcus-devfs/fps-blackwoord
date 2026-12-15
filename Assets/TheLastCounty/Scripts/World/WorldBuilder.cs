@@ -10,6 +10,8 @@ namespace TheLastCounty
     {
         public NpcCharacter sheriff, bartender, caleb;
         public Transform sheriffStation, bar, church, store;
+        // services (fuel, mechanic, gun counter)
+        public Transform bwPumps, ashPumps, bwGarage;
         public DocumentItem gasNotebook;
         public Transform garageDoor; public Vector3 garageInside;
         public List<GameObject> gasClues = new List<GameObject>();

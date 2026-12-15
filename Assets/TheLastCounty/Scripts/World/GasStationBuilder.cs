@@ -105,6 +105,7 @@ namespace TheLastCounty
             Props.GasPump(can, new Vector3(-3.5f, 0, 0), 0f);
             Props.GasPump(can, new Vector3(3.5f, 0, 0), 0f);
             can.Finish();
+            Refs.bwPumps = can.root;
             // broken canopy lights
             PointLight(parent, can.World(new Vector3(-3f, 5f, 0)), new Color(1f, 0.95f, 0.88f), 14f, 2.6f);
             Props.SignText(parent, can.World(new Vector3(0, 5.4f, -4.6f)), can.root.rotation, "PETRO 9", 5f, 0.5f, 40, new Color(0.95f, 0.92f, 0.85f), null);
@@ -146,6 +147,7 @@ namespace TheLastCounty
                 s.lightIntensity = 2.2f; s.lightColor = new Color(1f, 0.93f, 0.82f); s.fluorescent = true;
                 s.floorSurface = Surface.Concrete;
                 var k = BuildingBuilder.Build(s, parent, doors);
+                Refs.bwGarage = k.root;
                 // workbench, tire stacks, car lift
                 Props.Counter(k, new Vector3(-4.3f, 0, 1f), 90f, 3f, WM.Metal, WM.Wood);
                 for (int i = 0; i < 4; i++) k.mb.Cylinder(WM.Tire, new Vector3(3.9f, i * 0.26f, 4.2f), 0.25f, 0.38f, 0.38f, 12, true);

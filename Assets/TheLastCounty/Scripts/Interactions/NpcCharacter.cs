@@ -174,8 +174,44 @@ namespace TheLastCounty
             return Vector3.zero;
         }
 
+        // ---- knocked down by a vehicle: a quick procedural fall, a few seconds on the ground, then up again
+        float knockT = -1f; Vector3 knockDir, knockFrom; float knockDist;
+        public bool KnockedDown => knockT >= 0f;
+        const float KnockFall = 0.35f, KnockLie = 2.6f, KnockUp = 3.4f;
+
+        /// <summary>Hit by a car: falls away from the impact (collider off so the car is not stopped dead), gets up later.</summary>
+        public void Knock(Vector3 dir, float speed)
+        {
+            if (knockT >= 0f) return;
+            dir.y = 0f; if (dir.sqrMagnitude < 0.01f) dir = -transform.forward;
+            knockDir = dir.normalized; knockFrom = transform.position; knockDist = Mathf.Clamp(speed * 0.18f, 0.6f, 3.2f);
+            knockT = 0f; moving = false;
+            foreach (var c in GetComponents<Collider>()) if (!c.isTrigger) c.enabled = false;
+            Express(Mood.Pain, 1f, 5f);
+        }
+
+        void KnockUpdate(float dt)
+        {
+            knockT += dt;
+            float fall = knockT < KnockFall ? Ext.SmoothStep01(0f, KnockFall, knockT) : knockT < KnockLie ? 1f : 1f - Ext.SmoothStep01(KnockLie, KnockUp, knockT);
+            float slide = Ext.SmoothStep01(0f, KnockFall * 1.6f, knockT);
+            Vector3 np = knockFrom + knockDir * knockDist * slide;
+            np.y = Ext.StandHeight(np, transform.position.y, transform);
+            transform.position = np;
+            Vector3 axis = Vector3.Cross(Vector3.up, knockDir);
+            transform.rotation = Quaternion.AngleAxis(84f * fall, axis) * Quaternion.Euler(0, yaw, 0);
+            if (knockT >= KnockUp)
+            {
+                knockT = -1f;
+                transform.rotation = Quaternion.Euler(0, yaw, 0);
+                foreach (var c in GetComponents<Collider>()) c.enabled = true;
+                Express(Mood.Angry, 0.8f, 6f);
+            }
+        }
+
         void Update()
         {
+            if (knockT >= 0f) { KnockUpdate(Time.deltaTime); return; }
             bool talkingNow = talk != null && talk.talking;
             float dt = Time.deltaTime;
             // dialogue pauses the world (timeScale 0): the person you talk to still turns to you and gestures

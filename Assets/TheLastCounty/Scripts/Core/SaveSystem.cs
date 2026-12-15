@@ -13,7 +13,7 @@ namespace TheLastCounty
     [Serializable]
     public class SaveData
     {
-        public int version = 1;
+        public int version = 2;   // 2: money + truck fuel/condition (v1 saves get back-pay, full tank)
         public string savedAt, missionTitle, objective;
         public float playTime; public int deaths, difficulty;
         // story
@@ -35,6 +35,7 @@ namespace TheLastCounty
         public float hour = 8.5f;
         public int day = 1;
         public bool hasTruck; public Vector3 truckPos; public float truckYaw;
+        public int money; public float truckFuel = 100f, truckCondition = 100f;
         public List<string> consumed = new List<string>();
     }
 
@@ -176,6 +177,8 @@ namespace TheLastCounty
             d.day = DayNight.I != null ? DayNight.I.day : 1;
             var truck = Vehicle.PlayerTruck;
             if (truck != null) { d.hasTruck = true; d.truckPos = truck.transform.position; d.truckYaw = truck.transform.eulerAngles.y; }
+            d.money = Economy.Money;
+            if (truck != null) { d.truckFuel = truck.Fuel; d.truckCondition = truck.Condition; }
 
             foreach (var kv in keys)
             {
@@ -231,6 +234,8 @@ namespace TheLastCounty
                 p.Teleport(d.playerPos + Vector3.up * 0.05f, d.playerYaw);
                 var truck = Vehicle.PlayerTruck;
                 if (truck != null && d.hasTruck) truck.PlaceAt(d.truckPos, d.truckYaw);
+                if (d.version < 2) { Economy.Money = Economy.StartMoney + Economy.Backpay(); truck?.SetState(100f, 100f); }
+                else { Economy.Money = Mathf.Max(0, d.money); truck?.SetState(d.truckFuel, d.truckCondition); }
             }
             finally
             {

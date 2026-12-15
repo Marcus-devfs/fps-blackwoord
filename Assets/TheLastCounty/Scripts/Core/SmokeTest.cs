@@ -131,6 +131,7 @@ namespace TheLastCounty
                 yield return Wait(c3 ? 0.3f : 0.5f);
             }
             yield return Chapter3After(shots);
+            yield return UpdateChecks(shots);
 
             Debug.Log("TLC_SMOKE story walked, enemies alive=" + EnemyBase.All.Count + ", opening journal and ending");
             UIManager.I?.ToggleJournal(true);
@@ -224,6 +225,9 @@ namespace TheLastCounty
                 {
                     hub.Equip(s);
                     yield return Wait(1.2f);
+                    // the hands are judged on these shots: wait for the draw to finish (game time)
+                    { float bt = 0f, bend = Time.realtimeSinceStartup + 20f; while (hub.Current != null && hub.Current.Busy && bt < 3f && Time.realtimeSinceStartup < bend) { bt += Time.deltaTime; yield return null; } }
+                    yield return Wait(0.3f);
                     Debug.Log("TLC_SMOKE gear slot=" + s + " current=" + (hub.Current != null ? hub.Current.DisplayName + " mag=" + hub.Current.Mag : "none"));
                     Snap("14_gear_slot" + s);
                     // reload from empty: exercises the hand choreography (magazine/slide, shell feeding, bolt work)

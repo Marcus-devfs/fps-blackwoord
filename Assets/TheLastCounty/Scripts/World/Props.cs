@@ -424,9 +424,53 @@ namespace TheLastCounty
             NightLights.Add(l); NightEmissives.Add(bulb.GetComponent<Renderer>());
         }
 
-        public static GameObject Car(Transform parent, Vector3 pos, float yRot, Material paint, bool police = false, bool wrecked = false, bool pickup = false)
+        /// <summary>Footprint of a parked (static) car: used to keep parked cars from overlapping each other and the traffic lanes.</summary>
+        public struct CarSpot { public Vector2 c; public float yaw, halfLen, halfW; public string name; }
+        public static readonly List<CarSpot> ParkedCars = new List<CarSpot>();
+
+        /// <summary>True when two oriented rectangles (plus a clearance) overlap (separating axis test).</summary>
+        public static bool Overlaps(CarSpot a, CarSpot b, float clearance = 0.3f)
+        {
+            Vector2 d = b.c - a.c;
+            float ra = a.yaw * Mathf.Deg2Rad, rb = b.yaw * Mathf.Deg2Rad;
+            Vector2 af = new Vector2(Mathf.Sin(ra), Mathf.Cos(ra)), ar = new Vector2(af.y, -af.x);
+            Vector2 bf = new Vector2(Mathf.Sin(rb), Mathf.Cos(rb)), br = new Vector2(bf.y, -bf.x);
+            foreach (var ax in new[] { af, ar, bf, br })
+            {
+                float pa = a.halfLen * Mathf.Abs(Vector2.Dot(af, ax)) + a.halfW * Mathf.Abs(Vector2.Dot(ar, ax));
+                float pb = b.halfLen * Mathf.Abs(Vector2.Dot(bf, ax)) + b.halfW * Mathf.Abs(Vector2.Dot(br, ax));
+                if (Mathf.Abs(Vector2.Dot(d, ax)) > pa + pb + clearance) return false;
+            }
+            return true;
+        }
+
+        /// <summary>Moves a parked car along its own axis (then sideways) until it clears the cars already parked.</summary>
+        static Vector3 ClearParking(Vector3 pos, float yRot, CarBody.Spec spec, string name)
+        {
+            var me = new CarSpot { c = new Vector2(pos.x, pos.z), yaw = yRot, halfLen = spec.len * 0.5f, halfW = spec.halfW, name = name };
+            Vector2 f = new Vector2(Mathf.Sin(yRot * Mathf.Deg2Rad), Mathf.Cos(yRot * Mathf.Deg2Rad)), r = new Vector2(f.y, -f.x);
+            float[] along = { 0f, 1.5f, -1.5f, 3f, -3f, 4.5f, -4.5f, 6f, -6f };
+            float[] side = { 0f, 1.2f, -1.2f, 2.4f, -2.4f };
+            foreach (float sd in side)
+                foreach (float a in along)
+                {
+                    var t = me; t.c = me.c + f * a + r * sd;
+                    bool hit = false;
+                    foreach (var o in ParkedCars) if (Overlaps(t, o)) { hit = true; break; }
+                    if (hit) continue;
+                    ParkedCars.Add(t);
+                    if (a != 0f || sd != 0f) { var g = WorldMap.Ground(t.c, 0f); pos = new Vector3(g.x, pos.y + (g.y - WorldMap.GroundHeight(pos.x, pos.z)), g.z); }
+                    return pos;
+                }
+            ParkedCars.Add(me);
+            Debug.LogWarning("[Props] carro estacionado sem vaga livre: " + name + " em " + pos);
+            return pos;
+        }
+
+        public static GameObject Car(Transform parent, Vector3 pos, float yRot, Material paint, bool police = false, bool wrecked = false, bool pickup = false, bool parked = true)
         {
             var spec = pickup ? CarBody.Pickup() : CarBody.Sedan();
+            if (parked) pos = ClearParking(pos, yRot, spec, (police ? "PoliceCar" : pickup ? "Pickup" : "Car") + "@" + parent?.name);
             var k = new Kit(police ? "PoliceCar" : (pickup ? "Pickup" : "Car"), parent, pos, yRot);
             k.surface = Surface.Metal;
             if (Vegetation.I != null) Vegetation.I.NoVegetation.Add(new Rect(pos.x - 3.4f, pos.z - 3.4f, 6.8f, 6.8f));

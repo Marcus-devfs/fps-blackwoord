@@ -80,6 +80,8 @@ namespace TheLastCounty
             Mats.Reset();
             Props.NightLights.Clear();
             Props.NightEmissives.Clear();
+            Props.ParkedCars.Clear();
+            Economy.ResetNewGame();
             EnemyBase.NavReady = false;
             GameInput.BlockGameplay = false;
             yield return Resources.UnloadUnusedAssets();

@@ -60,6 +60,8 @@ namespace TheLastCounty
             SetupStorySpots();
             try { SetupChapter2(); } catch (Exception e) { Debug.LogError("[Capítulo 2] falha ao montar o elenco: " + e); }
             try { SetupChapter3(); } catch (Exception e) { c3Ready = false; Debug.LogError("[Capítulo 3] falha ao montar o elenco: " + e); }
+            try { Pushable.SetupWorld(); } catch (Exception e) { Debug.LogError("[Física] falha ao preparar objetos leves: " + e); }
+            try { Economy.SetupServices(transform); } catch (Exception e) { Debug.LogError("[Economia] falha ao montar lojas e serviços: " + e); }
             BuildMissions();
             var we = new GameObject("WorldEvents").AddComponent<WorldEvents>(); we.transform.SetParent(transform, false); we.Init();
 
@@ -245,6 +247,7 @@ namespace TheLastCounty
                 UIManager.I?.Banner("MISSÃO CONCLUÍDA", m.title, string.IsNullOrEmpty(m.rewardText) ? "" : "Recompensa: " + m.rewardText);
                 AudioManager.I?.Sting(SoundBank.I.StingComplete, 0.8f);
                 GameEvents.SetFlag("mission_done_" + m.id);
+                Economy.Reward("m_" + m.id, Economy.MissionReward(m.id), m.title);
             }
             if (missionIndex + 1 < missions.Count) StartMission(missionIndex + 1);
             else { missionIndex = missions.Count; UIManager.I?.ObjectiveChanged(); SaveSystem.RequestAutosave(); }

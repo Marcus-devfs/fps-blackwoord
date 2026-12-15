@@ -166,10 +166,10 @@ namespace TheLastCounty
                 fk.Finish();
             }
             // parked cars
-            Props.Car(parent, WorldMap.Ground(new Vector2(865f, 24.6f), 0f), -88f, WM.CarRed);
-            Props.Car(parent, WorldMap.Ground(new Vector2(918f, 24.6f), 0f), -91f, WM.CarBlue, false, false, true);
-            Props.Car(parent, WorldMap.Ground(new Vector2(890f, 15.4f), 0f), 92f, WM.CarWhite);
-            Props.Car(parent, WorldMap.Ground(new Vector2(952f, 15.4f), 0f), 89f, WM.CarBlue);
+            Props.Car(parent, WorldMap.Ground(new Vector2(865f, 24.0f), 0f), -88f, WM.CarRed);
+            Props.Car(parent, WorldMap.Ground(new Vector2(918f, 24.0f), 0f), -91f, WM.CarBlue, false, false, true);
+            Props.Car(parent, WorldMap.Ground(new Vector2(890f, 16.0f), 0f), 92f, WM.CarWhite);
+            Props.Car(parent, WorldMap.Ground(new Vector2(952f, 16.0f), 0f), 89f, WM.CarBlue);
             Props.RoadSign(parent, new Vector2(822f, 29f), 90f, "BEM-VINDO A ASHFORD\nPop. 2.140 — Condado de Harlan");
             Props.RoadSign(parent, new Vector2(1008f, 11f), -90f, "ASHFORD\nVolte sempre");
             Props.RoadSign(parent, new Vector2(984f, 28f), 180f, "RUA ELM ↑\nRESIDENCIAL");
@@ -201,6 +201,9 @@ namespace TheLastCounty
                 s.left.Add(Opening.Window(-2f, 1.6f)); s.right.Add(Opening.Window(-2f, 1.6f)); s.back.Add(Opening.Door(5.5f));
                 s.floorSurface = Surface.Tile; s.fluorescent = true; s.lightCount = 4; s.lightColor = new Color(0.95f, 0.97f, 1f); s.lightIntensity = 2.4f;
                 var k = BuildingBuilder.Build(s, parent, doors);
+                // entrance landing: flush with the floor, bridging the gap to the sidewalk (no step at the double door)
+                k.surface = Surface.Concrete;
+                k.Box(WM.Concrete, new Vector3(0f, -0.14f, -d * 0.5f - 0.55f), new Vector3(3.4f, 0.28f, 1.1f));
                 Partition(k, WM.PaintWhite, new Vector3(-8, 0, 1.6f), new Vector3(8, 0, 1.6f), s.h, 0.3f, 1.2f);
                 Partition(k, WM.PaintWhite, new Vector3(3.2f, 0, 1.6f), new Vector3(3.2f, 0, 6f), s.h, 0.5f, 1.1f);   // the sheriff's office
                 Props.Counter(k, new Vector3(-3.4f, 0, -3.4f), 0f, 4f, WM.WoodLight, WM.Panel);
@@ -223,7 +226,7 @@ namespace TheLastCounty
                 k.Finish();
                 Refs.ashStation = k.root;
                 Props.SignText(parent, k.World(new Vector3(0, 3.9f, -6.2f)), k.root.rotation, "POLÍCIA DE ASHFORD", 7f, 0.8f, 40, new Color(0.9f, 0.92f, 0.95f), null);
-                Props.Car(parent, WorldMap.Ground(new Vector2(839f, 23.2f), 0f), -90f, WM.CarPolice, true);   // kerb-side, clear of the sidewalk
+                Props.Car(parent, WorldMap.Ground(new Vector2(839f, 24.0f), 0f), -90f, WM.CarPolice, true);   // kerb-side, clear of the sidewalk
                 Props.Ammo(parent, k.World(new Vector3(7.55f, 1.34f, -2.1f)), 12);
                 Props.Medkit(parent, k.World(new Vector3(-7.5f, 0.92f, -4.8f)));
             }
@@ -439,6 +442,7 @@ namespace TheLastCounty
             Props.GasPump(can, new Vector3(-3.5f, 0, 0), 0f);
             Props.GasPump(can, new Vector3(3.5f, 0, 0), 0f);
             can.Finish();
+            Refs.ashPumps = can.root;
             Refs.ashGas = can.root;
             PointLight(parent, can.World(new Vector3(-3f, 5f, 0)), new Color(1f, 0.97f, 0.9f), 14f, 2.4f);
             PointLight(parent, can.World(new Vector3(3f, 5f, 0)), new Color(1f, 0.97f, 0.9f), 14f, 2.4f);

@@ -357,7 +357,7 @@ namespace TheLastCounty
             hpFill.color = hp01 < 0.3f ? Color.Lerp(new Color(0.72f, 0.12f, 0.08f), new Color(1f, 0.3f, 0.2f), 0.5f + 0.5f * Mathf.Sin(t * 8f)) : new Color(0.72f, 0.12f, 0.08f);
             stamFill.rectTransform.localScale = new Vector3(Mathf.Clamp01(p.stamina), 1, 1);
             stamFill.transform.parent.gameObject.SetActive(p.stamina < 0.99f);
-            medText.text = "KIT MÉDICO ×" + p.Inv.Medkits + "  <color=#9a9284>[H]</color>";
+            medText.text = "KIT MÉDICO ×" + p.Inv.Medkits + "  <color=#9a9284>[H]</color>   <color=#c9b27a>$" + Economy.Money + "</color>";
 
             // ammo
             var gun = p.Weapons != null ? p.Weapons.Current : null;
@@ -367,8 +367,8 @@ namespace TheLastCounty
                 ammoMag.text = Mathf.RoundToInt(v.SpeedKmh).ToString();
                 ammoMag.color = new Color(0.95f, 0.92f, 0.85f);
                 ammoRes.text = "km/h";
-                weaponText.text = "CAMINHONETE  ·  [E] sair  [F] faróis  [V] câmera" + (DayNight.I != null && SleepSystem.IsSleepTime(DayNight.I.hour) ? "  [Z] dormir" : "");
-                reloadText.text = "";
+                weaponText.text = "CAMINHONETE  ·  COMBUSTÍVEL " + Mathf.CeilToInt(v.Fuel) + "%  ·  ESTADO " + Mathf.CeilToInt(v.Condition) + "%\n[E] sair  [F] faróis  [V] câmera" + (DayNight.I != null && SleepSystem.IsSleepTime(DayNight.I.hour) ? "  [Z] dormir" : "");
+                reloadText.text = v.Fuel <= 0f ? "TANQUE VAZIO" : v.Condition <= 0f ? "MOTOR FUNDIDO — CHAME O MECÂNICO" : v.Fuel < 15f ? "COMBUSTÍVEL NA RESERVA" : v.Condition < 25f ? "MOTOR FALHANDO" : "";
             }
             else if (gun != null)
             {

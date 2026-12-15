@@ -33,6 +33,8 @@ namespace TheLastCounty
         float sceneT = 40f, sceneLeft; Walker sceneA, sceneB;
         bool asleep;
         public bool OrtegaOnBeat => onBeat;
+        /// <summary>Waypoints of every traffic car (smoke test: lanes must not cross parked cars).</summary>
+        public IEnumerable<Vector3[]> TrafficPaths { get { foreach (var c in cars) yield return c.pts; } }
         Rng rng = new Rng(9091);
 
         public void Init(NpcCharacter ortegaNpc, Func<bool> ortegaAllowed, Action returnOrtega)
@@ -54,8 +56,8 @@ namespace TheLastCounty
 
             // ---------------- traffic
             var r9 = WorldMap.Roads[0];
-            var east = Lane(r9, 712f, 1130f, true, 2.3f);
-            var west = Lane(r9, 712f, 1130f, false, 2.3f);
+            var east = Lane(r9, 712f, 1130f, true, 2.0f);
+            var west = Lane(r9, 712f, 1130f, false, 2.0f);
             var loop = new List<Vector3>(east); loop.AddRange(west);
             AddCar(loop.ToArray(), null, 11f, WM.CarBlue, false, false, 0, () => true);
             // the second car stops at the Ashford Fuel pumps on its way east
@@ -167,7 +169,7 @@ namespace TheLastCounty
         {
             if (pts.Length < 2) return;
             startIdx = Mathf.Clamp(startIdx, 0, pts.Length - 1);
-            var go = Props.Car(transform, pts[startIdx], 0f, paint, police, false, pickup);
+            var go = Props.Car(transform, pts[startIdx], 0f, paint, police, false, pickup, false);
             if (go == null) return;
             var c = new RoadCar { go = go, pts = pts, waits = waits, idx = (startIdx + 1) % pts.Length, speed = speed, active = active };
             if (SoundBank.I != null && SoundBank.I.EngineIdle != null)
@@ -358,11 +360,20 @@ namespace TheLastCounty
             var all = root.GetComponentsInChildren<Renderer>(true);
             var keep = new HashSet<Renderer>(Props.NightEmissives);   // DayNight owns those
             var list = new List<Renderer>();
-            foreach (var r in all) if (r != null && r.enabled && !keep.Contains(r)) list.Add(r);
+            foreach (var r in all)
+            {
+                if (r == null || !r.enabled || keep.Contains(r)) continue;
+                // things that move between regions keep their own visibility: the player's truck (built under
+                // Blackwood's town root) vanished on the bridge when Blackwood was hidden
+                if (r.GetComponentInParent<Vehicle>(true) != null || r.GetComponentInParent<Rigidbody>(true) != null) continue;
+                list.Add(r);
+            }
             regions.Add(new Region { rends = list.ToArray(), center = center, showWithin = showWithin, hideBeyond = hideBeyond });
         }
 
         public int HiddenCount { get { int n = 0; foreach (var r in regions) if (!r.shown) n++; return n; } }
+        /// <summary>Tests: true if this renderer is managed (can be hidden) by a region.</summary>
+        public bool Manages(Renderer x) { foreach (var r in regions) foreach (var rd in r.rends) if (rd == x) return true; return false; }
 
         void Update()
         {

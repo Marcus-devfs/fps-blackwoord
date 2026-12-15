@@ -113,6 +113,7 @@ namespace TheLastCounty
             c.status = CaseStatus.Solved; c.resolution = resolution;
             Version++;
             UIManager.I?.Notify("Caso encerrado: " + c.title);
+            Economy.Reward("case_" + c.id, Economy.CaseReward(c), "caso encerrado");
         }
 
         public static void Note(string caseId, string note)
