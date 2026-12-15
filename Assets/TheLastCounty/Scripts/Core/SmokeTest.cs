@@ -235,7 +235,9 @@ namespace TheLastCounty
                         if (gun is Pistol pi) pi.StartReload(); else if (gun is LongGun lg) lg.StartReload();
                         yield return Wait(1.2f);
                         Snap("14_gear_reload" + s);
-                        yield return Wait(3.4f);
+                        // wait in game time (software-rendered CI runs at ~1 fps, where real seconds are not game seconds)
+                        float gameT = 0f, realEnd = Time.realtimeSinceStartup + 60f;
+                        while (gameT < 6f && (gun.Busy || gun.Mag != gun.MagSize) && Time.realtimeSinceStartup < realEnd) { gameT += Time.deltaTime; yield return null; }
                         if (gun.Mag != gun.MagSize || gun.Busy) Debug.LogError("TLC_SMOKE reload failed slot=" + s + " mag=" + gun.Mag + "/" + gun.MagSize + " busy=" + gun.Busy);
                         else Debug.Log("TLC_SMOKE reload ok slot=" + s + " mag=" + gun.Mag);
                     }
