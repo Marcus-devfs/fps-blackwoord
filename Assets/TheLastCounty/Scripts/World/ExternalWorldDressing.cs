@@ -448,11 +448,12 @@ namespace TheLastCounty
         {
             foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true))
             {
-                if (mf.sharedMesh == null) continue;
-                var mesh = UnityEngine.Object.Instantiate(mf.sharedMesh);
-                mesh.name = mf.sharedMesh.name;
-                mesh.RecalculateBounds();
-                mf.sharedMesh = mesh;
+                var mesh = mf.sharedMesh;
+                if (mesh == null || !mesh.isReadable) continue;
+                var copy = UnityEngine.Object.Instantiate(mesh);
+                copy.name = mesh.name;
+                copy.RecalculateBounds();
+                mf.sharedMesh = copy;
             }
         }
 
@@ -631,9 +632,8 @@ namespace TheLastCounty
 
         static void Paint(GameObject go, string bodyFile)
         {
-#if UNITY_EDITOR
-            var body = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(CarTex + "/" + bodyFile);
-            var wheel = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(CarTex + "/wheel_F_Diffuse.png");
+            var body = ExternalAssets.LoadTexture(CarTex + "/" + bodyFile);
+            var wheel = ExternalAssets.LoadTexture(CarTex + "/wheel_F_Diffuse.png");
             if (body == null) return;
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
             {
@@ -652,10 +652,6 @@ namespace TheLastCounty
                     if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0.04f);
                 }
             }
-#else
-            _ = go;
-            _ = bodyFile;
-#endif
         }
 
         static bool IsFoliage(string name)
@@ -717,8 +713,18 @@ namespace TheLastCounty
                 }
             }
 #else
-            _ = mat;
-            _ = normals;
+            if (mat == null) return null;
+            var names = mat.GetTexturePropertyNames();
+            for (int i = 0; i < names.Length; i++)
+            {
+                string l = names[i].ToLowerInvariant();
+                bool normal = l.Contains("normal") || l.Contains("bump");
+                if (normals != normal) continue;
+                if (!normals && (l.Contains("specular") || l.Contains("gloss") || l.Contains("metal") || l.Contains("occlu") || l.Contains("rough")))
+                    continue;
+                var tex = mat.GetTexture(names[i]);
+                if (tex != null) return tex;
+            }
 #endif
             return null;
         }
@@ -742,14 +748,13 @@ namespace TheLastCounty
 
         static GameObject Load(string path)
         {
-#if UNITY_EDITOR
-            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            if (prefab == null) return null;
+            var prefab = ExternalAssets.LoadModel(path);
+            if (prefab == null)
+            {
+                UnityEngine.Debug.LogWarning("[External] " + path + " não entrou nesta build.");
+                return null;
+            }
             return UnityEngine.Object.Instantiate(prefab);
-#else
-            UnityEngine.Debug.LogWarning("[External] " + path + " só entra no editor nesta etapa.");
-            return null;
-#endif
         }
 
         static List<Transform> Top(Transform root, Func<string, bool> match)

@@ -87,8 +87,7 @@ namespace TheLastCounty
 
         static GameObject Spawn(string path, Transform gun, string name)
         {
-#if UNITY_EDITOR
-            var src = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            var src = ExternalAssets.LoadModel(path);
             if (src == null)
             {
                 Note(name + " ausente em " + path);
@@ -101,10 +100,6 @@ namespace TheLastCounty
             go.transform.localScale = Vector3.one;
             foreach (var c in go.GetComponentsInChildren<Collider>(true)) c.enabled = false;
             return go;
-#else
-            Note(name + " fica de fora no player: os arquivos não entram no build público.");
-            return null;
-#endif
         }
 
         static void PaintPistol(GameObject go)
@@ -159,7 +154,6 @@ namespace TheLastCounty
 
         static void Paint(GameObject go, System.Func<string, string> folder)
         {
-#if UNITY_EDITOR
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) return;
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
@@ -194,16 +188,11 @@ namespace TheLastCounty
                 }
                 r.sharedMaterials = mats;
             }
-#endif
         }
 
         static Texture2D Tex(string path)
         {
-#if UNITY_EDITOR
-            return UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-#else
-            return null;
-#endif
+            return ExternalAssets.LoadTexture(path);
         }
 
         static void HideNamed(Transform root, string token)

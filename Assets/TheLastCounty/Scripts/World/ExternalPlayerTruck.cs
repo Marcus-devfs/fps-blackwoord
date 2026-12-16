@@ -17,7 +17,11 @@ namespace TheLastCounty
         {
             if (truck == null || truck.transform.Find("Ford F-150") != null) return;
             var src = Load();
-            if (src == null) return;
+            if (src == null)
+            {
+                UnityEngine.Debug.LogWarning("[External] Ford ausente. A caminhonete fica com a carroceria antiga.");
+                return;
+            }
             try
             {
                 var go = UnityEngine.Object.Instantiate(src, truck.transform, false);
@@ -51,11 +55,7 @@ namespace TheLastCounty
 
         static GameObject Load()
         {
-#if UNITY_EDITOR
-            return UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(FordPath);
-#else
-            return null;
-#endif
+            return ExternalAssets.LoadModel(FordPath);
         }
 
         static void Orient(GameObject go, Transform truck)
@@ -144,7 +144,9 @@ namespace TheLastCounty
             var importer = UnityEditor.AssetImporter.GetAtPath(path) as UnityEditor.TextureImporter;
             return importer != null && importer.textureType == UnityEditor.TextureImporterType.NormalMap;
 #else
-            return tex != null;
+            if (tex == null) return false;
+            string n = tex.name.ToLowerInvariant();
+            return n.Contains("_n") || n.Contains("norm") || n.Contains("normal");
 #endif
         }
 

@@ -4,8 +4,8 @@ using UnityEngine;
 namespace TheLastCounty
 {
     /// <summary>
-    /// Two extra Blackwood residents. They are not the story cast: Ruth, Hank, Caleb and the others stay as they are.
-    /// Bubba ver. 1 and the Free Scavenger only replace the procedural body of these new names.
+    /// Extra Blackwood residents, plus a body swap for two secondary men who already have routes and lines.
+    /// Ruth, Hank, Caleb, the sheriff, the bartender, Ray, Tommy and Pastor Gene stay as they are.
     /// </summary>
     public static class ExternalCast
     {
@@ -14,6 +14,7 @@ namespace TheLastCounty
         public const string BubbaWalk = "Assets/Game/Art/External/Characters/Bubba/Animations/handyman_walk_cntrlr.controller";
         public const string BubbaRun = "Assets/Game/Art/External/Characters/Bubba/Animations/handyman_run_cntrlr.controller";
         public const string BubbaLightPrefab = "Assets/Game/Art/External/Characters/Bubba/Prefabs/Handyman_ver_4.prefab";
+        public const string BubbaJoePrefab = "Assets/Game/Art/External/Characters/Bubba/Prefabs/Handyman_ver_5.prefab";
         public const string ScavengerPrefab = "Assets/Game/Art/External/Characters/FreeScavenger/Prefab/Scavenger Variant.prefab";
         public const string ScavengerController = "Assets/Game/Art/External/Characters/FreeScavenger/Animation/Free_scavenger.controller";
 
@@ -40,6 +41,7 @@ namespace TheLastCounty
                     });
             }
             DressExisting(parent, "Bud Carter", BubbaLightPrefab, BubbaIdle, BubbaWalk, BubbaRun, 1.4f);
+            DressExisting(parent, "Joe Whitaker", BubbaJoePrefab, BubbaIdle, BubbaWalk, BubbaRun, 1.4f);
         }
 
         /// <summary>
@@ -128,8 +130,7 @@ namespace TheLastCounty
 
         public static GameObject Spawn(string path, Transform parent)
         {
-#if UNITY_EDITOR
-            var src = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            var src = ExternalAssets.LoadModel(path);
             if (src == null) return null;
             var go = Object.Instantiate(src, parent, false);
             go.name = src.name;
@@ -137,19 +138,11 @@ namespace TheLastCounty
             go.transform.localRotation = Quaternion.identity;
             go.transform.localScale = Vector3.one;
             return go;
-#else
-            return null;
-#endif
         }
 
         public static RuntimeAnimatorController Ctrl(string path)
         {
-#if UNITY_EDITOR
-            if (string.IsNullOrEmpty(path)) return null;
-            return UnityEditor.AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(path);
-#else
-            return null;
-#endif
+            return ExternalAssets.LoadClip(path);
         }
 
         static void Note(string line)

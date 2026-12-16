@@ -59,6 +59,7 @@ namespace TheLastCounty.EditorTools
         static bool BuildMac(bool batch)
         {
             ProjectSetup.Run(false);
+            ExternalAssetCatalogBuilder.Fill();
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneOSX)
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneOSX);
             SetAppleSilicon();
