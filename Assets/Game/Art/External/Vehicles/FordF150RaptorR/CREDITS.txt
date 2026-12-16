@@ -1,0 +1,13 @@
+2024 Ford F-150 Raptor R
+Author: Ddiaz Design (Sketchfab @ddiaz-design)
+https://sketchfab.com/3d-models/2024-ford-f-150-raptor-r-91aedf1119724f3396dcfe87686545c1
+License: CC BY-NC-SA 4.0
+
+The FBX embeds the path "E:\Ddiaz Design\Repositorio 3D\Ford\F-150\Raptor\FINAL_MODEL_24.fbx".
+The Sketchfab page also says the model is based on a Racing Master 3D model.
+
+Conditions for this non-commercial project:
+- Attribute Ddiaz Design.
+- Non-commercial use only.
+- ShareAlike applies to adaptations of this model.
+- Placed as the player's drivable truck in the Unity Editor. Physics, fuel, entry and the save pose are unchanged. About 235k vertices, so this is one instance only. Non-commercial, attribute Ddiaz Design. The Ford name and the Racing Master source stay in this credit.

@@ -1,0 +1,4 @@
+Gas station
+Source file: gas-station.fbx inside gsSF.zip
+License stamp inside the FBX: CC0
+Author name is not signed in the file. The model is imported and credited as CC0. It is not placed in the county in this pass, so the procedural Petro 9 building, its doors and its mission markers stay as they are.

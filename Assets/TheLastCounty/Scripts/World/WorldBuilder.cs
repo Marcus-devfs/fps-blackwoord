@@ -43,6 +43,8 @@ namespace TheLastCounty
     public partial class WorldBuilder : MonoBehaviour
     {
         public static WorldBuilder I;
+        /// <summary>Editor checks set this so they can build a local navmesh themselves. The game leaves it false.</summary>
+        public static bool SkipNavMesh;
         public WorldRefs Refs = new WorldRefs();
         Transform root;
         NavMeshData navData;
@@ -87,14 +89,17 @@ namespace TheLastCounty
             try { BuildAshford(); } catch (System.Exception e) { Debug.LogError("[Ashford] mapa: " + e); }
             progress(0.74f, "Plantando a floresta...");
             yield return null;
+            ExternalWorldDressing.Reserve(veg);
             veg.Populate(2024);
             progress(0.8f, "Mobiliando o condado...");
             yield return null;
             try { WorldDressing.Build(root); }
             catch (System.Exception e) { Debug.LogError("[Dressing] falhou: " + e); }
+            try { ExternalWorldDressing.Place(root); }
+            catch (System.Exception e) { Debug.LogError("[External] falhou: " + e); }
             progress(0.85f, "Calculando caminhos (IA)...");
             yield return null;
-            yield return BuildNavMesh();
+            if (!SkipNavMesh) yield return BuildNavMesh();
             progress(0.95f, "Finalizando...");
             yield return null;
         }
@@ -123,7 +128,10 @@ namespace TheLastCounty
                         float hw = r.width * 0.5f;
                         Vector3 l0 = G(p0 + perp * hw), r0 = G(p0 - perp * hw), l1 = G(p1 + perp * hw), r1 = G(p1 - perp * hw);
                         float d0 = dist, d1 = dist + Vector2.Distance(p0, p1);
-                        mb.Quad(WM.Asphalt, r0, l0, l1, r1, new Vector2(0, d0), new Vector2(r.width, d0), new Vector2(r.width, d1), new Vector2(0, d1));
+                        // Deck must face up. Quad's normal is Cross(d-a, b-a); (r0,l0,l1,r1) pointed that
+                        // cross down, so the ribbon was backface-culled and the terrain paint showed through.
+                        // (l0,r0,r1,l1) is Cross(forward, right) = +Y. Vertices stay on the same surface.
+                        mb.Quad(WM.Asphalt, l0, r0, r1, l1, new Vector2(r.width, d0), new Vector2(0, d0), new Vector2(0, d1), new Vector2(r.width, d1));
                         // edges (shoulder skirt so the ribbon never floats)
                         mb.Quad(WM.Asphalt, l0 + Vector3.down * 0.4f, l1 + Vector3.down * 0.4f, l1, l0, new Vector2(d0, 0), new Vector2(d1, 0), new Vector2(d1, 0.4f), new Vector2(d0, 0.4f));
                         mb.Quad(WM.Asphalt, r1 + Vector3.down * 0.4f, r0 + Vector3.down * 0.4f, r0, r1, new Vector2(d1, 0), new Vector2(d0, 0), new Vector2(d0, 0.4f), new Vector2(d1, 0.4f));
@@ -132,7 +140,7 @@ namespace TheLastCounty
                         {
                             Vector3 c0 = G(p0) + Vector3.up * 0.025f, c1 = G(p1) + Vector3.up * 0.025f;
                             Vector3 pp = new Vector3(perp.x, 0, perp.y) * 0.07f;
-                            lines.Quad(WM.LineYellow, c0 - pp, c0 + pp, c1 + pp, c1 - pp, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                            lines.Quad(WM.LineYellow, c0 + pp, c0 - pp, c1 - pp, c1 + pp, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
                         }
                         if (r.width > 8f)
                             foreach (float side in new[] { -1f, 1f })
@@ -140,7 +148,7 @@ namespace TheLastCounty
                                 Vector2 o = perp * (hw - 0.35f) * side;
                                 Vector3 c0 = G(p0 + o) + Vector3.up * 0.025f, c1 = G(p1 + o) + Vector3.up * 0.025f;
                                 Vector3 pp = new Vector3(perp.x, 0, perp.y) * 0.06f;
-                                lines.Quad(WM.LineWhite, c0 - pp, c0 + pp, c1 + pp, c1 - pp, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                                lines.Quad(WM.LineWhite, c0 + pp, c0 - pp, c1 - pp, c1 + pp, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
                             }
                         dist = d1;
                     }

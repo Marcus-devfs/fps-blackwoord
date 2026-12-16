@@ -91,6 +91,7 @@ namespace TheLastCounty
             ExamineSpot.Create(transform, nk.World(new Vector3(0, 1.6f, 0)), "Examinar o ninho no mourão", "watch",
                 "Um ninho de corvo cheio de coisas brilhantes: tampinhas, um anel de lata... e um relógio de bolso de ouro, gravado \"H.A. 1952\".", 1.2f,
                 () => F("tommy_confessed")).Also(sp => sp.onExamined = () => GameEvents.SetFlag("got_watch"));
+            ExternalCast.Place(transform);
             Debug.Log("[TownLife] " + residents.Count + " moradores");
         }
 

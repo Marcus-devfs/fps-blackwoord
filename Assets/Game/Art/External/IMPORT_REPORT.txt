@@ -1,0 +1,55 @@
+THE LAST COUNTY — relatório da cena de demonstração
+Gerado em 2026-12-15 17:20
+Cena: Assets/TheLastCounty/Scenes/VisualAssetDemo.unity
+
+Asfalto corrigido normal.y = 1.00 (para cima)
+Asfalto antigo   normal.y = -1.00 (para baixo, como o bug)
+
+--- Bubba
+arquivo: Assets/Game/Art/External/Characters/Bubba/Prefabs/Handyman_ver_1.prefab
+tris=109403 altura=1.83m pegada=1.2x0.8 humanoide=True clipesNoPrefab=0 LOD=True
+amostra de animação: Handyman_idle1_anim em 0.40s
+--- Scavenger
+arquivo: Assets/Game/Art/External/Characters/FreeScavenger/Prefab/Scavenger Variant.prefab
+tris=20922 altura=1.75m pegada=0.9x1.2 humanoide=True clipesNoPrefab=1 LOD=False
+--- ModernFemale
+arquivo: Assets/Game/Art/External/Characters/ModernFemale/Prefabs/civilian_girl.prefab
+tris=8948 altura=2.09m pegada=1.1x0.7 humanoide=True clipesNoPrefab=0 LOD=False
+--- OutdoorMan
+arquivo: Assets/Game/Art/External/Characters/RiggedSampler/outdoor_man.fbx
+tris=14772 altura=2.01m pegada=2.5x2.5 humanoide=False clipesNoPrefab=0 LOD=False
+--- RuggedMan
+arquivo: Assets/Game/Art/External/Characters/RiggedSampler/rugged_man.fbx
+tris=14910 altura=2.00m pegada=2.5x2.5 humanoide=False clipesNoPrefab=0 LOD=False
+--- PoliceOfficer
+arquivo: Assets/Game/Art/External/Characters/RiggedSampler/police_officer.fbx
+tris=9758 altura=2.03m pegada=2.5x2.5 humanoide=False clipesNoPrefab=0 LOD=False
+--- AbandonedHouse
+arquivo: Assets/Game/Art/External/Buildings/AbandonedHouse/casa_abandonada.glb
+tris=64578 altura=9.28m pegada=19.6x18.5 humanoide=False clipesNoPrefab=0 LOD=False
+--- Farmhouse
+arquivo: Assets/Game/Art/External/Buildings/Farmhouse/farmhouse__low-poly.glb
+tris=2479 altura=15.75m pegada=9.4x18.9 humanoide=False clipesNoPrefab=0 LOD=False
+--- PoliceStation
+arquivo: Assets/Game/Art/External/Buildings/PoliceStation/police_station.glb
+tris=9242 altura=17.95m pegada=32.8x10.5 humanoide=False clipesNoPrefab=0 LOD=False
+--- PineSet
+arquivo: Assets/Game/Art/External/Vegetation/PineSet/vegetation_set_pine.glb
+tris=9107 altura=14.00m pegada=12.6x11.5 humanoide=False clipesNoPrefab=0 LOD=False
+--- PineSetB
+arquivo: Assets/Game/Art/External/Vegetation/PineSet/vegetation_set_pine.glb
+tris=9107 altura=14.00m pegada=13.3x12.8 humanoide=False clipesNoPrefab=0 LOD=False
+--- Coniferous
+arquivo: Assets/Game/Art/External/Vegetation/Coniferous/coniferous_forest_assets_pack.glb
+tris=58390 altura=4.11m pegada=14.0x4.6 humanoide=False clipesNoPrefab=0 LOD=False
+--- WradArms
+arquivo: Assets/Game/Art/External/Weapons/WradArms/arms.fbx
+tris=1196 altura=5.08m pegada=11.1x4.5 humanoide=False clipesNoPrefab=0 LOD=False
+
+Materiais trocados para URP/Lit: 349 (GLBs tinham shader Built-in, magenta no URP).
+
+Cena: 413 renderizadores, 424660 triângulos (contagem de malha, sem LOD gerado).
+Occlusion Culling não foi assado: a cena é um pátio único e o mundo jogável não foi densificado.
+Tempo de quadro não medido nesta etapa (exige Play no Mac).
+Armas de fogo novas não entraram: os pacotes da pistola, do rifle e da escopeta não trazem licença.
+A picape da cena é a procedural do jogo, para comparação. Nenhum carro baixado tinha licença no arquivo.

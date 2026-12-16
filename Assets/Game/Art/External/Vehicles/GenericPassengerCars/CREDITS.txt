@@ -1,0 +1,19 @@
+Generic passenger car pack
+by Comrade1280
+https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5
+License: Creative Commons Attribution 4.0 (CC-BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Commercial use is allowed. Attribution is required.
+This is not the game's procedural pickup.
+
+The Sketchfab download on this machine did not include every color filename stored inside the FBX.
+The livery that was actually in the download was copied onto the missing filename so Unity can bind it:
+- HatchbackYellow.png -> HatchbackBlue.png
+- CoupeBlue.png -> CoupeGreen.png
+- OffroadGreen.png -> OffroadBlue.png
+- SUVBlack.png -> SUVWhite.png
+- SedanYellow.png -> SedanBlue.png
+- WagonBlue.png -> WagonGrey.png
+- wheel_1_Diffuse.png -> wheel_F_Diffuse.png (wheel F had no diffuse in the download)
+
+The gallery labels use the real file that was on disk (yellow hatchback, black SUV, and so on).

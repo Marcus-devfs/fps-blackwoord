@@ -149,6 +149,7 @@ namespace TheLastCounty
             var entry = gameObject.AddComponent<VehicleEntry>();
             entry.vehicle = this;
             entry.EnsureTrigger(new Vector3(2.8f, 2.2f, 5.8f), new Vector3(0, 1.1f, 0));
+            ExternalPlayerTruck.Apply(this);
             Park();
         }
 
@@ -280,7 +281,11 @@ namespace TheLastCounty
             if (GameInput.InteractPressed && Time.time - enterT > 0.5f && SpeedKmh < 12f) { Exit(); return; }
             if (GameInput.FlashlightPressed) { playerWantsLights = !lightsOn; SetLights(!lightsOn); AudioManager.UI(SoundBank.I?.FlashClick, 0.5f); }
             else if (lightsOn != heads[0].enabled) SetLights(lightsOn);
-            if (GameInput.MeleePressed) firstPerson = !firstPerson;
+            if (GameInput.MeleePressed)
+            {
+                firstPerson = !firstPerson;
+                if (firstPerson) { camYaw = 0f; camPitch = 4f; }
+            }
             if (GameInput.SleepPressed)
             {
                 if (SpeedKmh > 3f) UIManager.I?.Notify("Pare a caminhonete para dormir");
@@ -392,7 +397,7 @@ namespace TheLastCounty
 
             // keep the player with the truck (seat), drive the main camera
             var p = driver;
-            Vector3 seat = transform.TransformPoint(new Vector3(-0.38f, 0.75f, -0.1f));
+            Vector3 seat = transform.TransformPoint(new Vector3(-0.40f, 0.72f, 0.22f));
             p.transform.position = seat;
             float dt = Time.deltaTime;
             Vector2 look = GameManager.I != null && GameManager.I.State == GameState.Playing ? GameInput.LookDelta : Vector2.zero;
@@ -403,7 +408,7 @@ namespace TheLastCounty
             {
                 camYaw = Mathf.Clamp(camYaw, -110f, 110f);
                 if (camIdleT > 2.5f) { camYaw = Mathf.Lerp(camYaw, 0f, dt * 2f); camPitch = Mathf.Lerp(camPitch, 4f, dt * 2f); }
-                Vector3 eye = transform.TransformPoint(new Vector3(-0.38f, 1.62f, -0.12f));
+                Vector3 eye = transform.TransformPoint(new Vector3(-0.40f, 1.58f, 0.42f));
                 cam.SetPositionAndRotation(eye, transform.rotation * Quaternion.Euler(camPitch, camYaw, 0));
                 p.cam.fieldOfView = Mathf.Lerp(p.cam.fieldOfView, 72f, dt * 4f);
                 camInit = false;

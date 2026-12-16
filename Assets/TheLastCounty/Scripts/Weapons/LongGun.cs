@@ -151,6 +151,8 @@ namespace TheLastCounty
                 arms.altL = portGrab;
                 shellL = Cartridge(arms.HandL, false, true);
             }
+            if (ExternalFirearm.DressShotgun(gun, action, arms, muzzle, sight))
+                adsPos = new Vector3(-sight.localPosition.x, -sight.localPosition.y, 0.2f);
         }
 
         /// <summary>A round held between thumb and index of a hand bone (rest hand: fingers along ±X, palm -Y, thumb +Z).</summary>
@@ -242,6 +244,8 @@ namespace TheLastCounty
                 arms.altR = rhTarget;
                 roundR = Cartridge(arms.HandR, true, false);
             }
+            if (ExternalFirearm.DressRifle(gun, action, arms, muzzle, sight, boltGrab))
+                adsPos = new Vector3(-sight.localPosition.x, -sight.localPosition.y, 0.16f);
         }
 
         void AttachArms(Vector3 rightWrist, Vector3 foreEnd, Transform leftParent)

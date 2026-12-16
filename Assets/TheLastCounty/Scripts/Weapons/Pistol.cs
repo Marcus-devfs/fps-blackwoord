@@ -143,6 +143,8 @@ namespace TheLastCounty
             muzzle = gun.NewChild("Muzzle", real ? new Vector3(0, 0.024f, 0.14f) : new Vector3(0, 0.022f, 0.15f));
             sight = gun.NewChild("Sight", real ? new Vector3(0, 0.049f, 0.0f) : new Vector3(0, 0.0535f, 0.0f));
             adsPos = new Vector3(-sight.localPosition.x, -sight.localPosition.y, 0.25f);
+            if (ExternalFirearm.DressPistol(gun, slide, mag, muzzle, sight))
+                adsPos = new Vector3(-sight.localPosition.x, -sight.localPosition.y, 0.25f);
 
             var fgo = new GameObject("MuzzleFlash");
             fgo.transform.SetParent(muzzle, false);

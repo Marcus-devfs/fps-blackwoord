@@ -1,0 +1,69 @@
+# THE LAST COUNTY — créditos dos assets externos
+
+Cópia de trabalho em `Assets/Game/Art/External/`. Os originais continuam em `~/Downloads`.
+
+Nada daqui substitui Ruth, Hank, Caleb, a xerife nem o bartender. A pistola, o rifle e a escopeta de primeira pessoa passam a usar os modelos novos quando o Unity Editor encontra os arquivos. Harlan Briggs e Colby Vess continuam extras. O Bud Carter troca só o corpo, pelo Handyman ver. 4, e guarda o mesmo diálogo e o mesmo caminho. A caminhonete dirigível usa a Ford F-150 no Editor; colisores, combustível, entrada e o save não mudam. Os carros de bloco em Blackwood, no Petro 9 e no pátio da fazenda passam a usar o pacote genérico. Ashford, o caminhão do bosque, o carro do Parrish e os quatro carros já estacionados na rua principal ficam onde estão. A cena `Assets/TheLastCounty/Scenes/VisualAssetDemo.unity` continua só para a rua de teste. A avaliação dos modelos está em `Assets/TheLastCounty/Scenes/VisualAssetGallery.unity`, com fotos em `Logs/visual-gallery/`. A primeira integração no condado (quatro carros estacionados e um trecho de pinheiros em Blackwood) está em `Logs/visual-world/`.
+
+**Não enviar estes arquivos ao GitHub público sem revisar a licença.** A EULA da Asset Store e o sampler da Akuyzer permitem o uso dentro do jogo, e proíbem redistribuir os arquivos brutos. O repositório `fps-blackwoord` é público.
+
+Texturas acima de 2048 px foram reduzidas só nesta cópia. Downloads não foi alterado.
+
+## Importados nesta etapa
+
+| Asset | Categoria | Formato | Autor | Licença | Atribuição |
+| --- | --- | --- | --- | --- | --- |
+| Bubba The Handyman (só URP; HDRP ficou de fora) | Personagem | FBX, prefabs, animações idle/walk/run | Paul N. | Unity Asset Store EULA, Extension Asset, gratuito | [Bubba The Handyman](https://assetstore.unity.com/packages/3d/characters/humanoids/humans/bubba-the-handyman-388822) |
+| Modern Female Character B (`civilian_girl`) | Personagem | FBX, prefab, texturas PBR. Sem animações. Materiais originais são Built-in; a cena converte para URP/Lit | Asset Store, pacote `femalecivilian` (Unity 2021.3.28) | Unity Asset Store EULA, Extension Asset, gratuito | [Modern Female Character B](https://assetstore.unity.com/packages/3d/characters/humanoids/humans/modern-female-character-b-283633) |
+| Free Scavenger | Personagem | FBX, prefab, controller, uma animação de caminhada | Paul N. | Unity Asset Store EULA, Extension Asset, gratuito | [Free Scavenger](https://assetstore.unity.com/packages/3d/characters/humanoids/humans/free-scavenger-261065) |
+| Rigged Characters Sampler: outdoor man, rugged man, police officer | Personagem | FBX com textura embutida. Rig Mixamo, sem clipes | Akuyzer (gerados no Tripo3D, depois rigados) | Uso pessoal e comercial. Proibida a revenda ou redistribuição dos arquivos brutos | O FBX entra no Unity como esfera cinza. Ficou no disco e **fora da galeria**. Ver `Characters/RiggedSampler/README.txt` |
+| Abandoned House | Construção | GLB com PBR 1024 embutido (64 578 tris). OBJ, blend e texturas 2048 não foram copiados | Autor do pacote CC0 em Downloads | CC0 1.0 | Crédito apreciado, não obrigatório. `Buildings/AbandonedHouse/LICENSE.txt` |
+| Farmhouse (low poly) | Construção | GLB, 2 479 tris | Raphael Escamilla (Sketchfab / Raffey) | CC-BY 4.0 | [modelo](https://sketchfab.com/3d-models/farmhouse--low-poly-442eb96d05a24a3eb3325da990147264) |
+| Police Station | Construção | GLB, 9 242 tris, LOD0 | VertexForge (Sketchfab) | CC-BY 4.0 | [modelo](https://sketchfab.com/3d-models/police-station-4dfba1abaff74c38a016396a92e6a195) |
+| Vegetation Set Pine | Vegetação | GLB, 9 107 tris, vários pinheiros no mesmo arquivo | Falk Lochmann (Sketchfab) | CC-BY 4.0 | [modelo](https://sketchfab.com/3d-models/vegetation-set-pine-8b5c6203c4f64281a789e55546db64fc) |
+| Coniferous Forest Assets Pack | Vegetação | GLB, 58 390 tris | Dari (Sketchfab) | CC-BY 4.0 | [modelo](https://sketchfab.com/3d-models/coniferous-forest-assets-pack-240ce9cf0ad3474f809a59f9446e63cd) |
+| WRAD ARMS | Braços em primeira pessoa, não é uma arma | FBX + dois albedos. Blend, OBJ e GLB não foram copiados | wriks | CC0 1.0 | “WRAD ARMS” by wriks — https://wriks.itch.io/wrad-arms |
+| Generic passenger car pack | Veículo | FBX com 10 carrocerias e rodas. A picape procedural do jogo não faz parte deste pacote | Comrade1280 | CC-BY 4.0. Uso comercial com atribuição | [modelo](https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5). O download local não tinha todos os nomes de cor do FBX; a galeria usa a cor que estava no disco (sedan e hatch amarelos, SUV preto, wagon azul, e o restante conforme o arquivo). Ver `Vehicles/GenericPassengerCars/CREDITS.txt` |
+| 2024 Ford F-150 Raptor R | Veículo | FBX + texturas. Cerca de 235 mil vértices na página | Ddiaz Design | CC BY-NC-SA 4.0. A página diz que o modelo parte de um 3D de Racing Master | [modelo](https://sketchfab.com/3d-models/2024-ford-f-150-raptor-r-91aedf1119724f3396dcfe87686545c1). É a caminhonete do jogador no Editor. A física antiga permanece. Uso não comercial, com atribuição a Ddiaz Design. Ver `Vehicles/FordF150RaptorR/CREDITS.txt` |
+| Gas station | Construção | FBX + texturas | Autor não assinado no arquivo | CC0, carimbo dentro do FBX | Importado. Não substitui o Posto Petro 9. Ver `Buildings/GasStation/CREDITS.txt` |
+| Double Barrel Shotgun | Arma | FBX + PBR. O nome `DoubleBarrelShotgun_00.fbx` é o do pacote | ExodeCode | CC BY 4.0 | [itch](https://exode.itch.io/double-barrel-shotgun). É a escopeta em primeira pessoa. O FBX é uma malha só, então os canos não abrem; a recarga do jogo (cartucho por cartucho, 6 tiros) permanece. Ver `Weapons/DoubleBarrelShotgun/CREDITS.txt` |
+
+O GLB entra pelo pacote gratuito `com.unity.cloud.gltfast` 6.22.0.
+
+FPS Guns 4K Pistol 2 e Rifle 1 (Heart State Games) podem ser usados num jogo e não podem ser redistribuídos. A cópia de trabalho fica em `Assets/Game/Art/LocalOnly/`, fora do Git. Texturas limitadas a 2048. Os originais em Downloads não foram alterados. [Pistol 2](https://sketchfab.com/3d-models/fps-guns-4k-pistol-2-965653145c6b47698414afa6123cf000).
+
+As mãos de primeira pessoa continuam sendo as de Harper, porque o WRAD Arms é uma malha estática sem osso de dedo e não consegue pôr o indicador no gatilho.
+
+## Identificados e não importados
+
+Licença ausente no arquivo, ou uso comercial não confirmado. Não entram no jogo até isso estar claro.
+
+| Asset | Categoria | Formato observado | Motivo |
+| --- | --- | --- | --- |
+| Weapons Pack Lowpoly Pro | Arma | FBX. `LICENSE.txt` vazio | A página do Sketchfab não publica licença Creative Commons. Não importado. [página](https://sketchfab.com/3d-models/weapons-pack-lowpoly-pro-094a428a5dc54bb1a7a06eabae6b7f87) |
+| SM_Flashlight.fbx | Prop | FBX | Sem licença no download |
+| Aria Blake | Personagem | FBX único, ~85 MB | Sem licença no download |
+| butcher, carpenter, plague doctor, priest | Personagem | GLB sem pele/rig no JSON | Sem licença. Peste e padre também fogem do condado rural |
+| modular kit city builder | Construção | FBX + blend | Sem licença. O blend não importa sem Blender |
+| saloon_interior_mid | Interior | 57 FBX LOD2, ~206 MB | O FBX não traz licença. O caminho interno é um processo `qpic`, sem autor nem CC. Não importado |
+| oak-pine forest grounds vol. 20 teaser | Vegetação | FBX “teaser” | Pacote de amostra, sem licença de uso no jogo |
+| pine-tree (`Tree.fbx`) | Vegetação | FBX do Blender 2.83 | Sem licença |
+| confederate officer slouch hat | Prop | FBX toon | Sem licença e fora da direção visual |
+| pasta `police-station` (zip aninhado) | Construção | Zip | Não usada. A delegacia CC-BY é o GLB separado |
+
+Fora por custo de malha, mesmo com CC-BY 4.0:
+
+| Asset | Tris | Motivo |
+| --- | --- | --- |
+| Burned Pine Stump (kj3987) | 92 329 | Um toco com essa malha não cabe no orçamento de vegetação do M1 |
+| Pine forest, hill, oil pipeline and rill (Metazeon) | 374 283 | Cena inteira numa malha só. A continuidade já descartou árvores nesse peso |
+
+CC0, mas não usados nesta etapa porque o estilo low poly fantasia não aproxima o jogo de GTA V / RDR2:
+
+- Modular Character Outfits — Fantasy, Quaternius
+- Universal Base Characters, Quaternius
+
+“Free Nomad” não apareceu em Downloads. O personagem rural mais próximo é o Free Scavenger.
+
+## O que o jogo já usava
+
+A pistola e o rifle Poly Haven (CC0) continuam no disco e servem de comparação. No jogo, a primeira pessoa usa os modelos novos quando a cópia local está presente. Os corpos MakeHuman do elenco principal não mudam. Créditos antigos: `Assets/TheLastCounty/Resources/PH/CREDITS.md`.

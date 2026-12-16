@@ -28,3 +28,6 @@ crashlytics-build.properties
 /Assets/TheLastCounty/Resources/Generated.meta
 /Assets/TheLastCounty/Settings/
 /Assets/TheLastCounty/Settings.meta
+# Heart State FPS Guns 4K: usable in a game, raw files must not be redistributed.
+/Assets/Game/Art/LocalOnly/
+/Assets/Game/Art/LocalOnly.meta

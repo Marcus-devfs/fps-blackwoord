@@ -1,0 +1,6 @@
+Double Barrel Shotgun
+Author: ExodeCode
+https://exode.itch.io/double-barrel-shotgun
+License: CC BY 4.0
+The download filename DoubleBarrelShotgun_00.fbx matches that pack.
+Imported for a later weapon pass. It is not wired into the existing pistol or rifle, and it does not replace their fire or reload.
