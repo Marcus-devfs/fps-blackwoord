@@ -79,6 +79,8 @@ namespace TheLastCounty
         /// <summary>Where some placements ended up, for the smoke test's captures (label → position, facing).</summary>
         public static readonly List<KeyValuePair<string, Pose>> Showcase = new List<KeyValuePair<string, Pose>>();
         public static readonly List<Transform> People = new List<Transform>();
+        /// <summary>Tests: every placed building and prop (not plants, ground cover or people), with its label.</summary>
+        public static readonly List<KeyValuePair<string, Transform>> Pieces = new List<KeyValuePair<string, Transform>>();
 
         enum Kind { Building, Prop, Tool, Plant, Ground, Person }
 
@@ -90,7 +92,7 @@ namespace TheLastCounty
         public static void Place(Transform world, StringBuilder outer)
         {
             Placed = Rejected = Missing = 0;
-            Showcase.Clear(); People.Clear(); missingPaths.Clear();
+            Showcase.Clear(); People.Clear(); Pieces.Clear(); missingPaths.Clear();
             if (!Enabled || world == null) return;
             root = world.NewChild(RootName);
             report = new StringBuilder();
@@ -334,6 +336,7 @@ namespace TheLastCounty
                 People.Add(t);
                 go.AddComponent<StillPerson>();
             }
+            if (kind != Kind.Plant && kind != Kind.Ground && kind != Kind.Person) Pieces.Add(new KeyValuePair<string, Transform>(label, t));
             if (show) Showcase.Add(new KeyValuePair<string, Pose>(label, new Pose(at, rot)));
             if (kind != Kind.Plant && kind != Kind.Ground)
                 report.AppendLine(label + " em (" + at.x.ToString("0.0") + ", " + at.z.ToString("0.0") + ") tris=" + ExternalFirearm.Tris(go));

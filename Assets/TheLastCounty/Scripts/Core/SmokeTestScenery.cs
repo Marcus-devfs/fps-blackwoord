@@ -34,6 +34,7 @@ namespace TheLastCounty
                         + " pés=" + b.min.y.ToString("0.00") + " chão=" + WorldMap.GroundHeight(b.center.x, b.center.z).ToString("0.00") + " sob=" + under + " ativo=" + t.gameObject.activeInHierarchy);
                 if (any && (b.size.y < 1.55f || b.size.y > 1.88f)) Debug.LogError("TLC_SMOKE scenery pessoa " + t.name + " com altura irreal " + b.size.y.ToString("0.00") + " m");
             }
+            PiecesGroundCheck();
             GunsLookCheck();
             yield return WorkersCheck(dir);
             yield return TrafficCheck(dir);
@@ -109,6 +110,42 @@ namespace TheLastCounty
                 Capture(System.IO.Path.Combine(dir, name + ".png"));
                 Debug.Log("TLC_SMOKE workers shot " + name);
             }
+        }
+
+        /// <summary>
+        /// Every building and prop of the CC0 scenery stands on the ground: its lowest point is not above the ground under
+        /// its centre (floating) and it is upright (the water tower and the woodshed once lay on their side: a tall thing
+        /// that comes out wider than tall is reported).
+        /// </summary>
+        static void PiecesGroundCheck()
+        {
+            int ok = 0, bad = 0;
+            int mask = ~((1 << Layers.Player) | (1 << Layers.Viewmodel));
+            foreach (var kv in CountyScenery.Pieces)
+            {
+                var t = kv.Value;
+                if (t == null) continue;
+                var b = new Bounds(t.position, Vector3.zero); bool any = false;
+                foreach (var r in t.GetComponentsInChildren<Renderer>(true)) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }
+                if (!any) continue;
+                float best = float.NegativeInfinity;
+                foreach (var h in Physics.RaycastAll(new Vector3(b.center.x, b.min.y + 3f, b.center.z), Vector3.down, 8f, mask, QueryTriggerInteraction.Ignore))
+                    if (!h.collider.transform.IsChildOf(t) && h.point.y > best) best = h.point.y;
+                float ground = float.IsNegativeInfinity(best) ? WorldMap.GroundHeight(b.center.x, b.center.z) : best;
+                float dy = b.min.y - ground;
+                string name = kv.Key;
+                if (name.Contains("Caixa d'água") || name.Contains("Galpão de lenha"))
+                    Debug.Log("TLC_SMOKE scenery peça " + name + " tamanho=" + b.size.ToString("0.0") + " dy=" + dy.ToString("0.00"));
+                bool floating = dy > 0.3f;
+                bool lying = name.Contains("Caixa d'água") && b.size.y < Mathf.Max(b.size.x, b.size.z);
+                if (floating || lying)
+                {
+                    bad++;
+                    Debug.LogError("TLC_SMOKE scenery peça " + name + (floating ? " flutuando dy=" + dy.ToString("0.00") : " deitada tamanho=" + b.size.ToString("0.0")) + " em " + b.center.ToString("0.0"));
+                }
+                else ok++;
+            }
+            Debug.Log("TLC_SMOKE scenery chão ok=" + ok + " ruins=" + bad);
         }
 
         /// <summary>
