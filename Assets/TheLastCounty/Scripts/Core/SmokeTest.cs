@@ -28,6 +28,7 @@ namespace TheLastCounty
         static bool hooked;
         static int errors;
         static string firstError;
+        static readonly System.Collections.Generic.List<string> errorList = new System.Collections.Generic.List<string>();
         static float startTime;
 
         /// <summary>Called as early as possible (bootstrap Awake) so boot errors are counted too.</summary>
@@ -50,12 +51,14 @@ namespace TheLastCounty
             if (msg != null && msg.StartsWith("TLC_SMOKE_RESULT")) return;
             errors++;
             if (firstError == null) firstError = msg + "\n" + stack;
+            if (errorList.Count < 20) { string line = msg ?? ""; int nl = line.IndexOf('\n'); errorList.Add(nl > 0 ? line.Substring(0, nl) : line); }
         }
 
         public static void Finish(string phase)
         {
             float t = Time.realtimeSinceStartup - startTime;
             Debug.Log("TLC_SMOKE_RESULT phase=" + phase + " errors=" + errors + " seconds=" + t.ToString("0.0"));
+            for (int i = 0; i < errorList.Count; i++) Debug.Log("TLC_SMOKE_ERROR " + (i + 1) + ": " + errorList[i]);
             if (firstError != null) Debug.Log("TLC_SMOKE_FIRST_ERROR " + firstError);
             Application.Quit(phase == "complete" ? (errors == 0 ? 0 : 2) : 3);
         }

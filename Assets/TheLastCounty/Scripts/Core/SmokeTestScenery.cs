@@ -20,13 +20,17 @@ namespace TheLastCounty
             foreach (var t in CountyScenery.People)
             {
                 if (t == null) continue;
-                var hits = Physics.RaycastAll(t.position + Vector3.up * 0.4f, Vector3.down, 2f, ~((1 << Layers.Player) | (1 << Layers.Viewmodel)), QueryTriggerInteraction.Ignore);
-                float best = float.NegativeInfinity;
-                foreach (var h in hits) if (!h.collider.transform.IsChildOf(t) && h.point.y > best) best = h.point.y;
                 var b = new Bounds(t.position, Vector3.zero); bool any = false;
                 foreach (var r in t.GetComponentsInChildren<Renderer>()) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }
+                // the ground under the figure itself (its drawn box), not under the holder's pivot
+                Vector3 from = new Vector3(b.center.x, b.min.y + 0.4f, b.center.z);
+                var hits = Physics.RaycastAll(from, Vector3.down, 2f, ~((1 << Layers.Player) | (1 << Layers.Viewmodel)), QueryTriggerInteraction.Ignore);
+                float best = float.NegativeInfinity; string under = "nada";
+                foreach (var h in hits) if (!h.collider.transform.IsChildOf(t) && h.point.y > best) { best = h.point.y; under = h.collider.name; }
                 float dy = float.IsNegativeInfinity(best) ? 99f : b.min.y - best;
-                if (!any || Mathf.Abs(dy) > 0.1f) Debug.LogError("TLC_SMOKE scenery pessoa " + t.name + " fora do chão dy=" + dy.ToString("0.00") + " em " + t.position);
+                if (!any || Mathf.Abs(dy) > 0.1f)
+                    Debug.LogError("TLC_SMOKE scenery pessoa " + t.name + " fora do chão dy=" + dy.ToString("0.00") + " pivô=" + t.position + " figura=" + b.center
+                        + " pés=" + b.min.y.ToString("0.00") + " chão=" + WorldMap.GroundHeight(b.center.x, b.center.z).ToString("0.00") + " sob=" + under + " ativo=" + t.gameObject.activeInHierarchy);
                 if (any && (b.size.y < 1.55f || b.size.y > 1.88f)) Debug.LogError("TLC_SMOKE scenery pessoa " + t.name + " com altura irreal " + b.size.y.ToString("0.00") + " m");
             }
             GunsLookCheck();

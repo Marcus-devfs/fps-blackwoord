@@ -199,16 +199,26 @@ namespace TheLastCounty
             }
 
             // ---- 5. a person in the way is knocked down and gets up again
-            NpcCharacter npc = null;
-            foreach (var n in FindObjectsByType<NpcCharacter>(FindObjectsSortMode.None)) if (n.isActiveAndEnabled && !n.KnockedDown && n.npcName != null) { npc = n; break; }
+            // a person who stays where they are put: residents on a walking route (or a schedule) set off again
+            // at once and leave the road before the truck arrives, which is their normal behaviour, not a miss
+            NpcCharacter npc = null; Vector3 home = Vector3.zero; float homeYaw = 0f; int tried = 0;
+            truck.SetState(100f, 100f);
+            truck.PlaceAt(OnRoad(0f) + Vector3.up * 0.6f, yaw);
+            foreach (var n in FindObjectsByType<NpcCharacter>(FindObjectsSortMode.None))
+            {
+                if (n == null || !n.isActiveAndEnabled || n.KnockedDown || n.npcName == null) continue;
+                if (++tried > 12) break;
+                Vector3 h = n.transform.position; float hy = n.transform.eulerAngles.y;
+                n.Teleport(OnRoad(28f), yaw + 90f);
+                yield return Wait(0.5f);
+                Vector3 there = n.transform.position;
+                if (!n.IsMoving && Vector2.Distance(new Vector2(there.x, there.z), new Vector2(OnRoad(28f).x, OnRoad(28f).z)) < 0.3f) { npc = n; home = h; homeYaw = hy; break; }
+                Debug.Log("TLC_SMOKE upd npc knock skip " + n.npcName + " (walks off on a route)");
+                n.Teleport(h, hy);
+            }
             if (npc == null) Fail("no NPC for the knock-down test");
             else
             {
-                Vector3 home = npc.transform.position; float homeYaw = npc.transform.eulerAngles.y;
-                truck.SetState(100f, 100f);
-                truck.PlaceAt(OnRoad(0f) + Vector3.up * 0.6f, yaw);
-                npc.Teleport(OnRoad(28f), yaw + 90f);
-                yield return Wait(0.5f);
                 truck.Enter(P);
                 bool down = false;
                 yield return DriveLine(truck, road, dir, 30f, 12f, () => { if (npc.KnockedDown) down = true; return down || Vector2.Dot(new Vector2(truck.transform.position.x, truck.transform.position.z) - road, dir) > 34f; });
