@@ -67,3 +67,31 @@ CC0, mas não usados nesta etapa porque o estilo low poly fantasia não aproxima
 ## O que o jogo já usava
 
 A pistola e o rifle Poly Haven (CC0) continuam no disco e servem de comparação. No jogo, a primeira pessoa usa os modelos novos quando a cópia local está presente. Os corpos MakeHuman do elenco principal não mudam. Créditos antigos: `Assets/TheLastCounty/Resources/PH/CREDITS.md`.
+
+## Áudio gravado (tiros, recargas, impactos, vozes humanas)
+
+Os 78 recortes estão em `Assets/TheLastCounty/Resources/Audio/` (2,1 MB, OGG). A lista arquivo por arquivo, com o original e o trecho, está em `docs/TECHNICAL/AUDIO_SOURCES.md`. Todos vêm de páginas do OpenGameArt marcadas como CC0 1.0, onde o crédito é opcional. Os originais ficaram fora do repositório. Se faltar algum arquivo, o jogo volta ao som sintetizado. Os sons de animais, da criatura e dos possuídos não mudaram.
+
+| Pacote | Autor (página) | Licença | Uso no jogo |
+| --- | --- | --- | --- |
+| [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) | bart (envio). Gravação de um projeto universitário de 2013 | CC0 1.0 na página. O zip não traz arquivo de licença | Tiros, pelas pastas do pacote: `1911` (pistola .45), `1917`, `Tikka` e `Arisaka` (rifle de ferrolho), `Nova`, `CD` e `Model 12` (escopeta), com microfone perto e longe |
+| [Handgun Reload Sound Effect](https://opengameart.org/content/handgun-reload-sound-effect) | zer0_sol | CC0 1.0 | Carregador entrando, ferrolho da pistola |
+| [Gun Reload Sound Effects](https://opengameart.org/content/gun-reload-sound-effects) | BMacZero | CC0 1.0 | Carregador saindo e entrando |
+| [2 Gun Reloads](https://opengameart.org/content/2-gun-reloads) | StarNinjas | CC0 1.0 | Carregador entrando, ferrolho |
+| [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds) | SpringySpringo | CC0 1.0 | Cartucho de rifle entrando |
+| [Shotgun Reload Sound effects](https://opengameart.org/content/shotgun-reload-sound-effects) | zer0_sol | CC0 1.0 | Cartucho de escopeta entrando |
+| [Metal Impact Sounds](https://opengameart.org/content/metal-impact-sounds) | BMacZero | CC0 1.0 | Impacto em metal (somado aos sintetizados) |
+| [15 vocal male strain/hurt/pain/jump sounds](https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds) | qubodup | CC0 1.0 (a página diz “CC0 a partir de 2024-08-30”) | Dor de homem (inimigos humanos) |
+| [Pain sounds by EmoPreben](https://opengameart.org/content/pain-sounds-by-emopreben) | EmoPreben | CC0 1.0 | Dor de homem |
+| [grunts of male death and pain](https://opengameart.org/content/grunts-male-death-and-pain) | thebardofblasphemy | CC0 1.0 | Dor curta e morte de homem |
+
+Recusados ou deixados de lado:
+
+- “Gunshot Sounds” (Tabasco): a página do OpenGameArt diz CC0, mas o `creativecommons.txt` dentro do zip diz “Copyright (c) 2009 Vincent Sevedge … CC BY 3.0”. Com as duas informações em conflito, o pacote ficou fora.
+- Kenney (kenney.nl): o site devolve HTTP 403 para downloads automáticos. Nada foi contornado. Os pacotes de áudio da Kenney são CC0 e podem ser baixados à mão, se você quiser comparar.
+- Freesound: precisa de login. Não usado.
+- Ricochete, ferrolho do rifle do inimigo e fechamento da escopeta: não achei gravação CC0 boa. Continuam sintetizados.
+
+## Candidatos CC0 de cenário (não usados no jogo)
+
+30 modelos (Poly Haven e OpenGameArt, todos CC0 1.0) em `Assets/Game/Art/Candidates/`, só para a galeria de comparação. A tabela com autor, URL, triângulos e tamanho está em `Assets/Game/Art/Candidates/CREDITS.md`. A triagem completa, com os recusados e o motivo de cada um, está em `docs/TECHNICAL/CANDIDATOS_CENARIO.md`.
