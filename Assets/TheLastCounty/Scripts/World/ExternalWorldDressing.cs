@@ -89,6 +89,12 @@ namespace TheLastCounty
                 report.AppendLine("FALHA carros da cidade: " + e.Message);
                 UnityEngine.Debug.LogError("[External] carros da cidade: " + e);
             }
+            try { CountyScenery.Place(world, report); }
+            catch (Exception e)
+            {
+                report.AppendLine("FALHA cenário CC0: " + e.Message);
+                UnityEngine.Debug.LogError("[External] cenário CC0: " + e);
+            }
             clock.Stop();
             LastPlaceMs = clock.Elapsed.TotalMilliseconds;
             Count(rootGo, ref LastTris, ref LastRenderers);
@@ -481,7 +487,7 @@ namespace TheLastCounty
             var pts = new List<Vector3>();
             foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true))
             {
-                if (!mf.gameObject.activeInHierarchy || mf.sharedMesh == null) continue;
+                if (!mf.gameObject.activeInHierarchy || mf.sharedMesh == null || !mf.sharedMesh.isReadable) continue;
                 if (HasWheel(mf.transform)) continue;
                 var v = mf.sharedMesh.vertices;
                 int step = Mathf.Max(1, v.Length / 220);

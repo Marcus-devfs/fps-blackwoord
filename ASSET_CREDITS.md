@@ -92,6 +92,6 @@ Recusados ou deixados de lado:
 - Freesound: precisa de login. Não usado.
 - Ricochete, ferrolho do rifle do inimigo e fechamento da escopeta: não achei gravação CC0 boa. Continuam sintetizados.
 
-## Candidatos CC0 de cenário (não usados no jogo)
+## Cenário CC0 do condado
 
-30 modelos (Poly Haven e OpenGameArt, todos CC0 1.0) em `Assets/Game/Art/Candidates/`, só para a galeria de comparação. A tabela com autor, URL, triângulos e tamanho está em `Assets/Game/Art/Candidates/CREDITS.md`. A triagem completa, com os recusados e o motivo de cada um, está em `docs/TECHNICAL/CANDIDATOS_CENARIO.md`.
+30 modelos (Poly Haven e OpenGameArt, todos CC0 1.0) em `Assets/Game/Art/Candidates/`. Desde a Etapa 7, 22 deles estão no mapa e no build. As 9 pessoas Mint de `Assets/Game/Art/Incoming/Characters/` (CC0 1.0) também estão no mapa, como figuras paradas. A tabela com autor, URL, triângulos e tamanho está em `Assets/Game/Art/Candidates/CREDITS.md`. A triagem completa, com os recusados e o motivo de cada um, está em `docs/TECHNICAL/CANDIDATOS_CENARIO.md`.

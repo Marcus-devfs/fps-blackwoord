@@ -8,6 +8,8 @@ Nenhum arquivo desta pasta passa de 50 MB. O repositório não usa Git LFS.
 
 Modelos estáticos, uma malha, cerca de 19 mil triângulos, sem rig. O catálogo da Mint avisa que não estão em escala real.
 
+Uso no jogo (Etapa 7): os 9 personagens Mint em pé estão no mapa como figuras paradas (`Scripts/World/CountyScenery.cs`), redimensionados para 1,78 m (homens) e 1,66 m (mulheres). As duas figuras sentadas não estão no mapa.
+
 | Arquivo | SHA-256 | Bytes | Licença |
 | --- | --- | --- | --- |
 | `farmer-in-overalls.glb` | `97bca9698297819c0c0fc8cd3fb6d7298e0d975ac85e8ee6e9a46e05398f288b` | 1861748 | CC0 1.0. Fazendeiro masculino. [página](https://mint.gg/free-3d-models/farmer-in-overalls) |

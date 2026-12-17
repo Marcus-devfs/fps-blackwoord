@@ -1,6 +1,6 @@
 # Candidatos CC0 — construções, quintal e vegetação
 
-Pasta de avaliação. **Nada daqui está no mapa nem no build.** Os arquivos só aparecem na cena `Assets/TheLastCounty/Scenes/CandidateGallery.unity`. Para gerá-la, use o menu The Last County > Galeria de candidatos CC0.
+Desde a Etapa 7, 22 destes modelos estão no mapa e no build, colocados por `Scripts/World/CountyScenery.cs`. A lista do que entrou e do que ficou de fora está em `docs/TECHNICAL/CANDIDATOS_CENARIO.md`. Todos continuam na galeria de comparação (menu The Last County > Galeria de candidatos CC0).
 
 Todos são CC0 1.0: uso comercial livre, crédito opcional. Poly Haven (`ph_*`) é glTF 1k original, sem alteração. OpenGameArt (`oga_*`) foi convertido para GLB no Blender 4.0: as texturas foram religadas (o original vem com caminhos quebrados ou soltos) e limitadas a 1024 px. Os arquivos originais não estão no repositório; a URL de cada um está na tabela.
 

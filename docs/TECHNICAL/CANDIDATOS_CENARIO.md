@@ -1,6 +1,6 @@
 # Construções, quintal e vegetação — triagem de assets CC0 (2026-12-17)
 
-Pesquisa feita para a Etapa 6. **Nada foi colocado no condado.** Os aprovados para avaliação estão em `Assets/Game/Art/Candidates/` (créditos em `Assets/Game/Art/Candidates/CREDITS.md`). A cena de comparação vem do menu The Last County > Galeria de candidatos CC0.
+Pesquisa feita para a Etapa 6. Na Etapa 7, 22 dos 30 aprovados entraram na campanha (veja "Integração no condado" no fim). Os aprovados para avaliação estão em `Assets/Game/Art/Candidates/` (créditos em `Assets/Game/Art/Candidates/CREDITS.md`). A cena de comparação vem do menu The Last County > Galeria de candidatos CC0.
 
 Como foi medido: cada arquivo foi aberto no Blender 4.0 (sem Unity), com contagem de triângulos e tamanho em metros (largura × profundidade × altura), e renderizado sob luz neutra para comparar com o estilo do Bubba (PBR realista, desgaste, sem cartoon). Na galeria da Unity, o relatório repete os números com os materiais e a memória de textura reais do glTFast/URP.
 
@@ -59,3 +59,28 @@ Como foi medido: cada arquivo foi aberto no Blender 4.0 (sem Unity), com contage
 - **Árvores (pinheiros e temperadas) CC0 prontas para jogo e realistas: não encontrei nenhuma nas fontes acessíveis.** O condado continua com os pinheiros CC-BY já importados (Vegetation Set Pine e Coniferous Forest Assets Pack, linha de referência da galeria). O caminho mais promissor seria gerar pinheiros por código, como o jogo já faz com as casas, usando cascas e folhagens CC0 do ambientCG e do Poly Haven. Isso seria uma etapa própria.
 - **Casas rurais americanas, celeiros pintados e oficinas CC0 de qualidade:** também não encontrei. As casas do jogo são procedurais e funcionais. A melhoria mais segura seria trocar os materiais por texturas CC0 do ambientCG (tábua de revestimento, telha asfáltica, chapa ondulada), sem mexer na geometria nem nos interiores.
 - **Placas de estrada, portões de fazenda e caixas de correio americanas:** nada aproveitável em CC0. Os pacotes que existem são da Kenney (bloqueada e cartoon) ou CC-BY.
+
+## Integração no condado (Etapa 7, 2026-12-17)
+
+Código: `Assets/TheLastCounty/Scripts/World/CountyScenery.cs`, chamado por `ExternalWorldDressing.Place` depois do restante da decoração e antes do NavMesh. Semente fixa (7177): o mapa é o mesmo em toda partida. Nenhuma construção funcional foi trocada ou coberta. Cada peça só entra num lugar livre: fora da pista e do acostamento, sobre o chão (raio), sem tocar outro colisor e, se for grande, em terreno plano. Peças sem lugar livre são puladas e listadas no relatório.
+
+| Onde | O quê |
+| --- | --- |
+| Fazendas (Blackwood e Ashford) | caixa d'água de madeira, galpão de lenha, armazém de tijolo perto da área industrial de Ashford |
+| Main Street de Ashford | 7 pessoas Mint em frente à delegacia, Copper Kettle, ferragens, mercado, pensão, cinema e fórum; caixotes de feira; caixas de luz |
+| Postos, oficina e quintais | tambores, caixotes, escada, pá e marreta deitadas no chão |
+| Beira de estrada | arbustos, urtiga, dente-de-leão e mato, fora do acostamento |
+| Mata | pedras com musgo, galhos secos, tocos e troncos caídos, só onde a floresta é densa |
+
+As pessoas Mint são figuras paradas, sem rig, sem diálogo e sem missão: ficam no cenário como moradores. O catálogo da Mint avisa que elas não estão em escala; o jogo as redimensiona para 1,78 m (homens) e 1,66 m (mulheres). Um balanço leve de respiração roda só a menos de 40 m.
+
+Ficaram de fora, com o motivo:
+
+- `oga_telephone_pole`: poste de 6 m, baixo demais para os EUA.
+- `ph_modular_chainlink_fence` e `ph_modular_electricity_poles`: são kits modulares; precisam de montagem ao longo de cercas e da linha de energia, que fica para uma etapa própria.
+- `ph_power_box_01`: é de parede; sem um ponto verificável em fachada.
+- `ph_rock_07`, `ph_rock_09`: pedregulhos de 10-30 cm, invisíveis na escala do mapa.
+- `ph_grass_bermuda_01`, `ph_shrub_04`: placas de grama rasteira; o jogo já tem grama própria.
+- `lilac_evening__seated_portrait` e `office-worker-sitting-at-desk` (Mint/Sketchfab): figuras sentadas que pedem um interior; ficam para quando houver um ponto de interior verificável.
+
+O teste de fumaça confere: nenhum modelo ausente no build, as 9 pessoas no mundo, pelo menos 80 peças colocadas, cada pessoa apoiada no chão (até 10 cm) e com altura adulta real. Ele também tira uma captura de cada pessoa (`20_cenario_NN_*.png`).
