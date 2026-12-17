@@ -415,3 +415,109 @@ Branch `feature/visual-assets-overhaul`, sobre `74625f9` (Etapa 8). Nada em `mai
 - `NightLightBudgetCheck`: postes acesos no centro e nenhum aceso além do raio.
 - Capturas novas, de `39_` a `46_`: Maple, Oak, saída leste de dia e de noite, Pinheiros e borracharia. Também `22_trafego_noite_farois`.
 - CI: o limite do smoke agora é configurável (`-tlcSmokeTimeout`, padrão de 1500 s, como antes). O preview Linux por software usa 2700 s, porque já levava cerca de 1450 s, e imprime as linhas de diagnóstico e todos os erros.
+
+## Região rural entre as cidades — Vale do Cedro — 2026-12-17
+
+Branch `feature/visual-assets-overhaul`. Nada em `main`, sem release.
+
+### Desenho: o mapa cresce para o sul, nada sai do lugar
+- Mover Ashford para longe quebraria cerca de 250 coordenadas no código e as chaves de interação gravadas nos saves (inclusive o do Capítulo 3). Em vez disso, o mapa ganhou uma região nova ao sul (`MinZ` −1300; área jogável até z −1195) e a viagem entre as cidades passa por ela.
+- **Rota 9 interditada** entre os entroncamentos J1 (578, 35) e J2 (650, 32): "obras de contenção da encosta" em (614, 34), com deslizamento de terra, barreiras, cones, escavadeira, giroflex e placas ("ROTA 9 INTERDITADA / DESVIO PELA ESTRADA DO VALE"). Um colisor de 96 × 9 m fecha a pista e as margens.
+- **Estrada do Vale** (3,67 km, asfalto, 8,5 m): sai de J1 logo depois do Passo do Corvo, desce a Garganta do Corvo (cânion escavado no perfil da estrada, rampa máxima de 8%), cruza o vale, volta pela margem oeste do rio Ash (Subida do Rio Ash) e reencontra a Rota 9 em J2, antes da ponte. Raio mínimo de curva: ~48 m.
+- O bloqueio antigo do Capítulo 3 em (382, 27) não mudou. A missão "Siga pela Rota 9 a leste: Passo do Corvo, ponte do rio Ash e Ashford" continua válida, e a emboscada do Passo fica no caminho, como antes.
+- **Limitação conhecida:** o marcador da missão `c3_arrive` continua apontando para a ponte. Quem segue a seta em linha reta chega às obras, onde as placas indicam o desvio. Não alterei o texto nem os marcadores das missões.
+
+### Distâncias revistas
+- **Blackwood → Ashford:** antes eram ~1,0 km entre o Passo e a ponte; agora são ~3,7 km pelo vale. Pela estimativa, a viagem completa fica em ~4,5 km e 4–5 min de direção normal. O valor medido sai no log `TLC_SMOKE c3 trip`.
+- **Ashford → fazendas (Estrada do Moinho), Blackwood → propriedades, Rota 9 → casas, missões → áreas urbanas:** iguais. Nenhum local de missão, fazenda ou casa existente foi deslocado. As fazendas dos capítulos continuam onde estavam, com seus pontos narrativos.
+- A distância que cresceu é só a do trajeto entre as cidades, que agora passa pela região rural.
+
+### Lugares (POIs) ao longo da estrada
+- Ordem a partir de J1:
+  - Mirante da Garganta;
+  - Fazenda Miller (sede, celeiro, silo, trator, cercas, feno);
+  - Casa dos Pruitt;
+  - Vila da Encruzilhada:
+    - Posto Cedro (bombas, cobertura iluminada, quiosque);
+    - Mercadinho Cedro (conveniência);
+    - Casa dos Whitlock;
+    - Lanchonete Encruzilhada;
+    - Oficina Rural do Dutch (com guincho);
+  - Fazenda Dawson;
+  - Cabana do Hollis Velho (pela Trilha da Mata do Cedro);
+  - Parada de Caminhões do Vale;
+  - Prainha do Rio Ash;
+  - Lagoa do Cedro.
+- Riachos: Riacho Fundo e Córrego do Cedro. A estrada os cruza em pontes de concreto, com tabuleiro de colisor próprio.
+- Estradas de terra até as fazendas e casas.
+- Cada lugar tem lote, acesso, estacionamento e iluminação.
+- Pontos marcados para funcionários, clientes e NPCs futuros (`WorldRefs.valleySpots`): bomba, caixa, estacionamento, caminhão, mesa, cliente, balcão, mecânico, trabalho, morador, suspeito, pesca.
+- O Posto Cedro e a Oficina do Dutch usam os mesmos serviços de combustível, conserto e guincho de `Economy`.
+- Sinalização:
+  - desvio em J1 e J2;
+  - velocidade: 50 km/h na serra e 80 km/h no vale;
+  - avisos de lugar à frente e de curva perigosa;
+  - balizadores refletivos;
+  - guard-rail do lado do rio.
+- À noite, os trechos rurais ficam escuros. Só há luz nos lugares, nas obras e no entroncamento J2.
+
+### Tráfego do vale (`RuralLife`)
+- Sedãs, picapes, SUV, van, caminhão baú, dois cavalos-mecânicos e uma viatura, nos dois sentidos, num laço que vai da Rota 9 (x 470) pelo vale até a ponte.
+  - Limites: 50 km/h na serra, até 75 km/h no vale, menos nas curvas (√(2,6·R)) e menos ainda para caminhões, com frenagem antes das curvas.
+  - Um terço dos motoristas entra no posto, no mercadinho, na lanchonete ou na oficina, para e volta à estrada. Os caminhões param na Parada de Caminhões.
+- Uma reserva troca veículos fora da vista, para dar variedade.
+- As rodas usam o mesmo `CarWheels` de Ashford: giram pela distância e esterçam pelo modelo de bicicleta. Os veículos novos (`RuralVehicles`) informam o eixo dianteiro e o entre-eixos.
+- A F-150 do jogador não foi alterada.
+- **A cena do Capítulo 3 tem prioridade:** enquanto a emboscada do Passo do Corvo está montada (`rosa_blackwood` sem `c3w_safe`), ou há inimigo a menos de 250 m do Passo, o tráfego do vale não entra no trecho da Rota 9 a oeste de J1. Os veículos fazem o retorno no entroncamento, fora da vista.
+
+### Ocorrências na estrada (`RoadEvents`)
+- Tipos: carro quebrado, acidente leve, motorista pedindo ajuda, caminhão parado, veículo abandonado, caroneiro, atividade suspeita (só à noite), patrulha e evento de fazenda.
+- **Fixas:**
+  - feno caído na entrada da Miller (de manhã);
+  - viatura na Encruzilhada (à noite);
+  - carcaça de picape perto dos Pruitt.
+- **Aleatórias:** sorteadas por peso, à frente do jogador e fora da vista, longe dos lugares, pontes e entroncamentos.
+- **Controle de repetição:**
+  - cada ocorrência tem seu tempo de espera;
+  - nenhum tipo se repete entre os 3 últimos;
+  - nunca há dois do mesmo tipo ao mesmo tempo;
+  - no máximo 2 aleatórias ativas.
+- Veículos e pessoas saem de pools pequenos, feitos uma vez.
+- Preparado para missões secundárias:
+  - cada definição tem `missionId`, `dialogueId` e `rewardId`;
+  - eventos estáticos `Started`, `Interacted` e `Ended`;
+  - `RoadEvents.Add` para registrar novas ocorrências.
+- Nada disso entra no save, e nenhuma missão ou diálogo da campanha foi alterado.
+
+### Desempenho
+- O terreno passou a 2049² de altura e 2048² de pintura, porque o mapa ficou maior. O tempo de geração sai no log `[Terrain]`.
+- A pintura e as estradas são calculadas só dentro da caixa de cada trecho.
+- O NavMesh continua só no condado antigo. A vegetação do vale usa uma sequência aleatória própria, então o condado antigo continua igual.
+- Os lugares do vale são escondidos a mais de 450 m e as luzes internas a mais de 150 m.
+- Tráfego por distância:
+  - atualização completa até 350 m;
+  - a cada 4 quadros até 900 m;
+  - grosseira além disso;
+  - invisível depois de 600 m;
+  - faróis só perto da câmera.
+
+### Testes novos no smoke (reprovam o build)
+- **`TravelCheck` (Capítulo 3):**
+  - amostra a Rota 9 (sem o trecho interditado) e a Estrada do Vale inteira a cada 3 m, procurando buracos, degraus e tabuleiros de ponte;
+  - confirma que as obras fecham a pista;
+  - leva a F-150 do Passo pelo cânion, pelo vale, pela subida do Ash e pela ponte até Ashford, com piloto automático, respeitando o tráfego;
+  - mede o tempo e a velocidade média e estima a viagem completa entre as cidades (`TLC_SMOKE c3 trip`).
+- **`RuralCheck`:**
+  - lugares, pontos e pontes;
+  - construções no chão e fora do asfalto;
+  - obras barrando a F-150 pelos dois lados;
+  - tráfego nos dois sentidos, com caminhões, rodas girando e esterçando e entradas nos lugares;
+  - cada tipo de ocorrência montado no acostamento, no chão e fora da pista;
+  - doze sorteios sem repetição;
+  - streaming por distância;
+  - faróis à noite e orçamento de luzes;
+  - tempo de quadro no vale (`perf vale_*`).
+- **Capturas:**
+  - `60_`–`6x_`: cada ocorrência;
+  - `70_`–`83_`: estrada à noite com faróis, vila de noite e de dia, vista aérea, Garganta, Parada de Caminhões, ponte do riacho, obras de dia e de noite, Dawson, Dutch, lagoa, desvio J1.
+- **CI Mac:** o smoke ficou cerca de 9 min mais longo. O jogo recebe `-tlcSmokeTimeout 2400`; o script mata o processo aos 2500 s, e o job tem limite de 75 min.
