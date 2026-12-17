@@ -9,7 +9,7 @@ namespace TheLastCounty
     public enum Surface { Grass, Dirt, Gravel, Wood, Concrete, Metal, Flesh, Creature, Hay, Tile, Asphalt }
 
     /// <summary>All game audio, synthesized procedurally at startup (no placeholder/missing sounds).</summary>
-    public class SoundBank : MonoBehaviour
+    public partial class SoundBank : MonoBehaviour
     {
         public static SoundBank I;
 
@@ -66,6 +66,7 @@ namespace TheLastCounty
                 () => { EngineIdle = MakeEngine(false); EngineLoad = MakeEngine(true); TireRoll = MakeTireRoll(); },
                 () => { EngineStart = MakeEngineStart(); CarDoorOpen = MakeCarDoor(false); CarDoorClose = MakeCarDoor(true); CarCrash = MakeCarCrash(); },
                 () => { PlayerHurt = MakeVoice("hurt", 0.35f, 130f, 4); PlayerDeath = MakeVoice("pdeath", 1.2f, 110f, 2); Medkit = MakeMedkit(); Locked = MakeLocked(); Burn = MakeBurn(); },
+                () => { LoadRecorded(); },
             };
             for (int i = 0; i < steps.Count; i++)
             {

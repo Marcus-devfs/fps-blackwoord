@@ -17,6 +17,7 @@ namespace TheLastCounty
         static void AutoCreate()
         {
             if (FindAnyObjectByType<GameBootstrap>() != null) return;
+            if (FindAnyObjectByType<EnemyWeaponLab>() != null) return;   // standalone test bench: no game boot, no saves
             new GameObject("GameBootstrap").AddComponent<GameBootstrap>();
         }
 

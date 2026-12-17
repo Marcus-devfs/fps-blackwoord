@@ -210,3 +210,38 @@ Laboratório de mãos: `linux-preview` com a opção `hands` publica o release `
 - Tom de pele dos braços em primeira pessoa é pálido (material da Harper), não foi alterado.
 - Faixa de asfalto virada para baixo (todas as estradas) continua pendente (ver Etapa 4).
 - Decisões e finais dos capítulos não são jogados automaticamente pelo smoke; casos do capítulo 3 ficam abertos no smoke.
+
+## Etapa 6 — Armas dos inimigos, áudio gravado e candidatos de cenário — 2026-12-17
+
+Branch `feature/visual-assets-overhaul`, sobre `df006b7` (personagens e sons do Mint, do Cursor). Commits autorizados pelo usuário em 2026-12-17.
+
+### Armas dos inimigos (`Enemies/EnemyGunHold.cs`)
+- Os homens armados (Gunman, Guard, GangBoss, PossessedGunner) seguram a mesma pistola, escopeta ou rifle do jogador, construída por `Pistol.Init`/`LongGun.Init` e limpa para o mundo (sem flash, luz, braços de caixa, scripts nem colisores). O revólver de caixas ficou só como reserva.
+- A arma não fica presa ao pulso. Ela é posicionada por um soquete no corpo, orientado pela linha de visada: na pistola, a mira fica 42 cm à frente do olho direito; nas armas longas, a coronha vai no bolso do ombro direito. Em pronto baixo, a pistola fica no peito com o cano para baixo, e a arma longa atravessa o corpo. As duas mãos alcançam os pontos de empunhadura da própria arma (GripR/GripL) por IK de dois ossos no padrão do `FpsArms`. A mão de apoio protrai a clavícula quando não alcança, e os dedos usam `FpsArms.Curl`.
+- O tronco gira para o alvo e se inclina com a elevação. Nas armas longas o corpo fica de lado (16–30°) e a cabeça desce na coronha. O recuo gira em volta do punho (pistola 16°, rifle 7°, escopeta 11°).
+- Munição de verdade: 7, 5 e 2 tiros. O rifle passa o ferrolho depois de cada tiro, e a arma vazia é recarregada. Recargas animadas: pistola (carregador ao quadril, poço, ferrolho), rifle (ferrolho e três idas à cartucheira) e escopeta (bolso e culatra, duas vezes). Há sons 3D em cada passo. Quando há uma pausa, a arma pela metade é completada.
+- A IA, o dano, o acerto e o alcance não mudaram. O tiro sai do cano real (`rig.muzzle`). A única mudança de ritmo é que o `cooldown` espera o ferrolho e a recarga da arma vazia. Para a escopeta, isso significa uma pausa a cada dois tiros.
+- Na morte, a arma cai com física e some em 75 s (layer 2, não bloqueia tiros nem interação).
+- O `HumanAnimator` ganhou `evalFrame`. Com ele, o IK não se acumula nos quadros em que o LOD de distância não reavalia o mocap.
+
+### Cena de teste
+- Menu The Last County > Laboratório de armas dos inimigos (`Editor/EnemyWeaponLabScene.cs`). Gera `Scenes/EnemyWeaponLab.unity` e dá Play. São 15 homens: 3 armas × 5 estados (pronto baixo, mirando, atirando, recarregando, andando). Não sobe o jogo nem toca em save, porque o `GameBootstrap` ignora a cena. Fora do build.
+- Smoke `-tlcEnemyLab` (`Core/SmokeTestEnemies.cs`). No `linux-preview`, a opção `enemies` publica o release `linux-enemies` com 3 vistas por homem, linhas, um ciclo completo de recarga e o erro mão→empunhadura e o desvio da mira no log.
+
+### Áudio (`Audio/SoundBankRecorded.cs`, `Resources/Audio/`, 78 OGG, 2,1 MB)
+- Tiro próprio por arma, com variações sem repetir a anterior. O jogador ouve em estéreo; os NPCs, em 3D (pistola 4–130 m, escopeta 5–170 m, rifle 6–260 m).
+- Recargas gravadas: carregador, ferrolho e cartucho. Impacto de metal gravado. Ricochete sintetizado em metal (40%) e concreto (20%).
+- Inimigos humanos usam dor e morte de voz humana. Criatura, possuídos e animais ficaram como estavam.
+- Fontes, licenças e a lista arquivo por arquivo estão em `ASSET_CREDITS.md` e `docs/TECHNICAL/AUDIO_SOURCES.md`.
+
+### Construções e vegetação (só avaliação)
+- 30 candidatos CC0 ficam em `Assets/Game/Art/Candidates/` (Poly Haven e OpenGameArt), com `CREDITS.md`. A galeria fica no menu The Last County > Galeria de candidatos CC0 (`Editor/CandidateGalleryBuilder.cs`). Ela põe Bubba como escala e os pinheiros CC-BY já existentes como referência, e grava o relatório e as fotos em `Logs/candidate-gallery/`. Nada foi colocado no condado.
+
+### Testes novos no smoke (reprovam o build)
+- `AudioCheck`: os 78 clipes gravados carregaram e são válidos, e há tiro gravado para cada arma.
+- `CombatCheck` (história completa e laboratório): um guarda de Voss com cada arma, a 14 m, agressivo. Cada um tem de atirar pelo menos duas vezes pela IA real (cooldown, ferrolho, recarga), manter a mão direita a até 5 cm e a esquerda a até 6 cm da empunhadura com a arma erguida, apontar o cano a até 8° do alvo e soltar a arma ao morrer.
+- CI desta branch: `build-macos` e `linux-preview` deixam o app, os logs e as capturas como artefatos da execução. Os releases `mac-latest` e `linux-*` só são substituídos a partir de main, master e claude/**.
+
+### Verificação
+- Compilação conferida fora da Unity com DLLs de referência da Unity 2021.3 e do UnityEditor 2021.1. Os erros que sobram são iguais aos da base: só APIs da Unity 6 que essas DLLs não têm.
+- **Não executado**: nenhuma Unity rodou nesta etapa. O IK, as capturas e o áudio em jogo ainda precisam do Editor no Mac ou do CI (`linux-preview` com `enemies`).
