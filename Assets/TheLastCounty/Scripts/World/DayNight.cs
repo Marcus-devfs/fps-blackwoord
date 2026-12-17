@@ -267,8 +267,20 @@ namespace TheLastCounty
             if (wantLights != lightsOn)
             {
                 lightsOn = wantLights;
-                foreach (var l in Props.NightLights) if (l != null) l.enabled = wantLights;
+                foreach (var l in Props.NightLights) if (l != null) l.enabled = wantLights && Near(l, cam);
                 foreach (var r in Props.NightEmissives) if (r != null) r.enabled = wantLights;
+                lightCullT = 0.5f;
+            }
+            // light budget: at night only the lamps near the camera cast real light; the far ones keep their glowing bulb
+            // (the bigger county has many more street lamps, and each is a real-time light)
+            if (lightsOn && cam != null)
+            {
+                lightCullT -= Time.unscaledDeltaTime;
+                if (lightCullT <= 0f)
+                {
+                    lightCullT = 0.5f;
+                    foreach (var l in Props.NightLights) if (l != null) { bool on = Near(l, cam); if (l.enabled != on) l.enabled = on; }
+                }
             }
 
             PostFX.I?.SetNight(n);
@@ -280,6 +292,11 @@ namespace TheLastCounty
                 probe.RenderProbe();
             }
         }
+
+        float lightCullT;
+        /// <summary>Lamps farther than this from the camera are switched off at night (their bulbs still glow).</summary>
+        public const float LampLightRange = 150f;
+        static bool Near(Light l, Camera cam) => cam == null || (l.transform.position - cam.transform.position).sqrMagnitude < LampLightRange * LampLightRange;
 
         public string ClockText()
         {

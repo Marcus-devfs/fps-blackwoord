@@ -26,6 +26,53 @@ namespace TheLastCounty
         {
             public GameObject go; public Vector3[] pts; public float[] waits; public int idx; public float speed, cur, wait, yaw;
             public Func<bool> active; public AudioSource engine;
+            public Light head; public GameObject glow;   // night headlights, made the first time it gets dark
+        }
+
+        /// <summary>Traffic cars light up from dusk: one spot light per car (only near the camera) and glowing lamps.</summary>
+        static void Headlights(RoadCar c, bool on)
+        {
+            if (c.head == null)
+            {
+                if (!on) return;
+                // the front of the car, from the meshes it is drawn with (the pack shells are fitted to the car root)
+                float front = 2.2f, top = 0.7f, half = 0.8f;
+                bool any = false;
+                foreach (var mf in c.go.GetComponentsInChildren<MeshFilter>())
+                {
+                    var r = mf.GetComponent<Renderer>();
+                    if (r == null || !r.enabled || mf.sharedMesh == null) continue;
+                    var b = mf.sharedMesh.bounds;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        Vector3 corner = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                        Vector3 l = c.go.transform.InverseTransformPoint(mf.transform.TransformPoint(corner));
+                        if (!any) { front = l.z; half = Mathf.Abs(l.x); any = true; }
+                        else { front = Mathf.Max(front, l.z); half = Mathf.Max(half, Mathf.Abs(l.x)); }
+                    }
+                }
+                if (!any || front < 1.2f || front > 3.5f) front = 2.2f;
+                half = Mathf.Clamp(half, 0.6f, 1.1f);
+                var lgo = new GameObject("TrafficHeadlight");
+                lgo.transform.SetParent(c.go.transform, false);
+                lgo.transform.localPosition = new Vector3(0f, top, front + 0.15f);
+                lgo.transform.localRotation = Quaternion.Euler(6f, 0f, 0f);
+                var l2 = lgo.AddComponent<Light>();
+                l2.type = LightType.Spot; l2.range = 30f; l2.spotAngle = 75f; l2.innerSpotAngle = 35f; l2.intensity = 45f;
+                l2.color = new Color(1f, 0.93f, 0.78f); l2.shadows = LightShadows.None;
+                c.head = l2;
+                c.glow = new GameObject("TrafficLampGlow");
+                c.glow.transform.SetParent(c.go.transform, false);
+                foreach (float sx in new[] { -1f, 1f })
+                {
+                    Prim.Part(c.glow.transform, PrimitiveType.Cube, new Vector3(sx * (half - 0.25f), top, front + 0.01f), new Vector3(0.26f, 0.12f, 0.03f), WM.Headlight, null, "headlamp", false);
+                }
+            }
+            if (c.glow.activeSelf != on) c.glow.SetActive(on);
+            bool lit = on;
+            var cam = Camera.main;
+            if (lit && cam != null) lit = (cam.transform.position - c.go.transform.position).sqrMagnitude < DayNight.LampLightRange * DayNight.LampLightRange;
+            if (c.head.enabled != lit) c.head.enabled = lit;
         }
 
         readonly List<Walker> walkers = new List<Walker>();
@@ -324,6 +371,7 @@ namespace TheLastCounty
             bool on = c.active();
             if (on != c.go.activeSelf) c.go.SetActive(on);
             if (!on) return;
+            Headlights(c, DayNight.I != null && DayNight.I.Night01 > 0.3f);
             if (c.wait > 0f) { c.wait -= dt; c.cur = 0f; if (c.engine != null) c.engine.pitch = 0.8f; return; }
             Vector3 pos = c.go.transform.position;
             Vector3 tgt = c.pts[c.idx];
