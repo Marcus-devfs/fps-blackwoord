@@ -186,6 +186,7 @@ namespace TheLastCounty
                 var shell = c.transform.Find("ExternalShell");
                 if (shell == null) continue;
                 Vector3 mn = Vector3.one * 1e9f, mx = -Vector3.one * 1e9f;
+                var bodyPts = new System.Collections.Generic.List<Vector3>();
                 foreach (var r in shell.GetComponentsInChildren<MeshRenderer>())
                 {
                     var mf = r.GetComponent<MeshFilter>();
@@ -200,6 +201,7 @@ namespace TheLastCounty
                         {
                             var q = c.transform.InverseTransformPoint(r.transform.TransformPoint(vs[k]));
                             mn = Vector3.Min(mn, q); mx = Vector3.Max(mx, q);
+                            bodyPts.Add(q);
                         }
                         continue;
                     }
@@ -212,9 +214,24 @@ namespace TheLastCounty
                     }
                 }
                 float len = mx.z - mn.z, wid = mx.x - mn.x;
-                bool ok = len > wid * 1.6f;
+                // the body's own axis (direction of least width, +-15 deg around the nose) and which end is the hood
+                float yawErr = 0f, hoodTop = 0f, rearTop = 0f;
+                if (bodyPts.Count > 16)
+                {
+                    float bestW = float.MaxValue;
+                    for (int st = -60; st <= 60; st++)
+                    {
+                        float tr = st * 0.25f * Mathf.Deg2Rad, nx = Mathf.Cos(tr), nz = -Mathf.Sin(tr), lo = float.MaxValue, hi = float.MinValue;
+                        foreach (var q in bodyPts) { float w = q.x * nx + q.z * nz; if (w < lo) lo = w; if (w > hi) hi = w; }
+                        if (hi - lo < bestW - 1e-4f) { bestW = hi - lo; yawErr = st * 0.25f; }
+                    }
+                    float slab = len * 0.12f; hoodTop = float.MinValue; rearTop = float.MinValue;
+                    foreach (var q in bodyPts) { if (q.z > mx.z - slab) hoodTop = Mathf.Max(hoodTop, q.y); if (q.z < mn.z + slab) rearTop = Mathf.Max(rearTop, q.y); }
+                }
+                bool ok = len > wid * 1.6f && Mathf.Abs(yawErr) <= 1.5f && (bodyPts.Count <= 16 || hoodTop < rearTop);
                 if (ok) aligned++;
-                Debug.Log("TLC_SMOKE traffic body " + c.name + " length=" + len.ToString("0.00") + " width=" + wid.ToString("0.00") + " alongNose=" + ok);
+                Debug.Log("TLC_SMOKE traffic body " + c.name + " length=" + len.ToString("0.00") + " width=" + wid.ToString("0.00") + " yawErr=" + yawErr.ToString("0.0")
+                    + "deg hoodTop=" + hoodTop.ToString("0.00") + " rearTop=" + rearTop.ToString("0.00") + " alongNose=" + ok);
             }
             // wheels: roll while the car moves, the front pair steers in the bends
             var rolled = new System.Collections.Generic.Dictionary<GameObject, float>();
@@ -250,7 +267,7 @@ namespace TheLastCounty
             }
             Debug.Log("TLC_SMOKE traffic cars=" + cars.Count + " day=" + day + " shells=" + shells + " solid=" + colliders + " moved=" + movers
                 + " aligned=" + aligned + " rigged=" + rigged + " rolling=" + rolling + " steering=" + steering + " swapped=" + ExternalWorldDressing.LastTrafficSwapped);
-            if (aligned < shells) Debug.LogError("TLC_SMOKE traffic: " + (shells - aligned) + " carro(s) com a carroceria atravessada na rota");
+            if (aligned < shells) Debug.LogError("TLC_SMOKE traffic: " + (shells - aligned) + " carro(s) com a carroceria fora do eixo do nariz (de lado, inclinada ou de ré)");
             if (rigged < shells) Debug.LogError("TLC_SMOKE traffic: " + (shells - rigged) + " carro(s) sem as 4 rodas montadas (2 dianteiras)");
             if (rolling < movers) Debug.LogError("TLC_SMOKE traffic: " + (movers - rolling) + " carro(s) andando com as rodas paradas");
             if (movers > 0 && steering == 0) Debug.LogError("TLC_SMOKE traffic: nenhuma roda dianteira esterçou em 60 s de rota");
