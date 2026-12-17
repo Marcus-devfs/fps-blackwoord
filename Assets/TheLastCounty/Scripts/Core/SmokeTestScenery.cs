@@ -79,19 +79,27 @@ namespace TheLastCounty
             foreach (var n in list) start[n] = n.transform.position;
             if (list.Count < 9) Debug.LogError("TLC_SMOKE workers: só " + list.Count + " de 9 trabalhadores em Ashford");
             // let the routines run: every worker should have left the first spot (walks between stops of 3-25 s)
+            // farthest each one got from the first spot: a short beat can bring someone back to where they started
+            // (Claire Dunmore's pension loop ends at its first stop), which is not standing still
             float moved = 0f; int movers = 0;
+            var far = new System.Collections.Generic.Dictionary<NpcCharacter, float>();
+            foreach (var n in list) far[n] = 0f;
             for (int k = 0; k < 6; k++)
             {
                 if (PlayerController.I != null) PlayerController.I.Teleport(WorldMap.Ground(new Vector2(890f, 20f), 0.1f), 90f);
-                yield return GameWait(15f);
+                for (int q = 0; q < 30; q++)
+                {
+                    yield return GameWait(0.5f);
+                    foreach (var n in list) if (n != null) far[n] = Mathf.Max(far[n], Vector3.Distance(n.transform.position, start[n]));
+                }
             }
             foreach (var n in list)
             {
                 if (n == null) continue;
-                float d = Vector3.Distance(n.transform.position, start[n]);
+                float d = far[n];
                 bool human = n.human != null && n.human.body != null && n.human.enabled;
                 bool drawn = false; foreach (var r in n.GetComponentsInChildren<SkinnedMeshRenderer>()) if (r.enabled && r.sharedMesh != null) drawn = true;
-                Debug.Log("TLC_SMOKE workers " + n.npcName + " humano=" + human + " pele=" + drawn + " andou=" + d.ToString("0.0") + "m ativo=" + n.gameObject.activeInHierarchy);
+                Debug.Log("TLC_SMOKE workers " + n.npcName + " humano=" + human + " pele=" + drawn + " andou=" + d.ToString("0.0") + "m (máx.) agora=" + Vector3.Distance(n.transform.position, start[n]).ToString("0.0") + "m ativo=" + n.gameObject.activeInHierarchy);
                 if (!human || !drawn) Debug.LogError("TLC_SMOKE workers: " + n.npcName + " sem corpo MakeHuman animado");
                 if (d > 1.5f) movers++;
                 moved += d;
