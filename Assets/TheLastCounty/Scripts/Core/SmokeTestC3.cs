@@ -251,6 +251,15 @@ namespace TheLastCounty
             yield return Shot("35_voss_estate", G(WorldMap.VossEstate + new Vector2(6f, -50f)), G(WorldMap.VossEstate + new Vector2(0f, 10f)), 16f);
             yield return Shot("36_ashford_gas", G(new Vector2(790f, 22f)), G(new Vector2(806f, 6f)), 12f);
             yield return Shot("37_hollow_creek", G(WorldMap.HollowCreek + new Vector2(-20f, -30f)), G(WorldMap.HollowCreek), 15f);
+            // Fase 2: the new streets, the east exit and Blackwood's back street, by day and by night
+            Aerial(dir, "39_aerial_expansao_ashford", G(new Vector2(905f, -110f)) + new Vector3(0f, 95f, 0f), G(new Vector2(910f, 20f)));
+            yield return Shot("40_rua_maple", G(new Vector2(958f, -36f)), G(new Vector2(880f, -30f)), 10f);
+            yield return Shot("41_rua_oak", G(new Vector2(842f, 60f)), G(new Vector2(930f, 72f)), 16f);
+            yield return Shot("42_saida_leste_dia", G(new Vector2(1005f, 18f)), G(new Vector2(1045f, 22f)), 13f);
+            yield return Shot("43_saida_leste_noite", G(new Vector2(1005f, 18f)), G(new Vector2(1045f, 22f)), 22f);
+            yield return Shot("44_rua_maple_noite", G(new Vector2(958f, -36f)), G(new Vector2(880f, -30f)), 22.5f);
+            yield return Shot("45_blackwood_pinheiros", G(new Vector2(46f, -26f)), G(new Vector2(78f, -46f)), 11f);
+            yield return Shot("46_borracharia_rota9", G(new Vector2(312f, 24f)), G(new Vector2(334f, 8f)), 15f);
             if (R.ashDiner != null) yield return Shot("38_copper_kettle", R.ashDiner.TransformPoint(new Vector3(6f, 0.2f, -4.6f)), R.ashDiner.TransformPoint(new Vector3(-4f, 1.2f, 3f)), 9f);
             GroundAudit("ashford_tour");
             DayNight.I?.SetHour(9f);

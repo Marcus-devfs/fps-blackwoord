@@ -35,9 +35,11 @@ namespace TheLastCounty
                 if (any && (b.size.y < 1.55f || b.size.y > 1.88f)) Debug.LogError("TLC_SMOKE scenery pessoa " + t.name + " com altura irreal " + b.size.y.ToString("0.00") + " m");
             }
             PiecesGroundCheck();
+            ExpansionCheck();
             GunsLookCheck();
             yield return WorkersCheck(dir);
             yield return TrafficCheck(dir);
+            yield return NightLightBudgetCheck();
 
             if (string.IsNullOrEmpty(dir) || PlayerController.I == null) yield break;
             System.IO.Directory.CreateDirectory(dir);
@@ -246,6 +248,9 @@ namespace TheLastCounty
             }
             if (colliders < day) Debug.LogError("TLC_SMOKE traffic: carro em circulação sem colisor");
             if (movers < day - 1) Debug.LogError("TLC_SMOKE traffic: só " + movers + " de " + day + " carros andaram em 20 s");
+            yield return HeadlightsCheck(cars, dir);
+            DayNight.I?.SetHour(11f);
+            yield return GameWait(1f);
             if (string.IsNullOrEmpty(dir) || PlayerController.I == null) yield break;
             System.IO.Directory.CreateDirectory(dir);
             int i = 0;
@@ -259,6 +264,42 @@ namespace TheLastCounty
                 string name = "22_trafego_" + (i++).ToString("00");
                 Capture(System.IO.Path.Combine(dir, name + ".png"));
                 Debug.Log("TLC_SMOKE traffic shot " + name);
+            }
+        }
+
+        /// <summary>At night the cars still on the road (the patrol car) drive with their headlights on.</summary>
+        static IEnumerator HeadlightsCheck(System.Collections.Generic.List<GameObject> cars, string dir)
+        {
+            if (DayNight.I == null || PlayerController.I == null) yield break;
+            DayNight.I.SetHour(22.5f);
+            yield return GameWait(1.5f);
+            int night = 0, lit = 0;
+            GameObject shown = null;
+            foreach (var c in cars)
+            {
+                if (c == null || !c.activeSelf) continue;
+                night++;
+                Vector3 p = c.transform.position, f = c.transform.forward;
+                Vector3 at = WorldMap.Ground(new Vector2(p.x + f.x * 14f + c.transform.right.x * 3f, p.z + f.z * 14f + c.transform.right.z * 3f), 0.1f);
+                PlayerController.I.Teleport(at, Mathf.Atan2(p.x - at.x, p.z - at.z) * Mathf.Rad2Deg);
+                yield return GameWait(0.6f);
+                var h = c.transform.Find("TrafficHeadlight");
+                var l = h != null ? h.GetComponent<Light>() : null;
+                var g = c.transform.Find("TrafficLampGlow");
+                bool on = l != null && l.enabled && g != null && g.gameObject.activeSelf;
+                if (on) { lit++; if (shown == null) shown = c; }
+                Debug.Log("TLC_SMOKE traffic night " + c.name + " headlight=" + (l != null) + " on=" + on + " at=" + c.transform.position.ToString("0"));
+            }
+            Debug.Log("TLC_SMOKE traffic night cars=" + night + " headlightsOn=" + lit);
+            if (lit < night) Debug.LogError("TLC_SMOKE traffic: " + (night - lit) + " carro(s) circulando à noite sem faróis");
+            if (shown != null && !string.IsNullOrEmpty(dir))
+            {
+                System.IO.Directory.CreateDirectory(dir);
+                Vector3 p = shown.transform.position, f = shown.transform.forward;
+                Vector3 at = WorldMap.Ground(new Vector2(p.x + f.x * 16f + shown.transform.right.x * 4f, p.z + f.z * 16f + shown.transform.right.z * 4f), 0.1f);
+                PlayerController.I.Teleport(at, Mathf.Atan2(p.x - at.x, p.z - at.z) * Mathf.Rad2Deg);
+                yield return Wait(0.4f);
+                Capture(System.IO.Path.Combine(dir, "22_trafego_noite_farois.png"));
             }
         }
 
