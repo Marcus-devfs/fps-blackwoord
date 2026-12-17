@@ -36,6 +36,7 @@ namespace TheLastCounty
         Vector3 posVel, rotVel;
         float slideT, lastShot = -10f, reloadT, meleeT, meleeCooldown, flashT, aimT, sprintT, equipT = 1f;
         float spread;
+        bool recordedReload;          // recorded magazine/slide foley instead of the synthesized reload
         Vector2 sway;
         bool slideLocked;
         float viewFovBase = 55f;
@@ -252,6 +253,8 @@ namespace TheLastCounty
                 else if (reloadT >= 0.5f && reloadT < 0.8f) magY = -Mathf.SmoothStep(0.25f, 0f, (reloadT - 0.5f) / 0.3f);
                 mag.localPosition = new Vector3(0, magY, magY * 0.25f);
                 mag.gameObject.SetActive(!(reloadT > 0.45f && reloadT < 0.52f));
+                if (recordedReload && reloadT > 0.62f && reloadT - dt <= 0.62f) AudioManager.UI(AudioManager.Pick(SoundBank.I.MagIn), 0.85f);
+                if (recordedReload && rackOnReload && SoundBank.I.SlideRack.Length > 0 && reloadT > 1.08f && reloadT - dt <= 1.08f) AudioManager.UI(AudioManager.Pick(SoundBank.I.SlideRack), 0.8f);
                 if (reloadT > 0.8f && reloadT - dt <= 0.8f)
                 {
                     int need = MagSize - Mag;
@@ -349,7 +352,7 @@ namespace TheLastCounty
             Vector3 dir = Quaternion.Euler(Random.Range(-sp, sp) * 0.5f, Random.Range(-sp, sp) * 0.5f, 0) * cam.forward;
             spread = Mathf.Min(spread + 1.2f, 4f);
 
-            AudioManager.UI(SoundBank.I?.Gunshot, 0.95f, Random.Range(0.95f, 1.05f));
+            AudioManager.UI(SoundBank.I != null ? SoundBank.I.PlayerShot(NpcGun.Pistol) : null, 0.95f, Random.Range(0.97f, 1.03f));
             GameEvents.MakeNoise(owner.transform.position, 70f);
             slideT = 1f;
             if (Mag == 0) slideLocked = true;
@@ -419,7 +422,9 @@ namespace TheLastCounty
         {
             if (Reloading || Mag >= MagSize || owner.Inv.AmmoReserve <= 0) return;
             Reloading = true; reloadT = 0f; rackOnReload = slideLocked;
-            AudioManager.UI(SoundBank.I?.Reload, 0.85f);
+            recordedReload = SoundBank.I != null && SoundBank.I.HasRecordedPistolReload;
+            if (recordedReload) AudioManager.UI(AudioManager.Pick(SoundBank.I.MagOut), 0.8f);
+            else AudioManager.UI(SoundBank.I?.Reload, 0.85f);
         }
 
         void StartMelee()

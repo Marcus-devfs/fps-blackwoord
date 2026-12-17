@@ -378,7 +378,7 @@ namespace TheLastCounty
                     if (Mag < MagSize && Reserve > 0)
                     {
                         Mag++; TakeReserve(1);
-                        AudioManager.UI(SoundBank.I?.ShellInsert, 0.6f, Random.Range(0.95f, 1.05f));
+                        AudioManager.UI(SoundBank.I != null ? SoundBank.I.PlayerShellIn(kind == Kind.Shotgun) : null, 0.6f, Random.Range(0.95f, 1.05f));
                     }
                     if (Mag >= MagSize || Reserve <= 0)
                     {
@@ -487,7 +487,7 @@ namespace TheLastCounty
             GameEvents.Add("shots_fired");
             var cam = owner.cam.transform;
             float sp = Mathf.Lerp(spreadHip, spreadAds, aimT) + owner.Speed01 * (kind == Kind.Rifle ? 3f : 1.5f) * (1f - aimT * 0.6f);
-            AudioManager.UI(kind == Kind.Shotgun ? SoundBank.I?.ShotgunBlast : SoundBank.I?.RifleShot, 1f, Random.Range(0.96f, 1.04f));
+            AudioManager.UI(SoundBank.I != null ? SoundBank.I.PlayerShot(kind == Kind.Shotgun ? NpcGun.Shotgun : NpcGun.Rifle) : null, 1f, Random.Range(0.98f, 1.02f));
             GameEvents.MakeNoise(owner.transform.position, kind == Kind.Shotgun ? 80f : 120f);
             flashT = 0.06f;
             flashQuad.transform.localRotation = Quaternion.Euler(0, 0, Random.Range(0, 360f));

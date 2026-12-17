@@ -36,6 +36,7 @@ namespace TheLastCounty
         Vector3 home; Vector3[] patrol; int patrolIdx; float waitT;
         Vector3 lastKnown; float lostT, perceiveT, repathT, attackT = -1f, cooldown, staggerT, leapT, chargeT, retreatT, voiceT, recentDamage, deadT;
         bool hitApplied; bool alerted;
+        float gunBusy;
         Vector3 leapFrom, leapTo;
         AudioSource voice;
         PlayerController player;
@@ -81,7 +82,7 @@ namespace TheLastCounty
                     e.maxHealth = 95f; e.walkSpeed = 1.3f; e.runSpeed = 4.6f; e.attackRange = 1.8f; e.attackDamage = 14f; e.attackTime = 1.0f; e.sightRange = 26f;
                     break;
                 case EnemyType.PossessedGunner:
-                    e.rig = EnemyBodies.BuildHuman(go.transform, "gunner", 1.0f, false, true, false) ?? EnemyBodies.BuildPossessed(go.transform, Random.Range(0, 4), true);
+                    e.rig = EnemyBodies.BuildHuman(go.transform, "gunner", 1.0f, false, true, false, false, NpcGun.Pistol) ?? EnemyBodies.BuildPossessed(go.transform, Random.Range(0, 4), true);
                     e.maxHealth = 90f; e.walkSpeed = 1.3f; e.runSpeed = 3.8f; e.attackRange = 22f; e.attackDamage = 11f; e.attackTime = 0.6f; e.ranged = true; e.sightRange = 36f;
                     break;
                 case EnemyType.Boss:
@@ -94,24 +95,47 @@ namespace TheLastCounty
                     e.maxHealth = 110f; e.walkSpeed = 1.5f; e.runSpeed = 5.0f; e.attackRange = 1.9f; e.attackDamage = 15f; e.attackTime = 0.9f; e.sightRange = 30f;
                     break;
                 case EnemyType.Gunman:
-                    e.rig = EnemyBodies.BuildHuman(go.transform, "thug" + Random.Range(0, 3), 1.0f, false, true, false, true) ?? EnemyBodies.BuildPossessed(go.transform, Random.Range(0, 4), true);
+                    e.rig = EnemyBodies.BuildHuman(go.transform, "thug" + Random.Range(0, 3), 1.0f, false, true, false, true, GunFor(type)) ?? EnemyBodies.BuildPossessed(go.transform, Random.Range(0, 4), true);
                     e.maxHealth = 100f; e.walkSpeed = 1.4f; e.runSpeed = 4.2f; e.attackRange = 24f; e.attackDamage = 10f; e.attackTime = 0.65f; e.ranged = true; e.sightRange = 38f;
                     break;
                 // ---- Malcolm Voss's men (chapter 3): veterans who use cover, flank and hold their ground
                 case EnemyType.Guard:
-                    e.rig = EnemyBodies.BuildHuman(go.transform, Random.value < 0.5f ? "guard0" : "guard1", 1.0f, false, true, false, true)
-                        ?? EnemyBodies.BuildHuman(go.transform, "thug" + Random.Range(0, 3), 1.0f, false, true, false, true) ?? EnemyBodies.BuildPossessed(go.transform, Random.Range(0, 4), true);
+                    {
+                        var gk = GunFor(type);
+                        e.rig = EnemyBodies.BuildHuman(go.transform, Random.value < 0.5f ? "guard0" : "guard1", 1.0f, false, true, false, true, gk)
+                            ?? EnemyBodies.BuildHuman(go.transform, "thug" + Random.Range(0, 3), 1.0f, false, true, false, true, gk) ?? EnemyBodies.BuildPossessed(go.transform, Random.Range(0, 4), true);
+                    }
                     e.maxHealth = 150f; e.walkSpeed = 1.5f; e.runSpeed = 4.6f; e.attackRange = 30f; e.attackDamage = 12f; e.attackTime = 0.55f; e.ranged = true; e.sightRange = 42f;
                     e.tactical = true; e.veteran = true;
                     break;
                 case EnemyType.GangBoss:
-                    e.rig = EnemyBodies.BuildHuman(go.transform, "lyle", 1.0f, false, true, false, true) ?? EnemyBodies.BuildPossessed(go.transform, 0, true);
+                    e.rig = EnemyBodies.BuildHuman(go.transform, "lyle", 1.0f, false, true, false, true, GunFor(type)) ?? EnemyBodies.BuildPossessed(go.transform, 0, true);
                     e.maxHealth = 480f; e.walkSpeed = 1.6f; e.runSpeed = 4.4f; e.attackRange = 28f; e.attackDamage = 13f; e.attackTime = 0.5f; e.ranged = true; e.sightRange = 50f; e.leashRange = 200f;
                     break;
             }
             EnemyBodies.DisableShadowsOnSmallParts(go.transform);
             return e;
         }
+
+        /// <summary>Which gun an armed man carries. Looks only: damage, range and rate stay those of his type.</summary>
+        /// <summary>Smoke test only: every armed man spawned while this is set carries this gun.</summary>
+        public static NpcGun TestGun = NpcGun.None;
+
+        public static NpcGun GunFor(EnemyType t)
+        {
+            if (TestGun != NpcGun.None && (t == EnemyType.Gunman || t == EnemyType.Guard || t == EnemyType.GangBoss)) return TestGun;
+            float r = Random.value;
+            switch (t)
+            {
+                case EnemyType.Gunman: return r < 0.72f ? NpcGun.Pistol : NpcGun.Shotgun;                                   // Lyle's gang: handguns, the odd scattergun
+                case EnemyType.Guard: return r < 0.6f ? NpcGun.Rifle : r < 0.8f ? NpcGun.Shotgun : NpcGun.Pistol;            // Voss's men: rifles
+                case EnemyType.GangBoss: return NpcGun.Pistol;
+                case EnemyType.PossessedGunner: return NpcGun.Pistol;
+                default: return NpcGun.None;
+            }
+        }
+
+        public NpcGun Gun => rig != null && rig.gun != null ? rig.gun.kind : NpcGun.None;
 
         void Awake() { All.Add(this); }
         void OnDestroy() { All.Remove(this); GameEvents.NoiseMade -= OnNoise; }
@@ -269,7 +293,12 @@ namespace TheLastCounty
                     agent.isStopped = true;
                     Face(player.transform.position, dt * 8f);
                     if (ranged) RangedAttack(); else MeleeAttack();
-                    if (attackT >= 1f) { agent.isStopped = false; state = AIState.Chase; cooldown = ranged ? (veteran ? Random.Range(0.7f, 1.4f) : Random.Range(1.2f, 2.2f)) : Random.Range(0.3f, 0.8f); attackT = -1f; if (tactical) TacticalAfterAttack(); }
+                    if (attackT >= 1f)
+                    {
+                        agent.isStopped = false; state = AIState.Chase; cooldown = ranged ? (veteran ? Random.Range(0.7f, 1.4f) : Random.Range(1.2f, 2.2f)) : Random.Range(0.3f, 0.8f); attackT = -1f;
+                        if (gunBusy > 0f) { cooldown = Mathf.Max(cooldown, gunBusy - attackTime * 0.45f); gunBusy = 0f; }   // bolt or reload still under way
+                        if (tactical) TacticalAfterAttack();
+                    }
                     break;
                 case AIState.Leap:
                     leapT += dt / 0.55f;
@@ -431,7 +460,7 @@ namespace TheLastCounty
             if (hitApplied || attackT < 0.55f) return;
             hitApplied = true;
             if (player == null) return;
-            Vector3 muzzle = rig.weapon != null ? rig.weapon.position + rig.weapon.forward * 0.2f : transform.position + Vector3.up * 1.4f + transform.forward * 0.5f;
+            Vector3 muzzle = rig.muzzle != null ? rig.muzzle.position : rig.weapon != null ? rig.weapon.position + rig.weapon.forward * 0.2f : transform.position + Vector3.up * 1.4f + transform.forward * 0.5f;
             Vector3 target = player.cam.transform.position - Vector3.up * 0.3f;
             float dist = Vector3.Distance(muzzle, target);
             float hitChance = Mathf.Clamp(0.8f - dist * 0.018f - player.Speed01 * 0.35f - (player.IsCrouching ? 0.15f : 0f), 0.15f, 0.8f);
@@ -441,7 +470,9 @@ namespace TheLastCounty
             Vector3 end = hit ? target : target + Random.insideUnitSphere * 1.5f + (target - muzzle).normalized * 15f;
             FX.WorldMuzzle(muzzle, (target - muzzle).normalized);
             FX.Tracer(muzzle, end);
-            AudioManager.At(SoundBank.I?.GunshotEnemy, muzzle, 1f, 0.05f, 4f, 120f);
+            var gk = Gun;
+            if (SoundBank.I != null) SoundBank.I.PlayNpcShot(gk, muzzle);
+            if (rig.gun != null) gunBusy = rig.gun.OnShot();
             if (hit) player.TakeDamage(new DamageInfo { amount = attackDamage * Random.Range(0.8f, 1.2f), point = muzzle, direction = (target - muzzle).normalized, source = gameObject });
             else if (Physics.Raycast(muzzle, (end - muzzle).normalized, out var h, 60f, ~((1 << Layers.Player) | (1 << Layers.Viewmodel) | (1 << EnemyLayer)), QueryTriggerInteraction.Ignore))
                 FX.Impact(h.point, h.normal, SurfaceTag.Of(h.collider), h.collider);
@@ -458,7 +489,7 @@ namespace TheLastCounty
             lostT = 8f;
             if (health <= 0f) { Die(info); return; }
             if (tactical) TacticalOnHurt(info);
-            if (Random.value < 0.5f) Vocal(IsHuman ? SoundBank.I?.PlayerHurt : (type == EnemyType.Creature || isBoss ? SoundBank.I?.CreaturePain : SoundBank.I?.PossessedPain), IsHuman ? 0.6f : 0.9f);
+            if (Random.value < 0.5f) Vocal(IsHuman ? SoundBank.I?.HumanPain() : (type == EnemyType.Creature || isBoss ? SoundBank.I?.CreaturePain : SoundBank.I?.PossessedPain), IsHuman ? 0.75f : 0.9f);
             if (!isBoss && (info.melee || info.headshot) && state != AIState.Leap && agent != null && agent.enabled) { state = AIState.Stagger; staggerT = info.melee ? 0.6f : 0.35f; }
             if (type == EnemyType.Creature && recentDamage > 60f && Random.value < 0.35f && agent != null && agent.enabled && state != AIState.Leap)
             {
@@ -495,7 +526,7 @@ namespace TheLastCounty
             foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;
             foreach (var a in GetComponents<AudioSource>()) if (a != voice) a.Stop();
             rig.Die();
-            Vocal(IsHuman ? SoundBank.I?.PlayerDeath : (isBoss ? SoundBank.I?.BossDeath : (type == EnemyType.Creature ? SoundBank.I?.CreatureDeath : SoundBank.I?.PossessedDeath)), IsHuman ? 0.7f : 1f);
+            Vocal(IsHuman ? SoundBank.I?.HumanDeath() : (isBoss ? SoundBank.I?.BossDeath : (type == EnemyType.Creature ? SoundBank.I?.CreatureDeath : SoundBank.I?.PossessedDeath)), IsHuman ? 0.85f : 1f);
             GameEvents.Add("kills");
             if (info.headshot) GameEvents.Add("headshots");
             GameEvents.RaiseEnemyKilled(this);

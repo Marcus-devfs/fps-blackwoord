@@ -119,6 +119,7 @@ namespace TheLastCounty
                 case Surface.Metal:
                     Emit(I.sparks, pos, normal, 0.5f, 3f, 9f, 0.02f, 0.05f, new Color(1f, 0.7f, 0.3f, 1f), 14);
                     AudioManager.At(AudioManager.Pick(sb.ImpactMetal), pos, 0.9f);
+                    if (Random.value < 0.4f) AudioManager.At(sb.Ricochet(), pos, 0.5f, 0.12f, 2f, 45f);
                     break;
                 case Surface.Wood:
                 case Surface.Hay:
@@ -130,6 +131,7 @@ namespace TheLastCounty
                     Emit(I.dust, pos, normal, 0.35f, 0.4f, 1.5f, 0.2f, 0.5f, new Color(0.6f, 0.58f, 0.55f, 0.6f), 5);
                     Emit(I.sparks, pos, normal, 0.6f, 2f, 5f, 0.015f, 0.03f, new Color(1f, 0.8f, 0.5f, 1f), 3);
                     AudioManager.At(AudioManager.Pick(sb.ImpactConcrete), pos, 0.9f);
+                    if (Random.value < 0.2f) AudioManager.At(sb.Ricochet(), pos, 0.4f, 0.12f, 2f, 40f);
                     break;
                 default:
                     Emit(I.dust, pos, normal, 0.4f, 0.5f, 2f, 0.25f, 0.6f, new Color(0.36f, 0.29f, 0.2f, 0.65f), 6);

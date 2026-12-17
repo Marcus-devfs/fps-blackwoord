@@ -89,7 +89,7 @@ namespace TheLastCounty
             return Quaternion.LookRotation(fingerDir.normalized, backDir.normalized) * Quaternion.Inverse(Quaternion.LookRotation(right ? Vector3.right : Vector3.left, Vector3.up));
         }
 
-        static Transform[] Fingers(HumanBody b, string s)
+        public static Transform[] Fingers(HumanBody b, string s)
         {
             var l = new List<Transform>();
             foreach (var t in b.bones) if (t.name.EndsWith("." + s) && (t.name.StartsWith("finger"))) l.Add(t);
@@ -162,7 +162,7 @@ namespace TheLastCounty
             Curl(fingersL, 1f, false, styleL, 0f, k);
         }
 
-        static void Curl(Transform[] f, float sign, bool right, Grip style, float pull, float k)
+        public static void Curl(Transform[] f, float sign, bool right, Grip style, float pull, float k)
         {
             // pistol angles were fitted offline against the real pistol: right thumb along the left side of the frame,
             // left thumb forward under it; the other grips are variations of the same hand

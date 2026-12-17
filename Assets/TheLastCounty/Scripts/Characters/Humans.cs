@@ -397,6 +397,8 @@ namespace TheLastCounty
         /// <summary>Facial expression (MakeHuman face rig). Scripts set mood/moodAmount; fear, pain and lip sync are automatic.</summary>
         public Mood mood; public float moodAmount;
         public FaceDriver face;
+        /// <summary>Frame of the last pose evaluation (the distance LOD skips frames); IK layers on top use it.</summary>
+        public int evalFrame = -1;
 
         public static HumanAnimator Attach(HumanBody b, Transform mover)
         {
@@ -490,6 +492,7 @@ namespace TheLastCounty
         void Evaluate(float dt)
         {
             posed = true;
+            evalFrame = Time.frameCount;
             float hh = body.hipHeight * Mathf.Abs(transform.lossyScale.y);
             float walkNative = walk != null ? Mathf.Max(0.3f, walk.speed * hh) : 1.4f;
             float runNative = run != null ? Mathf.Max(1f, run.speed * hh) : 3.5f;

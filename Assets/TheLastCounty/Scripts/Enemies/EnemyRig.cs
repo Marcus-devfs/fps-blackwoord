@@ -23,14 +23,24 @@ namespace TheLastCounty
         Quaternion headBase;
 
         public HumanAnimator human;   // real skinned character (null = primitive body)
+        public EnemyGunHold gun;      // real firearm held with both hands (skinned humans only)
+        public Transform muzzle;      // where shots leave from (null = old estimate)
 
         public void Hurt(Vector3 dirLocal) { if (human != null) { human.Hurt(dirLocal); return; } hurtT = 1f; hurtAxis = new Vector3(dirLocal.z, 0, -dirLocal.x); }
-        public void Die() { if (human != null) { human.Die(); return; } deathT = 0f; deathSide = Random.value < 0.5f ? 1f : -1f; }
+        public void Die() { if (gun != null) gun.Release(); if (human != null) { human.Die(); return; } deathT = 0f; deathSide = Random.value < 0.5f ? 1f : -1f; }
 
         public void Animate(float speed, float attack, float dt, bool aiming = false)
         {
             if (human != null)
             {
+                if (gun != null && !gun.Released)
+                {
+                    // the gun hold drives arms, torso and head: no melee swing clip, no generic mocap aim
+                    gun.aim = aiming || attack > 0f;
+                    human.AttackPhase(0f);
+                    human.aiming = false;
+                    return;
+                }
                 human.AttackPhase(attack);
                 human.aiming = aiming && attack <= 0f;
                 if (creature) human.leanForward = Mathf.Lerp(8f, 28f, crawl);
@@ -160,7 +170,7 @@ namespace TheLastCounty
         }
 
         /// <summary>Real skinned human/creature (MakeHuman CC0 + CMU mocap). Returns null when the model is missing.</summary>
-        public static EnemyRig BuildHuman(Transform root, string id, float scale, bool creature, bool gunner, bool boss, bool criminal = false)
+        public static EnemyRig BuildHuman(Transform root, string id, float scale, bool creature, bool gunner, bool boss, bool criminal = false, NpcGun gunKind = NpcGun.Pistol)
         {
             if (!CharacterModels.Has(id)) return null;
             EnsureMats();
@@ -185,7 +195,12 @@ namespace TheLastCounty
                 if (a != null && b != null) HitCap(a, b.localPosition * 0.5f, 0.075f, b.localPosition.magnitude + 0.1f, 1, false, surf, 0.75f);
             foreach (var (a, b) in new[] { (body.armL, body.foreL), (body.armR, body.foreR), (body.foreL, body.handL), (body.foreR, body.handR) })
                 if (a != null && b != null) HitCap(a, b.localPosition * 0.5f, 0.06f, b.localPosition.magnitude + 0.08f, 0, false, surf, 0.75f);
-            if (gunner && body.handR != null)
+            if (gunner && body.handR != null && !creature)
+            {
+                rig.gun = EnemyGunHold.Attach(root.gameObject, body, anim, gunKind);
+                if (rig.gun != null) { rig.weapon = rig.gun.gun; rig.muzzle = rig.gun.muzzle; }
+            }
+            if (gunner && body.handR != null && rig.gun == null)
             {
                 rig.weapon = Seg(body.handR, "Revolver", new Vector3(0.075f, -0.03f, 0.01f));
                 rig.weapon.localRotation = Quaternion.LookRotation(Vector3.right, Vector3.forward);
