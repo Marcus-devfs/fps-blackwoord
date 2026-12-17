@@ -355,6 +355,10 @@ Branch `feature/visual-assets-overhaul`, sobre `74625f9` (Etapa 8). Nada em `mai
   - escolhe como frente a ponta mais baixa, o capô;
   - gira a malha para o nariz ficar em +Z do carro.
 - A regra foi conferida no Blender nas 10 carrocerias do pacote.
+- **Eixo pelas rodas:** o eixo do carro agora sai do retângulo formado pelos centros das 4 rodas, cujo lado comprido é o eixo real.
+  - No Blender, nas 10 carrocerias, esse eixo coincide com o PCA da carroceria com diferença de até 0,4°.
+  - Uma tentativa intermediária, pelo ângulo de menor largura, falhou no cupê: a carroceria arredondada não tem um ângulo de menor largura definido, e o carro ficou 8,5° fora. O teste do CI pegou o erro, e essa tentativa foi substituída.
+  - Carroceria sem 4 rodas usa o PCA.
 - **Rodas:** `CarWheels` (novo):
   - monta cada roda num pivô de esterço com um filho de giro;
   - a rotação vem do deslocamento real do carro: ângulo = distância / raio;
@@ -362,6 +366,11 @@ Branch `feature/visual-assets-overhaul`, sobre `74625f9` (Etapa 8). Nada em `mai
   - parado, nada gira; de ré, giram para trás.
 - Rotas, colisores, paradas e som não mudaram. A F-150 do jogador não foi tocada.
 - **Faróis:** os carros do tráfego acendem do anoitecer em diante. Cada um tem uma luz spot na frente da carroceria desenhada, ligada só perto da câmera, e dois faróis brilhando.
+
+### Batidas da F-150 (correção no sistema)
+- A batida passou a ser medida pela velocidade de aproximação na normal do contato, e não pela velocidade relativa total.
+- Antes, entrar numa emenda de malha de rua ou numa caixa do tabuleiro da ponte em velocidade contava como batida: som, tremor e, acima de 57 km/h, dano no motorista. No Mac, a batida real no muro caía dentro dessa janela e não causava dano.
+- A fórmula do dano não mudou: no Linux, o teste dá 20,8% a 25 km/h e 53,2% a 50 km/h.
 
 ### Ashford
 - **Rua Maple** (asfalto), ao sul da Main Street: liga a Rua da Ferrovia ao fundo da oficina do Gus. Tem 7 casas mobiliadas, postes, carros na garagem e placa.
@@ -372,8 +381,8 @@ Branch `feature/visual-assets-overhaul`, sobre `74625f9` (Etapa 8). Nada em `mai
 - Entradas oeste e leste iluminadas. Placas de velocidade (40 km/h) e de direção.
 
 ### Blackwood (moderado)
-- Rua dos Pinheiros (cascalho), saindo da Rua dos Fundos, com 2 casas.
-- Mais uma casa na ponta leste da rua principal.
+- Rua dos Pinheiros (cascalho), saindo da Rua dos Fundos, com 2 casas, longe da descida para o pátio do Motel Estrela.
+- Mais uma casa na ponta leste da rua principal, do lado norte.
 - Oficina do Hank.
 - Poste na entrada da estrada da Fazenda Hale e placas de 40 km/h.
 
@@ -401,6 +410,8 @@ Branch `feature/visual-assets-overhaul`, sobre `74625f9` (Etapa 8). Nada em `mai
   - 4 rodas montadas, 2 delas dianteiras;
   - rodas girando enquanto o carro anda;
   - alguma dianteira esterçando em até 60 s.
+- `TrafficCheck` (carroceria): o eixo do retângulo das rodas fica a no máximo 1,5° do nariz, e o capô, medido pelos vértices, fica na frente. Reprova carro de lado, inclinado ou de ré.
 - `HeadlightsCheck`: carro rodando à noite com farol aceso.
 - `NightLightBudgetCheck`: postes acesos no centro e nenhum aceso além do raio.
 - Capturas novas, de `39_` a `46_`: Maple, Oak, saída leste de dia e de noite, Pinheiros e borracharia. Também `22_trafego_noite_farois`.
+- CI: o limite do smoke agora é configurável (`-tlcSmokeTimeout`, padrão de 1500 s, como antes). O preview Linux por software usa 2700 s, porque já levava cerca de 1450 s, e imprime as linhas de diagnóstico e todos os erros.
