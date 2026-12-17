@@ -190,6 +190,19 @@ namespace TheLastCounty
                 {
                     var mf = r.GetComponent<MeshFilter>();
                     if (mf == null || mf.sharedMesh == null) continue;
+                    // the real vertices: some pack meshes are tilted inside their own file (the coupe by ~18 deg), so the
+                    // box of the mesh box reads ~5.4 x 4.1 m for a car that drives straight
+                    if (mf.sharedMesh.isReadable)
+                    {
+                        var vs = mf.sharedMesh.vertices;
+                        int step = Mathf.Max(1, vs.Length / 4000);
+                        for (int k = 0; k < vs.Length; k += step)
+                        {
+                            var q = c.transform.InverseTransformPoint(r.transform.TransformPoint(vs[k]));
+                            mn = Vector3.Min(mn, q); mx = Vector3.Max(mx, q);
+                        }
+                        continue;
+                    }
                     var lb = mf.sharedMesh.bounds;
                     for (int k = 0; k < 8; k++)
                     {
