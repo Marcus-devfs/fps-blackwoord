@@ -72,6 +72,7 @@ namespace TheLastCounty
                 if (w < 0f) continue;
                 var poi = WorldMap.PoiById(sp.poi);
                 if (poi == null || poi.id == "mirante" && sp.kind != "estacionamento") continue;
+                if (poi.id == "prainha") continue;   // a shoulder pull-off on the river bank: the straight detour would cross the bank
                 stops.Add(new Stop { poi = sp.poi, spot = sp.pos, yaw = sp.yaw, s = poi.s, wait = w, trucks = sp.kind == "caminhao" });
             }
             // the moving pool: who is on the road and who waits out of sight to take a turn
