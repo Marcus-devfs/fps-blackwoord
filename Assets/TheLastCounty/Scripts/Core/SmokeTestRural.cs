@@ -131,7 +131,7 @@ namespace TheLastCounty
                 var riders = new List<RuralLife.Rider>(life.Riders);
                 var start = new Dictionary<RuralLife.Rider, Vector3>();
                 var rolled = new Dictionary<RuralLife.Rider, float>(); var lastRoll = new Dictionary<RuralLife.Rider, float>(); var steered = new Dictionary<RuralLife.Rider, float>();
-                int toAsh = 0, toBw = 0, trucks = 0, rigged = 0, solid = 0;
+                int toAsh = 0, toBw = 0, trucks = 0, rigged = 0, solid = 0, needRig = 0;
                 foreach (var r in riders)
                 {
                     start[r] = r.go.transform.position;
@@ -139,7 +139,10 @@ namespace TheLastCounty
                     rolled[r] = 0f; steered[r] = 0f; lastRoll[r] = w != null ? w.Roll : 0f;
                     if (life.TowardAshford(r)) toAsh++; else toBw++;
                     if (r.truck) trucks++;
-                    if (w != null && w.Count >= 4 && w.FrontCount == 2) rigged++;
+                    // wheels are rigged on the valley's own vehicles and on every car with a realistic shell (as in Ashford)
+                    bool wantRig = r.type == "Semi" || r.type == "BoxTruck" || r.type == "Van" || r.go.transform.Find("ExternalShell") != null;
+                    if (wantRig) needRig++;
+                    if (wantRig && w != null && w.Count >= 4 && w.FrontCount == 2) rigged++;
                     foreach (var c in r.go.GetComponentsInChildren<Collider>()) if (c.enabled && !c.isTrigger) { solid++; break; }
                 }
                 int stops0 = life.StopsMade, det0 = life.DetoursStarted;
@@ -167,16 +170,16 @@ namespace TheLastCounty
                     float d = Vector3.Distance(r.go.transform.position, start[r]);
                     bool moved = d > 20f || r.travelled > 20f;
                     if (moved) movers++;
-                    if (moved && rolled[r] > 360f) rolling++;
+                    if (moved && (r.go.GetComponent<CarWheels>() == null || rolled[r] > 360f)) rolling++;
                     if (steered[r] > 2f) steering++;
                     Debug.Log("TLC_SMOKE rural traffic " + r.type + " toAshford=" + life.TowardAshford(r) + " moved=" + r.travelled.ToString("0") + "m rolled=" + rolled[r].ToString("0") + "deg maxSteer=" + steered[r].ToString("0.0") + " at=" + r.go.transform.position.ToString("0"));
                 }
-                Debug.Log("TLC_SMOKE rural traffic riders=" + riders.Count + " reserve=" + life.ReserveCount + " toAshford=" + toAsh + " toBlackwood=" + toBw + " trucks=" + trucks + " rigged=" + rigged + " solid=" + solid
+                Debug.Log("TLC_SMOKE rural traffic riders=" + riders.Count + " reserve=" + life.ReserveCount + " toAshford=" + toAsh + " toBlackwood=" + toBw  + " trucks=" + trucks + " rigged=" + rigged + "/" + needRig + " solid=" + solid
                     + " moved=" + movers + " rolling=" + rolling + " steering=" + steering + " detours=" + (life.DetoursStarted - det0) + " stops=" + (life.StopsMade - stops0) + " swaps=" + life.Swaps + " worstOffRoad=" + offLane.ToString("0.00"));
                 if (riders.Count < 8) Debug.LogError("TLC_SMOKE rural: só " + riders.Count + " veículos na estrada do vale");
                 if (toAsh == 0 || toBw == 0) Debug.LogError("TLC_SMOKE rural: tráfego em um sentido só (" + toAsh + " / " + toBw + ")");
                 if (trucks == 0) Debug.LogError("TLC_SMOKE rural: nenhum caminhão no tráfego");
-                if (rigged < riders.Count) Debug.LogError("TLC_SMOKE rural: " + (riders.Count - rigged) + " veículo(s) sem rodas montadas (2 dianteiras)");
+                if (rigged < needRig) Debug.LogError("TLC_SMOKE rural: " + (needRig - rigged) + " veículo(s) sem rodas montadas (2 dianteiras)");
                 if (solid < riders.Count) Debug.LogError("TLC_SMOKE rural: veículo do vale sem colisor");
                 if (movers < riders.Count - 1) Debug.LogError("TLC_SMOKE rural: só " + movers + " de " + riders.Count + " veículos andaram");
                 if (rolling < movers) Debug.LogError("TLC_SMOKE rural: " + (movers - rolling) + " veículo(s) andando com as rodas paradas");
