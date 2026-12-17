@@ -245,3 +245,42 @@ Branch `feature/visual-assets-overhaul`, sobre `df006b7` (personagens e sons do 
 ### Verificação
 - Compilação conferida fora da Unity com DLLs de referência da Unity 2021.3 e do UnityEditor 2021.1. Os erros que sobram são iguais aos da base: só APIs da Unity 6 que essas DLLs não têm.
 - **Não executado**: nenhuma Unity rodou nesta etapa. O IK, as capturas e o áudio em jogo ainda precisam do Editor no Mac ou do CI (`linux-preview` com `enemies`).
+
+## Etapa 7 — Integração: Ford, histórias, NPCs, cenário e armas — 2026-12-17
+
+Branch `feature/visual-assets-overhaul`, sobre `00226ce` (merge do Cursor que juntou `67b4b54`, um save por história, com `8879d15`, Etapa 6). Os commits do Cursor (`5369d72`, `c815a72`, `df006b7`, `ebe0e05`, `67b4b54`) continuam no histórico.
+
+### Diagnóstico das regressões relatadas no build do CI
+- **Pistola e rifle cinza.** Os modelos FPS Guns 4K estão em `Assets/Game/Art/LocalOnly/` (ignorado pelo git; a licença não permite redistribuir). O build aprovado era local, no Mac, com essa pasta. O CI não tem esses modelos, e o catálogo versionado apontava para eles. A pistola e o rifle caíam no modelo procedural de caixas.
+- **Menu de histórias sumiu.** O menu e os saves por história ainda não estavam no git; o Cursor publicou `67b4b54` depois. Agora estão no histórico e testados.
+- **NPCs e construções novas ausentes.** Na Etapa 6 eles eram só candidatos de galeria; nada estava no mapa.
+- **Erro real encontrado no CI (`8879d15`):** a escopeta externa tinha `isReadable: 0`, e `ExternalFirearm.Tris/Points` lia os triângulos dela no build. Isso gerou 60+ erros por execução.
+
+### Correções
+- **Armas do jogador** (`Weapons/ExternalFirearm.cs`):
+  - Ordem de escolha: modelo licenciado em `Assets/Game/Art/Weapons/Player/{Pistol,Rifle}/`, depois LocalOnly (só na máquina do usuário), depois o modelo CC0 do Poly Haven já usado pelo jogo, com texturas. O README dessa pasta diz o que a licença precisa permitir.
+  - Cada troca roda protegida: se falhar, o que foi adicionado é removido e o modelo do jogo volta a aparecer. A arma nunca fica invisível nem pela metade.
+  - Malhas sem leitura usam a caixa delimitadora. A escopeta virou `isReadable: 1`.
+- **Catálogo do build** (`Editor/ExternalAssetCatalogBuilder.cs`, `World/ExternalAssetCatalog.cs`):
+  - O catálogo versionado não tem mais entradas LocalOnly.
+  - Na máquina do usuário, com a pasta LocalOnly, o builder grava um segundo catálogo dentro dela (`LocalOnly/Resources/ExternalAssetCatalogLocal.asset`), também ignorado pelo git. O build local continua com os modelos 4K.
+  - O build Linux também preenche o catálogo agora.
+- **Saves:** o smoke test passou a usar uma pasta própria (`temporaryCachePath/tlc-smoke-saves`) e recusa rodar na pasta real. Antes, ele podia criar ou ocupar histórias de verdade. Os saves reais, o save do Capítulo 3 e o formato não mudaram.
+- **Caminhonete:** para-choques dianteiro e traseiro na altura real da F-150, medida no modelo (~0,42 m). Antes, a caixa da carroceria começava a 0,6 m, e um balde de 0,55 m passava por baixo sem ser empurrado (o smoke da campanha reprovava). Física das rodas, motor, câmera e assento sem mudança.
+- **Material:** `Scavenger_Body.mat` apontava para uma textura especular inexistente (não usada no fluxo metálico). A referência foi zerada.
+- **Cenário e pessoas:** `World/CountyScenery.cs` coloca 22 modelos CC0 e as 9 pessoas Mint em pé. O resumo está em `docs/TECHNICAL/CANDIDATOS_CENARIO.md`, "Integração no condado". Nenhuma construção funcional foi trocada.
+
+### Testes novos no smoke (reprovam o build)
+- `StoriesCheck`:
+  - salva a história 1, abre uma segunda e confirma que o arquivo da 1 não mudou;
+  - abre o painel Histórias do menu e conta as entradas;
+  - continua a história 1 e confere slot, missão e estado.
+- `SceneryCheck`:
+  - nenhum modelo ausente, 9 pessoas e pelo menos 80 peças;
+  - cada pessoa no chão e com altura adulta;
+  - capturas de cada pessoa.
+- `GunsLookCheck`: pistola, escopeta e rifle do jogador têm renderizadores visíveis, um modelo real (não só caixas) e textura.
+
+### Verificação
+- Compilação conferida fora da Unity: os erros que sobram são iguais aos da base (APIs da Unity 6).
+- As cenas de demonstração `VisualAssetDemo`, `VisualAssetGallery` e `VisualCharacterStage` ainda citam arquivos LocalOnly. Elas não estão no build; só abrem completas na máquina do usuário.

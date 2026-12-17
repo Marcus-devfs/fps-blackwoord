@@ -64,6 +64,7 @@ namespace TheLastCounty
         {
             Debug.Log("TLC_SMOKE boot complete, starting new game");
             var gm = GameManager.I;
+            SaveSystem.ResetSmokeFolder();   // scratch folder only: the player's stories are never touched
             gm.StartNewGame();
             gm.DamageTakenMultiplier = 0f;
             yield return Wait(3f);
@@ -73,6 +74,7 @@ namespace TheLastCounty
             if (HandsLabMode) { yield return HandsLab(shots); Finish("complete"); yield break; }
             if (EnemyLabMode) { yield return EnemyLab(shots); Finish("complete"); yield break; }
             if (!string.IsNullOrEmpty(shots)) yield return Tour(shots);
+            yield return SceneryCheck(shots);
             yield return InquiryCheck();
             yield return GearCheck(shots);
             yield return CombatCheck();
@@ -136,6 +138,7 @@ namespace TheLastCounty
             }
             yield return Chapter3After(shots);
             yield return UpdateChecks(shots);
+            yield return StoriesCheck();
 
             Debug.Log("TLC_SMOKE story walked, enemies alive=" + EnemyBase.All.Count + ", opening journal and ending");
             UIManager.I?.ToggleJournal(true);

@@ -202,10 +202,51 @@ namespace TheLastCounty
         static string SlotPath(int slot)
         {
             string name = slot <= 1 ? OriginalName : "thelastcounty_save_" + slot + ".json";
-            return Path.Combine(Application.persistentDataPath, name);
+            return Path.Combine(Folder, name);
         }
 
-        static string IndexPath => Path.Combine(Application.persistentDataPath, "thelastcounty_active_slot.txt");
+        static string IndexPath => Path.Combine(Folder, "thelastcounty_active_slot.txt");
+
+        /// <summary>
+        /// Where the stories live. A smoke-test run (-tlcSmokeTest) works in a scratch folder of its own,
+        /// so the automated tests can never fill, select or overwrite the player's stories.
+        /// </summary>
+        public static string Folder
+        {
+            get
+            {
+                if (folder != null) return folder;
+                folder = Application.persistentDataPath;
+                if (SmokeTest.Requested)
+                {
+                    folder = Path.Combine(Application.temporaryCachePath, "tlc-smoke-saves");
+                    try { Directory.CreateDirectory(folder); }
+                    catch (Exception e) { Debug.LogWarning("[Save] pasta do teste: " + e.Message); }
+                }
+                return folder;
+            }
+        }
+        static string folder;
+
+        /// <summary>
+        /// Smoke tests only: empties the scratch folder so every run starts with no stories.
+        /// Refuses to touch anything when the folder is the player's real save folder.
+        /// </summary>
+        public static void ResetSmokeFolder()
+        {
+            if (!SmokeTest.Requested) return;
+            string dir = Folder;
+            if (string.Equals(Path.GetFullPath(dir).TrimEnd('/', '\\'), Path.GetFullPath(Application.persistentDataPath).TrimEnd('/', '\\'), StringComparison.OrdinalIgnoreCase)) return;
+            try
+            {
+                foreach (var f in Directory.GetFiles(dir, "thelastcounty_*")) File.Delete(f);
+            }
+            catch (Exception e) { Debug.LogWarning("[Save] limpeza da pasta do teste: " + e.Message); }
+            activeSlot = -1;
+        }
+
+        /// <summary>File name of a story slot (slot 1 is the original thelastcounty_save.json).</summary>
+        public static string SlotFile(int slot) => SlotPath(slot);
 
         static void EnsureSlot()
         {
