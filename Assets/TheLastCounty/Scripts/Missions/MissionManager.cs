@@ -62,6 +62,7 @@ namespace TheLastCounty
             try { SetupChapter3(); } catch (Exception e) { c3Ready = false; Debug.LogError("[Capítulo 3] falha ao montar o elenco: " + e); }
             try { Pushable.SetupWorld(); } catch (Exception e) { Debug.LogError("[Física] falha ao preparar objetos leves: " + e); }
             try { Economy.SetupServices(transform); } catch (Exception e) { Debug.LogError("[Economia] falha ao montar lojas e serviços: " + e); }
+            try { RuralLife.Create(transform, R); } catch (Exception e) { Debug.LogError("[Vale] falha ao montar o tráfego e as ocorrências: " + e); }
             BuildMissions();
             var we = new GameObject("WorldEvents").AddComponent<WorldEvents>(); we.transform.SetParent(transform, false); we.Init();
 
@@ -977,6 +978,7 @@ namespace TheLastCounty
                 Vector2 dir = Random.insideUnitCircle.normalized;
                 Vector2 pos = new Vector2(pp.x, pp.z) + dir * Random.Range(60f, 100f);
                 if (!WorldMap.InsideBounds(new Vector3(pos.x, 0f, pos.y)) || pos.magnitude < 120f) continue;
+                if (pos.y < WorldMap.CoreMinZ + 15f) continue;   // the navmesh (and the Oco's woods) end at the old county's south wall
                 Vector3 w = WorldMap.Ground(pos, 0.1f);
                 if (!Physics.Linecast(w + Vector3.up * 1.7f, pp + Vector3.up * 1.6f, Layers.ShootMask & ~(1 << EnemyBase.EnemyLayer), QueryTriggerInteraction.Ignore))
                     continue; // clear line of sight: don't spawn in plain view
