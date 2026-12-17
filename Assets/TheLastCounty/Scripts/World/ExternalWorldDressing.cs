@@ -156,14 +156,11 @@ namespace TheLastCounty
                     continue;
                 }
                 groups.Remove(BodyOf(groups, group));
+                FaceForward(group, report);
                 FitCar(group);
-                for (int n = 0; n < 3; n++)
-                {
-                    var oriented = BoundsOf(group);
-                    if (oriented.size.x + 0.2f >= oriented.size.z) break;
-                    group.transform.Rotate(0f, 90f, 0f, Space.World);
-                }
-                group.transform.Rotate(0f, park.Yaw, 0f, Space.World);
+                FaceForward(group, null);
+                // these spots were laid out for a car lying along X
+                group.transform.Rotate(0f, 90f + park.Yaw, 0f, Space.World);
                 Repair(group, false);
                 Paint(group, park.File);
                 float y = WorldMap.GroundHeight(park.X, park.Z);
@@ -280,13 +277,9 @@ namespace TheLastCounty
                 var group = pair.Value;
                 if (group == null) continue;
                 if (group.name.Trim().Equals("Body", StringComparison.OrdinalIgnoreCase)) continue;
+                FaceForward(group, report);
                 FitCar(group);
-                for (int n = 0; n < 3; n++)
-                {
-                    var oriented = BoundsOf(group);
-                    if (oriented.size.x + 0.2f >= oriented.size.z) break;
-                    group.transform.Rotate(0f, 90f, 0f, Space.World);
-                }
+                FaceForward(group, null);   // FitCar may turn it by 90 degrees; the front goes back to +Z
                 Repair(group, false);
                 templates.Add(group);
             }
@@ -320,10 +313,9 @@ namespace TheLastCounty
             var shell = UnityEngine.Object.Instantiate(src, t, false);
             shell.name = "ExternalShell";
             shell.SetActive(true);
-            shell.transform.localRotation = src.transform.localRotation;
+            shell.transform.localRotation = src.transform.rotation;   // the template's world turn, now relative to the car
             shell.transform.localPosition = Vector3.zero;
-            shell.transform.localScale = src.transform.localScale;
-            AimAlong(shell, t);
+            shell.transform.localScale = src.transform.localScale;   // the template's front is +Z, the car's front too
             Paint(shell, PaintFile(t.name == "PoliceCar" ? "suv" : src.name));
             var b = BoundsOf(shell);
             if (Mathf.Max(b.size.x, b.size.y, b.size.z) < 1f || b.size.y > 4.2f || Mathf.Max(b.size.x, b.size.z) > 9f)
@@ -340,8 +332,53 @@ namespace TheLastCounty
                 if (r.gameObject.name == "barR" || r.gameObject.name == "barB") continue;
                 r.enabled = false;
             }
+            CarWheels.Rig(t, shell.transform);
             report.AppendLine("trocou " + t.name + " por " + src.name + " em (" + t.position.x.ToString("0") + ", " + t.position.z.ToString("0") + ")");
             return true;
+        }
+
+        /// <summary>
+        /// Turns a car of the pack so its front points to world +Z. The pack's bodies stand at odd angles (143, 35, -108
+        /// degrees...), so the long axis comes from the body's own vertices (principal axis on the ground plane), and the
+        /// front is the lower end: hood and grille against a taller trunk, hatch, tailgate or bed (checked on all ten
+        /// bodies in Blender: it holds for each, the coupe included).
+        /// </summary>
+        static void FaceForward(GameObject group, StringBuilder report)
+        {
+            var pts = new List<Vector3>();
+            for (int pass = 0; pass < 2 && pts.Count < 16; pass++)
+                foreach (var mf in group.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mf.sharedMesh == null || !mf.sharedMesh.isReadable || HasWheel(mf.transform)) continue;
+                    // the body mesh only: the pack's 21 m ground disc (Cylinder001) is handed to a nearby car until FitCar
+                    // drops it. Second pass, if no mesh is named "body": any part smaller than a car.
+                    var r = mf.GetComponent<Renderer>();
+                    if (pass == 0 ? !mf.name.ToLowerInvariant().Contains("body") : (r == null || r.bounds.size.magnitude > 9f)) continue;
+                    // every vertex: the pickup's and the sedan's ends differ by ~5 cm, sampling could miss the tallest point
+                    foreach (var v in mf.sharedMesh.vertices) pts.Add(mf.transform.TransformPoint(v));
+                }
+            if (pts.Count < 16) { report?.AppendLine("frente de " + group.name + ": malha ilegível"); return; }
+            Vector3 mean = Vector3.zero;
+            foreach (var p in pts) mean += p;
+            mean /= pts.Count;
+            float sxx = 0f, sxz = 0f, szz = 0f;
+            foreach (var p in pts) { float dx = p.x - mean.x, dz = p.z - mean.z; sxx += dx * dx; sxz += dx * dz; szz += dz * dz; }
+            float a = 0.5f * Mathf.Atan2(2f * sxz, sxx - szz);
+            var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+            float lo = float.MaxValue, hi = float.MinValue;
+            foreach (var p in pts) { float k = Vector3.Dot(p - mean, d); lo = Mathf.Min(lo, k); hi = Mathf.Max(hi, k); }
+            float slab = (hi - lo) * 0.12f, topHi = float.MinValue, topLo = float.MinValue;
+            foreach (var p in pts)
+            {
+                float k = Vector3.Dot(p - mean, d);
+                if (k > hi - slab) topHi = Mathf.Max(topHi, p.y);
+                if (k < lo + slab) topLo = Mathf.Max(topLo, p.y);
+            }
+            Vector3 front = topHi < topLo ? d : -d;
+            float yaw = Mathf.Atan2(front.x, front.z) * Mathf.Rad2Deg;
+            group.transform.RotateAround(new Vector3(mean.x, 0f, mean.z), Vector3.up, -yaw);
+            report?.AppendLine("frente de " + group.name + ": girou " + (-yaw).ToString("0") + " graus (topo das pontas "
+                + Mathf.Min(topHi, topLo).ToString("0.00") + " / " + Mathf.Max(topHi, topLo).ToString("0.00") + ")");
         }
 
         static void AimAlong(GameObject shell, Transform parent)

@@ -137,7 +137,8 @@ namespace TheLastCounty
                 if (name.Contains("Caixa d'água") || name.Contains("Galpão de lenha"))
                     Debug.Log("TLC_SMOKE scenery peça " + name + " tamanho=" + b.size.ToString("0.0") + " dy=" + dy.ToString("0.00"));
                 bool floating = dy > 0.3f;
-                bool lying = name.Contains("Caixa d'água") && b.size.y < Mathf.Max(b.size.x, b.size.z);
+                // a 16 m tower turned 45 degrees has a box as wide as it is tall; lying on its side it would be far lower than wide
+                bool lying = name.Contains("Caixa d'água") && b.size.y < 0.6f * Mathf.Max(b.size.x, b.size.z);
                 if (floating || lying)
                 {
                     bad++;
@@ -175,10 +176,69 @@ namespace TheLastCounty
                 if (solid) colliders++;
                 Debug.Log("TLC_SMOKE traffic " + c.name + " shell=" + (shell != null && shell.childCount > 0 ? shell.GetChild(0).name : "-") + " drawn=" + drawn + " solid=" + solid + " at=" + c.transform.position.ToString("0"));
             }
-            yield return GameWait(20f);
-            int movers = 0;
-            foreach (var c in cars) if (c.activeSelf && Vector3.Distance(c.transform.position, start[c]) > 5f) movers++;
-            Debug.Log("TLC_SMOKE traffic cars=" + cars.Count + " day=" + day + " shells=" + shells + " solid=" + colliders + " moved=" + movers + " swapped=" + ExternalWorldDressing.LastTrafficSwapped);
+            // the body lies along the car's nose (not across, not at an angle): length along local Z, width along X
+            int aligned = 0;
+            foreach (var c in cars)
+            {
+                if (!c.activeSelf) continue;
+                var shell = c.transform.Find("ExternalShell");
+                if (shell == null) continue;
+                Vector3 mn = Vector3.one * 1e9f, mx = -Vector3.one * 1e9f;
+                foreach (var r in shell.GetComponentsInChildren<MeshRenderer>())
+                {
+                    var mf = r.GetComponent<MeshFilter>();
+                    if (mf == null || mf.sharedMesh == null) continue;
+                    var lb = mf.sharedMesh.bounds;
+                    for (int k = 0; k < 8; k++)
+                    {
+                        var corner = lb.center + Vector3.Scale(lb.extents, new Vector3((k & 1) == 0 ? -1 : 1, (k & 2) == 0 ? -1 : 1, (k & 4) == 0 ? -1 : 1));
+                        var q = c.transform.InverseTransformPoint(r.transform.TransformPoint(corner));
+                        mn = Vector3.Min(mn, q); mx = Vector3.Max(mx, q);
+                    }
+                }
+                float len = mx.z - mn.z, wid = mx.x - mn.x;
+                bool ok = len > wid * 1.6f;
+                if (ok) aligned++;
+                Debug.Log("TLC_SMOKE traffic body " + c.name + " length=" + len.ToString("0.00") + " width=" + wid.ToString("0.00") + " alongNose=" + ok);
+            }
+            // wheels: roll while the car moves, the front pair steers in the bends
+            var rolled = new System.Collections.Generic.Dictionary<GameObject, float>();
+            var steered = new System.Collections.Generic.Dictionary<GameObject, float>();
+            var lastRoll = new System.Collections.Generic.Dictionary<GameObject, float>();
+            foreach (var c in cars) { var w = c.GetComponent<CarWheels>(); rolled[c] = 0f; steered[c] = 0f; lastRoll[c] = w != null ? w.Roll : 0f; }
+            // 20 s of route; up to 60 s until some car takes a bend (the turn at the end of Main Street, the pumps)
+            for (int k = 0; k < 120; k++)
+            {
+                if (k >= 40) { bool any = false; foreach (var c in cars) if (steered[c] > 2f) any = true; if (any) break; }
+                yield return GameWait(0.5f);
+                foreach (var c in cars)
+                {
+                    var w = c.GetComponent<CarWheels>();
+                    if (w == null || !c.activeSelf) continue;
+                    rolled[c] += Mathf.Abs(Mathf.DeltaAngle(lastRoll[c], w.Roll)); lastRoll[c] = w.Roll;
+                    steered[c] = Mathf.Max(steered[c], Mathf.Abs(w.Steer));
+                }
+            }
+            int movers = 0, rolling = 0, rigged = 0, steering = 0;
+            foreach (var c in cars)
+            {
+                if (!c.activeSelf) continue;
+                var w = c.GetComponent<CarWheels>();
+                float d = Vector3.Distance(c.transform.position, start[c]);
+                bool moved = d > 5f;
+                if (moved) movers++;
+                if (w != null && w.Count >= 4 && w.FrontCount == 2) rigged++;
+                if (moved && rolled[c] > 360f) rolling++;
+                if (steered[c] > 2f) steering++;
+                Debug.Log("TLC_SMOKE traffic wheels " + c.name + " count=" + (w != null ? w.Count : 0) + " front=" + (w != null ? w.FrontCount : 0)
+                    + " radius=" + (w != null ? w.Radius : 0f).ToString("0.00") + " moved=" + d.ToString("0") + "m rolled=" + rolled[c].ToString("0") + "deg maxSteer=" + steered[c].ToString("0.0"));
+            }
+            Debug.Log("TLC_SMOKE traffic cars=" + cars.Count + " day=" + day + " shells=" + shells + " solid=" + colliders + " moved=" + movers
+                + " aligned=" + aligned + " rigged=" + rigged + " rolling=" + rolling + " steering=" + steering + " swapped=" + ExternalWorldDressing.LastTrafficSwapped);
+            if (aligned < shells) Debug.LogError("TLC_SMOKE traffic: " + (shells - aligned) + " carro(s) com a carroceria atravessada na rota");
+            if (rigged < shells) Debug.LogError("TLC_SMOKE traffic: " + (shells - rigged) + " carro(s) sem as 4 rodas montadas (2 dianteiras)");
+            if (rolling < movers) Debug.LogError("TLC_SMOKE traffic: " + (movers - rolling) + " carro(s) andando com as rodas paradas");
+            if (movers > 0 && steering == 0) Debug.LogError("TLC_SMOKE traffic: nenhuma roda dianteira esterçou em 60 s de rota");
             if (ExternalWorldDressing.Active())
             {
                 if (cars.Count < 6) Debug.LogError("TLC_SMOKE traffic: só " + cars.Count + " carros no tráfego de Ashford");
