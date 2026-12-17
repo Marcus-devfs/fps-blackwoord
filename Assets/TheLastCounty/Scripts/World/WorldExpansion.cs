@@ -158,11 +158,12 @@ namespace TheLastCounty
 
         void BuildBlackwoodExpansion(Transform parent, List<DoorInteractable> doors)
         {
-            // Pine Street: a gravel lane off the back street, with two houses on its south side
-            ExpansionHouse(parent, doors, "Casa — Rua dos Pinheiros", new Vector2(62f, -49f), 180f, WM.SidingWhite, WM.Plaster, WM.ShinglesRed, 811);
-            ExpansionHouse(parent, doors, "Casa — Rua dos Pinheiros", new Vector2(82f, -49f), 180f, WM.SidingBlue, WM.Wallpaper, WM.Shingles, 822);
-            // one more house at the east end of the main road
-            ExpansionHouse(parent, doors, "Casa", new Vector2(88f, -21f), 180f, WM.SidingYellow, WM.Wallpaper, WM.Shingles, 833);
+            // Pine Street: a gravel lane off the back street, with two houses on its south side (kept west of the slope
+            // down to the Motel Estrela's lot)
+            ExpansionHouse(parent, doors, "Casa — Rua dos Pinheiros", new Vector2(58f, -49f), 180f, WM.SidingWhite, WM.Plaster, WM.ShinglesRed, 811);
+            ExpansionHouse(parent, doors, "Casa — Rua dos Pinheiros", new Vector2(75f, -49f), 180f, WM.SidingBlue, WM.Wallpaper, WM.Shingles, 822);
+            // one more house at the east end of the main road, north side (the south side there slopes into the motel's lot)
+            ExpansionHouse(parent, doors, "Casa", new Vector2(92f, 21f), 0f, WM.SidingYellow, WM.Wallpaper, WM.Shingles, 833);
             // Hank's workshop on the back street (front faces the street, east)
             {
                 var s = Spec("Oficina do Hank", new Vector2(30f, -40f), -90f, 12f, 10f, 4f, WM.SidingGrey, WM.ConcreteDark, WM.ConcreteDark, WM.MetalRoof, RoofType.Shed);
@@ -180,7 +181,7 @@ namespace TheLastCounty
                 Props.Car(parent, WorldMap.Ground(new Vector2(36.5f, -47.5f), 0f), 10f, WM.CarBlue, false, false, true);
             }
             Props.StreetLamp(parent, new Vector2(43f, -30f), 90f);
-            Props.StreetLamp(parent, new Vector2(72f, -40.5f), 0f);
+            Props.StreetLamp(parent, new Vector2(66.5f, -40.5f), 0f);
             Props.RoadSign(parent, new Vector2(53f, -29.5f), 180f, "RUA DOS PINHEIROS →");
             // entrances: lit junction at the farm road, speed limit both ways
             Props.StreetLamp(parent, new Vector2(-114f, 7.5f), 180f);

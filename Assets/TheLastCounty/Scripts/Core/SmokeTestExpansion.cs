@@ -52,7 +52,7 @@ namespace TheLastCounty
                     + " offRoad=" + !road + (others.Length > 0 ? " inside=" + others : ""));
             }
             Debug.Log("TLC_SMOKE expansion buildings=" + buildings + " grounded=" + grounded + " offRoad=" + offRoad + " roadsideLights=" + wb.Refs.roadsideLights.Count);
-            if (buildings < 20) Debug.LogError("TLC_SMOKE expansion: só " + buildings + " prédios novos (esperado 21)");
+            if (buildings < 20) Debug.LogError("TLC_SMOKE expansion: só " + buildings + " prédios novos (esperado 20)");
             foreach (var name in new[] { "Rua Maple", "Rua Oak", "Rua dos Pinheiros" })
                 if (WorldMap.Roads.Find(r => r.name == name) == null) Debug.LogError("TLC_SMOKE expansion: rua " + name + " ausente");
         }

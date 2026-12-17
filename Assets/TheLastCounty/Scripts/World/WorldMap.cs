@@ -343,6 +343,9 @@ namespace TheLastCounty
         {
             new Pad(new Vector2(850f, 34.8f), 10f, 8f, 7f),
             new Pad(new Vector2(852f, 5.2f), 9f, 8f, 6f),
+            // Fase 2: the two east houses of Oak Street sit where the town's ground meets Elm Street's
+            new Pad(new Vector2(930f, 76f), 7f, 7.5f, 6f),
+            new Pad(new Vector2(954f, 76f), 7f, 7.5f, 6f),
         };
 
         // ------------------------------------------------------------------ queries
