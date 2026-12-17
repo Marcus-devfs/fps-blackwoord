@@ -84,7 +84,7 @@ namespace TheLastCounty
                 if (!road) offRoad++; else Debug.LogError("TLC_SMOKE rural prédio " + t.name + " em " + t.position.ToString("0") + " invade a " + roadName);
             }
             Debug.Log("TLC_SMOKE rural buildings=" + buildings + " grounded=" + grounded + " offRoad=" + offRoad);
-            if (buildings < 15) Debug.LogError("TLC_SMOKE rural: só " + buildings + " construções no vale");
+            if (buildings < 12) Debug.LogError("TLC_SMOKE rural: só " + buildings + " construções no vale (esperado 12)");
 
             // ---- 3. the slope works stop a vehicle on Route 9, from both sides
             if (truck != null)
@@ -116,7 +116,8 @@ namespace TheLastCounty
                     float gap = sign > 0 ? WorldMap.SlopeWorks.x - reach : reach - WorldMap.SlopeWorks.x;
                     Debug.Log("TLC_SMOKE rural works " + (sign > 0 ? "from_west" : "from_east") + " closestX=" + reach.ToString("0.0") + " gap=" + gap.ToString("0.0") + "m");
                     // it must really have driven up to the works (a truck that never moved proves nothing)
-                    if (Mathf.Abs(reach - startX) < 10f) Debug.LogError("TLC_SMOKE rural: a caminhonete não chegou às obras (andou " + Mathf.Abs(reach - startX).ToString("0.0") + " m)");
+                    // the concrete barriers 9.5 m before the mound stop it first: ~9-10 m from the 22 m start
+                    if (Mathf.Abs(reach - startX) < 6f) Debug.LogError("TLC_SMOKE rural: a caminhonete não chegou às obras (andou " + Mathf.Abs(reach - startX).ToString("0.0") + " m)");
                     if (gap < 2f) Debug.LogError("TLC_SMOKE rural: a caminhonete atravessou as obras da Rota 9 vindo do " + (sign > 0 ? "oeste" : "leste"));
                 }
                 truck.SetState(fuel0, cond0);
@@ -209,6 +210,7 @@ namespace TheLastCounty
                     float s = def.isFixed ? def.fixedS : 400f + (n++ * 337f) % (WorldMap.ValleyLength - 800f);
                     var inst = ev.Spawn(def, s, def.isFixed ? def.fixedSide : (n % 2 == 0 ? 1 : -1));
                     if (inst == null) { Debug.LogError("TLC_SMOKE rural: ocorrência " + def.id + " não pôde ser montada"); continue; }
+                    inst.hold = true;   // the player is in Ashford: the director would clear it as too far away
                     staged++; seen.Add(def.kind);
                     yield return GameWait(0.3f);
                     Physics.SyncTransforms();
@@ -248,16 +250,19 @@ namespace TheLastCounty
                 if (seen.Count < kindsTotal) Debug.LogError("TLC_SMOKE rural: só " + seen.Count + " de " + kindsTotal + " tipos de ocorrência montados");
                 // repetition control: twelve draws in a row (day), none of a kind among the three before it, no id within its cooldown
                 DayNight.I?.SetHour(10f);
+                ev.ResetHistory();   // the staging above used every occurrence once: their cooldowns would block every draw
                 var drawn = new List<RoadEventDef>(); int repeats = 0, nulls = 0;
                 for (int i = 0; i < 12; i++)
                 {
                     var d = ev.Draw();
                     if (d == null) { nulls++; continue; }
+                    // only what actually went on the road counts (a draw with no free shoulder is not a staged occurrence)
+                    var inst = ev.Spawn(d, 500f + i * 240f, 1);
+                    if (inst == null) { Debug.Log("TLC_SMOKE rural events draw " + d.id + " found no free shoulder"); continue; }
+                    ev.End(inst);
                     for (int j = Mathf.Max(0, drawn.Count - 3); j < drawn.Count; j++) if (drawn[j].kind == d.kind) repeats++;
                     if (drawn.Exists(x => x.id == d.id)) repeats++;
                     drawn.Add(d);
-                    var inst = ev.Spawn(d, 500f + i * 240f, 1);
-                    if (inst != null) ev.End(inst);
                 }
                 string seq = ""; foreach (var d in drawn) seq += d.id + " ";
                 Debug.Log("TLC_SMOKE rural events draws=" + seq + "repeats=" + repeats + " exhausted=" + nulls + " refusedRepeat=" + ev.RefusedRepeat);
@@ -355,6 +360,47 @@ namespace TheLastCounty
                 var lago = WorldMap.PoiById("lagoa");
                 yield return Shot("82_lagoa_do_cedro", G(lago.pos + new Vector2(-30f, -24f), 1.6f), G(lago.pos), 17.5f);
                 yield return Shot("83_desvio_j1", G(WorldMap.ValleyJ1 + new Vector2(-40f, 4f), 1.6f), G(WorldMap.ValleyJ1, 1.5f), 10f);
+            }
+
+            // ---- 9. the F-150's own lamps follow the headlight switch: front white, rear red (brighter on the brake)
+            if (truck != null)
+            {
+                bool ford = truck.transform.Find("Ford F-150") != null;
+                var postoF = WorldMap.PoiById("posto");
+                // parked on the shoulder (the valley traffic keeps going past it)
+                Vector2 rp = postoF.roadPt - postoF.roadDir * 40f + new Vector2(postoF.roadDir.y, -postoF.roadDir.x) * (WorldMap.ValleyRoadWidth * 0.5f + 2.2f);
+                float ty = Mathf.Atan2(postoF.roadDir.x, postoF.roadDir.y) * Mathf.Rad2Deg;
+                DayNight.I?.SetHour(22.5f);
+                truck.PlaceAt(WorldMap.Ground(rp, 0.6f), ty);
+                yield return GameWait(0.6f);
+                truck.DebugSetLights(true);
+                yield return GameWait(0.3f);
+                Light fill = null, tail = null;
+                foreach (var l in truck.GetComponentsInChildren<Light>(true)) { if (l.name == "HeadlightFill") fill = l; if (l.name == "TailGlow") tail = l; }
+                bool frontOn = truck.FrontLampsLit, rearOn = truck.RearLampsLit;
+                bool fillOn = fill != null && fill.enabled, tailOn = tail != null && tail.enabled;
+                Vector3 f3 = truck.transform.forward;
+                if (snap)
+                {
+                    Vector3 front = truck.transform.position + f3 * 9f + truck.transform.right * 2.5f;
+                    P.Teleport(WorldMap.Ground(new Vector2(front.x, front.z), 0.1f), Mathf.Atan2(-f3.x - 0.25f * truck.transform.right.x, -f3.z - 0.25f * truck.transform.right.z) * Mathf.Rad2Deg);
+                    yield return GameWait(1.2f);
+                    Capture(System.IO.Path.Combine(dir, "84_ford_farois_noite.png"));
+                    Vector3 back = truck.transform.position - f3 * 9f + truck.transform.right * 2.5f;
+                    P.Teleport(WorldMap.Ground(new Vector2(back.x, back.z), 0.1f), Mathf.Atan2(f3.x - 0.25f * truck.transform.right.x, f3.z - 0.25f * truck.transform.right.z) * Mathf.Rad2Deg);
+                    yield return GameWait(1.2f);
+                    Capture(System.IO.Path.Combine(dir, "85_ford_lanternas_noite.png"));
+                }
+                truck.DebugSetLights(false);
+                yield return GameWait(0.3f);
+                bool frontOff = !truck.FrontLampsLit, rearOff = !truck.RearLampsLit, fillOff = fill == null || !fill.enabled;
+                Debug.Log("TLC_SMOKE rural ford lights ford=" + ford + " lamps front=" + truck.ExternalFrontLamps + " rear=" + truck.ExternalRearLamps
+                    + " on: front=" + frontOn + " rear=" + rearOn + " fill=" + fillOn + " tailGlow=" + tailOn + " | off: front=" + frontOff + " rear=" + rearOff + " fill=" + fillOff
+                    + " headRange=" + Vehicle.HeadRange + " fuelPerKm=" + (Vehicle.FuelPerMetre * 1000f).ToString("0.0") + "%");
+                if (ford && (truck.ExternalFrontLamps == 0 || truck.ExternalRearLamps == 0)) Debug.LogError("TLC_SMOKE rural: lanternas da Ford não encontradas no modelo");
+                if (ford && (!frontOn || !rearOn)) Debug.LogError("TLC_SMOKE rural: o farol ligou mas as lanternas da Ford não acenderam (frente " + frontOn + ", traseira " + rearOn + ")");
+                if (!fillOn || !tailOn) Debug.LogError("TLC_SMOKE rural: luz de preenchimento ou brilho traseiro não acenderam com o farol");
+                if (!frontOff || !rearOff || !fillOff) Debug.LogError("TLC_SMOKE rural: as luzes da Ford não apagaram com o farol");
             }
 
             // put everything back

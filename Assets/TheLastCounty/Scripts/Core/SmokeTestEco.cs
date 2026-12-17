@@ -204,6 +204,11 @@ namespace TheLastCounty
                 yield return Brake(truck);
                 truck.Exit();
                 yield return Wait(0.5f);
+                // off the test lane: the next checks (a person, the wall) drive the same stretch
+                var prb = prop.GetComponent<Rigidbody>();
+                if (prb != null && !prb.isKinematic) prb.Sleep();
+                prop.transform.position = OnRoad(30f) + new Vector3(dir.y, 0f, -dir.x) * 9f + Vector3.up * (lift + 0.3f);
+                Physics.SyncTransforms();
             }
 
             // ---- 5. a person in the way is knocked down and gets up again

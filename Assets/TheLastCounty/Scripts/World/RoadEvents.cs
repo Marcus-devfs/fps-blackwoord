@@ -31,6 +31,8 @@ namespace TheLastCounty
         public readonly List<GameObject> objects = new List<GameObject>();
         public readonly List<GameObject> borrowed = new List<GameObject>();
         public NpcCharacter npc; public bool interacted; public float age;
+        /// <summary>Kept on the road whatever the distance (tests staging it, or a side mission that owns it).</summary>
+        public bool hold;
     }
 
     /// <summary>
@@ -112,6 +114,9 @@ namespace TheLastCounty
                 thought = "A carcaça de uma picape enferrujando no capim há anos." });
         }
 
+        /// <summary>Tests: forget the cooldowns and the recent kinds (the next draws start fresh).</summary>
+        public void ResetHistory() { lastAt.Clear(); recent.Clear(); }
+
         /// <summary>Registers an occurrence (side missions can add their own).</summary>
         public void Add(RoadEventDef d) { if (d != null && !Defs.Exists(x => x.id == d.id)) Defs.Add(d); }
 
@@ -129,6 +134,7 @@ namespace TheLastCounty
             for (int i = Active.Count - 1; i >= 0; i--)
             {
                 var a = Active[i];
+                if (a.hold) continue;
                 float d = Vector3.Distance(a.pos, cam);
                 bool gone = d > 750f || (!TimeOk(a.def) && d > 250f) || (a.interacted && a.age > 240f && d > 250f);
                 if (gone) End(a);

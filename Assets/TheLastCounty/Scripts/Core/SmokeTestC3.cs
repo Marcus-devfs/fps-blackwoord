@@ -188,7 +188,7 @@ namespace TheLastCounty
             // the state the story left the truck in (a run once stood still here for 40 s: no fuel, a dead engine or no driver)
             Debug.Log("TLC_SMOKE c3 travel truck before fuel=" + truck.Fuel.ToString("0.0") + " cond=" + truck.Condition.ToString("0.0") + " engineDead=" + truck.EngineDead
                 + " playerInVehicle=" + P.InVehicle + " playerDead=" + P.IsDead + " state=" + (GameManager.I != null ? GameManager.I.State.ToString() : "-"));
-            // the valley trip burns about half a tank (11.5 %/km): this check is about the road, so it starts with a full one
+            // the check is about the road: it starts with a full tank and a sound engine whatever the story left
             float fuelBefore = truck.Fuel, condBefore = truck.Condition;
             truck.Repair(); truck.Refuel(100f);
             truck.PlaceAt(WorldMap.Ground(s0, 0.6f), 92f);
@@ -239,7 +239,8 @@ namespace TheLastCounty
                 inValley = v;
                 if (tp.x > 640f && tp.x < 660f && tp.z > 15f) landRide = ride;
                 if (tp.x > 668f && tp.x < 712f && tp.z > 15f) { minY = Mathf.Min(minY, tp.y); minRide = Mathf.Min(minRide, ride); }
-                if (tp.x > 760f && li > lane.Count / 2) { crossed = true; break; }
+                // Ashford's side of the bridge, at the end of the route (the valley floor also has x > 760)
+                if (tp.x > 760f && tp.z > 0f && li > lane.Count * 9 / 10) { crossed = true; break; }
                 yield return null;
             }
             Vehicle.DebugDrive = Vector2.zero;
@@ -271,6 +272,9 @@ namespace TheLastCounty
             Debug.Log("TLC_SMOKE c3 trip blackwood_ashford km=" + (tripM / 1000f).ToString("0.0") + " min=" + (tripS / 60f).ToString("0.0") + " (Route 9 " + (before / 1000f).ToString("0.0") + " km + vale " + (dist / 1000f).ToString("0.0") + " km + Ashford " + (after / 1000f).ToString("0.0") + " km)");
             float fuelUsed = 100f - truck.Fuel;
             Debug.Log("TLC_SMOKE c3 trip fuel used=" + fuelUsed.ToString("0.0") + "% of a tank (story left " + fuelBefore.ToString("0.0") + "%)");
+            // the tank must carry the trip comfortably (the economy was tuned for the longer road)
+            if (crossed && fuelUsed > 30f) Debug.LogError("TLC_SMOKE c3 travel: the valley trip used " + fuelUsed.ToString("0") + "% of a tank");
+            if (crossed && minY == float.MaxValue) Debug.LogError("TLC_SMOKE c3 travel: the truck reached Ashford without crossing the bridge deck");
             if (stuck) Debug.LogError("TLC_SMOKE c3 travel: the truck did not move in 15 s (fuel " + truck.Fuel.ToString("0.0") + ", cond " + truck.Condition.ToString("0.0") + ", kinematic " + truck.GetComponent<Rigidbody>().isKinematic + ", inVehicle " + P.InVehicle + ")");
             else if (!crossed) Debug.LogError("TLC_SMOKE c3 travel: truck did not reach Ashford through the valley (at " + end + ", lane point " + li + "/" + lane.Count + ")");
             if (valleyIn < 0f) Debug.LogError("TLC_SMOKE c3 travel: the truck never entered the valley");
