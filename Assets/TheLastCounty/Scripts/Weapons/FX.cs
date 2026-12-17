@@ -109,12 +109,12 @@ namespace TheLastCounty
                 case Surface.Flesh:
                     Emit(I.blood, pos, normal, 0.6f, 1f, 4f, 0.05f, 0.14f, new Color(0.45f, 0.02f, 0.02f, 1f), 16);
                     AudioManager.At(AudioManager.Pick(sb.ImpactFlesh), pos, 0.9f);
-                    I.Decal(pos, normal, I.bloodMat, 0.5f, col, true);
+                    I.BodySplat(pos, normal, I.bloodMat, 0.32f, col);
                     return;
                 case Surface.Creature:
                     Emit(I.ichor, pos, normal, 0.7f, 1f, 4.5f, 0.06f, 0.16f, new Color(0.04f, 0.04f, 0.05f, 1f), 18);
                     AudioManager.At(AudioManager.Pick(sb.ImpactFlesh), pos, 0.9f);
-                    I.Decal(pos, normal, I.ichorMat, 0.6f, col, true);
+                    I.BodySplat(pos, normal, I.ichorMat, 0.4f, col);
                     return;
                 case Surface.Metal:
                     Emit(I.sparks, pos, normal, 0.5f, 3f, 9f, 0.02f, 0.05f, new Color(1f, 0.7f, 0.3f, 1f), 14);
@@ -139,6 +139,27 @@ namespace TheLastCounty
                     break;
             }
             if (!(col is TerrainCollider)) I.Decal(pos, normal, I.holeMat, 0.12f, col, false);
+        }
+
+        /// <summary>
+        /// A hit on a body: a flat decal cannot sit on a person (it hung in the air on the hit capsule as a dark disc),
+        /// so the blood lands where it would really go, on the wall or ground just behind the body, if one is close.
+        /// </summary>
+        void BodySplat(Vector3 pos, Vector3 normal, Material mat, float size, Collider col)
+        {
+            bool body = col != null && (col.GetComponentInParent<IDamageable>() != null || col.GetComponentInParent<NpcCharacter>() != null
+                || col is CapsuleCollider || col is CharacterController);
+            if (!body) { Decal(pos, normal, mat, size * 1.5f, col, true); return; }
+            Vector3 dir = (-normal + Vector3.down * 0.35f).normalized;
+            Transform skip = col.attachedRigidbody != null ? col.attachedRigidbody.transform : col.transform.root;
+            RaycastHit best = default; float bd = float.MaxValue;
+            foreach (var h in Physics.RaycastAll(pos, dir, 2.5f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (h.collider == null || h.distance >= bd || h.collider.transform.IsChildOf(skip) || h.collider.GetComponentInParent<IDamageable>() != null
+                    || h.collider.GetComponentInParent<NpcCharacter>() != null) continue;
+                best = h; bd = h.distance;
+            }
+            if (bd < float.MaxValue) Decal(best.point, best.normal, mat, size, best.collider, true);
         }
 
         void Decal(Vector3 pos, Vector3 normal, Material mat, float size, Collider col, bool randomScale)

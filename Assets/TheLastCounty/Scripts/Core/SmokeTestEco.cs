@@ -91,7 +91,7 @@ namespace TheLastCounty
                 yield return Wait(0.4f);
                 truck.Enter(P);
                 yield return Wait(1.8f);
-                int off = 0; foreach (var r in truckRends) if (r != null && !r.enabled) off++;
+                int off = 0; foreach (var r in truckRends) if (r != null && !r.enabled && !ExternalPlayerTruck.Replaced.Contains(r)) off++;
                 Debug.Log("TLC_SMOKE upd truck visible at " + spot + " disabledRenderers=" + off + " managedByStreamer=" + managed + " hidden=" + (rs != null ? rs.HiddenCount : -1));
                 if (off > 0 || managed > 0) Fail("truck renderers hidden by the area streamer at " + spot + " (off=" + off + " managed=" + managed + ")");
                 if (spot.x < 700f) Snap("40_truck_on_bridge");

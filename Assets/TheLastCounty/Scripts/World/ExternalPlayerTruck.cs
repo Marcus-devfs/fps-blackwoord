@@ -81,6 +81,9 @@ namespace TheLastCounty
             go.transform.localPosition += new Vector3(-b.center.x, -b.min.y, -b.center.z);
         }
 
+        /// <summary>The old procedural body's renderers, switched off on purpose because the Ford is drawn instead.</summary>
+        public static readonly System.Collections.Generic.HashSet<Renderer> Replaced = new System.Collections.Generic.HashSet<Renderer>();
+
         static void HideOld(Transform truck, Transform ford)
         {
             foreach (var r in truck.GetComponentsInChildren<Renderer>(true))
@@ -88,7 +91,10 @@ namespace TheLastCounty
                 if (r.transform.IsChildOf(ford)) continue;
                 string n = r.gameObject.name.ToLowerInvariant();
                 if (n == "body" || n.Contains("headlamp") || n.Contains("taillamp") || n == "tyre" || n.Contains("wheelvis"))
+                {
                     r.enabled = false;
+                    Replaced.Add(r);
+                }
             }
         }
 

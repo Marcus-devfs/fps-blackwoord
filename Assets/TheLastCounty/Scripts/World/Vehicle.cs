@@ -111,9 +111,10 @@ namespace TheLastCounty
             Box(new Vector3(0, 1.48f, 0.18f), new Vector3(1.8f, 0.72f, 1.42f));
             Box(new Vector3(0, 1.2f, -1.62f), new Vector3(1.94f, 0.12f, 2.1f));
             // bumpers: the F-150's bumpers come down to ~0.42 m (measured on the model), lower than the body box,
-            // so low props (a bucket, a box) are hit by the bumper instead of slipping under the truck
-            Box(new Vector3(0, 0.63f, 2.45f), new Vector3(1.9f, 0.38f, 0.4f));
-            Box(new Vector3(0, 0.65f, -2.45f), new Vector3(1.9f, 0.38f, 0.4f));
+            // so low props (a bucket, a box) are hit by the bumper instead of slipping under the truck. They end 5 cm
+            // inside the body's ends, so in a wall crash the body takes the hit and the whole impulse counts as damage.
+            Box(new Vector3(0, 0.63f, 2.40f), new Vector3(1.9f, 0.38f, 0.4f));
+            Box(new Vector3(0, 0.65f, -2.40f), new Vector3(1.9f, 0.38f, 0.4f));
             rb.centerOfMass = new Vector3(0, 0.5f, 0.15f);
 
             for (int i = 0; i < 4; i++)
