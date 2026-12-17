@@ -341,7 +341,9 @@ namespace TheLastCounty
                 {
                     if (o == c || o.go == null || !o.go.activeSelf) continue;
                     Vector3 to = o.go.transform.position - pos; to.y = 0f;
-                    if (to.magnitude < 9f && Vector3.Dot(fwd, to.normalized) > 0.8f) { blocked = true; break; }
+                    // a car ahead in this lane (an oncoming car one lane over used to fall in the old cone: both waited forever)
+                    float a = Vector3.Dot(fwd, to), sd = Mathf.Abs(Vector3.Dot(c.go.transform.right, to));
+                    if (a > 0f && a < 9f && sd < 2.2f) { blocked = true; break; }
                 }
             float want = blocked ? 0f : c.speed * (dist < 6f && c.waits != null && c.waits[c.idx] > 0f ? 0.4f : 1f);
             c.cur = Mathf.MoveTowards(c.cur, want, (want < c.cur ? 9f : 3f) * dt);
