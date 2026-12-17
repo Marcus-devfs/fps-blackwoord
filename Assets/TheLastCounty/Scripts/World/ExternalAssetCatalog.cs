@@ -62,24 +62,26 @@ namespace TheLastCounty
         }
     }
 
-    /// <summary>Editor loads the asset database. A player build uses the catalog baked for this machine.</summary>
+    /// <summary>
+    /// Editor loads the asset database. A player build uses the tracked catalog, plus the machine-local one
+    /// (Assets/Game/Art/LocalOnly/Resources) when the build was made on a machine that has those files.
+    /// </summary>
     public static class ExternalAssets
     {
         public const string ResourceName = "ExternalAssetCatalog";
-        static ExternalAssetCatalog cat;
+        public const string LocalResourceName = "ExternalAssetCatalogLocal";
+        static ExternalAssetCatalog cat, local;
         static bool looked;
 
-        public static ExternalAssetCatalog Catalog
+        public static ExternalAssetCatalog Catalog { get { Look(); return cat; } }
+        public static ExternalAssetCatalog LocalCatalog { get { Look(); return local; } }
+
+        static void Look()
         {
-            get
-            {
-                if (!looked)
-                {
-                    looked = true;
-                    cat = Resources.Load<ExternalAssetCatalog>(ResourceName);
-                }
-                return cat;
-            }
+            if (looked) return;
+            looked = true;
+            cat = Resources.Load<ExternalAssetCatalog>(ResourceName);
+            local = Resources.Load<ExternalAssetCatalog>(LocalResourceName);
         }
 
         public static GameObject LoadModel(string path)
@@ -88,7 +90,8 @@ namespace TheLastCounty
             var src = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (src != null) return src;
 #endif
-            return Catalog != null ? Catalog.ModelAt(path) : null;
+            var a = Catalog != null ? Catalog.ModelAt(path) : null;
+            return a != null ? a : LocalCatalog != null ? LocalCatalog.ModelAt(path) : null;
         }
 
         public static Texture2D LoadTexture(string path)
@@ -97,7 +100,8 @@ namespace TheLastCounty
             var src = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             if (src != null) return src;
 #endif
-            return Catalog != null ? Catalog.TextureAt(path) : null;
+            var a = Catalog != null ? Catalog.TextureAt(path) : null;
+            return a != null ? a : LocalCatalog != null ? LocalCatalog.TextureAt(path) : null;
         }
 
         public static RuntimeAnimatorController LoadClip(string path)

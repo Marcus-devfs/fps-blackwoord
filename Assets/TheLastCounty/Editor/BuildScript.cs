@@ -39,6 +39,7 @@ namespace TheLastCounty.EditorTools
         public static void BuildLinux()
         {
             ProjectSetup.Run(false);
+            ExternalAssetCatalogBuilder.Fill();   // same imported models as the Mac build (Ford, cars, cast, CC0 scenery)
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneLinux64)
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneLinux64);
             string path = OutputArg() ?? "build/linux/TheLastCounty.x86_64";

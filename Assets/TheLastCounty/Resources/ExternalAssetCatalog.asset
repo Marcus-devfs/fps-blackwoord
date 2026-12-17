@@ -23,10 +23,6 @@ MonoBehaviour:
     asset: {fileID: -6689036041284674117, guid: 59233c7636f744bd59bbf43c789b761e, type: 3}
   - path: Assets/Game/Art/External/Weapons/DoubleBarrelShotgun/DoubleBarrelShotgun_00.fbx
     asset: {fileID: 919132149155446097, guid: e6e1e67791c39475a8ba17d16f079be0, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Pistol2/Models/Pistol 2.fbx
-    asset: {fileID: 919132149155446097, guid: b1a81a6b01c48400ea108ddf423fba15, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Rifle1/Models/Rifle 1.fbx
-    asset: {fileID: 919132149155446097, guid: fb5325ee43c034936ab6a8b897d5b601, type: 3}
   - path: Assets/Game/Art/External/Characters/Bubba/Prefabs/Handyman_ver_1.prefab
     asset: {fileID: 2440466049646508830, guid: 68df0c2a87566234f803f90fd75f6444, type: 3}
   - path: Assets/Game/Art/External/Characters/Bubba/Prefabs/Handyman_ver_4.prefab
@@ -36,50 +32,6 @@ MonoBehaviour:
   - path: Assets/Game/Art/External/Characters/FreeScavenger/Prefab/Scavenger Variant.prefab
     asset: {fileID: 7207726507544474470, guid: 00735cd7a4de4054c960c1e508755f64, type: 3}
   textures:
-  - path: Assets/Game/Art/LocalOnly/Pistol2/Textures/4K/Pistol 2 Body/Body_Base_Color.png
-    asset: {fileID: 2800000, guid: 0bdfaf06a83ec474ab0f70c7332d9650, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Pistol2/Textures/4K/Pistol 2 Body/Body_Metallic.png
-    asset: {fileID: 2800000, guid: c0af6ae0f95ce4c5ca3207e0562e3790, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Pistol2/Textures/4K/Pistol 2 Body/Body_Normal_OpenGL.png
-    asset: {fileID: 2800000, guid: b7f43eaa7ed5b4c398741cd59cc4f321, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Pistol2/Textures/4K/Pistol 2 Bullet/Bullet_Base_Color.png
-    asset: {fileID: 2800000, guid: 6a580c80847b6473e94d893985532a2c, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Pistol2/Textures/4K/Pistol 2 Bullet/Bullet_Metallic.png
-    asset: {fileID: 2800000, guid: 7569d0f82a3a844f99fb53b55256c8fb, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Pistol2/Textures/4K/Pistol 2 Bullet/Bullet_Normal_OpenGL.png
-    asset: {fileID: 2800000, guid: b0efafa3cb00d4658bb5b4e73ca1fd9a, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Pistol2/Textures/4K/Pistol 2 Slide/Slide_Base_Color.png
-    asset: {fileID: 2800000, guid: f92e1a37a4d6c46deb555fe3a71620ec, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Pistol2/Textures/4K/Pistol 2 Slide/Slide_Metallic.png
-    asset: {fileID: 2800000, guid: e6b03b3e391a64064992a882ffa7ee71, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Pistol2/Textures/4K/Pistol 2 Slide/Slide_Normal_OpenGL.png
-    asset: {fileID: 2800000, guid: 42ed2934c2f3c4ab6982d6dcec453d12, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Rifle1/Textures/4K/Rifle 1 Body/Body_Base_Color.png
-    asset: {fileID: 2800000, guid: a8c28974f8d294bf1960de679f9220c5, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Rifle1/Textures/4K/Rifle 1 Body/Body_Metallic.png
-    asset: {fileID: 2800000, guid: 9683a69a620a14e7e8499c5706abde9e, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Rifle1/Textures/4K/Rifle 1 Body/Body_Normal_OpenGL.png
-    asset: {fileID: 2800000, guid: 54336612966684b8ab0e777b0164addd, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Rifle1/Textures/4K/Rifle 1 Bullets/Bullet_Base_Color.png
-    asset: {fileID: 2800000, guid: 2b12a4fd3d96741f1ba1f6a14c1e93a1, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Rifle1/Textures/4K/Rifle 1 Bullets/Bullet_Metallic.png
-    asset: {fileID: 2800000, guid: d43306043ea8349e0a7a94d98b5ede81, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Rifle1/Textures/4K/Rifle 1 Bullets/Bullet_Normal_OpenGL.png
-    asset: {fileID: 2800000, guid: aad75dff2d5dc48d69723abb3d710b2b, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Rifle1/Textures/4K/Rifle 1 Scope Glass/Scope_Glass_Base_Color.png
-    asset: {fileID: 2800000, guid: 9b34e430235dd4502b3e881ab666c636, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Rifle1/Textures/4K/Rifle 1 Scope Glass/Scope_Glass_Metallic.png
-    asset: {fileID: 2800000, guid: 533ce3f898fbc49b1937d075e2502508, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Rifle1/Textures/4K/Rifle 1 Scope Glass/Scope_Glass_Normal_OpenGL.png
-    asset: {fileID: 2800000, guid: ab01942a821b446f2958a79fc5be6cc3, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Rifle1/Textures/4K/Rifle 1 Scope Glass/Scope_Glass_Opacity.png
-    asset: {fileID: 2800000, guid: 8f260c3747bd74dfca8f797d8660368b, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Rifle1/Textures/4K/Rifle 1 Stock/Stock_Base_Color.png
-    asset: {fileID: 2800000, guid: 6cc3b9ee2ee474467b6fe150bff50252, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Rifle1/Textures/4K/Rifle 1 Stock/Stock_Metallic.png
-    asset: {fileID: 2800000, guid: d8d57b43e7d7545a8aa81d72a3cadc74, type: 3}
-  - path: Assets/Game/Art/LocalOnly/Rifle1/Textures/4K/Rifle 1 Stock/Stock_Normal_OpenGL.png
-    asset: {fileID: 2800000, guid: 1ba069e22b26d4dd793475d0b4d2aa95, type: 3}
   - path: Assets/Game/Art/External/Vehicles/GenericPassengerCars/textures/Compact_Glossiness.png
     asset: {fileID: 2800000, guid: 1df42e6b465d3499a99e7700e2f4b720, type: 3}
   - path: Assets/Game/Art/External/Vehicles/GenericPassengerCars/textures/Compact_Metallic.png

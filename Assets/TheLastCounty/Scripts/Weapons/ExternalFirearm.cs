@@ -5,27 +5,46 @@ using UnityEngine;
 namespace TheLastCounty
 {
     /// <summary>
-    /// Swaps the viewmodel meshes for the local FPS Guns 4K pistol and rifle and the imported
-    /// double barrel. Damage, magazines, sounds and the existing recoil stay on Pistol and LongGun.
-    /// The 4K files live in Assets/Game/Art/LocalOnly, which is gitignored: the licence allows a
-    /// game to use them and forbids redistributing the raw files.
+    /// Swaps the viewmodel meshes for imported first-person models. Damage, magazines, sounds and recoil stay on
+    /// Pistol and LongGun. Order for the pistol and the rifle:
+    ///   1. a licensed replacement in Assets/Game/Art/Weapons/Player/{Pistol,Rifle}/ (see the README there);
+    ///   2. the old FPS Guns 4K files, only on a machine that still has the gitignored Assets/Game/Art/LocalOnly;
+    ///   3. otherwise nothing is swapped and the Poly Haven CC0 service pistol / bolt-action rifle built by
+    ///      Pistol and LongGun stay (textured, always in the repository): never an invisible or untextured gun.
+    /// The double barrel shotgun is a shipped External asset.
     /// </summary>
     public static class ExternalFirearm
     {
         public const string PistolFbx = "Assets/Game/Art/LocalOnly/Pistol2/Models/Pistol 2.fbx";
         public const string RifleFbx = "Assets/Game/Art/LocalOnly/Rifle1/Models/Rifle 1.fbx";
+        public const string PlayerFolder = "Assets/Game/Art/Weapons/Player";
+
+        /// <summary>Licensed replacements first (tracked in git), then the machine-local 4K files.</summary>
+        public static readonly string[] PistolModels =
+        {
+            PlayerFolder + "/Pistol/pistol.glb", PlayerFolder + "/Pistol/pistol.fbx", PistolFbx,
+        };
+        public static readonly string[] RifleModels =
+        {
+            PlayerFolder + "/Rifle/rifle.glb", PlayerFolder + "/Rifle/rifle.fbx", RifleFbx,
+        };
+
+        static bool IsLocalOnly(string path) => path != null && path.Contains("/LocalOnly/");
         public const string ShotgunFbx = "Assets/Game/Art/External/Weapons/DoubleBarrelShotgun/DoubleBarrelShotgun_00.fbx";
 
         public static string LastReport => report.ToString();
         static readonly StringBuilder report = new StringBuilder();
 
         public static bool DressPistol(Transform gun, Transform slide, Transform mag, Transform muzzle, Transform sight)
+            => Guarded(gun, () => DressPistolCore(gun, slide, mag, muzzle, sight));
+
+        static bool DressPistolCore(Transform gun, Transform slide, Transform mag, Transform muzzle, Transform sight)
         {
-            var model = Spawn(PistolFbx, gun, "FPS Pistol 2");
+            var model = SpawnFirst(PistolModels, gun, "FPS Pistol", out string path);
             if (model == null) return false;
             var root = model.transform;
             var arms = gun.parent != null ? gun.parent.GetComponentInChildren<FpsArms>(true) : null;
-            PaintPistol(model);
+            if (IsLocalOnly(path)) PaintPistol(model); else KeepOwnMaterials(model);
             HideNamed(root, "bullet");
             Fit(root, gun, 0.2f, new Vector3(0.01f, -0.035f, 0.1f), 0f, 0f, true);
             if (arms != null && arms.gripR != null)
@@ -45,6 +64,9 @@ namespace TheLastCounty
         }
 
         public static bool DressShotgun(Transform gun, Transform pump, FpsArms arms, Transform muzzle, Transform sight)
+            => Guarded(gun, () => DressShotgunCore(gun, pump, arms, muzzle, sight));
+
+        static bool DressShotgunCore(Transform gun, Transform pump, FpsArms arms, Transform muzzle, Transform sight)
         {
             var model = Spawn(ShotgunFbx, gun, "Double Barrel");
             if (model == null) return false;
@@ -65,11 +87,14 @@ namespace TheLastCounty
         }
 
         public static bool DressRifle(Transform gun, Transform action, FpsArms arms, Transform muzzle, Transform sight, Transform boltGrab)
+            => Guarded(gun, () => DressRifleCore(gun, action, arms, muzzle, sight, boltGrab));
+
+        static bool DressRifleCore(Transform gun, Transform action, FpsArms arms, Transform muzzle, Transform sight, Transform boltGrab)
         {
-            var model = Spawn(RifleFbx, gun, "FPS Rifle 1");
+            var model = SpawnFirst(RifleModels, gun, "FPS Rifle", out string path);
             if (model == null) return false;
             var root = model.transform;
-            PaintRifle(model);
+            if (IsLocalOnly(path)) PaintRifle(model); else KeepOwnMaterials(model);
             HideNamed(root, "bullet");
             Fit(root, gun, 0.82f, new Vector3(0.02f, -0.03f, 0.22f), 0f, 0f, true);
             int bolts = Reparent(root, action, BoltPart);
@@ -83,6 +108,81 @@ namespace TheLastCounty
             }
             Note(Describe("rifle", model, gun) + (bolts > 0 ? " Peças do ferrolho acompanham o ciclo." : " Ferrolho não separado; as mãos é que ciclam o ferrolho."));
             return true;
+        }
+
+        /// <summary>
+        /// A model that fails to fit must never leave the viewmodel half-built (old meshes hidden, new one broken):
+        /// the external model is removed and the procedural gun shows again.
+        /// </summary>
+        static bool Guarded(Transform gun, System.Func<bool> dress)
+        {
+            int before = gun != null ? gun.childCount : 0;
+            try { return dress(); }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[ExternalFirearm] modelo externo descartado, arma procedural mantida: " + e.Message);
+                if (gun == null) return false;
+                for (int i = gun.childCount - 1; i >= before; i--) Object.Destroy(gun.GetChild(i).gameObject);
+                foreach (var r in gun.GetComponentsInChildren<Renderer>(true))
+                {
+                    string n = r.gameObject.name;
+                    if (n == "Frame" || n == "SlideMesh" || n == "MagMesh" || n == "Body" || n == "PumpMesh" || n.StartsWith("PH_")) r.enabled = true;
+                }
+                return false;
+            }
+        }
+
+        /// <summary>First model of the list that this build has; quiet about the ones it does not.</summary>
+        static GameObject SpawnFirst(string[] paths, Transform gun, string name, out string used)
+        {
+            used = null;
+            foreach (var p in paths)
+            {
+                if (ExternalAssets.LoadModel(p) == null) continue;
+                used = p;
+                return Spawn(p, gun, name);
+            }
+            Note(name + ": nenhum modelo importado nesta build; fica o modelo CC0 do jogo (Poly Haven).");
+            return null;
+        }
+
+        /// <summary>
+        /// A licensed replacement brings its own materials. Anything that is not URP, or URP without a base map,
+        /// is rebuilt as URP/Lit with the first colour and normal textures the material had.
+        /// </summary>
+        static void KeepOwnMaterials(GameObject go)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) return;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var src = mats[i];
+                    if (src == null) { mats[i] = new Material(shader); changed = true; continue; }
+                    bool urp = src.shader != null && src.shader.name.Contains("Universal Render Pipeline") && !src.shader.name.Contains("Error");
+                    if (urp && src.HasProperty("_BaseMap") && src.GetTexture("_BaseMap") != null) continue;
+                    Texture albedo = null, normal = null;
+                    foreach (var n in src.GetTexturePropertyNames())
+                    {
+                        var t = src.GetTexture(n);
+                        if (t == null) continue;
+                        string l = n.ToLowerInvariant();
+                        if (normal == null && (l.Contains("normal") || l.Contains("bump"))) normal = t;
+                        else if (albedo == null && (l.Contains("base") || l.Contains("main") || l.Contains("albedo") || l.Contains("diffuse"))) albedo = t;
+                    }
+                    var m = new Material(shader) { name = src.name + "_URP" };
+                    if (albedo != null) m.SetTexture("_BaseMap", albedo);
+                    if (normal != null) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); }
+                    m.SetFloat("_Metallic", 0.6f);
+                    m.SetFloat("_Smoothness", 0.45f);
+                    mats[i] = m;
+                    changed = true;
+                }
+                if (changed) r.sharedMaterials = mats;
+            }
         }
 
         static GameObject Spawn(string path, Transform gun, string name)
@@ -358,9 +458,19 @@ namespace TheLastCounty
             void Take(Mesh mesh, Transform t)
             {
                 if (mesh == null) return;
+                var m = model.worldToLocalMatrix * t.localToWorldMatrix;
+                if (!mesh.isReadable)
+                {
+                    // Player builds cannot read vertices of a mesh imported without Read/Write: use its box.
+                    var mb = mesh.bounds;
+                    for (int x = -1; x <= 1; x++)
+                    for (int y = -1; y <= 1; y++)
+                    for (int z = -1; z <= 1; z++)
+                        pts.Add(m.MultiplyPoint3x4(mb.center + Vector3.Scale(mb.extents, new Vector3(x, y, z))));
+                    return;
+                }
                 var verts = mesh.vertices;
                 int step = Mathf.Max(1, verts.Length / 700);
-                var m = model.worldToLocalMatrix * t.localToWorldMatrix;
                 for (int i = 0; i < verts.Length; i += step) pts.Add(m.MultiplyPoint3x4(verts[i]));
             }
             foreach (var mf in model.GetComponentsInChildren<MeshFilter>(true)) Take(mf.sharedMesh, mf.transform);
@@ -460,11 +570,18 @@ namespace TheLastCounty
         {
             int n = 0;
             if (go == null) return 0;
-            foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true))
-                if (mf.sharedMesh != null) n += mf.sharedMesh.triangles.Length / 3;
-            foreach (var sm in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-                if (sm.sharedMesh != null) n += sm.sharedMesh.triangles.Length / 3;
+            foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true)) n += TriCount(mf.sharedMesh);
+            foreach (var sm in go.GetComponentsInChildren<SkinnedMeshRenderer>(true)) n += TriCount(sm.sharedMesh);
             return n;
+        }
+
+        /// <summary>Index counts are available without Read/Write, unlike mesh.triangles.</summary>
+        static int TriCount(Mesh mesh)
+        {
+            if (mesh == null) return 0;
+            long idx = 0;
+            for (int s = 0; s < mesh.subMeshCount; s++) idx += mesh.GetIndexCount(s);
+            return (int)(idx / 3);
         }
 
         static string Describe(string label, GameObject model, Transform gun)
