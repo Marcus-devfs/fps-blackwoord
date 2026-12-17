@@ -567,10 +567,12 @@ namespace TheLastCounty
 
         class SmokeWatchdog : MonoBehaviour
         {
-            const float Timeout = 1500f;
+            // real seconds for the whole run; the Linux preview renders in software (llvmpipe) and passes a longer one
+            float timeout = -1f;
             void Update()
             {
-                if (Time.realtimeSinceStartup - startTime > Timeout) { enabled = false; Finish("timeout"); }
+                if (timeout < 0f) timeout = float.TryParse(Arg("-tlcSmokeTimeout"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float t) && t > 60f ? t : 1500f;
+                if (Time.realtimeSinceStartup - startTime > timeout) { enabled = false; Finish("timeout"); }
             }
         }
     }
