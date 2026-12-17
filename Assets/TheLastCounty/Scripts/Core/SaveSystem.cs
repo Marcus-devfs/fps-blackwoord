@@ -69,7 +69,72 @@ namespace TheLastCounty
         public static string FilePath { get { return SlotPath(ActiveSlot); } }
         public static bool HasSave => File.Exists(FilePath);
 
-        void Awake() { I = this; }
+        void Awake() { I = this; BackupOnce(); }
+
+        // ------------------------------------------------------------------ backups
+
+        static bool backedUp;
+        const int KeepBackups = 12;
+        /// <summary>Folder (inside the save folder) holding the copies made at start-up.</summary>
+        public static string BackupFolder => Path.Combine(Folder, "backups");
+        /// <summary>Folder of the last copy made by this run (null if there was nothing to copy).</summary>
+        public static string LastBackup { get; private set; }
+
+        /// <summary>
+        /// Once per run, before the game can write anything: copies every story file (and the active-story index) to
+        /// backups/&lt;date-time&gt;. The very first copy ever made also goes to backups/primeira-copia, which is never
+        /// pruned, so the stories that existed before this build stay safe whatever happens next.
+        /// In a smoke-test run Folder is the scratch folder, so the player's real files are never read or written.
+        /// </summary>
+        static void BackupOnce()
+        {
+            if (backedUp) return;
+            backedUp = true;
+            Backup();
+        }
+
+        /// <summary>Copies the story files now. Returns the backup folder, or null if there was nothing to copy.</summary>
+        public static string Backup()
+        {
+            try
+            {
+                string dir = Folder;
+                if (!Directory.Exists(dir)) return null;
+                var files = new List<string>();
+                foreach (var f in Directory.GetFiles(dir, "thelastcounty_*"))
+                    if (!f.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)) files.Add(f);
+                if (files.Count == 0) return null;
+                string root = BackupFolder;
+                string first = Path.Combine(root, "primeira-copia");
+                string stamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
+                string target = Path.Combine(root, stamp);
+                for (int n = 2; Directory.Exists(target); n++) target = Path.Combine(root, stamp + "_" + n);
+                Directory.CreateDirectory(target);
+                foreach (var f in files) File.Copy(f, Path.Combine(target, Path.GetFileName(f)), true);
+                if (!Directory.Exists(first))
+                {
+                    Directory.CreateDirectory(first);
+                    foreach (var f in files) File.Copy(f, Path.Combine(first, Path.GetFileName(f)), true);
+                }
+                // keep the newest copies; primeira-copia is never removed
+                var dated = new List<string>();
+                foreach (var d in Directory.GetDirectories(root))
+                    if (!string.Equals(Path.GetFileName(d), "primeira-copia", StringComparison.OrdinalIgnoreCase)) dated.Add(d);
+                dated.Sort(StringComparer.Ordinal);
+                for (int i = 0; i < dated.Count - KeepBackups; i++)
+                {
+                    try { Directory.Delete(dated[i], true); } catch (Exception e) { Debug.LogWarning("[Save] backup antigo: " + e.Message); }
+                }
+                LastBackup = target;
+                Debug.Log("[Save] backup de " + files.Count + " arquivo(s) em " + target);
+                return target;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Save] backup falhou: " + e.Message);
+                return null;
+            }
+        }
 
         /// <summary>Gives every one-shot interactable of the freshly built world a stable key (type + build position).</summary>
         public static void RegisterWorld()

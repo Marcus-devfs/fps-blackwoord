@@ -80,6 +80,54 @@ namespace TheLastCounty
             if (gm.State != GameState.Playing) Debug.LogError("TLC_SMOKE stories: o jogo não voltou ao estado Playing (" + gm.State + ")");
             Debug.Log("TLC_SMOKE stories first=" + first + " new=" + second + " files=" + count + " menu=" + listed + " firstKept=" + kept + " back=" + back
                 + " max=" + SaveSystem.MaxStories + " folder=scratch");
+
+            BackupAndLegacyCheck(first, second);
+        }
+
+        /// <summary>
+        /// The start-up backup copies every story byte for byte (and keeps a first copy that is never pruned), and a story
+        /// file written by an older build (no day, money, fuel or condition fields) still reads. Scratch folder only.
+        /// </summary>
+        static void BackupAndLegacyCheck(int first, int second)
+        {
+            if (SaveSystem.Folder == Application.persistentDataPath) return;
+            string dir = SaveSystem.Backup();
+            bool same = dir != null;
+            foreach (int slot in new[] { first, second })
+            {
+                string src = SaveSystem.SlotFile(slot), copy = dir != null ? Path.Combine(dir, Path.GetFileName(src)) : "";
+                if (!File.Exists(src) || !File.Exists(copy) || File.ReadAllText(src) != File.ReadAllText(copy)) same = false;
+            }
+            bool keptFirst = Directory.Exists(Path.Combine(SaveSystem.BackupFolder, "primeira-copia"));
+            if (!same) Debug.LogError("TLC_SMOKE backup: a cópia de segurança não tem as histórias idênticas (" + dir + ")");
+            if (!keptFirst) Debug.LogError("TLC_SMOKE backup: sem a pasta primeira-copia");
+
+            // a version-1 file as the first save system wrote it (Chapter 3 under way)
+            int free = -1;
+            for (int s = SaveSystem.MaxStories; s >= 1; s--) if (!File.Exists(SaveSystem.SlotFile(s))) { free = s; break; }
+            bool legacy = false;
+            if (free > 0)
+            {
+                var now = SaveSystem.Capture();
+                now.version = 1;
+                string json = JsonUtility.ToJson(now, true);
+                var lines = new System.Collections.Generic.List<string>();
+                foreach (var l in json.Split('\n'))
+                {
+                    string t = l.TrimStart();
+                    if (t.StartsWith("\"day\"") || t.StartsWith("\"money\"") || t.StartsWith("\"truckFuel\"") || t.StartsWith("\"truckCondition\"")) continue;
+                    lines.Add(l);
+                }
+                string path = SaveSystem.SlotFile(free);
+                File.WriteAllText(path, string.Join("\n", lines));
+                var d = SaveSystem.ReadSlot(free);
+                legacy = d != null && d.version == 1 && d.day == 1 && Mathf.Approximately(d.truckFuel, 100f) && d.missionIndex == now.missionIndex
+                    && d.flags.Count == now.flags.Count && !string.IsNullOrEmpty(SaveSystem.Describe(d));
+                File.Delete(path);
+                Debug.Log("TLC_SMOKE backup legacy slot=" + free + " mission=" + (d != null ? d.missionIndex : -9) + " flags=" + (d != null ? d.flags.Count : -1) + " ok=" + legacy);
+            }
+            if (!legacy) Debug.LogError("TLC_SMOKE backup: um save da versão 1 (build antigo) não foi lido");
+            Debug.Log("TLC_SMOKE backup dir=" + (dir != null ? Path.GetFileName(dir) : "-") + " identical=" + same + " firstCopy=" + keptFirst + " legacy=" + legacy);
         }
     }
 }
