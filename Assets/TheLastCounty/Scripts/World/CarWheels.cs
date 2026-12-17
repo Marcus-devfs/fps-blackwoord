@@ -27,6 +27,8 @@ namespace TheLastCounty
         public int Count => wheels.Count;
         public int FrontCount { get { int n = 0; foreach (var w in wheels) if (w.front) n++; return n; } }
         public float Radius => radius;
+        /// <summary>Wheel centres in the car's own space (tests: the four make a rectangle along the nose).</summary>
+        public Vector3 Centre(int i) => wheels[i].steer.localPosition;
 
         /// <summary>Finds the wheel meshes inside the shell and hangs them on pivots under the car root.</summary>
         public static CarWheels Rig(Transform car, Transform shell)

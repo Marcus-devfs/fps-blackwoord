@@ -364,17 +364,20 @@ namespace TheLastCounty
             float sxx = 0f, sxz = 0f, szz = 0f;
             foreach (var p in pts) { float dx = p.x - mean.x, dz = p.z - mean.z; sxx += dx * dx; sxz += dx * dz; szz += dz * dz; }
             float a = 0.5f * Mathf.Atan2(2f * sxz, sxx - szz);
-            // PCA leans 4-6 deg toward the dense interior of some bodies (coupe, sedan, wagon, compact): refine to the
-            // direction of least width within +-10 deg, the tight rectangle around the body
-            float bestA = a, bestW = float.MaxValue;
-            for (int s = -40; s <= 40; s++)
+            // The body's PCA leans 4-8 deg toward the dense interior of some bodies (coupe, sedan, wagon, compact), and a
+            // rounded body has no sharp narrowest direction either. The four wheel centres are an exact rectangle: its
+            // long side is the car's real axis.
+            var wc = new List<Vector3>();
+            foreach (var mf in group.GetComponentsInChildren<MeshFilter>(true))
+                if (mf.sharedMesh != null && HasWheel(mf.transform)) wc.Add(mf.transform.TransformPoint(mf.sharedMesh.bounds.center));
+            bool byWheels = false;
+            if (wc.Count == 4)
             {
-                float t = a + s * 0.25f * Mathf.Deg2Rad;
-                float nx = -Mathf.Sin(t), nz = Mathf.Cos(t), wlo = float.MaxValue, whi = float.MinValue;
-                foreach (var p in pts) { float w = (p.x - mean.x) * nx + (p.z - mean.z) * nz; if (w < wlo) wlo = w; if (w > whi) whi = w; }
-                if (whi - wlo < bestW - 1e-4f) { bestW = whi - wlo; bestA = t; }
+                Vector3 wm = (wc[0] + wc[1] + wc[2] + wc[3]) * 0.25f;
+                float wxx = 0f, wxz = 0f, wzz = 0f;
+                foreach (var p in wc) { float dx = p.x - wm.x, dz = p.z - wm.z; wxx += dx * dx; wxz += dx * dz; wzz += dz * dz; }
+                if (Mathf.Abs(wxx - wzz) + Mathf.Abs(wxz) > 0.05f) { a = 0.5f * Mathf.Atan2(2f * wxz, wxx - wzz); byWheels = true; }
             }
-            a = bestA;
             var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
             float lo = float.MaxValue, hi = float.MinValue;
             foreach (var p in pts) { float k = Vector3.Dot(p - mean, d); lo = Mathf.Min(lo, k); hi = Mathf.Max(hi, k); }
@@ -388,7 +391,7 @@ namespace TheLastCounty
             Vector3 front = topHi < topLo ? d : -d;
             float yaw = Mathf.Atan2(front.x, front.z) * Mathf.Rad2Deg;
             group.transform.RotateAround(new Vector3(mean.x, 0f, mean.z), Vector3.up, -yaw);
-            report?.AppendLine("frente de " + group.name + ": girou " + (-yaw).ToString("0") + " graus (topo das pontas "
+            report?.AppendLine("frente de " + group.name + ": girou " + (-yaw).ToString("0") + " graus, eixo " + (byWheels ? "das rodas" : "da carroceria") + " (topo das pontas "
                 + Mathf.Min(topHi, topLo).ToString("0.00") + " / " + Mathf.Max(topHi, topLo).ToString("0.00") + ")");
         }
 
