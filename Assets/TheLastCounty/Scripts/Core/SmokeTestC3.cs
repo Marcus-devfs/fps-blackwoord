@@ -185,18 +185,29 @@ namespace TheLastCounty
             }
             for (int i = lane.Count - 2; i >= 0; i--) vmax[i] = Mathf.Min(vmax[i], Mathf.Sqrt(vmax[i + 1] * vmax[i + 1] + 2f * 2.2f * Vector2.Distance(lane[i], lane[i + 1])));
             Vector2 s0 = new Vector2(565f, 36f);
+            // the state the story left the truck in (a run once stood still here for 40 s: no fuel, a dead engine or no driver)
+            Debug.Log("TLC_SMOKE c3 travel truck before fuel=" + truck.Fuel.ToString("0.0") + " cond=" + truck.Condition.ToString("0.0") + " engineDead=" + truck.EngineDead
+                + " playerInVehicle=" + P.InVehicle + " playerDead=" + P.IsDead + " state=" + (GameManager.I != null ? GameManager.I.State.ToString() : "-"));
+            // the valley trip burns about half a tank (11.5 %/km): this check is about the road, so it starts with a full one
+            float fuelBefore = truck.Fuel, condBefore = truck.Condition;
+            truck.Repair(); truck.Refuel(100f);
             truck.PlaceAt(WorldMap.Ground(s0, 0.6f), 92f);
             yield return Wait(0.6f);
             truck.Enter(P);
+            yield return null;
+            Debug.Log("TLC_SMOKE c3 travel truck entered=" + P.InVehicle + " kinematic=" + truck.GetComponent<Rigidbody>().isKinematic + " engineDead=" + truck.EngineDead);
+            if (!P.InVehicle) Debug.LogError("TLC_SMOKE c3 travel: the player could not get into the truck");
             float ride0 = truck.transform.position.y - WorldMap.RoadSurface(truck.transform.position.x, truck.transform.position.z);
             float t = 0f, minY = float.MaxValue, landRide = float.NaN, minRide = float.MaxValue, dist = 0f, worstUp = 1f, offRoad = 0f;
             bool crossed = false, inValley = false; float valleyIn = -1f, valleyOut = -1f;
             int li = 0, yields = 0;
             Vector3 last = truck.transform.position;
             float realEnd = Time.realtimeSinceStartup + 900f;
+            bool stuck = false;
             while (t < 480f && Time.realtimeSinceStartup < realEnd)
             {
                 t += Time.deltaTime;
+                if (t > 15f && dist < 3f) { stuck = true; break; }
                 Vector3 tp = truck.transform.position;
                 Vector2 t2 = new Vector2(tp.x, tp.z);
                 dist += Vector2.Distance(t2, new Vector2(last.x, last.z)); last = tp;
@@ -258,13 +269,17 @@ namespace TheLastCounty
                 + " end=" + end + " minYOnBridge=" + minY.ToString("0.0") + " river=" + river.ToString("0.0") + " upright=" + up.ToString("0.00") + " worstUpright=" + worstUp.ToString("0.00") + " offRoadS=" + offRoad.ToString("0.0")
                 + " rideLand=" + landRide.ToString("0.00") + " rideBridge=" + minRide.ToString("0.00"));
             Debug.Log("TLC_SMOKE c3 trip blackwood_ashford km=" + (tripM / 1000f).ToString("0.0") + " min=" + (tripS / 60f).ToString("0.0") + " (Route 9 " + (before / 1000f).ToString("0.0") + " km + vale " + (dist / 1000f).ToString("0.0") + " km + Ashford " + (after / 1000f).ToString("0.0") + " km)");
-            if (!crossed) Debug.LogError("TLC_SMOKE c3 travel: truck did not reach Ashford through the valley (at " + end + ", lane point " + li + "/" + lane.Count + ")");
+            float fuelUsed = 100f - truck.Fuel;
+            Debug.Log("TLC_SMOKE c3 trip fuel used=" + fuelUsed.ToString("0.0") + "% of a tank (story left " + fuelBefore.ToString("0.0") + "%)");
+            if (stuck) Debug.LogError("TLC_SMOKE c3 travel: the truck did not move in 15 s (fuel " + truck.Fuel.ToString("0.0") + ", cond " + truck.Condition.ToString("0.0") + ", kinematic " + truck.GetComponent<Rigidbody>().isKinematic + ", inVehicle " + P.InVehicle + ")");
+            else if (!crossed) Debug.LogError("TLC_SMOKE c3 travel: truck did not reach Ashford through the valley (at " + end + ", lane point " + li + "/" + lane.Count + ")");
             if (valleyIn < 0f) Debug.LogError("TLC_SMOKE c3 travel: the truck never entered the valley");
             if (minY < river + 0.5f || (!float.IsNaN(landRide) && minRide < landRide - 0.5f)) Debug.LogError("TLC_SMOKE c3 travel: truck fell off the bridge deck");
             if (up < 0.7f || worstUp < 0.5f) Debug.LogError("TLC_SMOKE c3 travel: truck overturned");
             if (offRoad > 3f) Debug.LogError("TLC_SMOKE c3 travel: truck left the road surface for " + offRoad.ToString("0.0") + " s");
             Vehicle.DebugDrive = null;
             truck.Exit();
+            truck.SetState(fuelBefore, condBefore);   // the story continues with the fuel and engine it had
             yield return Wait(1f);
 
             // 3) area streaming: Blackwood hidden from Ashford, Ashford hidden from Blackwood, and back

@@ -90,6 +90,7 @@ namespace TheLastCounty
             if (truck != null)
             {
                 float cond0 = truck.Condition, fuel0 = truck.Fuel;
+                truck.Repair(); truck.Refuel(100f);
                 var r9 = WorldMap.Roads[0];
                 foreach (float sign in new[] { 1f, -1f })
                 {
@@ -98,6 +99,7 @@ namespace TheLastCounty
                     truck.PlaceAt(WorldMap.Ground(at, 0.6f), sign > 0 ? 90f : 270f);
                     yield return Wait(0.6f);
                     truck.Enter(P);
+                    float startX = truck.transform.position.x;
                     float tt = 0f, reach = sign > 0 ? float.MinValue : float.MaxValue;
                     while (tt < 9f)
                     {
@@ -113,9 +115,11 @@ namespace TheLastCounty
                     truck.Exit();
                     float gap = sign > 0 ? WorldMap.SlopeWorks.x - reach : reach - WorldMap.SlopeWorks.x;
                     Debug.Log("TLC_SMOKE rural works " + (sign > 0 ? "from_west" : "from_east") + " closestX=" + reach.ToString("0.0") + " gap=" + gap.ToString("0.0") + "m");
+                    // it must really have driven up to the works (a truck that never moved proves nothing)
+                    if (Mathf.Abs(reach - startX) < 10f) Debug.LogError("TLC_SMOKE rural: a caminhonete não chegou às obras (andou " + Mathf.Abs(reach - startX).ToString("0.0") + " m)");
                     if (gap < 2f) Debug.LogError("TLC_SMOKE rural: a caminhonete atravessou as obras da Rota 9 vindo do " + (sign > 0 ? "oeste" : "leste"));
                 }
-                truck.Repair(); if (cond0 < 100f) truck.Condition = cond0; truck.Fuel = fuel0;
+                truck.SetState(fuel0, cond0);
                 yield return Wait(0.5f);
             }
 
