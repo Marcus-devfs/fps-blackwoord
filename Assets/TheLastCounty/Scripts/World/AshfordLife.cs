@@ -333,7 +333,9 @@ namespace TheLastCounty
             // stop for the player (on foot or in the truck), and for the other cars
             bool blocked = false;
             Vector3 toP = player - pos; toP.y = 0f;
-            if (toP.magnitude < 10f && Vector3.Dot(fwd, toP.normalized) > 0.6f) blocked = true;
+            // only when the player is in the car's path: someone on the sidewalk ahead used to stop it for good
+            float ahead = Vector3.Dot(fwd, toP), side = Mathf.Abs(Vector3.Dot(c.go.transform.right, toP));
+            if (ahead > 0f && ahead < 10f && side < 2.4f) blocked = true;
             if (!blocked)
                 foreach (var o in cars)
                 {
