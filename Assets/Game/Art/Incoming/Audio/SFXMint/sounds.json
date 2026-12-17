@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "set": "horror-game",
+  "format": "mp3",
+  "license": "CC0-1.0",
+  "request_id": "46e38be9-bd52-4976-95a1-ff1ab7f4eed7",
+  "missing_roles": [],
+  "free_part": {
+    "files": 3,
+    "of": 59
+  },
+  "groups": {
+    "ambience": "Ambientes e drones",
+    "jump-scares": "Sustos e stingers",
+    "footsteps": "Passos",
+    "doors": "Portas e rangidos",
+    "monsters": "Monstros e criaturas",
+    "heartbeat": "Batimentos, respiração e sussurros",
+    "screams": "Gritos",
+    "weather": "Trovão, gotejamento e tique-taque"
+  },
+  "sounds": {
+    "ambience-1": {
+      "file": "ambience-1-horror-ambience-dark-39.mp3",
+      "slug": "horror-ambience-dark-39",
+      "title": "Night Forest Unease Haunted Ambience 39",
+      "source_url": "https://sfxmint.com/dl/horror-ambience-dark-39.mp3",
+      "metadata": {
+        "sha256": "0874e815ec949046f48aadcd5ccc41cebe08b4112e7b32ff8881d8798059afb0",
+        "bytes": 97009,
+        "duration_ms": 6035,
+        "sample_rate": 44100,
+        "channels": 2,
+        "codec": "mp3",
+        "full_decode": true,
+        "decodable": true,
+        "signal_ok": true,
+        "peak_dbfs": -2.657490900160395,
+        "rms_dbfs": -24.95702636176615,
+        "flatness": 0.0001287481476298705,
+        "centroid_hz": 2701.126892294106,
+        "checked_at": 1790158616
+      }
+    },
+    "jump-scares-1": {
+      "file": "jump-scares-1-horror-stinger-30.mp3",
+      "slug": "horror-stinger-30",
+      "title": "Sudden Screeching Horror Stinger Hit 30",
+      "source_url": "https://sfxmint.com/dl/horror-stinger-30.mp3",
+      "metadata": {
+        "decodable": true,
+        "peak_dbfs": -6.4,
+        "source": "alignment_confirmed_local",
+        "remote_sha256": "c0d093301eda19192618f4f4960d665eb93ecaac63f7d4fc335214b53440e8ab",
+        "signal_finite": true,
+        "channels": 2,
+        "integrated_lufs": -19.2,
+        "sample_min": -15463,
+        "hash_verified": true,
+        "sample_rate": 44100,
+        "signal_ok": true,
+        "sample_count": 970200,
+        "mean_dbfs": -24.7,
+        "duration_ms_exact": 11049.796,
+        "signal_nonempty": true,
+        "codec": "mp3",
+        "full_decode": true,
+        "bytes": 177257,
+        "remote_bytes": 177257,
+        "duration_ms": 11050,
+        "probe_decodable": true,
+        "sha256": "c0d093301eda19192618f4f4960d665eb93ecaac63f7d4fc335214b53440e8ab",
+        "sample_max": 15477
+      }
+    },
+    "footsteps-1": {
+      "file": "footsteps-1-footsteps-concrete-03.mp3",
+      "slug": "footsteps-concrete-03",
+      "title": "Walking Footsteps On Concrete 03",
+      "source_url": "https://sfxmint.com/dl/footsteps-concrete-03.mp3",
+      "metadata": {
+        "decodable": true,
+        "peak_dbfs": -1.9,
+        "source": "alignment_confirmed_local",
+        "remote_sha256": "790a5805f5d8211bba3ece819851c552be14c09eeef5099e398efb0b71373d58",
+        "signal_finite": true,
+        "channels": 2,
+        "integrated_lufs": -18.4,
+        "sample_min": -26209,
+        "hash_verified": true,
+        "sample_rate": 44100,
+        "signal_ok": true,
+        "sample_count": 352800,
+        "mean_dbfs": -23.5,
+        "duration_ms_exact": 4048.98,
+        "signal_nonempty": true,
+        "codec": "mp3",
+        "full_decode": true,
+        "bytes": 65244,
+        "remote_bytes": 65244,
+        "duration_ms": 4049,
+        "probe_decodable": true,
+        "sha256": "790a5805f5d8211bba3ece819851c552be14c09eeef5099e398efb0b71373d58",
+        "sample_max": 26282
+      }
+    }
+  }
+}
