@@ -313,6 +313,7 @@ namespace TheLastCounty
         void FixedUpdate()
         {
             CloseCrash();
+            preVel = rb.linearVelocity;   // the velocity entering this physics step (a crash found in it starts from here)
             if (rb.isKinematic) return;
             float dt = Time.fixedDeltaTime;
             float spd = ForwardSpeed, aspd = Mathf.Abs(spd);
@@ -551,8 +552,12 @@ namespace TheLastCounty
         // bumper and a few steps; the first contact alone can carry too little impulse to count (the wall-crash test
         // read 0% after the bumpers came in). The formula and its tuning are unchanged.
         float crashWin, crashImp; Collider crashCol;
+        Vector3 preVel, crashV0, crashN;
         /// <summary>Closing speed (km/h) of the last crash that opened a damage window.</summary>
         public float LastCrashKmh { get; set; }
+        /// <summary>How hard the last crash stopped the truck (m/s), and the damage it did (tests).</summary>
+        public float LastCrashDv { get; private set; }
+        public float LastCrashHurt { get; private set; }
 
         void OnCollisionStay(Collision c)
         {
@@ -573,20 +578,30 @@ namespace TheLastCounty
             if (crashWin <= 0f) return;
             crashWin -= Time.fixedDeltaTime;
             if (crashWin > 0f) return;
-            float dv = crashImp / Mathf.Max(1f, rb.mass);
+            // how hard the truck was stopped: the impulse PhysX reports over the window, or the truck's own change of
+            // velocity along the contact normal over it, whichever is larger. The reported impulse alone came in too
+            // small on some frame rates (the Linux software preview read 0% for a 23 km/h wall hit).
+            float dvImp = crashImp / Mathf.Max(1f, rb.mass);
+            float dvVel = crashN.sqrMagnitude > 0.5f ? Mathf.Abs(Vector3.Dot(crashV0 - rb.linearVelocity, crashN)) : 0f;
+            float dv = Mathf.Max(dvImp, dvVel);
             float hurt = Mathf.Max(0f, dv - 3f) * 4.5f;   // ~17% at 25 km/h into a wall, ~50% at 50, a wreck at 80
+            LastCrashDv = dv; LastCrashHurt = hurt;
             if (hurt > 0.5f) ApplyDamage(hurt);
             crashImp = 0f; crashCol = null;
         }
 
+        static Vector3 ContactNormal(Collision c)
+        {
+            Vector3 nrm = Vector3.zero;
+            for (int i = 0; i < c.contactCount; i++) nrm += c.GetContact(i).normal;
+            return nrm.sqrMagnitude < 1e-6f ? Vector3.zero : nrm.normalized;
+        }
+
         static float ClosingSpeed(Collision c)
         {
-            int n = c.contactCount;
-            if (n == 0) return c.relativeVelocity.magnitude;
-            Vector3 nrm = Vector3.zero;
-            for (int i = 0; i < n; i++) nrm += c.GetContact(i).normal;
-            if (nrm.sqrMagnitude < 1e-6f) return c.relativeVelocity.magnitude;
-            return Mathf.Abs(Vector3.Dot(c.relativeVelocity, nrm.normalized));
+            Vector3 nrm = ContactNormal(c);
+            if (nrm == Vector3.zero) return c.relativeVelocity.magnitude;
+            return Mathf.Abs(Vector3.Dot(c.relativeVelocity, nrm));
         }
 
         void OnCollisionEnter(Collision c)
@@ -600,6 +615,7 @@ namespace TheLastCounty
             if (v < 2.5f) return;
             crashCd = 0.4f;
             crashWin = 0.1f; crashImp = 0f; crashCol = c.collider;
+            crashV0 = preVel; crashN = ContactNormal(c);
             LastCrashKmh = v * 3.6f;
             Accumulate(c);
             AudioManager.At(SoundBank.I?.CarCrash, c.GetContact(0).point, Mathf.Clamp01(v / 14f), 0.1f, 3f, 70f);

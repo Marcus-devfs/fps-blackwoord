@@ -261,7 +261,7 @@ namespace TheLastCounty
                 dmg[k] = 100f - truck.Condition;
                 float along = Vector2.Dot(new Vector2(truck.transform.position.x, truck.transform.position.z) - road, dir);
                 if (along > 60.5f) through = true;
-                Debug.Log("TLC_SMOKE upd crash k=" + k + " at " + hitKmh[k].ToString("0") + " km/h damage=" + dmg[k].ToString("0.0") + "% speedAfter=" + truck.SpeedKmh.ToString("0") + " along=" + along.ToString("0.0"));
+                Debug.Log("TLC_SMOKE upd crash k=" + k + " registered=" + (truck.LastCrashKmh > 0f) + " dv=" + truck.LastCrashDv.ToString("0.0") + "m/s at " + hitKmh[k].ToString("0") + " km/h damage=" + dmg[k].ToString("0.0") + "% speedAfter=" + truck.SpeedKmh.ToString("0") + " along=" + along.ToString("0.0"));
                 if (k == 1) Snap("43_truck_crashed");
                 Vehicle.DebugDrive = Vector2.zero;
                 truck.Exit();
