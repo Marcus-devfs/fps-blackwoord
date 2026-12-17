@@ -10,7 +10,7 @@ namespace TheLastCounty
         // loading
         RectTransform loading; Image loadFill; Text loadText, loadTip;
         // menu
-        RectTransform menu, controlsPanel; Button diffBtn, continueBtn; Text saveInfo;
+        RectTransform menu, controlsPanel, storiesPanel, storiesList; Button diffBtn, continueBtn; Text saveInfo;
         // pause
         RectTransform pause; Button invertBtn;
         // journal
@@ -92,7 +92,7 @@ namespace TheLastCounty
             UIB.Btn(pause, "Continuar", new Vector2(0.5f, 0.5f), new Vector2(-380, y), new Vector2(380, 60), () => GameManager.I.SetPaused(false));
             UIB.Btn(pause, "Diário / Inventário", new Vector2(0.5f, 0.5f), new Vector2(-380, y - 80), new Vector2(380, 60), () => { GameManager.I.SetPaused(false); ToggleJournal(true); });
             UIB.Btn(pause, "Salvar jogo", new Vector2(0.5f, 0.5f), new Vector2(-380, y - 160), new Vector2(380, 60), () => SaveSystem.SaveNow(true));
-            UIB.Btn(pause, "Carregar último jogo salvo", new Vector2(0.5f, 0.5f), new Vector2(-380, y - 240), new Vector2(380, 60), () => GameManager.I.LoadSaved(), 24);
+            UIB.Btn(pause, "Carregar esta história", new Vector2(0.5f, 0.5f), new Vector2(-380, y - 240), new Vector2(380, 60), () => GameManager.I.LoadSaved(), 24);
             UIB.Btn(pause, "Recomeçar do início", new Vector2(0.5f, 0.5f), new Vector2(-380, y - 320), new Vector2(380, 60), () => GameManager.I.Restart());
             UIB.Btn(pause, "Salvar e sair", new Vector2(0.5f, 0.5f), new Vector2(-380, y - 400), new Vector2(380, 60), () => GameManager.I.Quit());
             var ot = UIB.Txt(pause, "OptTitle", "OPÇÕES", 28, UIB.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
@@ -148,15 +148,28 @@ namespace TheLastCounty
             Vector2 a = new Vector2(0, 0.5f);
             continueBtn = UIB.Btn(menu, "Continuar", a, new Vector2(300, 90), new Vector2(380, 56), () => GameManager.I.ContinueGame(), 28);
             UIB.Btn(menu, "Novo Jogo", a, new Vector2(300, 20), new Vector2(380, 64), () => GameManager.I.StartNewGame(), 30);
+            UIB.Btn(menu, "Histórias", a, new Vector2(300, -50), new Vector2(380, 56), ToggleStories, 28);
             saveInfo = UIB.Txt(menu, "SaveInfo", "", 19, new Color(0.78f, 0.74f, 0.66f), TextAnchor.UpperLeft, FontStyle.Italic);
-            UIB.Place(saveInfo.rectTransform, a, new Vector2(0, 1), new Vector2(114, -240), new Vector2(640, 60));
-            diffBtn = UIB.Btn(menu, DiffLabel(), a, new Vector2(300, -60), new Vector2(380, 56), () =>
+            UIB.Place(saveInfo.rectTransform, a, new Vector2(0, 1), new Vector2(114, -330), new Vector2(640, 70));
+            diffBtn = UIB.Btn(menu, DiffLabel(), a, new Vector2(300, -130), new Vector2(380, 56), () =>
             {
                 GameManager.I.SetDifficulty((GameManager.I.Difficulty + 1) % 3);
                 UIB.SetLabel(diffBtn, DiffLabel());
             }, 24);
-            UIB.Btn(menu, "Controles", a, new Vector2(300, -130), new Vector2(380, 56), () => controlsPanel.gameObject.SetActive(!controlsPanel.gameObject.activeSelf), 24);
-            UIB.Btn(menu, "Sair", a, new Vector2(300, -200), new Vector2(380, 56), () => GameManager.I.Quit(), 24);
+            UIB.Btn(menu, "Controles", a, new Vector2(300, -200), new Vector2(380, 56), () =>
+            {
+                bool show = !controlsPanel.gameObject.activeSelf;
+                controlsPanel.gameObject.SetActive(show);
+                if (show && storiesPanel != null) storiesPanel.gameObject.SetActive(false);
+            }, 24);
+            UIB.Btn(menu, "Sair", a, new Vector2(300, -270), new Vector2(380, 56), () => GameManager.I.Quit(), 24);
+            storiesPanel = UIB.Place(UIB.Rect(menu, "Stories"), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-80, 0), new Vector2(700, 820));
+            var sbg = storiesPanel.gameObject.AddComponent<Image>();
+            sbg.sprite = UIB.Round; sbg.type = Image.Type.Sliced; sbg.color = new Color(0, 0, 0, 0.82f); sbg.raycastTarget = true;
+            var st = UIB.Txt(storiesPanel, "Title", "HISTÓRIAS", 32, UIB.Gold, TextAnchor.UpperCenter, FontStyle.Bold);
+            UIB.Place(st.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(640, 44));
+            storiesList = UIB.Place(UIB.Rect(storiesPanel, "List"), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -78), new Vector2(660, 720));
+            storiesPanel.gameObject.SetActive(false);
             controlsPanel = UIB.Place(UIB.Rect(menu, "Controls"), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-120, 0), new Vector2(640, 600));
             var cbg = controlsPanel.gameObject.AddComponent<Image>(); cbg.sprite = UIB.Round; cbg.type = Image.Type.Sliced; cbg.color = new Color(0, 0, 0, 0.75f);
             var ctext = UIB.Txt(controlsPanel, "Text",
@@ -251,7 +264,45 @@ namespace TheLastCounty
                 UIB.SetLabel(diffBtn, DiffLabel()); ShowHUD(false);
                 bool has = SaveSystem.HasSave;
                 if (continueBtn != null) continueBtn.gameObject.SetActive(has);
-                if (saveInfo != null) saveInfo.text = has ? "Último salvamento: " + SaveSystem.Describe() : "";
+                if (saveInfo != null) saveInfo.text = has ? "Continuar: " + SaveSystem.Describe() : "Uma história nova não apaga as que já existem.";
+                if (storiesPanel != null && storiesPanel.gameObject.activeSelf) RefreshStories();
+            }
+        }
+
+        void ToggleStories()
+        {
+            if (storiesPanel == null) return;
+            bool show = !storiesPanel.gameObject.activeSelf;
+            storiesPanel.gameObject.SetActive(show);
+            if (show)
+            {
+                if (controlsPanel != null) controlsPanel.gameObject.SetActive(false);
+                RefreshStories();
+            }
+        }
+
+        void RefreshStories()
+        {
+            if (storiesList == null) return;
+            for (int i = storiesList.childCount - 1; i >= 0; i--)
+            {
+                var child = storiesList.GetChild(i);
+                child.SetParent(null, false);
+                Destroy(child.gameObject);
+            }
+            var stories = SaveSystem.Stories();
+            if (stories.Count == 0)
+            {
+                var empty = UIB.Txt(storiesList, "Empty", "Nenhuma história salva ainda.", 22, new Color(0.86f, 0.82f, 0.72f), TextAnchor.UpperCenter, FontStyle.Italic);
+                UIB.Place(empty.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -20), new Vector2(620, 60));
+                return;
+            }
+            for (int i = 0; i < stories.Count; i++)
+            {
+                int slot = stories[i].slot;
+                var data = stories[i].data;
+                var b = UIB.Btn(storiesList, "H" + slot, new Vector2(0.5f, 1f), new Vector2(0, -40f - i * 88f), new Vector2(620, 80), () => GameManager.I.ContinueSlot(slot), 20);
+                UIB.SetLabel(b, SaveSystem.StoryLabel(slot, data));
             }
         }
 

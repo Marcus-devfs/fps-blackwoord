@@ -39,12 +39,16 @@ namespace TheLastCounty
         public List<string> consumed = new List<string>();
     }
 
+    /// <summary>One saved story. Slot 1 is the original thelastcounty_save.json and is never renamed.</summary>
+    public struct StorySlot { public int slot; public SaveData data; }
+
     /// <summary>
-    /// Single-slot save game (JSON in Application.persistentDataPath): manual save from the pause menu,
-    /// autosave when a mission step starts or a mission ends and every few minutes of free play, and
-    /// "Continuar" in the main menu. The world is always regenerated (it is procedural and deterministic);
-    /// the save stores the story state and what changed: flags, case file, inventory, weapons, collected
-    /// items and examined clues, the player, the truck and the time of day.
+    /// Several stories, each a JSON file in Application.persistentDataPath. Slot 1 is the original
+    /// thelastcounty_save.json and is never renamed or overwritten by "Novo Jogo". A new story picks
+    /// the next free file. Autosave, pause save and quit write only the story that is open.
+    /// The world is always regenerated (it is procedural and deterministic); each file stores the story
+    /// state and what changed: flags, case file, inventory, weapons, collected items and examined clues,
+    /// the player, the truck and the time of day.
     /// </summary>
     public class SaveSystem : MonoBehaviour
     {
@@ -52,13 +56,17 @@ namespace TheLastCounty
         /// <summary>Set before reloading the scene so the boot goes straight into the saved game.</summary>
         public static bool LoadAfterBoot;
         public static bool Restoring { get; private set; }
+        public const int MaxStories = 8;
         const float AutosaveEvery = 240f;
+        const string OriginalName = "thelastcounty_save.json";
 
         static readonly Dictionary<Interactable, string> keys = new Dictionary<Interactable, string>();
         static readonly Dictionary<string, Interactable> byKey = new Dictionary<string, Interactable>();
+        static int activeSlot = -1;
         float timer; bool pending; bool pendingManual;
 
-        public static string FilePath => Path.Combine(Application.persistentDataPath, "thelastcounty_save.json");
+        public static int ActiveSlot { get { EnsureSlot(); return activeSlot; } }
+        public static string FilePath { get { return SlotPath(ActiveSlot); } }
         public static bool HasSave => File.Exists(FilePath);
 
         void Awake() { I = this; }
@@ -118,7 +126,7 @@ namespace TheLastCounty
                 File.WriteAllText(tmp, json);
                 if (File.Exists(FilePath)) File.Delete(FilePath);
                 File.Move(tmp, FilePath);
-                UIManager.I?.SavedIndicator(manual ? "Jogo salvo" : "Salvamento automático");
+                UIManager.I?.SavedIndicator(manual ? "História " + ActiveSlot + " salva" : "Salvamento automático");
             }
             catch (Exception e)
             {
@@ -127,24 +135,115 @@ namespace TheLastCounty
             }
         }
 
-        public static SaveData ReadFile()
+        public static SaveData ReadFile() => ReadSlot(ActiveSlot);
+
+        public static SaveData ReadSlot(int slot)
         {
             try
             {
-                if (!HasSave) return null;
-                var d = JsonUtility.FromJson<SaveData>(File.ReadAllText(FilePath));
+                string path = SlotPath(slot);
+                if (!File.Exists(path)) return null;
+                var d = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
                 return d != null && d.version >= 1 ? d : null;
             }
             catch (Exception e) { Debug.LogWarning("[Save] arquivo inválido: " + e.Message); return null; }
         }
 
-        /// <summary>Short description of the save for the main menu.</summary>
-        public static string Describe()
+        /// <summary>Stories that already have a file, slot 1 first. Does not create or rename anything.</summary>
+        public static List<StorySlot> Stories()
         {
-            var d = ReadFile();
+            var list = new List<StorySlot>();
+            for (int s = 1; s <= MaxStories; s++)
+            {
+                var d = ReadSlot(s);
+                if (d != null) list.Add(new StorySlot { slot = s, data = d });
+            }
+            return list;
+        }
+
+        /// <summary>Points later saves at an existing story. Refuses a slot with no file, so a click cannot create or replace one.</summary>
+        public static bool SelectStory(int slot)
+        {
+            if (slot < 1 || slot > MaxStories || !File.Exists(SlotPath(slot))) return false;
+            return Remember(slot);
+        }
+
+        /// <summary>
+        /// Picks a free file for "Novo Jogo". The original file is used only when it does not exist yet.
+        /// Returns false when every slot already has a story.
+        /// </summary>
+        public static bool BeginNewStory()
+        {
+            int slot = NextFreeSlot();
+            if (slot < 0) return false;
+            return Remember(slot);
+        }
+
+        /// <summary>Short description of the open story for the main menu.</summary>
+        public static string Describe() => Describe(ReadFile());
+
+        public static string Describe(SaveData d)
+        {
             if (d == null) return "";
             int min = Mathf.FloorToInt(d.playTime / 60f);
-            return (string.IsNullOrEmpty(d.missionTitle) ? "Blackwood" : d.missionTitle) + "  ·  " + (min / 60) + "h" + (min % 60).ToString("00") + " de jogo  ·  " + d.savedAt;
+            string title = string.IsNullOrEmpty(d.missionTitle) ? "Blackwood" : d.missionTitle;
+            return title + "  ·  Dia " + d.day + "  ·  " + (min / 60) + "h" + (min % 60).ToString("00") + "  ·  " + d.savedAt;
+        }
+
+        public static string StoryLabel(int slot, SaveData d)
+        {
+            if (d == null) return "História " + slot;
+            int min = Mathf.FloorToInt(d.playTime / 60f);
+            string title = string.IsNullOrEmpty(d.missionTitle) ? "Blackwood" : d.missionTitle;
+            string when = "Dia " + d.day + "  ·  " + (min / 60) + "h" + (min % 60).ToString("00") + "  ·  " + d.savedAt;
+            return "História " + slot + "  —  " + title + "\n" + when;
+        }
+
+        static string SlotPath(int slot)
+        {
+            string name = slot <= 1 ? OriginalName : "thelastcounty_save_" + slot + ".json";
+            return Path.Combine(Application.persistentDataPath, name);
+        }
+
+        static string IndexPath => Path.Combine(Application.persistentDataPath, "thelastcounty_active_slot.txt");
+
+        static void EnsureSlot()
+        {
+            if (activeSlot >= 1) return;
+            activeSlot = 1;
+            try
+            {
+                if (!File.Exists(IndexPath)) return;
+                int n;
+                if (int.TryParse(File.ReadAllText(IndexPath).Trim(), out n) && n >= 1 && n <= MaxStories)
+                    activeSlot = n;
+            }
+            catch (Exception e) { Debug.LogWarning("[Save] história ativa ilegível: " + e.Message); activeSlot = 1; }
+        }
+
+        static int NextFreeSlot()
+        {
+            for (int s = 1; s <= MaxStories; s++)
+                if (!File.Exists(SlotPath(s))) return s;
+            return -1;
+        }
+
+        static bool Remember(int slot)
+        {
+            try
+            {
+                string tmp = IndexPath + ".tmp";
+                File.WriteAllText(tmp, slot.ToString());
+                if (File.Exists(IndexPath)) File.Delete(IndexPath);
+                File.Move(tmp, IndexPath);
+                activeSlot = slot;
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Save] não foi possível trocar de história: " + e.Message);
+                return false;
+            }
         }
 
         // ------------------------------------------------------------------ capture

@@ -70,19 +70,39 @@ namespace TheLastCounty
 
         public void StartNewGame()
         {
+            if (!SaveSystem.BeginNewStory())
+            {
+                UIManager.I?.Notify("Já existem " + SaveSystem.MaxStories + " histórias. A primeira continua salva.");
+                return;
+            }
             State = GameState.Playing;
             Time.timeScale = 1f;
             UIManager.I?.ShowMenu(false);
             UIManager.I?.ShowHUD(true);
             AudioManager.I?.Sting(SoundBank.I.StingStart, 0.7f);
+            UIManager.I?.Notify("Nova história. As outras continuam salvas.");
             MissionManager.I?.Begin();
         }
 
-        /// <summary>Main menu "Continuar": rebuilds the saved session on the freshly generated world.</summary>
+        /// <summary>Main menu "Continuar": rebuilds the open story on the freshly generated world.</summary>
         public void ContinueGame()
         {
             var d = SaveSystem.ReadFile();
-            if (d == null) { UIManager.I?.Notify("Nenhum jogo salvo encontrado"); StartNewGame(); return; }
+            if (d == null) { UIManager.I?.Notify("Nenhum jogo salvo encontrado"); return; }
+            EnterLoaded(d);
+        }
+
+        /// <summary>Main menu list: load one story and leave the others on disk.</summary>
+        public void ContinueSlot(int slot)
+        {
+            if (!SaveSystem.SelectStory(slot)) { UIManager.I?.Notify("Essa história não foi encontrada"); return; }
+            var d = SaveSystem.ReadFile();
+            if (d == null) { UIManager.I?.Notify("Essa história não foi encontrada"); return; }
+            EnterLoaded(d);
+        }
+
+        void EnterLoaded(SaveData d)
+        {
             State = GameState.Playing;
             Time.timeScale = 1f;
             UIManager.I?.ShowMenu(false);
