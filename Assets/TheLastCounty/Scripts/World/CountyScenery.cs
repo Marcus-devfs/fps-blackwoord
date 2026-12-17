@@ -91,7 +91,10 @@ namespace TheLastCounty
             Physics.SyncTransforms();
             var rng = new Rng(7177);
             try { Farms(rng); } catch (Exception e) { Fail("fazendas", e); }
+            // Main Street sidewalks sit under shop awnings: those fixed spots skip the open-sky rule
+            openSky = false;
             try { AshfordStreet(rng); } catch (Exception e) { Fail("Ashford", e); }
+            openSky = true;
             try { Yards(rng); } catch (Exception e) { Fail("quintais", e); }
             try { Roadsides(rng); } catch (Exception e) { Fail("beira de estrada", e); }
             try { Woods(rng); } catch (Exception e) { Fail("mata", e); }
@@ -117,21 +120,21 @@ namespace TheLastCounty
         {
             Ring(rng, "Caixa d'água (fazenda Hale)", WaterTower, null, Kind.Building, WorldMap.Farm, 30f, 52f, 7.5f, 16f, 3f, true, 24);
             Ring(rng, "Galpão de lenha (fazenda Hale)", Woodshed, null, Kind.Building, WorldMap.Barn, 14f, 30f, 3.6f, 4.4f, 2f, true, 24);
-            Person(rng, "Fazendeiro (Ashford)", Farmer, WorldMap.AshFarmA, 6f, 18f);
-            Person(rng, "Fazendeira (Ashford)", FarmerWoman, WorldMap.AshFarmB, 6f, 18f, Woman);
+            PersonAround(rng, "Fazendeiro (Ashford)", Farmer, WorldMap.AshFarmA, 6f, 18f);
+            PersonAround(rng, "Fazendeira (Ashford)", FarmerWoman, WorldMap.AshFarmB, 6f, 18f, Woman);
             Ring(rng, "Armazém de tijolo (Ashford)", Warehouse, null, Kind.Building, WorldMap.AshIndustrial, 30f, 80f, 14f, 9f, 3f, false, 40);
         }
 
         /// <summary>Main Street sidewalks (north row fronts at z 28.8, south row at 11.2), beside the doors, never in front of them.</summary>
         static void AshfordStreet(Rng rng)
         {
-            Person(rng, "Guarda (delegacia)", Warden, new Vector2(856f, 27.4f), 180f);
-            Person(rng, "Funcionário (Copper Kettle)", OfficeWorker, new Vector2(877.5f, 27.4f), 180f);
-            Person(rng, "Carpinteiro (ferragens)", Carpenter, new Vector2(895.5f, 27.4f), 180f);
-            Person(rng, "Açougueiro (mercado)", Butcher, new Vector2(915f, 27.4f), 180f);
-            Person(rng, "Viajante (pensão)", Traveler, new Vector2(858f, 12.6f), 0f, Woman);
-            Person(rng, "Segurança (cinema)", Guard, new Vector2(914f, 12.6f), 0f);
-            Person(rng, "Segurança (fórum)", GuardWoman, new Vector2(936.5f, 12.6f), 0f, Woman);
+            PersonAt(rng, "Guarda (delegacia)", Warden, new Vector2(856f, 27.4f), 180f);
+            PersonAt(rng, "Funcionário (Copper Kettle)", OfficeWorker, new Vector2(877.5f, 27.4f), 180f);
+            PersonAt(rng, "Carpinteiro (ferragens)", Carpenter, new Vector2(895.5f, 27.4f), 180f);
+            PersonAt(rng, "Açougueiro (mercado)", Butcher, new Vector2(915f, 27.4f), 180f);
+            PersonAt(rng, "Viajante (pensão)", Traveler, new Vector2(858f, 12.6f), 0f, Woman);
+            PersonAt(rng, "Segurança (cinema)", Guard, new Vector2(914f, 12.6f), 0f);
+            PersonAt(rng, "Segurança (fórum)", GuardWoman, new Vector2(936.5f, 12.6f), 0f, Woman);
             // produce crates outside the market, utility cabinets on the kerb
             for (int i = 0; i < 3; i++)
                 Near(rng, "Caixa de feira", MarketCrate, null, Kind.Prop, new Vector2(905.5f + i * 0.7f, 27.0f), 0f, 0.6f, 0.3f, 0.3f, -1f, false);
@@ -245,7 +248,7 @@ namespace TheLastCounty
         // adult height. Man is the reference (scale 1 = 1.78 m); women stand at 1.66 m.
         const float ManHeight = 1.78f, Woman = 1.66f / ManHeight;
 
-        static void Person(Rng rng, string label, string path, Vector2 c, float yaw, float size = 1f)
+        static void PersonAt(Rng rng, string label, string path, Vector2 c, float yaw, float size = 1f)
         {
             for (int t = 0; t < 12; t++)
             {
@@ -255,7 +258,7 @@ namespace TheLastCounty
             report.AppendLine("sem lugar livre: " + label);
         }
 
-        static void Person(Rng rng, string label, string path, Vector2 c, float r0, float r1, float size = 1f)
+        static void PersonAround(Rng rng, string label, string path, Vector2 c, float r0, float r1, float size = 1f)
         {
             for (int t = 0; t < 16; t++)
             {
@@ -268,6 +271,8 @@ namespace TheLastCounty
         }
 
         /// <summary>Same test as WorldDressing.Spot: standable ground and nothing in the volume above it.</summary>
+        static bool openSky = true;
+
         static bool Spot(Vector2 p, float radius, float height, float roadMargin, out Vector3 at)
         {
             at = Vector3.zero;
@@ -283,6 +288,10 @@ namespace TheLastCounty
                 if (h.bounds.max.y <= at.y + 0.12f) continue;   // the surface we stand on
                 return false;
             }
+            // outdoors only: open sky above (a house's empty room would otherwise pass the checks above)
+            if (openSky)
+            foreach (var h in Physics.RaycastAll(at + Vector3.up * (height + 0.2f), Vector3.up, 25f, ~0, QueryTriggerInteraction.Ignore))
+                if (!(h.collider is TerrainCollider)) return false;
             if (radius > 2f)
             {
                 // big footprints: the ground must be roughly level under the whole base
@@ -386,7 +395,7 @@ namespace TheLastCounty
             foreach (var a in holder.GetComponentsInChildren<Animator>(true)) a.enabled = false;
             FixMaterials(holder, kind == Kind.Plant);
             var b = BoundsOf(holder);
-            if (kind == Kind.Person && b.size.y > 0.5f && b.size.y < 4f)
+            if (kind == Kind.Person && b.size.y > 0.01f)
             {
                 // people: real adult height (scale is the size relative to a 1.78 m man)
                 model.transform.localScale *= ManHeight * scale / b.size.y;
