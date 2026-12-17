@@ -521,3 +521,22 @@ Branch `feature/visual-assets-overhaul`. Nada em `main`, sem release.
   - `60_`–`6x_`: cada ocorrência;
   - `70_`–`83_`: estrada à noite com faróis, vila de noite e de dia, vista aérea, Garganta, Parada de Caminhões, ponte do riacho, obras de dia e de noite, Dawson, Dutch, lagoa, desvio J1.
 - **CI Mac:** o smoke ficou cerca de 9 min mais longo. O jogo recebe `-tlcSmokeTimeout 2400`; o script mata o processo aos 2500 s, e o job tem limite de 75 min.
+
+### Ajustes pedidos depois do primeiro CI da região rural
+- **Combustível mais econômico:** `Vehicle.FuelPerMetre` caiu de 0,0115 para 0,0045 (% do tanque por metro) e `FuelIdle` de 0,008 para 0,004 (% por segundo). Um tanque passa de ~8,7 km para ~22 km, e a viagem pelo vale gasta ~15–20%. O TravelCheck reprova se a viagem usar mais de 30%.
+- **Lanternas da Ford:**
+  - O modelo realista escondia as lanternas antigas, então o farol só acendia o facho.
+  - Agora as peças de lâmpada do próprio modelo (material "Light" do FBX, separadas em frente e traseira pela posição) trocam para um material emissivo do jogo, usando a textura da lâmpada como máscara.
+  - Frente: branco quente, e os marcadores âmbar brilham âmbar. Traseira: vermelho médio com o farol e vermelho forte no freio, mais uma luz vermelha baixa iluminando o chão atrás.
+  - A carroceria antiga (quando o modelo não carrega) segue a mesma regra.
+- **Estrada à noite:**
+  - Farol baixo da F-150 com alcance de 80 → 95 m e intensidade de 140 → 190, mais uma luz larga de preenchimento (32 m, 120°) para a pista e os acostamentos à frente.
+  - Luar e ambiente noturno um pouco mais claros. A noite continua escura; faróis e postes seguem como as fontes principais.
+  - Refletores dos balizadores levemente emissivos (olho-de-gato).
+  - Balizadores também nos trechos escuros da Rota 9 entre as cidades, fora das cidades, da ponte, do trecho interditado e dos cruzamentos.
+- **Batida (correção no sistema):** um objeto leve (corpo solto com menos de 120 kg, como um balde ou uma caixa) não ativa mais o tempo de espera entre batidas. Se um obstáculo sólido vier logo depois, a batida conta para ele.
+  - Antes, um balde na frente de um muro anulava o dano da batida no muro.
+  - O teste do muro pegou o problema porque o balde do teste de empurrar ficava na pista; agora o teste também tira o balde da pista.
+- **Rodas do tráfego em máquina lenta:** `CarWheels` só tratava como "teletransporte" movimentos de até 5 m por quadro. Com o tráfego do vale atualizado a cada 4–10 quadros, num computador lento os veículos se moviam mais que isso entre atualizações e as rodas paravam. O limite passou a 30 m; as voltas do laço e as trocas da reserva continuam sendo saltos maiores que isso.
+- **Picape destruída antes do Capítulo 3 (diagnóstico):** no Linux, a história deixou a F-150 com condição 0 antes da viagem. É a causa provável da falha da viagem no Mac do `0fcda90`. Todo dano de 5% ou mais agora vai para o log (`TLC_SMOKE truck damage …`, com o objeto atingido) para achar a origem.
+- **CI Linux:** a execução passou de ~1250 s para ~2540 s com a viagem e o teste rural em renderização por software. O limite foi para `-tlcSmokeTimeout 3600` (shell 3900 s).
