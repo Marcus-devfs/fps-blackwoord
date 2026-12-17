@@ -223,17 +223,18 @@ namespace TheLastCounty
                 sun.transform.rotation = Quaternion.LookRotation(moonTravel);
                 sun.color = new Color(0.55f, 0.66f, 0.95f);
                 // moonlight: dimmer than before so lamps, headlights and the flashlight carry the night
-                sun.intensity = Mathf.Lerp(0.03f, 0.27f, Mathf.Clamp01((-alt - 2f) / 8f)) * MoonPhase01 * Mathf.Lerp(1f, 0.45f, cloud);
+                // a touch brighter than before so the road reads at night (still dark: headlights and lamps lead)
+                sun.intensity = Mathf.Lerp(0.05f, 0.31f, Mathf.Clamp01((-alt - 2f) / 8f)) * MoonPhase01 * Mathf.Lerp(1f, 0.45f, cloud);
                 sun.shadowStrength = Mathf.Lerp(0.8f, 0.3f, cloud);
             }
 
             // blue hour: a cool, luminous transition between sunset and full night
             float blue = Mathf.Clamp01(1f - Mathf.Abs(alt + 6f) / 5f);
-            Color amb = G(alt, new Color(0.135f, 0.155f, 0.225f), new Color(0.5f, 0.42f, 0.44f), new Color(0.58f, 0.66f, 0.76f));
+            Color amb = G(alt, new Color(0.155f, 0.175f, 0.245f), new Color(0.5f, 0.42f, 0.44f), new Color(0.58f, 0.66f, 0.76f));
             amb = Color.Lerp(amb, new Color(0.3f, 0.36f, 0.52f), blue * 0.5f);
             Color grey = new Color(0.52f, 0.55f, 0.58f) * Mathf.Clamp01(0.2f + (alt + 6f) / 20f);
             RenderSettings.ambientSkyColor = Color.Lerp(amb, grey, cloud * 0.6f);
-            RenderSettings.ambientEquatorColor = Color.Lerp(G(alt, new Color(0.09f, 0.1f, 0.125f), new Color(0.42f, 0.3f, 0.24f), new Color(0.42f, 0.42f, 0.38f)), grey * 0.85f, cloud * 0.6f);
+            RenderSettings.ambientEquatorColor = Color.Lerp(G(alt, new Color(0.105f, 0.115f, 0.14f), new Color(0.42f, 0.3f, 0.24f), new Color(0.42f, 0.42f, 0.38f)), grey * 0.85f, cloud * 0.6f);
             RenderSettings.ambientGroundColor = G(alt, new Color(0.055f, 0.055f, 0.065f), new Color(0.17f, 0.13f, 0.1f), new Color(0.2f, 0.18f, 0.14f));
             Color fogC = G(alt, new Color(0.025f, 0.03f, 0.042f), new Color(0.45f, 0.32f, 0.26f), new Color(0.58f, 0.63f, 0.66f));
             fogC = Color.Lerp(fogC, new Color(0.1f, 0.13f, 0.2f), blue * 0.6f);

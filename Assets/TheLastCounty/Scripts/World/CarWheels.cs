@@ -86,7 +86,8 @@ namespace TheLastCounty
             Vector3 move = pos - lastPos;
             float along = Vector3.Dot(move, transform.forward);
             // a jump (the route wrapped around out of sight, a teleport) is not a roll
-            if (move.sqrMagnitude > 25f) along = 0f;
+            // (traffic updated every few frames on a slow machine moves up to ~20 m at once: still a roll)
+            if (move.sqrMagnitude > 900f) along = 0f;
             float speed = along / dt;
             float yawRate = Mathf.DeltaAngle(lastYaw, yaw) * Mathf.Deg2Rad / dt;
             lastPos = pos; lastYaw = yaw;

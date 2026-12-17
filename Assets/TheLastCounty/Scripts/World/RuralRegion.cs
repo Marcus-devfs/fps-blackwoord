@@ -247,7 +247,8 @@ namespace TheLastCounty
             }
             // reflector posts on both shoulders (closer on bends and in the canyons), guard rail along the Ash
             var posts = new Kit("Balizadores", parent, Vector3.zero, 0f);
-            var reflector = Mats.Named("reflector") ?? Mats.Register("reflector", Mats.Lit(new Color(0.95f, 0.6f, 0.15f), null, 0.9f, 0.1f));
+            // the reflectors glow faintly (cat's eyes): at night they draw the road's edge ahead of the headlights
+            var reflector = Mats.Named("reflector_glow") ?? Mats.Register("reflector_glow", Mats.Emissive(new Color(0.95f, 0.6f, 0.15f), new Color(0.55f, 0.3f, 0.05f)));
             for (float s = 30f; s < L - 30f; s += 25f)
             {
                 Vector2 p = WorldMap.ValleyPoint(s, out Vector2 d);
@@ -260,6 +261,42 @@ namespace TheLastCounty
                     float y = WorldMap.GroundHeight(q.x, q.y);
                     posts.mb.Box(WM.White, new Vector3(q.x, y + 0.5f, q.y), new Vector3(0.12f, 1f, 0.12f), Quaternion.Euler(0f, Heading(d), 0f));
                     posts.mb.Box(reflector, new Vector3(q.x, y + 0.88f, q.y), new Vector3(0.13f, 0.12f, 0.13f), Quaternion.Euler(0f, Heading(d), 0f));
+                }
+            }
+            // the dark stretches of Route 9 between the towns get the same posts (not in the towns, on the bridge, in the
+            // closed stretch or across a junction or a driveway)
+            {
+                var r9 = WorldMap.Roads[0];
+                float acc = 0f;
+                for (int i = 0; i + 1 < r9.pts.Length; i++)
+                {
+                    Vector2 a = r9.pts[i], b = r9.pts[i + 1];
+                    float len = Vector2.Distance(a, b); if (len < 0.01f) continue;
+                    Vector2 d = (b - a) / len, right = new Vector2(d.y, -d.x);
+                    for (float u = Mathf.Repeat(-acc, 50f); u < len; u += 50f)
+                    {
+                        Vector2 p = a + d * u;
+                        if (p.x < 150f || p.x > 1000f) continue;
+                        if (Vector2.Distance(p, WorldMap.Town) < 170f || Vector2.Distance(p, WorldMap.AshTown) < 190f) continue;
+                        if (p.x > 655f && p.x < 725f) continue;                                         // the Ash bridge
+                        if (p.x > WorldMap.ValleyJ1.x - 15f && p.x < WorldMap.ValleyJ2.x + 15f) continue;   // the works and junctions
+                        foreach (float side in new[] { -1f, 1f })
+                        {
+                            Vector2 q = p + right * side * (r9.width * 0.5f + 1.3f);
+                            bool clear = true;
+                            for (int ri = 1; ri < WorldMap.Roads.Count && clear; ri++)
+                            {
+                                var o = WorldMap.Roads[ri];
+                                if (WorldMap.DistanceToRoad(q, o, out _) < o.width * 0.5f + 4f) clear = false;
+                            }
+                            foreach (var z in WorldMap.Zones) if (Vector2.Distance(z.center, q) < z.radius) { clear = false; break; }
+                            if (!clear) continue;
+                            float y = WorldMap.GroundHeight(q.x, q.y);
+                            posts.mb.Box(WM.White, new Vector3(q.x, y + 0.5f, q.y), new Vector3(0.12f, 1f, 0.12f), Quaternion.Euler(0f, Heading(d), 0f));
+                            posts.mb.Box(reflector, new Vector3(q.x, y + 0.88f, q.y), new Vector3(0.13f, 0.12f, 0.13f), Quaternion.Euler(0f, Heading(d), 0f));
+                        }
+                    }
+                    acc += len;
                 }
             }
             posts.Finish(false);

@@ -37,6 +37,7 @@ namespace TheLastCounty
                 Orient(go, truck.transform);
                 HideOld(truck.transform, go.transform);
                 FinishMaterials(go);
+                Lamps(go, truck);
                 var cols = truck.GetComponentsInChildren<WheelCollider>();
                 var hubs = ExtractWheels(go, cols);
                 if (hubs != null && cols.Length >= 4)
@@ -51,6 +52,30 @@ namespace TheLastCounty
             {
                 UnityEngine.Debug.LogError("[External] Ford: " + e);
             }
+        }
+
+        /// <summary>
+        /// The model's lamp meshes (material "Light"), front or rear by where they sit along the truck. The side mirrors'
+        /// turn signals and the roof's clearance lamps (near the middle) are left alone.
+        /// </summary>
+        static void Lamps(GameObject go, Vehicle truck)
+        {
+            var front = new List<Renderer>(); var rear = new List<Renderer>();
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                bool lamp = false;
+                foreach (var m in r.sharedMaterials)
+                {
+                    if (m == null) continue;
+                    string n = m.name; int c = n.LastIndexOf(':'); if (c >= 0) n = n.Substring(c + 1);
+                    if (n.StartsWith("Light") && !n.ToLowerInvariant().Contains("glass")) lamp = true;
+                }
+                if (!lamp) continue;
+                float z = truck.transform.InverseTransformPoint(r.bounds.center).z;
+                if (z > 1.2f) front.Add(r); else if (z < -1.2f) rear.Add(r);
+            }
+            truck.SetExternalLamps(front, rear);
+            UnityEngine.Debug.Log("[External] Ford lanternas: frente=" + truck.ExternalFrontLamps + " traseira=" + truck.ExternalRearLamps);
         }
 
         static GameObject Load()

@@ -23,7 +23,14 @@ namespace TheLastCounty
         Transform[] wheelVis = new Transform[4];
         Light[] heads = new Light[2];
         Renderer[] headGlow = new Renderer[2], tailGlow = new Renderer[2];
-        Material headOn, headOff, tailOn, tailIdle;
+        Material headOn, headOff, tailOn, tailIdle, tailLit;
+        Light fill, tailLight;
+        // the Ford's own lamp meshes (when the F-150 model is drawn): original materials and the lit ones
+        class LampSet { public Renderer r; public Material[] off, lit, brake; }
+        readonly System.Collections.Generic.List<LampSet> fordFront = new System.Collections.Generic.List<LampSet>(), fordRear = new System.Collections.Generic.List<LampSet>();
+        int tailState = -1;   // 0 off, 1 lit with the headlights, 2 braking
+        /// <summary>Low beam: range (m) and intensity of each headlight spot.</summary>
+        public const float HeadRange = 95f, HeadIntensity = 190f;
         AudioSource engIdle, engLoad, tyres;
         PlayerController driver;
         Vector3 camLocalPos; Quaternion camLocalRot;
@@ -35,7 +42,7 @@ namespace TheLastCounty
         // ---- fuel (0..100 %) and condition (0..100 %): saved with the game, refilled at the pumps, repaired by a mechanic
         public float Fuel = 100f, Condition = 100f;
         /// <summary>% of the tank per metre driven and per second with the engine running.</summary>
-        public const float FuelPerMetre = 0.0115f, FuelIdle = 0.008f;
+        public const float FuelPerMetre = 0.0045f, FuelIdle = 0.004f;   // ~22 km on a tank (was ~8.7 km)
         public bool EngineDead => Fuel <= 0f || Condition <= 0f;
         public float TotalDamageTaken { get; private set; }
         float smokeT, stutterT, stutterCut; bool warnedFuel, warnedDead;
@@ -71,6 +78,7 @@ namespace TheLastCounty
             headOn = Mats.Emissive(new Color(1f, 0.97f, 0.88f), new Color(3f, 2.8f, 2.2f));
             tailIdle = Mats.Emissive(new Color(0.5f, 0.05f, 0.04f), new Color(0.25f, 0.01f, 0.01f));
             tailOn = Mats.Emissive(new Color(0.9f, 0.08f, 0.05f), new Color(2.5f, 0.1f, 0.05f));
+            tailLit = Mats.Emissive(new Color(0.75f, 0.06f, 0.04f), new Color(1.1f, 0.04f, 0.02f));
 
             // lofted pickup body (same generator as the parked cars), two-tone with a cream roof
             var spec = CarBody.Pickup(AxleFront, AxleRear, WheelRadius, Track);
@@ -97,9 +105,26 @@ namespace TheLastCounty
                 lgo.transform.localPosition = new Vector3(spec.headX * sx, spec.headY, spec.FrontZ + 0.1f);
                 lgo.transform.localRotation = Quaternion.Euler(4.5f, 0, 0);
                 var l = lgo.AddComponent<Light>();
-                l.type = LightType.Spot; l.range = 80f; l.spotAngle = 68f; l.innerSpotAngle = 30f; l.intensity = 140f;
+                l.type = LightType.Spot; l.range = HeadRange; l.spotAngle = 68f; l.innerSpotAngle = 30f; l.intensity = HeadIntensity;
                 l.color = new Color(1f, 0.95f, 0.82f); l.shadows = i == 0 ? LightShadows.Soft : LightShadows.None; l.enabled = false;
                 heads[i] = l;
+            }
+            // a wide, short fill under the beams: the road, its shoulders and the ditch right ahead of the truck
+            {
+                var fgo = new GameObject("HeadlightFill");
+                fgo.transform.SetParent(transform, false);
+                fgo.transform.localPosition = new Vector3(0f, spec.headY, spec.FrontZ + 0.15f);
+                fgo.transform.localRotation = Quaternion.Euler(16f, 0f, 0f);
+                fill = fgo.AddComponent<Light>();
+                fill.type = LightType.Spot; fill.range = 32f; fill.spotAngle = 120f; fill.innerSpotAngle = 60f; fill.intensity = 45f;
+                fill.color = new Color(1f, 0.95f, 0.84f); fill.shadows = LightShadows.None; fill.enabled = false;
+                // the red glow of the tail lamps on the road behind
+                var tgo = new GameObject("TailGlow");
+                tgo.transform.SetParent(transform, false);
+                tgo.transform.localPosition = new Vector3(0f, spec.tailY, -spec.len * 0.5f - 0.4f);
+                tailLight = tgo.AddComponent<Light>();
+                tailLight.type = LightType.Point; tailLight.range = 6f; tailLight.intensity = 2.5f;
+                tailLight.color = new Color(1f, 0.08f, 0.04f); tailLight.shadows = LightShadows.None; tailLight.enabled = false;
             }
 
             // physics
@@ -260,7 +285,86 @@ namespace TheLastCounty
                 if (heads[i] != null) heads[i].enabled = on;
                 if (headGlow[i] != null) headGlow[i].sharedMaterial = on ? headOn : headOff;
             }
+            if (fill != null) fill.enabled = on;
+            foreach (var l in fordFront) if (l.r != null) l.r.sharedMaterials = on ? l.lit : l.off;
+            UpdateTail(false);
         }
+
+        /// <summary>Tail lamps: dim red with the headlights on, bright red when braking (on the old body and on the Ford).</summary>
+        void UpdateTail(bool braking)
+        {
+            int st = braking ? 2 : lightsOn ? 1 : 0;
+            if (st == tailState) return;
+            tailState = st;
+            for (int i = 0; i < 2; i++) if (tailGlow[i] != null) tailGlow[i].sharedMaterial = st == 2 ? tailOn : st == 1 ? tailLit : tailIdle;
+            foreach (var l in fordRear) if (l.r != null) l.r.sharedMaterials = st == 2 ? l.brake : st == 1 ? l.lit : l.off;
+            if (tailLight != null)
+            {
+                tailLight.enabled = lightsOn;
+                tailLight.intensity = st == 2 ? 6f : 2.5f;
+            }
+        }
+
+        /// <summary>
+        /// The F-150 model's own lamp meshes (its "Light" material): the front ones glow with the headlights, the rear
+        /// ones with the headlights (dim) and the brakes (bright). The lamp texture is the emission mask, so chrome and
+        /// lenses shine, the amber markers glow amber and the red lenses red.
+        /// </summary>
+        public void SetExternalLamps(System.Collections.Generic.IEnumerable<Renderer> front, System.Collections.Generic.IEnumerable<Renderer> rear)
+        {
+            Material Lit(Material src, Color emission)
+            {
+                Texture2D tex = null;
+                if (src != null && src.HasProperty("_BaseMap")) tex = src.GetTexture("_BaseMap") as Texture2D;
+                if (tex == null && src != null && src.HasProperty("_MainTex")) tex = src.GetTexture("_MainTex") as Texture2D;
+                var m = Mats.Emissive(Color.white, emission, tex);
+                if (tex != null && m.HasProperty("_EmissionMap")) m.SetTexture("_EmissionMap", tex);
+                return m;
+            }
+            bool IsLamp(Material m)
+            {
+                if (m == null) return false;
+                string n = m.name; int c = n.LastIndexOf(':'); if (c >= 0) n = n.Substring(c + 1);   // "Raptor:Light" in some imports
+                return n.StartsWith("Light") && !n.ToLowerInvariant().Contains("glass");
+            }
+            LampSet Make(Renderer r, Color lit, Color brake)
+            {
+                var off = r.sharedMaterials;
+                var a = (Material[])off.Clone(); var b = (Material[])off.Clone();
+                bool any = false;
+                for (int i = 0; i < off.Length; i++)
+                    if (IsLamp(off[i])) { a[i] = Lit(off[i], lit); b[i] = Lit(off[i], brake); any = true; }
+                return any ? new LampSet { r = r, off = off, lit = a, brake = b } : null;
+            }
+            fordFront.Clear(); fordRear.Clear();
+            foreach (var r in front) { var l = Make(r, new Color(2.6f, 2.45f, 2.1f), new Color(2.6f, 2.45f, 2.1f)); if (l != null) fordFront.Add(l); }
+            foreach (var r in rear) { var l = Make(r, new Color(1.4f, 0.05f, 0.03f), new Color(4f, 0.12f, 0.06f)); if (l != null) fordRear.Add(l); }
+            tailState = -1;
+            SetLights(lightsOn);
+        }
+
+        /// <summary>Tests: lamp meshes of the drawn F-150 (front, rear) and whether they are lit now.</summary>
+        public int ExternalFrontLamps => fordFront.Count;
+        public int ExternalRearLamps => fordRear.Count;
+        public bool FrontLampsLit => Showing(fordFront, false);
+        public bool RearLampsLit => Showing(fordRear, true);
+        static bool Showing(System.Collections.Generic.List<LampSet> set, bool brakeToo)
+        {
+            if (set.Count == 0) return false;
+            foreach (var l in set)
+            {
+                if (l.r == null) return false;
+                var now = l.r.sharedMaterials;
+                bool lit = false;
+                for (int i = 0; i < now.Length; i++)
+                    if (l.off[i] != l.lit[i] && (now[i] == l.lit[i] || brakeToo && now[i] == l.brake[i])) lit = true;
+                if (!lit) return false;
+            }
+            return true;
+        }
+        public bool LightsOn => lightsOn;
+        /// <summary>Tests: switch the lights as the F key does.</summary>
+        public void DebugSetLights(bool on) { playerWantsLights = on; SetLights(on); }
 
         // ------------------------------------------------------------------ driving
 
@@ -367,7 +471,7 @@ namespace TheLastCounty
             ImpactAssist();
             rb.AddForce(-transform.up * rb.linearVelocity.sqrMagnitude * 3.5f);    // a little downforce keeps it planted
             bool braking = driver != null && (brake > 1000f || hand);
-            for (int i = 0; i < 2; i++) if (tailGlow[i] != null) tailGlow[i].sharedMaterial = braking ? tailOn : tailIdle;
+            UpdateTail(braking);
 
             // pseudo RPM through four gears for the engine sound
             if (driver != null)
@@ -460,11 +564,20 @@ namespace TheLastCounty
 
         // ------------------------------------------------------------------ fuel, damage, service
 
+        string damageCause;
+        static int smokeLog = -1;
         public void ApplyDamage(float amount)
         {
             float before = Condition;
             Condition = Mathf.Clamp(Condition - amount, 0f, 100f);
             TotalDamageTaken += before - Condition;
+            // where the truck's damage comes from (in the smoke test's log too: a story run once left it wrecked)
+            if (amount >= 5f)
+            {
+                if (smokeLog < 0) smokeLog = SmokeTest.Requested ? 1 : 0;
+                Debug.Log((smokeLog == 1 ? "TLC_SMOKE truck damage " : "[Veículo] dano ") + amount.ToString("0.0") + "% -> " + Condition.ToString("0") + "% at " + transform.position.ToString("0")
+                    + " " + (damageCause ?? "outra causa") + " driver=" + (driver != null) + " kinematic=" + rb.isKinematic);
+            }
             if (driver == null) return;
             if (before >= 60f && Condition < 60f) UIManager.I?.Notify("A caminhonete está avariada: perdeu potência");
             if (before >= 25f && Condition < 25f) UIManager.I?.Notify("Motor falhando — procure um mecânico");
@@ -499,7 +612,7 @@ namespace TheLastCounty
             if (headGlow[1] != null && heads[1] != null)
             {
                 bool broken = Condition < 30f;
-                heads[1].intensity = broken ? 0f : 140f;
+                heads[1].intensity = broken ? 0f : HeadIntensity;
                 if (broken) headGlow[1].sharedMaterial = headOff;
             }
         }
@@ -551,7 +664,7 @@ namespace TheLastCounty
         // One crash = every contact with the same obstacle over 0.1 s. PhysX spreads a wall hit over the body box, the
         // bumper and a few steps; the first contact alone can carry too little impulse to count (the wall-crash test
         // read 0% after the bumpers came in). The formula and its tuning are unchanged.
-        float crashWin, crashImp; Collider crashCol;
+        float crashWin, crashImp; Collider crashCol; bool crashLight;
         Vector3 preVel, crashV0, crashN;
         /// <summary>Closing speed (km/h) of the last crash that opened a damage window.</summary>
         public float LastCrashKmh { get; set; }
@@ -586,7 +699,9 @@ namespace TheLastCounty
             float dv = Mathf.Max(dvImp, dvVel);
             float hurt = Mathf.Max(0f, dv - 3f) * 4.5f;   // ~17% at 25 km/h into a wall, ~50% at 50, a wreck at 80
             LastCrashDv = dv; LastCrashHurt = hurt;
+            damageCause = "batida em " + (crashCol != null ? crashCol.name + (crashCol.transform.parent != null ? "/" + crashCol.transform.parent.name : "") : "?") + " dv=" + dv.ToString("0.0") + "m/s";
             if (hurt > 0.5f) ApplyDamage(hurt);
+            damageCause = null;
             crashImp = 0f; crashCol = null;
         }
 
@@ -604,17 +719,26 @@ namespace TheLastCounty
             return Mathf.Abs(Vector3.Dot(c.relativeVelocity, nrm));
         }
 
+        static bool LightBody(Collision c) => c.rigidbody != null && !c.rigidbody.isKinematic && c.rigidbody.mass < 120f;
+
         void OnCollisionEnter(Collision c)
         {
             if (c.collider is TerrainCollider) return;
-            if (crashWin > 0f) { if (c.collider == crashCol) Accumulate(c); return; }
+            bool light = LightBody(c);
+            if (crashWin > 0f)
+            {
+                if (c.collider == crashCol) { Accumulate(c); return; }
+                // a bucket or a box right in front of a wall: the wall is the crash, not the prop
+                if (!crashLight || light) return;
+                crashWin = 0f; crashImp = 0f; crashCol = null; crashCd = 0f;
+            }
             if (crashCd > 0f) return;
             // closing speed along the contact normal: rolling onto the seam of a road mesh at 50 km/h is no crash
             // (the full relative speed counted it as one, and the wall hit right after fell in its window and cooldown)
             float v = ClosingSpeed(c);
             if (v < 2.5f) return;
-            crashCd = 0.4f;
-            crashWin = 0.1f; crashImp = 0f; crashCol = c.collider;
+            crashCd = light ? 0f : 0.4f;   // a light prop knocked away does not hide what comes right after it
+            crashWin = 0.1f; crashImp = 0f; crashCol = c.collider; crashLight = light;
             crashV0 = preVel; crashN = ContactNormal(c);
             LastCrashKmh = v * 3.6f;
             Accumulate(c);
