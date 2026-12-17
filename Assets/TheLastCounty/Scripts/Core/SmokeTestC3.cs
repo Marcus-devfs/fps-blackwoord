@@ -102,66 +102,133 @@ namespace TheLastCounty
         }
 
         /// <summary>
-        /// Blackwood to Ashford without teleports: samples Route 9 from the Blackwood town to Ashford for holes, then
-        /// drives the player's truck down the Crow Pass and over the Ash bridge with a simple autopilot.
+        /// Blackwood to Ashford without teleports: samples Route 9 (minus the stretch closed by the slope works) and the
+        /// whole Estrada do Vale for holes, steps and missing bridge decks, checks that the works really close Route 9,
+        /// then drives the player's truck from the Crow Pass down the canyon, through the valley, back up the Ash and over
+        /// the bridge with a simple autopilot, and estimates the whole Blackwood to Ashford trip from the time it took.
         /// </summary>
         static IEnumerator TravelCheck()
         {
             var P = PlayerController.I;
             var R = WorldBuilder.I.Refs;
             if (R.eastRoadblock != null && R.eastRoadblock.activeSelf) Debug.LogError("TLC_SMOKE c3 travel: Route 9 roadblock still closed after the briefing");
-            // 1) the road surface along Route 9, x 150..1100: a collider under every sample, no cliffs
             Physics.SyncTransforms();
             var r9 = WorldMap.Roads[0];
-            int samples = 0, miss = 0, sunk = 0; float maxStep = 0f, prevY = float.NaN; Vector2 worst = Vector2.zero; string worstHit = "";
             int mask = ~((1 << Layers.Player) | (1 << Layers.Viewmodel));
-            for (int i = 0; i + 1 < r9.pts.Length; i++)
+            float closedA = WorldMap.ValleyJ1.x + 6f, closedB = WorldMap.ValleyJ2.x - 6f;
+            // 1) the road surfaces: a collider under every sample at the road's own height, no cliffs
+            void Sample(string label, List<Vector2> line, float maxStepAllowed)
             {
-                Vector2 a = r9.pts[i], b = r9.pts[i + 1];
-                if (b.x < 150f || a.x > 1100f) continue;
-                int n = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(a, b) / 3f));
-                for (int k = 0; k < n; k++)
+                int samples = 0, miss = 0, sunk = 0; float maxStep = 0f, prevY = float.NaN; Vector2 worst = Vector2.zero, holeAt = Vector2.zero, sunkAt = Vector2.zero; string worstHit = "";
+                for (int i = 0; i + 1 < line.Count; i++)
                 {
-                    Vector2 p = Vector2.Lerp(a, b, k / (float)n);
-                    float h = WorldMap.Height(p.x, p.y);
-                    samples++;
-                    if (!Physics.Raycast(new Vector3(p.x, h + 25f, p.y), Vector3.down, out var hit, 40f, mask, QueryTriggerInteraction.Ignore)) { miss++; worst = p; prevY = float.NaN; continue; }
-                    if (!float.IsNaN(prevY)) { float st = Mathf.Abs(hit.point.y - prevY); if (st > maxStep) { maxStep = st; worst = p; worstHit = hit.collider.name; } }
-                    // what the wheels ride must be the road's own height (the carved river bed is not a road)
-                    if (hit.point.y < WorldMap.RoadSurface(p.x, p.y) - 0.35f) sunk++;
-                    prevY = hit.point.y;
+                    Vector2 a = line[i], b = line[i + 1];
+                    int n = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(a, b) / 3f));
+                    for (int k = 0; k < n; k++)
+                    {
+                        Vector2 p = Vector2.Lerp(a, b, k / (float)n);
+                        if (p.x > closedA && p.x < closedB && label == "route9") { prevY = float.NaN; continue; }
+                        float h = WorldMap.RoadSurface(p.x, p.y);
+                        samples++;
+                        if (!Physics.Raycast(new Vector3(p.x, h + 25f, p.y), Vector3.down, out var hit, 40f, mask, QueryTriggerInteraction.Ignore)) { miss++; holeAt = p; prevY = float.NaN; continue; }
+                        if (!float.IsNaN(prevY)) { float st = Mathf.Abs(hit.point.y - prevY); if (st > maxStep) { maxStep = st; worst = p; worstHit = hit.collider.name; } }
+                        // what the wheels ride must be the road's own height (a carved river or creek bed is not a road)
+                        if (hit.point.y < h - 0.35f) { sunk++; sunkAt = p; }
+                        prevY = hit.point.y;
+                    }
                 }
+                Debug.Log("TLC_SMOKE c3 travel " + label + " samples=" + samples + " miss=" + miss + " maxStep=" + maxStep.ToString("0.00") + "m at " + worst + " (" + worstHit + ") belowRoad=" + sunk);
+                if (miss > 0) Debug.LogError("TLC_SMOKE c3 travel: holes in " + label + " near " + holeAt);
+                if (sunk > 0) Debug.LogError("TLC_SMOKE c3 travel: " + sunk + " " + label + " samples have no surface at road height near " + sunkAt + " (bridge deck?)");
+                if (maxStep > maxStepAllowed) Debug.LogError("TLC_SMOKE c3 travel: step of " + maxStep.ToString("0.0") + " m on " + label + " near " + worst);
             }
-            Debug.Log("TLC_SMOKE c3 travel route9 samples=" + samples + " miss=" + miss + " maxStep=" + maxStep.ToString("0.00") + "m at " + worst + " (" + worstHit + ") belowRoad=" + sunk);
-            if (miss > 0) Debug.LogError("TLC_SMOKE c3 travel: holes in Route 9 near " + worst);
-            if (sunk > 0) Debug.LogError("TLC_SMOKE c3 travel: " + sunk + " Route 9 samples have no surface at road height (bridge deck?)");
-            if (maxStep > 1.2f) Debug.LogError("TLC_SMOKE c3 travel: step of " + maxStep.ToString("0.0") + " m on Route 9 near " + worst);
+            var r9line = new List<Vector2>();
+            foreach (var p in r9.pts) if (p.x >= 150f && p.x <= 1100f) r9line.Add(p);
+            Sample("route9", r9line, 1.2f);
+            Sample("estrada_do_vale", new List<Vector2>(WorldMap.ValleyRoute), 1.2f);
+            // the slope works close Route 9: something solid and tall across the whole road at the works
+            {
+                Vector2 c = WorldMap.SlopeWorks; int blocked = 0;
+                for (float o = -4f; o <= 4f; o += 2f)
+                {
+                    Vector2 q = c + new Vector2(0f, o);
+                    float h = WorldMap.RoadSurface(q.x, q.y);
+                    if (Physics.Raycast(new Vector3(q.x, h + 20f, q.y), Vector3.down, out var hit, 30f, mask, QueryTriggerInteraction.Ignore) && hit.point.y > h + 2f) blocked++;
+                }
+                Debug.Log("TLC_SMOKE c3 travel slope works blocked=" + blocked + "/5 root=" + (R.slopeWorks != null));
+                if (blocked < 5) Debug.LogError("TLC_SMOKE c3 travel: the slope works do not close Route 9");
+            }
 
-            // 2) the truck down the pass and over the bridge
+            // 2) the truck from the pass, down the valley and over the bridge
             var truck = Vehicle.PlayerTruck;
             if (truck == null) { Debug.LogError("TLC_SMOKE c3 travel: no truck"); yield break; }
-            Vector2 s = new Vector2(565f, 36f);
-            truck.PlaceAt(WorldMap.Ground(s, 0.6f), 92f);
+            DayNight.I?.SetHour(10f);
+            // the route: Route 9 to J1, the valley road, Route 9 from J2 over the bridge; right lane, 2 m off the centre
+            var centre = new List<Vector2>();
+            foreach (var p in r9.pts) if (p.x >= 540f && p.x < WorldMap.ValleyJ1.x - 4f) centre.Add(p);
+            centre.AddRange(WorldMap.ValleyRoute);
+            foreach (var p in r9.pts) if (p.x > WorldMap.ValleyJ2.x + 4f && p.x <= 900f) centre.Add(p);
+            var lane = new List<Vector2>(); var vmax = new List<float>();
+            for (int i = 0; i < centre.Count; i++)
+            {
+                Vector2 d = (i + 1 < centre.Count ? centre[i + 1] - centre[i] : centre[i] - centre[i - 1]).normalized;
+                lane.Add(centre[i] + new Vector2(d.y, -d.x) * 2f);
+            }
+            for (int i = 0; i < lane.Count; i++)
+            {
+                int a = Mathf.Max(0, i - 2), b = Mathf.Min(lane.Count - 1, i + 2);
+                Vector2 u = lane[i] - lane[a], v = lane[b] - lane[i];
+                float turn = Vector2.Angle(u, v) * Mathf.Deg2Rad;
+                float radius = (u.magnitude + v.magnitude) * 0.5f / Mathf.Max(0.001f, turn);
+                float limit = lane[i].y > -735f ? 50f / 3.6f : 70f / 3.6f;
+                vmax.Add(Mathf.Min(limit, Mathf.Sqrt(2.8f * radius)));
+            }
+            for (int i = lane.Count - 2; i >= 0; i--) vmax[i] = Mathf.Min(vmax[i], Mathf.Sqrt(vmax[i + 1] * vmax[i + 1] + 2f * 2.2f * Vector2.Distance(lane[i], lane[i + 1])));
+            Vector2 s0 = new Vector2(565f, 36f);
+            truck.PlaceAt(WorldMap.Ground(s0, 0.6f), 92f);
             yield return Wait(0.6f);
             truck.Enter(P);
-            float t = 0f, minY = float.MaxValue, landRide = float.NaN, minRide = float.MaxValue; bool crossed = false;
-            var lane = new List<Vector2>();
-            foreach (var p in r9.pts) if (p.x >= 540f && p.x <= 900f) lane.Add(p + new Vector2(0f, -2f));
-            int li = 0;
-            while (t < 40f)
+            float ride0 = truck.transform.position.y - WorldMap.RoadSurface(truck.transform.position.x, truck.transform.position.z);
+            float t = 0f, minY = float.MaxValue, landRide = float.NaN, minRide = float.MaxValue, dist = 0f, worstUp = 1f, offRoad = 0f;
+            bool crossed = false, inValley = false; float valleyIn = -1f, valleyOut = -1f;
+            int li = 0, yields = 0;
+            Vector3 last = truck.transform.position;
+            float realEnd = Time.realtimeSinceStartup + 900f;
+            while (t < 480f && Time.realtimeSinceStartup < realEnd)
             {
                 t += Time.deltaTime;
                 Vector3 tp = truck.transform.position;
-                while (li < lane.Count - 1 && lane[li].x < tp.x + 6f) li++;
-                Vector3 to = new Vector3(lane[li].x - tp.x, 0f, lane[li].y - tp.z);
+                Vector2 t2 = new Vector2(tp.x, tp.z);
+                dist += Vector2.Distance(t2, new Vector2(last.x, last.z)); last = tp;
+                // advance along the lane: the nearest of the next points, then aim a few metres past it
+                for (int k = li; k < Mathf.Min(lane.Count, li + 12); k++) if ((lane[k] - t2).sqrMagnitude < (lane[li] - t2).sqrMagnitude) li = k;
+                float look = Mathf.Clamp(truck.SpeedKmh / 3.6f * 0.6f, 6f, 14f);
+                int ai = li; while (ai < lane.Count - 1 && Vector2.Distance(lane[ai], t2) < look) ai++;
+                Vector3 to = new Vector3(lane[ai].x - tp.x, 0f, lane[ai].y - tp.z);
                 float err = Vector3.SignedAngle(Vector3.ProjectOnPlane(truck.transform.forward, Vector3.up), to, Vector3.up);
                 float steer = Mathf.Clamp(err / 25f, -1f, 1f);
-                float thr = truck.SpeedKmh > 62f ? -0.4f : truck.SpeedKmh > 50f ? 0f : 1f;
+                float target = vmax[Mathf.Min(lane.Count - 1, li + 2)] * 3.6f;
+                // keep a distance from valley traffic in the same lane
+                if (RuralLife.I != null)
+                    foreach (var rd in RuralLife.I.Riders)
+                    {
+                        if (rd.go == null || !rd.go.activeSelf) continue;
+                        Vector3 rel = rd.go.transform.position - tp; rel.y = 0f;
+                        float ahead = Vector3.Dot(truck.transform.forward, rel), side = Mathf.Abs(Vector3.Dot(truck.transform.right, rel));
+                        if (ahead > 0f && ahead < 30f + rd.length * 0.5f && side < 2.4f) { target = Mathf.Min(target, Mathf.Max(0f, (ahead - 12f - rd.length * 0.5f) * 1.5f)); yields++; }
+                    }
+                float thr = truck.SpeedKmh > target + 6f ? -0.6f : truck.SpeedKmh > target ? 0f : 1f;
                 Vehicle.DebugDrive = new Vector2(steer, thr);
                 float ride = tp.y - WorldMap.RoadSurface(tp.x, tp.z);
-                if (tp.x > 640f && tp.x < 660f) landRide = ride;
-                if (tp.x > 660f && tp.x < 720f) { minY = Mathf.Min(minY, tp.y); minRide = Mathf.Min(minRide, ride); }
-                if (tp.x > 760f) { crossed = true; break; }
+                if (Mathf.Abs(ride - ride0) > 1.5f) offRoad += Time.deltaTime;
+                worstUp = Mathf.Min(worstUp, Vector3.Dot(truck.transform.up, Vector3.up));
+                bool v = WorldMap.InValley(tp);
+                if (v && !inValley && valleyIn < 0f) valleyIn = t;
+                if (!v && inValley) valleyOut = t;
+                inValley = v;
+                if (tp.x > 640f && tp.x < 660f && tp.z > 15f) landRide = ride;
+                if (tp.x > 668f && tp.x < 712f && tp.z > 15f) { minY = Mathf.Min(minY, tp.y); minRide = Mathf.Min(minRide, ride); }
+                if (tp.x > 760f && li > lane.Count / 2) { crossed = true; break; }
                 yield return null;
             }
             Vehicle.DebugDrive = Vector2.zero;
@@ -169,10 +236,33 @@ namespace TheLastCounty
             float river = WorldMap.RiverLevel(WorldMap.Bridge);
             Vector3 end = truck.transform.position;
             float up = Vector3.Dot(truck.transform.up, Vector3.up);
-            Debug.Log("TLC_SMOKE c3 travel truck crossed=" + crossed + " t=" + t.ToString("0.0") + "s end=" + end + " minYOnBridge=" + minY.ToString("0.0") + " river=" + river.ToString("0.0") + " upright=" + up.ToString("0.00") + " rideLand=" + landRide.ToString("0.00") + " rideBridge=" + minRide.ToString("0.00"));
-            if (!crossed) Debug.LogError("TLC_SMOKE c3 travel: truck did not reach Ashford from the pass");
+            float avgKmh = t > 1f ? dist / t * 3.6f : 0f;
+            // the rest of the trip on Route 9: Blackwood's square to the pass, and the bridge to Ashford's main street
+            float r9Len(float xa, float xb)
+            {
+                float l = 0f;
+                for (int i = 0; i + 1 < r9.pts.Length; i++)
+                {
+                    Vector2 a = r9.pts[i], b = r9.pts[i + 1];
+                    if (b.x <= xa || a.x >= xb) continue;
+                    Vector2 ca = a.x < xa ? Vector2.Lerp(a, b, (xa - a.x) / (b.x - a.x)) : a, cb = b.x > xb ? Vector2.Lerp(a, b, (xb - a.x) / (b.x - a.x)) : b;
+                    l += Vector2.Distance(ca, cb);
+                }
+                return l;
+            }
+            float before = r9Len(WorldMap.Town.x, s0.x), after = r9Len(760f, WorldMap.AshTown.x);
+            float tripM = before + dist + after;
+            // town roads at 50 km/h, the open Route 9 at 80 km/h (what the speed signs ask)
+            float tripS = before / (70f / 3.6f) + t + after / (50f / 3.6f);
+            Debug.Log("TLC_SMOKE c3 travel truck crossed=" + crossed + " t=" + t.ToString("0.0") + "s dist=" + dist.ToString("0") + "m avg=" + avgKmh.ToString("0") + "km/h valley=" + valleyIn.ToString("0") + ".." + valleyOut.ToString("0") + "s yields=" + yields
+                + " end=" + end + " minYOnBridge=" + minY.ToString("0.0") + " river=" + river.ToString("0.0") + " upright=" + up.ToString("0.00") + " worstUpright=" + worstUp.ToString("0.00") + " offRoadS=" + offRoad.ToString("0.0")
+                + " rideLand=" + landRide.ToString("0.00") + " rideBridge=" + minRide.ToString("0.00"));
+            Debug.Log("TLC_SMOKE c3 trip blackwood_ashford km=" + (tripM / 1000f).ToString("0.0") + " min=" + (tripS / 60f).ToString("0.0") + " (Route 9 " + (before / 1000f).ToString("0.0") + " km + vale " + (dist / 1000f).ToString("0.0") + " km + Ashford " + (after / 1000f).ToString("0.0") + " km)");
+            if (!crossed) Debug.LogError("TLC_SMOKE c3 travel: truck did not reach Ashford through the valley (at " + end + ", lane point " + li + "/" + lane.Count + ")");
+            if (valleyIn < 0f) Debug.LogError("TLC_SMOKE c3 travel: the truck never entered the valley");
             if (minY < river + 0.5f || (!float.IsNaN(landRide) && minRide < landRide - 0.5f)) Debug.LogError("TLC_SMOKE c3 travel: truck fell off the bridge deck");
-            if (up < 0.7f) Debug.LogError("TLC_SMOKE c3 travel: truck overturned");
+            if (up < 0.7f || worstUp < 0.5f) Debug.LogError("TLC_SMOKE c3 travel: truck overturned");
+            if (offRoad > 3f) Debug.LogError("TLC_SMOKE c3 travel: truck left the road surface for " + offRoad.ToString("0.0") + " s");
             Vehicle.DebugDrive = null;
             truck.Exit();
             yield return Wait(1f);

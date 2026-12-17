@@ -78,6 +78,7 @@ namespace TheLastCounty
             if (EnemyLabMode) { yield return EnemyLab(shots); Finish("complete"); yield break; }
             if (!string.IsNullOrEmpty(shots)) yield return Tour(shots);
             yield return SceneryCheck(shots);
+            yield return RuralCheck(shots);
             yield return InquiryCheck();
             yield return GearCheck(shots);
             yield return CombatCheck();

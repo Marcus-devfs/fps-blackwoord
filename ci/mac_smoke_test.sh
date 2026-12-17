@@ -14,11 +14,12 @@ EXE="$TMP/$(basename "$APP")/Contents/MacOS/$EXE_NAME"
 run() { # $1 = log file, rest = extra args
   local log="$1"; shift
   rm -f "$log"
-  "$EXE" -batchmode -tlcSmokeTest -logFile "$log" "$@" &
+  # the in-game watchdog (-tlcSmokeTimeout) fires first and logs where the run stood; this kill is the last resort
+  "$EXE" -batchmode -tlcSmokeTest -tlcSmokeTimeout 2400 -logFile "$log" "$@" &
   local pid=$! waited=0
   while kill -0 "$pid" 2>/dev/null; do
     sleep 5; waited=$((waited + 5))
-    if [ $waited -ge 1600 ]; then echo "Tempo esgotado; encerrando o jogo."; kill -9 "$pid" 2>/dev/null; break; fi
+    if [ $waited -ge 2500 ]; then echo "Tempo esgotado; encerrando o jogo."; kill -9 "$pid" 2>/dev/null; break; fi
   done
   wait "$pid" 2>/dev/null; local code=$?
   echo "Processo terminou com código $code após ~${waited}s"
