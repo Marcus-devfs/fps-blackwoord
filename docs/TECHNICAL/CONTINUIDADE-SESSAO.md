@@ -389,7 +389,7 @@ Branch `feature/visual-assets-overhaul`, sobre `74625f9` (Etapa 8). Nada em `mai
 ### O que não mudou, e por quê
 - Fazendas dos Capítulos 1 e 2, posto Petro 9 e locais de missão ficaram onde estavam. O save guarda posições (jogador, F-150) e chaves de interação calculadas a partir da posição de cada objeto. Mover esses lugares quebraria saves em andamento, inclusive o do Capítulo 3.
 - Aumentar as distâncias entre as cidades exige uma camada de migração de save: traduzir posições e chaves antigas para as novas. A proposta fica para uma fase própria.
-- No código, nenhuma casa fica a menos de 140 m do Petro 9. As construções mais próximas são o Motel Estrela, em (120, −34), e o armazém, em (130, 74).
+- No código, não há casa perto do Petro 9. O prédio mais próximo é o armazém Blake, em (130, 74), a 139 m; depois vem o Motel Estrela, em (120, −34), a 164 m. A borracharia nova fica a 78 m, mas é um comércio de beira de estrada, não residência.
 
 ### Testes novos no smoke (reprovam o build)
 - `ExpansionCheck`, para cada prédio novo:
