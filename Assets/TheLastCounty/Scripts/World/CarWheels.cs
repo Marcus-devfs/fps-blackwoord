@@ -31,7 +31,13 @@ namespace TheLastCounty
         public Vector3 Centre(int i) => wheels[i].steer.localPosition;
 
         /// <summary>Finds the wheel meshes inside the shell and hangs them on pivots under the car root.</summary>
-        public static CarWheels Rig(Transform car, Transform shell)
+        public static CarWheels Rig(Transform car, Transform shell) => Rig(car, shell, float.NaN, 0f);
+
+        /// <summary>
+        /// Same, for long vehicles (the rural trucks): only wheels ahead of <paramref name="frontFrom"/> (car space z) steer,
+        /// and <paramref name="wheelBase"/> (front axle to the driven axles) drives the steering angle.
+        /// </summary>
+        public static CarWheels Rig(Transform car, Transform shell, float frontFrom, float wheelBase)
         {
             if (car == null || shell == null) return null;
             var found = new List<Transform>();
@@ -51,8 +57,8 @@ namespace TheLastCounty
             cw.radius = Mathf.Clamp(rad / found.Count, 0.2f, 0.6f);
             float zMin = float.MaxValue, zMax = float.MinValue;
             foreach (var c in centres) { zMin = Mathf.Min(zMin, c.z); zMax = Mathf.Max(zMax, c.z); }
-            cw.wheelBase = Mathf.Max(1.5f, zMax - zMin);
-            float mid = (zMin + zMax) * 0.5f;
+            cw.wheelBase = wheelBase > 0f ? wheelBase : Mathf.Max(1.5f, zMax - zMin);
+            float mid = float.IsNaN(frontFrom) ? (zMin + zMax) * 0.5f : frontFrom;
             for (int i = 0; i < found.Count; i++)
             {
                 var steer = new GameObject("WheelSteer").transform;

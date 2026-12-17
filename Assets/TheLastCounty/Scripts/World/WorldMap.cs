@@ -7,16 +7,19 @@ namespace TheLastCounty
     /// Static description of Blackwood County: height function, roads, flattened zones and
     /// named locations. Every builder reads from here so terrain, props and AI agree.
     /// </summary>
-    public static class WorldMap
+    public static partial class WorldMap
     {
         public const float Size = 1000f;          // Blackwood's original square (kept for reference: x,z in -500..500)
         public const float Half = 500f;
         public const float Boundary = 395f;       // Blackwood's playable half-size; the world now extends east to Ashford
         public const float HeightScale = 160f;
         // whole world (Blackwood + the pass + Ashford): terrain rectangle and playable rectangle
-        public const float MinX = -500f, MaxX = 1300f, MinZ = -500f, MaxZ = 500f;
+        // the rural valley (Vale do Cedro) extends the world south of both towns: z -710..-1130 is the valley floor
+        public const float MinX = -500f, MaxX = 1300f, MinZ = -1300f, MaxZ = 500f;
         public const float SizeX = MaxX - MinX, SizeZ = MaxZ - MinZ;
-        public const float PlayMinX = -395f, PlayMaxX = 1195f, PlayMinZ = -395f, PlayMaxZ = 395f;
+        public const float PlayMinX = -395f, PlayMaxX = 1195f, PlayMinZ = -1195f, PlayMaxZ = 395f;
+        /// <summary>South edge of the old county (Blackwood + Ashford): navmesh, woods scatter and town life stay north of it.</summary>
+        public const float CoreMinZ = -395f;
         /// <summary>Where Blackwood ends and the road climbs to the Crow Pass (Ashford lies beyond the river).</summary>
         public const float AshfordWest = 640f;
 
@@ -26,6 +29,12 @@ namespace TheLastCounty
             public Vector2[] pts;
             public float width;
             public bool asphalt;
+            /// <summary>Designed height of the road at each point (null: the road follows the smooth ground).</summary>
+            public float[] prof;
+            /// <summary>Cuts its own canyon through the mountains (the valley road's descents).</summary>
+            public bool canyon;
+            /// <summary>Lifts the ribbon a little so it covers the road it branches from at a junction.</summary>
+            public float lift;
             public Road(string n, float w, bool asph, params Vector2[] p) { name = n; width = w; asphalt = asph; pts = p; }
         }
 
@@ -190,7 +199,15 @@ namespace TheLastCounty
         // ------------------------------------------------------------------ height
 
         /// <summary>Distance metric to the edge of the world (Blackwood keeps its old square edge on the west, north and south).</summary>
-        public static float EdgeMetric(float x, float z) => Mathf.Max(Mathf.Abs(z), Mathf.Max(-x, x - 800f));
+        /// <summary>
+        /// South of z -520 the old south wall becomes a band (full mountains at z -480..-560) that falls away to the valley
+        /// floor of Vale do Cedro (z -710..-1130), closed again by the new south edge.
+        /// </summary>
+        public static float EdgeMetric(float x, float z)
+        {
+            float s = z >= -520f ? Mathf.Abs(z) : Mathf.Max(1040f + z, -z - 800f);
+            return Mathf.Max(s, Mathf.Max(-x, x - 800f));
+        }
 
                 /// <summary>0 on the Route 9 pass, 1 away from it (only the eastern stretch of the road).</summary>
         static float PassOpen(float x, float z)
@@ -207,6 +224,8 @@ namespace TheLastCounty
             if (x > 300f && x < 700f)
             {
                 float r = Ext.SmoothStep01(330f, 480f, x) * (1f - Ext.SmoothStep01(560f, 660f, x));
+                // the ridge ends in the south wall: the valley floor beyond it is open
+                if (z < -520f) r *= 1f - Ext.SmoothStep01(520f, 680f, -z);
                 m = Mathf.Max(m, r * Mathf.Lerp(0.22f, 1f, PassOpen(x, z)));
             }
             if (m <= 0f) return 0f;
@@ -224,6 +243,7 @@ namespace TheLastCounty
             // the hill Malcolm Voss built his house on
             float dv = (new Vector2(x, z) - VossEstate).magnitude;
             if (dv < 160f) h += (1f - Ext.SmoothStep01(30f, 150f, dv)) * 13f;
+            h += SouthHills(x, z);
             return h;
         }
 
@@ -238,7 +258,7 @@ namespace TheLastCounty
             // lake bowl
             float dl = Vector2.Distance(new Vector2(x, z), Lake);
             h -= (1f - Ext.SmoothStep01(10f, 48f, dl)) * 7f;
-            return h;
+            return PondBowls(x, z, h);
         }
 
         public static float LakeWaterLevel => SmoothHeight(Lake.x, Lake.y) - 1.6f;
@@ -254,7 +274,7 @@ namespace TheLastCounty
                 float t = Ext.SmoothStep01(6f, 22f, rd);
                 h = Mathf.Min(h, Mathf.Lerp(bed, h, t * t * (3f - 2f * t) * 0.35f + t * 0.65f));
             }
-            return h;
+            return CarveCreeks(x, z, h);
         }
 
         /// <summary>Water surface of the river at its nearest point.</summary>
@@ -286,13 +306,15 @@ namespace TheLastCounty
                 {
                     var pts = Roads[k].pts; Vector2 mn = pts[0], mx = pts[0];
                     foreach (var q in pts) { mn = Vector2.Min(mn, q); mx = Vector2.Max(mx, q); }
-                    float pad = Roads[k].width * 0.5f + 12f;
+                    float pad = Roads[k].canyon ? 175f : Roads[k].width * 0.5f + 12f;
                     rb[k] = Rect.MinMaxRect(mn.x - pad, mn.y - pad, mx.x + pad, mx.y + pad);
                 }
                 roadBounds = rb;
             }
             return roadBounds[i];
         }
+        /// <summary>Box around a road (with the margin its terrain shaping reaches).</summary>
+        public static Rect RoadBoundsOf(int i) => RoadBounds(i);
 
         /// <summary>Height of the ground the road ribbons follow (the terrain before the river is carved: bridges span it).</summary>
         public static float RoadSurface(float x, float z)
@@ -303,7 +325,7 @@ namespace TheLastCounty
             for (int ri = 0; ri < Roads.Count; ri++)
             {
                 var r = Roads[ri];
-                if (!RoadBounds(ri).Contains(p)) continue;
+                if (r.prof != null || !RoadBounds(ri).Contains(p)) continue;
                 float d = DistanceToRoad(p, r, out Vector2 np);
                 float hw = r.width * 0.5f + 1f;
                 if (d < hw + 8f)
@@ -332,6 +354,12 @@ namespace TheLastCounty
                     float t = 1f - Ext.SmoothStep01(0f, pd.blend, out_);
                     h = Mathf.Lerp(h, SmoothHeight(AshTown.x, AshTown.y), t);
                 }
+            }
+            // the valley road keeps its designed height through lots and junctions (applied last)
+            foreach (var r in ValleyRoads)
+            {
+                int ri = Roads.IndexOf(r);
+                if (RoadBounds(ri).Contains(p)) h = ProfileRoad(h, p, r);
             }
             return h;
         }
@@ -403,6 +431,7 @@ namespace TheLastCounty
             // Ashford's streets, yards and fields stay open; the woods begin past the houses
             if (x > 760f) north *= Ext.SmoothStep01(150f, 215f, z) * 0.9f + 0.1f * Ext.SmoothStep01(0.6f, 0.85f, n);
             float d = Mathf.Max(north * 0.95f, edge * 0.9f, Ext.SmoothStep01(0.55f, 0.8f, n) * 0.75f);
+            if (z < -560f) d = Mathf.Max(d, ValleyWoods(x, z, n));
             // keep clearings
             d *= 1f - ZoneInfluence(p, 12f);
             float dl = Vector2.Distance(p, Lake);
@@ -414,6 +443,12 @@ namespace TheLastCounty
             // river banks
             float rv = DistanceToRiver(p, out _);
             if (rv < 30f) d *= Ext.SmoothStep01(14f, 30f, rv);
+            if (z < -560f)
+            {
+                float ck = DistanceToCreek(p, out _);
+                if (ck < 12f) d *= Ext.SmoothStep01(5f, 12f, ck);
+                foreach (var pd in Ponds) d *= Ext.SmoothStep01(pd.r + 2f, pd.r + 12f, Vector2.Distance(p, pd.c));
+            }
             return Mathf.Clamp01(d);
         }
 

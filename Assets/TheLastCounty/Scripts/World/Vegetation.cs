@@ -339,8 +339,14 @@ namespace TheLastCounty
             // east of Blackwood: the Crow Pass, the Ash river valley and Ashford (own stream, so Blackwood's woods stay as they were)
             var rng2 = new Rng(seed + 7);
             for (float x = WorldMap.Boundary + 60f; x < WorldMap.PlayMaxX + 60f; x += spacing)
-                for (float z = WorldMap.PlayMinZ - 60f; z < WorldMap.PlayMaxZ + 60f; z += spacing)
+                for (float z = WorldMap.CoreMinZ - 60f; z < WorldMap.PlayMaxZ + 60f; z += spacing)
                     Cell(rng2, x, z);
+
+            // south of the old county: the canyons and the Vale do Cedro (own stream too)
+            var rng3 = new Rng(seed + 13);
+            for (float x = -WorldMap.Boundary - 60f; x < WorldMap.PlayMaxX + 60f; x += spacing)
+                for (float z = WorldMap.PlayMinZ - 60f; z < -WorldMap.Boundary - 60f; z += spacing)
+                    Cell(rng3, x, z);
 
             foreach (var c in cells.Values) Finalize(c, CellSize);
             Debug.Log("[Vegetation] trees: " + trees + " cells: " + cells.Count);

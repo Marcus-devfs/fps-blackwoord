@@ -91,6 +91,9 @@ namespace TheLastCounty
             if (R.ashPumps != null) StorySpot.Create(parent, R.ashPumps.TransformPoint(new Vector3(0f, 1.0f, 0f)), "Bomba de combustível", 3.4f, null, () => OpenPump("Ashford Fuel — combustível", R.ashPumps));
             if (R.bwGarage != null) StorySpot.Create(parent, R.bwGarage.TransformPoint(new Vector3(-3.4f, 1.0f, 1f)), "Mecânico (oficina do Petro 9)", 2f, null, () => OpenGarage("Oficina do Petro 9", R.bwGarage));
             if (R.ashGarage != null) StorySpot.Create(parent, R.ashGarage.TransformPoint(new Vector3(3.7f, 1.0f, 2.6f)), "Mecânico (Oficina do Gus)", 2f, null, () => OpenGarage("Oficina do Gus — mecânica e guincho", R.ashGarage));
+            // Vale do Cedro: the crossroads fuel station and Dutch's rural garage
+            if (R.ruralPumps != null) StorySpot.Create(parent, R.ruralPumps.TransformPoint(new Vector3(0f, 1.0f, 0f)), "Bomba de combustível", 3.4f, null, () => OpenPump("Posto Cedro — combustível", R.ruralPumps));
+            if (R.ruralGarage != null) StorySpot.Create(parent, R.ruralGarage.TransformPoint(new Vector3(4.2f, 1.0f, 1.2f)), "Mecânico (Oficina Rural do Dutch)", 2f, null, () => OpenGarage("Oficina Rural do Dutch — mecânica e guincho", R.ruralGarage));
         }
 
         static PlayerController P => PlayerController.I;

@@ -300,7 +300,7 @@ namespace TheLastCounty
             var p = PlayerController.I;
             if (p == null || GameManager.I == null || GameManager.I.State != GameState.Playing) return;
             Vector3 pp = p.transform.position;
-            bool far = pp.x < WorldMap.AshfordWest - 120f;
+            bool far = pp.x < WorldMap.AshfordWest - 120f || pp.z < WorldMap.CoreMinZ - 30f;
             if (far != asleep)
             {
                 asleep = far;

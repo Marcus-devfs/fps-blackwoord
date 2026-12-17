@@ -41,6 +41,15 @@ namespace TheLastCounty
         public List<Transform> expansion = new List<Transform>();
         public List<Vector2> expansionSize = new List<Vector2>();   // width (local x) and depth (local z) of each
         public List<Light> roadsideLights = new List<Light>();
+        // Vale do Cedro (rural region between the towns)
+        public Transform valleyRoot, ruralPumps, ruralGarage, slopeWorks;
+        public List<Transform> valleyPoiRoots = new List<Transform>();
+        public List<Transform> valleyBuildings = new List<Transform>();
+        public List<Vector2> valleyBuildingSize = new List<Vector2>();
+        public List<Light> valleyLights = new List<Light>();
+        /// <summary>Places where future people stand or park: counters, pumps, tables, work spots, parking bays.</summary>
+        public struct ValleySpot { public string poi, kind; public Vector3 pos; public float yaw; }
+        public List<ValleySpot> valleySpots = new List<ValleySpot>();
     }
 
     /// <summary>Builds the whole county at runtime (deterministic).</summary>
@@ -92,6 +101,9 @@ namespace TheLastCounty
             yield return null;
             try { BuildAshford(); } catch (System.Exception e) { Debug.LogError("[Ashford] mapa: " + e); }
             try { BuildRoadside(); } catch (System.Exception e) { Debug.LogError("[Rota 9] beira de estrada: " + e); }
+            progress(0.73f, "Vale do Cedro...");
+            yield return null;
+            try { BuildValleyRegion(); } catch (System.Exception e) { Debug.LogError("[Vale] região rural: " + e); }
             progress(0.74f, "Plantando a floresta...");
             yield return null;
             ExternalWorldDressing.Reserve(veg);
@@ -117,6 +129,7 @@ namespace TheLastCounty
             foreach (var r in WorldMap.Roads)
             {
                 if (!r.asphalt) continue;
+                Vector3 GL(Vector2 q) => G(q) + Vector3.up * r.lift;
                 var mb = new MeshBuilder();
                 var lines = new MeshBuilder();
                 float dist = 0f;
@@ -131,7 +144,7 @@ namespace TheLastCounty
                     {
                         Vector2 p0 = Vector2.Lerp(a, b, s / (float)steps), p1 = Vector2.Lerp(a, b, (s + 1) / (float)steps);
                         float hw = r.width * 0.5f;
-                        Vector3 l0 = G(p0 + perp * hw), r0 = G(p0 - perp * hw), l1 = G(p1 + perp * hw), r1 = G(p1 - perp * hw);
+                        Vector3 l0 = GL(p0 + perp * hw), r0 = GL(p0 - perp * hw), l1 = GL(p1 + perp * hw), r1 = GL(p1 - perp * hw);
                         float d0 = dist, d1 = dist + Vector2.Distance(p0, p1);
                         // Deck must face up. Quad's normal is Cross(d-a, b-a); (r0,l0,l1,r1) pointed that
                         // cross down, so the ribbon was backface-culled and the terrain paint showed through.
@@ -143,7 +156,7 @@ namespace TheLastCounty
                         // dashed center line
                         if (r.width > 8f && Mathf.Repeat(d0, 6f) < 3f)
                         {
-                            Vector3 c0 = G(p0) + Vector3.up * 0.025f, c1 = G(p1) + Vector3.up * 0.025f;
+                            Vector3 c0 = GL(p0) + Vector3.up * 0.025f, c1 = GL(p1) + Vector3.up * 0.025f;
                             Vector3 pp = new Vector3(perp.x, 0, perp.y) * 0.07f;
                             lines.Quad(WM.LineYellow, c0 + pp, c0 - pp, c1 - pp, c1 + pp, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
                         }
@@ -151,7 +164,7 @@ namespace TheLastCounty
                             foreach (float side in new[] { -1f, 1f })
                             {
                                 Vector2 o = perp * (hw - 0.35f) * side;
-                                Vector3 c0 = G(p0 + o) + Vector3.up * 0.025f, c1 = G(p1 + o) + Vector3.up * 0.025f;
+                                Vector3 c0 = GL(p0 + o) + Vector3.up * 0.025f, c1 = GL(p1 + o) + Vector3.up * 0.025f;
                                 Vector3 pp = new Vector3(perp.x, 0, perp.y) * 0.06f;
                                 lines.Quad(WM.LineWhite, c0 + pp, c0 - pp, c1 - pp, c1 + pp, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
                             }
@@ -244,8 +257,9 @@ namespace TheLastCounty
         {
             var sources = new List<NavMeshBuildSource>();
             var markups = new List<NavMeshBuildMarkup>();
-            var bounds = new Bounds(new Vector3((WorldMap.PlayMinX + WorldMap.PlayMaxX) * 0.5f, 60, (WorldMap.PlayMinZ + WorldMap.PlayMaxZ) * 0.5f),
-                new Vector3(WorldMap.PlayMaxX - WorldMap.PlayMinX + 10f, 200f, WorldMap.PlayMaxZ - WorldMap.PlayMinZ + 10f));
+            // the old county only: nobody walks the Vale do Cedro yet (its places keep spots ready for future people)
+            var bounds = new Bounds(new Vector3((WorldMap.PlayMinX + WorldMap.PlayMaxX) * 0.5f, 60, (WorldMap.CoreMinZ + WorldMap.PlayMaxZ) * 0.5f),
+                new Vector3(WorldMap.PlayMaxX - WorldMap.PlayMinX + 10f, 200f, WorldMap.PlayMaxZ - WorldMap.CoreMinZ + 10f));
             int mask = ~((1 << 1) | (1 << Layers.Player) | (1 << Layers.Viewmodel) | (1 << EnemyBase.EnemyLayer));
             NavMeshBuilder.CollectSources(root, mask, NavMeshCollectGeometry.PhysicsColliders, 0, markups, sources);
             sources.RemoveAll(s => s.component != null && s.component.GetComponent<Collider>() != null && s.component.GetComponent<Collider>().isTrigger);

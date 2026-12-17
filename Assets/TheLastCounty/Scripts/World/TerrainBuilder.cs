@@ -6,8 +6,9 @@ namespace TheLastCounty
     /// <summary>Builds the Unity Terrain (heightmap + splat layers) from WorldMap.</summary>
     public static class TerrainBuilder
     {
-        public const int Res = 1025;
-        public const int AlphaRes = 1024;
+        // 1800 x 1800 m since the Vale do Cedro: ~0.88 m per height sample and per splat texel (was 1.76 x 0.98 m)
+        public const int Res = 2049;
+        public const int AlphaRes = 2048;
         public static Terrain Terrain;
         public static float[,,] Alpha;   // [z, x, layer]
         public const int LGrass = 0, LDirt = 1, LForest = 2, LRock = 3;
@@ -18,6 +19,7 @@ namespace TheLastCounty
             td.heightmapResolution = Res;
             td.size = new Vector3(WorldMap.SizeX, WorldMap.HeightScale, WorldMap.SizeZ);
 
+            var clock = System.Diagnostics.Stopwatch.StartNew();
             var hm = new float[Res, Res];
             float stepX = WorldMap.SizeX / (Res - 1), stepZ = WorldMap.SizeZ / (Res - 1);
             Parallel.For(0, Res, zi =>
@@ -30,6 +32,7 @@ namespace TheLastCounty
                 }
             });
             td.SetHeights(0, 0, hm);
+            long msHeights = clock.ElapsedMilliseconds;
 
             // ---- layers
             var layers = new TerrainLayer[4];
@@ -59,6 +62,7 @@ namespace TheLastCounty
             });
             td.SetAlphamaps(0, 0, alpha);
             Alpha = alpha;
+            Debug.Log("[Terrain] " + Res + "² alturas em " + msHeights + " ms, pintura " + AlphaRes + "² em " + (clock.ElapsedMilliseconds - msHeights) + " ms");
 
             var go = Terrain.CreateTerrainGameObject(td);
             go.name = "Terrain";
@@ -90,8 +94,10 @@ namespace TheLastCounty
             rock = Ext.SmoothStep01(0.45f, 0.8f, slope) + Ext.SmoothStep01(75f, 110f, h) * 0.7f;
             forest = WorldMap.ForestDensity(x, z) * (0.8f + n * 0.4f);
             dirt = 0f;
-            foreach (var r in WorldMap.Roads)
+            for (int ri = 0; ri < WorldMap.Roads.Count; ri++)
             {
+                var r = WorldMap.Roads[ri];
+                if (!WorldMap.RoadBoundsOf(ri).Contains(p)) continue;   // every dirt/asphalt stain lies inside the box
                 float d = WorldMap.DistanceToRoad(p, r, out _);
                 float hw = r.width * 0.5f;
                 if (!r.asphalt) dirt = Mathf.Max(dirt, 1f - Ext.SmoothStep01(hw - 0.3f, hw + 1.5f + n2 * 1.5f, d));
@@ -120,6 +126,19 @@ namespace TheLastCounty
             }
             float riv = WorldMap.DistanceToRiver(p, out _);
             if (riv < 26f) { dirt = Mathf.Max(dirt, (1f - Ext.SmoothStep01(12f, 26f, riv)) * 0.9f); rock = Mathf.Max(rock, (1f - Ext.SmoothStep01(4f, 12f, riv)) * 0.6f * n2); }
+            if (z < -560f)
+            {
+                // Vale do Cedro: muddy creek banks, the pond's shore, the gravel lots of the roadside places
+                float ck = WorldMap.DistanceToCreek(p, out _);
+                if (ck < 11f) { dirt = Mathf.Max(dirt, (1f - Ext.SmoothStep01(5f, 11f, ck)) * 0.85f); rock = Mathf.Max(rock, (1f - Ext.SmoothStep01(1f, 4f, ck)) * 0.5f * n2); }
+                foreach (var pd in WorldMap.Ponds) dirt = Mathf.Max(dirt, (1f - Ext.SmoothStep01(pd.r - 4f, pd.r + 5f, Vector2.Distance(p, pd.c))) * 0.9f);
+                foreach (var po in WorldMap.Pois)
+                {
+                    if (po.side == 0 || po.id == "miller" || po.id == "dawson") continue;
+                    float dp = Vector2.Distance(p, po.pos);
+                    if (dp < po.radius + 4f) dirt = Mathf.Max(dirt, (1f - Ext.SmoothStep01(po.radius - 4f, po.radius + 4f, dp)) * (0.6f + 0.3f * n2));
+                }
+            }
             float lake = Vector2.Distance(p, WorldMap.Lake);
             dirt = Mathf.Max(dirt, (1f - Ext.SmoothStep01(36f, 46f, lake)) * 0.9f);
             dirt = Mathf.Max(dirt, Ext.SmoothStep01(0.72f, 0.9f, n) * 0.6f);

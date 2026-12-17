@@ -212,7 +212,7 @@ namespace TheLastCounty
             string[] branchNodes = { "dry_branches_medium_01_a", "dry_branches_medium_01_b", "dry_branches_medium_01_c" };
             for (int t = 0; t < 6000 && (rocks < 28 || branches < 30 || stumps < 8 || trunks < 3); t++)
             {
-                var p = new Vector2(rng.Range(WorldMap.PlayMinX + 10f, WorldMap.PlayMaxX - 10f), rng.Range(WorldMap.PlayMinZ + 10f, WorldMap.PlayMaxZ - 10f));
+                var p = new Vector2(rng.Range(WorldMap.PlayMinX + 10f, WorldMap.PlayMaxX - 10f), rng.Range(WorldMap.CoreMinZ + 10f, WorldMap.PlayMaxZ - 10f));
                 if (WorldMap.ForestDensity(p.x, p.y) < 0.45f || WorldMap.ZoneInfluence(p, 8f) > 0.05f) continue;
                 float r = rng.Value;
                 if (r < 0.35f && rocks < 28) { if (Put("Pedra com musgo", MossRocks, rng.Pick(rockNodes), Kind.Ground, p, rng.Range(0f, 360f), 0.8f, 0.8f, 1.5f, true, rng.Range(0.8f, 1.4f), 0.08f)) rocks++; }
