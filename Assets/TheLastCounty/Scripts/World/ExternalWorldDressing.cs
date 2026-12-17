@@ -364,6 +364,17 @@ namespace TheLastCounty
             float sxx = 0f, sxz = 0f, szz = 0f;
             foreach (var p in pts) { float dx = p.x - mean.x, dz = p.z - mean.z; sxx += dx * dx; sxz += dx * dz; szz += dz * dz; }
             float a = 0.5f * Mathf.Atan2(2f * sxz, sxx - szz);
+            // PCA leans 4-6 deg toward the dense interior of some bodies (coupe, sedan, wagon, compact): refine to the
+            // direction of least width within +-10 deg, the tight rectangle around the body
+            float bestA = a, bestW = float.MaxValue;
+            for (int s = -40; s <= 40; s++)
+            {
+                float t = a + s * 0.25f * Mathf.Deg2Rad;
+                float nx = -Mathf.Sin(t), nz = Mathf.Cos(t), wlo = float.MaxValue, whi = float.MinValue;
+                foreach (var p in pts) { float w = (p.x - mean.x) * nx + (p.z - mean.z) * nz; if (w < wlo) wlo = w; if (w > whi) whi = w; }
+                if (whi - wlo < bestW - 1e-4f) { bestW = whi - wlo; bestA = t; }
+            }
+            a = bestA;
             var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
             float lo = float.MaxValue, hi = float.MinValue;
             foreach (var p in pts) { float k = Vector3.Dot(p - mean, d); lo = Mathf.Min(lo, k); hi = Mathf.Max(hi, k); }
