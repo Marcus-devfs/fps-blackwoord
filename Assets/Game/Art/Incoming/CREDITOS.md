@@ -10,6 +10,7 @@ Modelos estáticos, uma malha, cerca de 19 mil triângulos, sem rig. O catálogo
 
 | Arquivo | SHA-256 | Bytes | Licença |
 | --- | --- | --- | --- |
+| `farmer-in-overalls.glb` | `97bca9698297819c0c0fc8cd3fb6d7298e0d975ac85e8ee6e9a46e05398f288b` | 1861748 | CC0 1.0. Fazendeiro masculino. [página](https://mint.gg/free-3d-models/farmer-in-overalls) |
 | `female-farmer-character.glb` | `dbec8bada7613387b5afaadf2c1c06fbe213cb2989893f52e38a1e1747e7eee4` | 1838392 | CC0 1.0. [página](https://mint.gg/free-3d-models/female-farmer-character) |
 | `security-guard-character.glb` | `1318f38e4438f45514f0b14aabfff23ee136627d76e18634a5e8a94777c44106` | 1207712 | CC0 1.0. [página](https://mint.gg/free-3d-models/security-guard-character) |
 | `female-security-guard.glb` | `9df6c51d1ebc0310b08172bb2bdf25ea5bc3167679986a9947204b0c9112fe8e` | 1293156 | CC0 1.0. [página](https://mint.gg/free-3d-models/female-security-guard) |
