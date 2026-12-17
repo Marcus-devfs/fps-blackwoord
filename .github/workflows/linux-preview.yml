@@ -10,12 +10,16 @@ on:
         description: "Só o laboratório de mãos (armas), sem a história"
         type: boolean
         default: false
+      enemies:
+        description: "Só o laboratório de armas dos inimigos (pistola, escopeta, rifle)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 concurrency:
-  group: linux-preview-${{ github.ref }}
+  group: linux-preview-${{ github.ref }}-${{ inputs.hands }}-${{ inputs.enemies }}
   cancel-in-progress: true
 
 jobs:
@@ -70,18 +74,37 @@ jobs:
           export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
           timeout 1800 xvfb-run -a -s "-screen 0 1600x900x24" \
             build/linux/TheLastCounty.x86_64 -force-glcore -screen-fullscreen 0 -screen-width 1600 -screen-height 900 \
-            -tlcSmokeTest ${{ inputs.hands && '-tlcHandsLab' || '' }} -tlcShots "$PWD/shots" -logFile "$PWD/smoke-linux.log" || echo "saída: $?"
+            -tlcSmokeTest ${{ inputs.hands && '-tlcHandsLab' || '' }} ${{ inputs.enemies && '-tlcEnemyLab' || '' }} -tlcShots "$PWD/shots" -logFile "$PWD/smoke-linux.log" || echo "saída: $?"
           grep "TLC_SMOKE" smoke-linux.log | grep -v "TLC_SMOKE near" | tail -40 || true
           grep -n "GL_RENDERER\|Renderer:\|OpenGL" smoke-linux.log | head -5 || true
           ls shots | head -50
 
-      - name: Publicar capturas no Release "linux-preview"
+      - name: Capturas e log (artefato desta execução)
         if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ inputs.enemies && 'enemies' || inputs.hands && 'hands' || 'preview' }}-shots
+          path: |
+            shots/*.png
+            smoke-linux.log
+          if-no-files-found: ignore
+          retention-days: 30
+
+      # Só main/master/claude/** publicam no Release; outras branches ficam com o artefato acima.
+      - name: Publicar capturas no Release "linux-preview"
+        if: always() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/heads/claude/'))
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           zip -q -9 -j TheLastCounty-Linux-Screenshots.zip shots/*.png smoke-linux.log || true
           [ -f TheLastCounty-Linux-Screenshots.zip ] || exit 0
-          tag=linux-preview; [ "${{ inputs.hands }}" = "true" ] && tag=linux-hands
+          tag=linux-preview; [ "${{ inputs.hands }}" = "true" ] && tag=linux-hands; [ "${{ inputs.enemies }}" = "true" ] && tag=linux-enemies
           gh release delete $tag --yes --cleanup-tag 2>/dev/null || true
           gh release create $tag TheLastCounty-Linux-Screenshots.zip --title "Capturas de referência (Linux, renderização por software) - $tag" --notes "Commit ${GITHUB_SHA::7}" --prerelease --target "$GITHUB_SHA"
+
+      # O laboratório de armas dos inimigos é um teste: reprova se o jogo registrou qualquer erro.
+      - name: Resultado do laboratório de armas dos inimigos
+        if: always() && inputs.enemies
+        run: |
+          grep -E "TLC_SMOKE (combat|audio|enemy lab)|TLC_SMOKE_RESULT|TLC_SMOKE_FIRST_ERROR" smoke-linux.log || true
+          grep -q "TLC_SMOKE_RESULT phase=complete errors=0" smoke-linux.log || { echo "::error::Laboratório de armas dos inimigos reprovado (veja o log acima)"; exit 1; }

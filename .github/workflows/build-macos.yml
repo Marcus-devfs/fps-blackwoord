@@ -161,8 +161,10 @@ jobs:
           path: shots/*.png
           if-no-files-found: ignore
 
+      # Só main/master/claude/** substituem o Release "mac-latest". Outras branches (ex.: feature/*) ficam só
+      # com os artefatos desta execução (TheLastCounty-Mac, smoke-test-log, smoke-screenshots).
       - name: Publicar no Release "mac-latest"
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/heads/claude/'))
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
