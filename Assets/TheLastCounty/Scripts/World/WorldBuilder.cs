@@ -37,6 +37,10 @@ namespace TheLastCounty
         public DoorInteractable wh3Gate, vossGate, vossSafeRoom;
         public Vector3 reedCar, smuggleTruck, hikerCar, ashCheckpoint, vossBackGate;
         public List<Light> ashLights = new List<Light>();
+        // phase 2: the new neighbourhoods and roadside places (smoke test), and the rural junction lamps
+        public List<Transform> expansion = new List<Transform>();
+        public List<Vector2> expansionSize = new List<Vector2>();   // width (local x) and depth (local z) of each
+        public List<Light> roadsideLights = new List<Light>();
     }
 
     /// <summary>Builds the whole county at runtime (deterministic).</summary>
@@ -87,6 +91,7 @@ namespace TheLastCounty
             progress(0.72f, "Erguendo Ashford...");
             yield return null;
             try { BuildAshford(); } catch (System.Exception e) { Debug.LogError("[Ashford] mapa: " + e); }
+            try { BuildRoadside(); } catch (System.Exception e) { Debug.LogError("[Rota 9] beira de estrada: " + e); }
             progress(0.74f, "Plantando a floresta...");
             yield return null;
             ExternalWorldDressing.Reserve(veg);

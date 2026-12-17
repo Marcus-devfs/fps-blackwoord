@@ -91,6 +91,10 @@ namespace TheLastCounty
             new Road("Trilha Velha", 4f, false, new Vector2(1104, -248), new Vector2(1130, -300), new Vector2(1150, -360), new Vector2(1160, -400)),
             new Road("Trilha do Rio", 3.6f, false, new Vector2(736, 28), new Vector2(742, 90), new Vector2(768, 150), new Vector2(812, 214), new Vector2(862, 250), new Vector2(910, 262)),
             new Road("Trilha da Mansão", 3.4f, false, new Vector2(910, 262), new Vector2(980, 250), new Vector2(1040, 222), new Vector2(1078, 206)),
+            // ---- Ashford expansion (Fase 2): new streets in open ground, no mission place moved
+            new Road("Rua Maple", 6.5f, true, new Vector2(965, -34), new Vector2(920, -34), new Vector2(878, -34), new Vector2(862, -34)),
+            new Road("Rua dos Pinheiros", 5.5f, false, new Vector2(48, -34), new Vector2(66, -35), new Vector2(86, -35)),
+            new Road("Rua Oak", 6.5f, true, new Vector2(836, 61), new Vector2(880, 63), new Vector2(930, 63), new Vector2(966, 63)),
         };
 
         // ---- Ashford places
@@ -145,6 +149,9 @@ namespace TheLastCounty
             new Zone("ashfarma", AshFarmA, 22f, 16f),
             new Zone("ashfarmb", AshFarmB, 22f, 16f),
             new Zone("sawmill", Sawmill, 18f, 14f),
+            // phase 2: level lots for the diner and motel at Ashford's east exit, and the tyre shop past the Petro 9
+            new Zone("ashleste", new Vector2(1044, 20), 34f, 8f),
+            new Zone("borracharia", new Vector2(334, 6), 14f, 10f),
         };
 
         public static readonly List<Location> Locations = new List<Location>

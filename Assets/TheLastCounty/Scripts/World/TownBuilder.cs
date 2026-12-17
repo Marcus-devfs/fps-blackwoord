@@ -356,6 +356,8 @@ namespace TheLastCounty
                 ck.Finish();
             }
 
+            try { BuildBlackwoodExpansion(parent, doors); } catch (System.Exception e) { Debug.LogError("[Blackwood] expansão: " + e); }
+
             // ---------------- street furniture
             for (float x = -80f; x <= 80f; x += 22f)
             {

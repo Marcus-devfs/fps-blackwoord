@@ -144,6 +144,7 @@ namespace TheLastCounty
             BuildVossEstate(parent, doors);
             BuildHollowCreek(parent, doors);
             BuildAshCountryside(parent, doors);
+            try { BuildAshExpansion(parent, doors); } catch (System.Exception e) { Debug.LogError("[Ashford] expansão: " + e); }
 
             // ---------------- street furniture
             for (float x = 842f; x <= 986f; x += 18f)
