@@ -579,12 +579,24 @@ namespace TheLastCounty
             crashImp = 0f; crashCol = null;
         }
 
+        static float ClosingSpeed(Collision c)
+        {
+            int n = c.contactCount;
+            if (n == 0) return c.relativeVelocity.magnitude;
+            Vector3 nrm = Vector3.zero;
+            for (int i = 0; i < n; i++) nrm += c.GetContact(i).normal;
+            if (nrm.sqrMagnitude < 1e-6f) return c.relativeVelocity.magnitude;
+            return Mathf.Abs(Vector3.Dot(c.relativeVelocity, nrm.normalized));
+        }
+
         void OnCollisionEnter(Collision c)
         {
             if (c.collider is TerrainCollider) return;
             if (crashWin > 0f) { if (c.collider == crashCol) Accumulate(c); return; }
             if (crashCd > 0f) return;
-            float v = c.relativeVelocity.magnitude;
+            // closing speed along the contact normal: rolling onto the seam of a road mesh at 50 km/h is no crash
+            // (the full relative speed counted it as one, and the wall hit right after fell in its window and cooldown)
+            float v = ClosingSpeed(c);
             if (v < 2.5f) return;
             crashCd = 0.4f;
             crashWin = 0.1f; crashImp = 0f; crashCol = c.collider;
