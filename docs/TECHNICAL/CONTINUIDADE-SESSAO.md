@@ -343,3 +343,64 @@ Branch `feature/visual-assets-overhaul`, sobre `3b63edb` (Etapa 7). Nada em `mai
   - um save versão 1 (sem os campos dia, dinheiro, combustível e estado) é lido.
 - Tudo roda na pasta de rascunho do smoke.
 - `SceneryCheck`: reprova se aparecer figura parada.
+
+## Fase 2 — Expansão do mundo, cidades e veículos — 2026-12-17
+
+Branch `feature/visual-assets-overhaul`, sobre `74625f9` (Etapa 8). Nada em `main`.
+
+### Tráfego: carros de lado, de ré e rodas paradas (corrigido no sistema)
+- **Causa:** no pacote CC-BY, cada carroceria vem girada num ângulo diferente (de 0 a ±150°). O código antigo só girava em passos de 90° pelo tamanho da caixa e não sabia onde ficava a frente. Por isso havia carros atravessados (de lado) e carros com a traseira para a frente (de ré).
+- **Correção:** `ExternalWorldDressing.FaceForward` faz isto:
+  - acha o eixo comprido da carroceria pela análise dos vértices (PCA no plano);
+  - escolhe como frente a ponta mais baixa, o capô;
+  - gira a malha para o nariz ficar em +Z do carro.
+- A regra foi conferida no Blender nas 10 carrocerias do pacote.
+- **Rodas:** `CarWheels` (novo):
+  - monta cada roda num pivô de esterço com um filho de giro;
+  - a rotação vem do deslocamento real do carro: ângulo = distância / raio;
+  - as dianteiras esterçam pelo modelo de bicicleta, até ±35°;
+  - parado, nada gira; de ré, giram para trás.
+- Rotas, colisores, paradas e som não mudaram. A F-150 do jogador não foi tocada.
+- **Faróis:** os carros do tráfego acendem do anoitecer em diante. Cada um tem uma luz spot na frente da carroceria desenhada, ligada só perto da câmera, e dois faróis brilhando.
+
+### Ashford
+- **Rua Maple** (asfalto), ao sul da Main Street: liga a Rua da Ferrovia ao fundo da oficina do Gus. Tem 7 casas mobiliadas, postes, carros na garagem e placa.
+- **Rua Oak** (asfalto), a rua dos fundos da fileira norte: vai da Estrada do Moinho até a Rua Elm. Tem 5 casas e a Praça Harlan (bancos, mesa, mastro).
+- **Saída leste da Rota 9:**
+  - Lanchonete Rota 9: balcão, banquetas, mesas, caixa, cozinha, jukebox, letreiro;
+  - Motel Pinheiral: recepção e 5 quartos com divisórias, camas e números.
+- Entradas oeste e leste iluminadas. Placas de velocidade (40 km/h) e de direção.
+
+### Blackwood (moderado)
+- Rua dos Pinheiros (cascalho), saindo da Rua dos Fundos, com 2 casas.
+- Mais uma casa na ponta leste da rua principal.
+- Oficina do Hank.
+- Poste na entrada da estrada da Fazenda Hale e placas de 40 km/h.
+
+### Rota 9 entre as cidades
+- Borracharia Mullins, 70 m depois do Petro 9.
+- Postes só nos cruzamentos (Whitaker, Trilha do Lago). Os trechos entre eles continuam escuros.
+- Placas de velocidade (90 e 70 km/h) e de distância.
+
+### Desempenho
+- À noite, só os postes a menos de 150 m da câmera têm luz real; os mais distantes mantêm a lâmpada acesa (emissiva). A verificação roda a cada 0,5 s (`DayNight.LampLightRange`).
+- As casas novas usam o mesmo construtor e o mesmo streaming por região (`RegionStreamer`) das existentes.
+
+### O que não mudou, e por quê
+- Fazendas dos Capítulos 1 e 2, posto Petro 9 e locais de missão ficaram onde estavam. O save guarda posições (jogador, F-150) e chaves de interação calculadas a partir da posição de cada objeto. Mover esses lugares quebraria saves em andamento, inclusive o do Capítulo 3.
+- Aumentar as distâncias entre as cidades exige uma camada de migração de save: traduzir posições e chaves antigas para as novas. A proposta fica para uma fase própria.
+- No código, nenhuma casa fica a menos de 140 m do Petro 9. As construções mais próximas são o Motel Estrela, em (120, −34), e o armazém, em (130, 74).
+
+### Testes novos no smoke (reprovam o build)
+- `ExpansionCheck`, para cada prédio novo:
+  - 9 pontos da planta com o terreno entre o piso e o fim da fundação;
+  - nenhum ponto sobre rua;
+  - registra no log o que de sólido houver dentro das paredes.
+- `TrafficCheck`:
+  - carroceria no sentido do nariz;
+  - 4 rodas montadas, 2 delas dianteiras;
+  - rodas girando enquanto o carro anda;
+  - alguma dianteira esterçando em até 60 s.
+- `HeadlightsCheck`: carro rodando à noite com farol aceso.
+- `NightLightBudgetCheck`: postes acesos no centro e nenhum aceso além do raio.
+- Capturas novas, de `39_` a `46_`: Maple, Oak, saída leste de dia e de noite, Pinheiros e borracharia. Também `22_trafego_noite_farois`.
