@@ -16,6 +16,7 @@ namespace TheLastCounty
         {
             "voss", "mercer", "okafor", "ortega", "reed", "ellen", "doyle", "rosa", "brandt", "sal", "gus", "henry",
             "peggy", "danny", "paul", "pike", "guard0", "guard1", "ash_m0", "ash_m1", "ash_m2", "ash_f0", "ash_f1", "ash_f2",
+            "ash_farmer", "ash_farmwife", "ash_butcher", "ash_carpenter", "ash_guard", "ash_guardf", "ash_clerk", "ash_traveler", "ash_postman",
         };
 
         static bool c3Compat, c3Travel, c3Ashford, c3Estate, c3Brandt, c3Voss;

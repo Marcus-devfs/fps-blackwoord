@@ -63,8 +63,14 @@ namespace TheLastCounty
         {
             WaterTower, Warehouse, Woodshed, UtilityBox, Drum, Crate1, Crate2, MarketCrate, Ladder, Spade, Sledge,
             Bush1, Bush3, Weeds3, Shrub3, WeedPlant, Nettle, Dandelion, Branches, MossRocks, Stump, DeadTrunk,
-            Butcher, Carpenter, Farmer, FarmerWoman, GuardWoman, OfficeWorker, Warden, Guard, Traveler,
         };
+
+        /// <summary>
+        /// The static Mint figures are no longer placed (Etapa 8): the townsfolk are animated MakeHuman people on routines
+        /// (AshfordLife.Work). Set true only to look at the old figures again.
+        /// </summary>
+        public static bool PlaceStaticPeople = false;
+        public static string[] PeoplePaths() => new[] { Butcher, Carpenter, Farmer, FarmerWoman, GuardWoman, OfficeWorker, Warden, Guard, Traveler };
 
         public const string RootName = "CountyScenery";
         public static bool Enabled = true;
@@ -120,21 +126,21 @@ namespace TheLastCounty
         {
             Ring(rng, "Caixa d'água (fazenda Hale)", WaterTower, null, Kind.Building, WorldMap.Farm, 30f, 52f, 7.5f, 16f, 3f, true, 24);
             Ring(rng, "Galpão de lenha (fazenda Hale)", Woodshed, null, Kind.Building, WorldMap.Barn, 14f, 30f, 3.6f, 4.4f, 2f, true, 24);
-            PersonAround(rng, "Fazendeiro (Ashford)", Farmer, WorldMap.AshFarmA, 6f, 18f);
-            PersonAround(rng, "Fazendeira (Ashford)", FarmerWoman, WorldMap.AshFarmB, 6f, 18f, Woman);
+            if (PlaceStaticPeople) PersonAround(rng, "Fazendeiro (Ashford)", Farmer, WorldMap.AshFarmA, 6f, 18f);
+            if (PlaceStaticPeople) PersonAround(rng, "Fazendeira (Ashford)", FarmerWoman, WorldMap.AshFarmB, 6f, 18f, Woman);
             Ring(rng, "Armazém de tijolo (Ashford)", Warehouse, null, Kind.Building, WorldMap.AshIndustrial, 30f, 80f, 14f, 9f, 3f, false, 40);
         }
 
         /// <summary>Main Street sidewalks (north row fronts at z 28.8, south row at 11.2), beside the doors, never in front of them.</summary>
         static void AshfordStreet(Rng rng)
         {
-            PersonAt(rng, "Guarda (delegacia)", Warden, new Vector2(856f, 27.4f), 180f);
-            PersonAt(rng, "Funcionário (Copper Kettle)", OfficeWorker, new Vector2(877.5f, 27.4f), 180f);
-            PersonAt(rng, "Carpinteiro (ferragens)", Carpenter, new Vector2(895.5f, 27.4f), 180f);
-            PersonAt(rng, "Açougueiro (mercado)", Butcher, new Vector2(915f, 27.4f), 180f);
-            PersonAt(rng, "Viajante (pensão)", Traveler, new Vector2(858f, 12.6f), 0f, Woman);
-            PersonAt(rng, "Segurança (cinema)", Guard, new Vector2(914f, 12.6f), 0f);
-            PersonAt(rng, "Segurança (fórum)", GuardWoman, new Vector2(936.5f, 12.6f), 0f, Woman);
+            if (PlaceStaticPeople) PersonAt(rng, "Guarda (delegacia)", Warden, new Vector2(856f, 27.4f), 180f);
+            if (PlaceStaticPeople) PersonAt(rng, "Funcionário (Copper Kettle)", OfficeWorker, new Vector2(877.5f, 27.4f), 180f);
+            if (PlaceStaticPeople) PersonAt(rng, "Carpinteiro (ferragens)", Carpenter, new Vector2(895.5f, 27.4f), 180f);
+            if (PlaceStaticPeople) PersonAt(rng, "Açougueiro (mercado)", Butcher, new Vector2(915f, 27.4f), 180f);
+            if (PlaceStaticPeople) PersonAt(rng, "Viajante (pensão)", Traveler, new Vector2(858f, 12.6f), 0f, Woman);
+            if (PlaceStaticPeople) PersonAt(rng, "Segurança (cinema)", Guard, new Vector2(914f, 12.6f), 0f);
+            if (PlaceStaticPeople) PersonAt(rng, "Segurança (fórum)", GuardWoman, new Vector2(936.5f, 12.6f), 0f, Woman);
             // produce crates outside the market, utility cabinets on the kerb
             for (int i = 0; i < 3; i++)
                 Near(rng, "Caixa de feira", MarketCrate, null, Kind.Prop, new Vector2(905.5f + i * 0.7f, 27.0f), 0f, 0.6f, 0.3f, 0.3f, -1f, false);
@@ -373,8 +379,9 @@ namespace TheLastCounty
             var src = ExternalAssets.LoadModel(path);
             if (src == null) return null;
             var inst = UnityEngine.Object.Instantiate(src);
+            // keep the file's own root rotation: a single-node glTF root can carry its axis fix (the water tower's root
+            // turns Z-up into Y-up; resetting it laid the tower on its side)
             inst.transform.position = Vector3.zero;
-            inst.transform.rotation = Quaternion.identity;
             Transform part = inst.transform;
             if (node != null)
             {

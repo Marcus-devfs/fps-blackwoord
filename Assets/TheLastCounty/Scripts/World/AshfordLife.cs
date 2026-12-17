@@ -19,6 +19,8 @@ namespace TheLastCounty
         {
             public NpcCharacter npc; public Vector3[] route; public int idx; public float wait; public bool nightOwl, hidden;
             public Vector3 owlSpot; public float owlYaw;
+            public float waitMin = 1.5f, waitMax = 9f;   // workers stop longer: they are at their job
+            public string job;
         }
         class RoadCar
         {
@@ -35,6 +37,8 @@ namespace TheLastCounty
         public bool OrtegaOnBeat => onBeat;
         /// <summary>Waypoints of every traffic car (smoke test: lanes must not cross parked cars).</summary>
         public IEnumerable<Vector3[]> TrafficPaths { get { foreach (var c in cars) yield return c.pts; } }
+        /// <summary>Tests: the traffic cars themselves.</summary>
+        public IEnumerable<GameObject> TrafficCars { get { foreach (var c in cars) if (c.go != null) yield return c.go; } }
         Rng rng = new Rng(9091);
 
         public void Init(NpcCharacter ortegaNpc, Func<bool> ortegaAllowed, Action returnOrtega)
@@ -54,12 +58,29 @@ namespace TheLastCounty
             Walk(men[3], "ash_m2", false, new[] { G(1003f, -70f), G(980f, -78f), G(968f, -40f), G(966f, 8f) }, false);
             Walk(women[2], "ash_f1", true, new[] { G(820f, 13.4f), G(806f, 8f), G(820f, 13.4f), G(850f, 13.4f) }, false);
 
+            // ---------------- people at work (built with the same MakeHuman + CMU motion pipeline as everyone else)
+            Work("Frank Delaney", "ash_butcher", false, "açougueiro do mercado", 8f, 22f, G(912.5f, 26.7f), G(917.5f, 26.7f), G(915f, 25.6f));
+            Work("Roy Tanner", "ash_carpenter", false, "carpinteiro da loja de ferragens", 6f, 18f, G(893f, 26.7f), G(898.5f, 26.7f), G(896f, 25.4f), G(889f, 26.7f));
+            Work("Owen Park", "ash_clerk", false, "atendente do Copper Kettle", 6f, 16f, G(875f, 26.7f), G(880f, 26.7f), G(877.5f, 25.6f));
+            Work("Andre Wallace", "ash_guard", false, "segurança do cinema", 10f, 25f, G(911f, 13.3f), G(917f, 13.3f));
+            Work("Loretta Banks", "ash_guardf", true, "segurança do fórum", 10f, 25f, G(933.5f, 13.3f), G(939.5f, 13.3f), G(936.5f, 14.4f));
+            Work("Claire Dunmore", "ash_traveler", true, "hóspede da pensão", 4f, 12f, G(858f, 13.4f), G(845f, 13.4f), G(858f, 13.4f), G(872f, 13.4f));
+            Work("Mel Tucker", "ash_postman", false, "carteiro", 3f, 7f, G(842f, 26.7f), G(856f, 26.7f), G(877f, 26.7f), G(896f, 26.7f), G(915f, 26.7f),
+                G(940f, 26.7f), G(940f, 13.3f), G(914f, 13.3f), G(880f, 13.3f), G(858f, 13.3f), G(842f, 13.3f));
+            // farm hands on the Mill Road farms (Walt Kowalski and Mae Brennan stay in Chapter3.cs, untouched)
+            var fa = WorldMap.AshFarmA; var fb = WorldMap.AshFarmB;
+            Work("Hector Ruiz", "ash_farmer", false, "peão do Sítio Kowalski", 8f, 20f, G(fa.x + 9f, fa.y + 4f), G(fa.x + 11f, fa.y + 14f), G(fa.x - 6f, fa.y + 11f), G(fa.x + 20f, fa.y - 8f));
+            Work("Carol Brennan", "ash_farmwife", true, "nora da Mae Brennan", 8f, 20f, G(fb.x + 8f, fb.y - 10f), G(fb.x + 12f, fb.y + 2f), G(fb.x - 8f, fb.y - 9f));
+
             // ---------------- traffic
             var r9 = WorldMap.Roads[0];
             var east = Lane(r9, 712f, 1130f, true, 2.0f);
             var west = Lane(r9, 712f, 1130f, false, 2.0f);
             var loop = new List<Vector3>(east); loop.AddRange(west);
             AddCar(loop.ToArray(), null, 11f, WM.CarBlue, false, false, 0, () => true);
+            // two more daytime cars on the same loop, spaced out (they stop behind each other, never overtake)
+            AddCar(loop.ToArray(), null, 9.5f, WM.CarWhite, false, false, loop.Count * 2 / 3, () => DayNight.I == null || !DayNight.I.IsNight);
+            AddCar(loop.ToArray(), null, 8.5f, WM.CarRed, false, true, loop.Count / 2, () => DayNight.I == null || !DayNight.I.IsNight);
             // the second car stops at the Ashford Fuel pumps on its way east
             var fuelLoop = new List<Vector3>(); var fuelWaits = new List<float>();
             foreach (var p in west) { fuelLoop.Add(p); fuelWaits.Add(0f); }
@@ -87,6 +108,9 @@ namespace TheLastCounty
                 var w = new float[path.Count]; w[a.Count - 1] = 20f; w[path.Count - 1] = 12f;
                 AddCar(path.ToArray(), w, 7f, WM.CarWhite, false, true, 0, () => DayNight.I == null || !DayNight.I.IsNight);
             }
+            // realistic shells (sedans, SUVs, pickups) on the moving cars: looks only, routes and colliders stay
+            Physics.SyncTransforms();
+            ExternalWorldDressing.DressTraffic(transform);
         }
 
         static Vector3 G(float x, float z) => WorldMap.Ground(new Vector2(x, z));
@@ -108,6 +132,47 @@ namespace TheLastCounty
             });
             walkers.Add(new Walker { npc = npc, route = route, idx = 1, wait = rng.Range(0f, 6f), nightOwl = owl, owlSpot = owlSpot, owlYaw = owlYaw });
         }
+
+        /// <summary>A townsperson at their job: a short beat near the workplace with long stops, home at night.</summary>
+        void Work(string name, string model, bool female, string job, float waitMin, float waitMax, params Vector3[] route)
+        {
+            Walk(name, model, female, route, false);
+            var w = walkers[walkers.Count - 1];
+            w.waitMin = waitMin; w.waitMax = waitMax; w.job = job;
+            w.wait = rng.Range(0f, waitMax);
+            int turn = 0;
+            w.npc.SetLines(() =>
+            {
+                var l = new List<DialogueLine>();
+                if (turn == 0) { var gr = Reputation.Greeting(name); if (gr != null) l.Add(new DialogueLine(name, gr)); }
+                string own = JobLine(model, turn);
+                l.Add(new DialogueLine(name, turn % 3 == 2 ? (Rumor() ?? own) : own));
+                turn++;
+                return l.ToArray();
+            });
+        }
+
+        static string JobLine(string model, int turn)
+        {
+            string[] s;
+            switch (model)
+            {
+                case "ash_butcher": s = new[] { "Carne chega de Millbrook terça e sexta. Depois disso, só o que sobrou.", "Se quiser costela, chegue cedo. O pessoal do pátio leva tudo." }; break;
+                case "ash_carpenter": s = new[] { "Tô reformando a varanda da pensão. Madeira boa está cara, investigador.", "Prego, serrote e paciência. O resto é conversa." }; break;
+                case "ash_clerk": s = new[] { "O café do Copper Kettle é ralo, mas é quente. Já é alguma coisa.", "Anoto os pedidos e escuto tudo. Numa cidade pequena, o balcão sabe mais que o jornal." }; break;
+                case "ash_guard": s = new[] { "O cinema fechou, mas o dono paga pra ninguém arrombar. Então eu fico aqui.", "Movimento estranho? Só caminhão. Sempre caminhão." }; break;
+                case "ash_guardf": s = new[] { "Fórum só abre com audiência marcada. Hoje, nada na pauta.", "O juiz Pike chega às oito em ponto. Dá pra acertar o relógio por ele." }; break;
+                case "ash_traveler": s = new[] { "Estou de passagem. A pensão é limpa e a dona não faz perguntas.", "Vim fotografar a ponte do rio Ash. Dizem que tem cem anos." }; break;
+                case "ash_postman": s = new[] { "Correspondência pra metade da rua. A outra metade só recebe conta.", "Conheço cada caixa de correio desta cidade. E cada cachorro também." }; break;
+                case "ash_farmer": s = new[] { "O seu Walt me paga por dia. Cerca, feno e vaca, nessa ordem.", "Cerca caída é o que não falta por aqui. Arrumo uma, cai outra." }; break;
+                case "ash_farmwife": s = new[] { "A Mae não para quieta. Eu cuido das galinhas pra ela descansar um pouco.", "Se for falar com a Mae, fale alto. Ela finge que não ouve quando não quer." }; break;
+                default: s = new[] { "Bom dia, investigador." }; break;
+            }
+            return s[turn % s.Length];
+        }
+
+        /// <summary>Tests: the people at work, with where they started.</summary>
+        public IEnumerable<NpcCharacter> Workers { get { foreach (var w in walkers) if (w.job != null && w.npc != null) yield return w.npc; } }
 
         static string Small(string name, int turn)
         {
@@ -230,7 +295,7 @@ namespace TheLastCounty
                 if (Ext.FlatDistance(w.npc.transform.position, t) < 0.9f)
                 {
                     w.idx = (w.idx + 1) % w.route.Length;
-                    w.wait = rng.Range(1.5f, 9f);
+                    w.wait = rng.Range(w.waitMin, w.waitMax);
                 }
                 else w.npc.WalkTo(t);
             }

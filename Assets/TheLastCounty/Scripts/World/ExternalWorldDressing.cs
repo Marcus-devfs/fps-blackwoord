@@ -184,11 +184,60 @@ namespace TheLastCounty
         /// </summary>
         static void DressProcedural(Transform world, StringBuilder report)
         {
+            var templates = CarTemplates(world, report, out var holder);
+            if (templates == null) return;
+            int swapped = 0, cars = 0;
+            foreach (var t in world.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name != "Car" && t.name != "Pickup" && t.name != "PoliceCar") continue;
+                if (!Under(t, "Town") && !Under(t, "GasStation") && !Under(t, "Farm")) continue;
+                if (Shell(t, templates, ref cars, report)) swapped++;
+            }
+            Gone(holder);
+            report.AppendLine("carros da cidade trocados=" + swapped);
+        }
+
+        /// <summary>
+        /// Ashford's traffic (AshfordLife) is built after the world, so the pass above never saw it. This gives the
+        /// moving cars the same realistic shells (sedans, SUVs, pickups): only the look changes, their colliders,
+        /// routes and movement stay the procedural car's. Returns how many cars got a shell.
+        /// </summary>
+        public static int DressTraffic(Transform root)
+        {
+            if (!Active() || root == null) return 0;
+            var report = new StringBuilder();
+            int swapped = 0, cars = 1;
+            try
+            {
+                var templates = CarTemplates(root, report, out var holder);
+                if (templates == null) { UnityEngine.Debug.Log("[External] tráfego: " + report); return 0; }
+                foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name != "Car" && t.name != "Pickup" && t.name != "PoliceCar") continue;
+                    if (Shell(t, templates, ref cars, report)) swapped++;
+                }
+                Gone(holder);
+            }
+            catch (Exception e)
+            {
+                UnityEngine.Debug.LogError("[External] tráfego: " + e);
+            }
+            LastTrafficSwapped = swapped;
+            UnityEngine.Debug.Log("[External] tráfego de Ashford trocados=" + swapped + "\n" + report);
+            return swapped;
+        }
+
+        /// <summary>Tests: how many traffic cars got a realistic shell.</summary>
+        public static int LastTrafficSwapped;
+
+        static List<GameObject> CarTemplates(Transform parent, StringBuilder report, out GameObject holder)
+        {
+            holder = null;
             var pack = Load(CarPath);
             if (pack == null)
             {
                 report.AppendLine("Carros da cidade: FBX não encontrado.");
-                return;
+                return null;
             }
             var bodies = Top(pack.transform, n => n.ToLowerInvariant().Contains("body"));
             var wheels = Top(pack.transform, n => n.ToLowerInvariant().Contains("wheel"));
@@ -196,10 +245,10 @@ namespace TheLastCounty
             {
                 Gone(pack);
                 report.AppendLine("Carros da cidade: nenhum corpo.");
-                return;
+                return null;
             }
-            var holder = new GameObject("ExternalCarTemplates");
-            holder.transform.SetParent(world, false);
+            holder = new GameObject("ExternalCarTemplates");
+            holder.transform.SetParent(parent, false);
             holder.transform.position = new Vector3(0f, -400f, 0f);
             var groups = new Dictionary<Transform, GameObject>();
             foreach (var body in bodies)
@@ -241,62 +290,58 @@ namespace TheLastCounty
                 Repair(group, false);
                 templates.Add(group);
             }
+            return templates;
+        }
 
-            int swapped = 0, cars = 0;
-            foreach (var t in world.GetComponentsInChildren<Transform>(true))
+        static bool Shell(Transform t, List<GameObject> templates, ref int cars, StringBuilder report)
+        {
+            if (t.Find("ExternalShell") != null) return false;
+            string want = t.name == "Pickup" ? "pickup" : t.name == "PoliceCar" ? "suv" : null;
+            GameObject src = null;
+            if (want != null)
             {
-                if (t.name != "Car" && t.name != "Pickup" && t.name != "PoliceCar") continue;
-                if (t.Find("ExternalShell") != null) continue;
-                if (!Under(t, "Town") && !Under(t, "GasStation") && !Under(t, "Farm")) continue;
-                string want = t.name == "Pickup" ? "pickup" : t.name == "PoliceCar" ? "suv" : null;
-                GameObject src = null;
-                if (want != null)
-                {
-                    foreach (var g in templates)
-                        if (g.name.ToLowerInvariant().Contains(want)) { src = g; break; }
-                }
-                if (src == null && templates.Count > 0)
-                {
-                    for (int k = 0; k < templates.Count; k++)
-                    {
-                        var g = templates[(cars + k) % templates.Count];
-                        string n = g.name.ToLowerInvariant();
-                        if (n.Contains("pickup")) continue;
-                        src = g;
-                        break;
-                    }
-                    if (src == null) src = templates[cars % templates.Count];
-                    cars++;
-                }
-                if (src == null) continue;
-                var shell = UnityEngine.Object.Instantiate(src, t, false);
-                shell.name = "ExternalShell";
-                shell.SetActive(true);
-                shell.transform.localRotation = src.transform.localRotation;
-                shell.transform.localPosition = Vector3.zero;
-                shell.transform.localScale = src.transform.localScale;
-                AimAlong(shell, t);
-                Paint(shell, PaintFile(t.name == "PoliceCar" ? "suv" : src.name));
-                var b = BoundsOf(shell);
-                if (Mathf.Max(b.size.x, b.size.y, b.size.z) < 1f || b.size.y > 4.2f || Mathf.Max(b.size.x, b.size.z) > 9f)
-                {
-                    Gone(shell);
-                    report.AppendLine("pulou " + t.name + " (modelo sem tamanho)");
-                    continue;
-                }
-                shell.transform.position += new Vector3(t.position.x - b.center.x, t.position.y - b.min.y, t.position.z - b.center.z);
-                foreach (var c in shell.GetComponentsInChildren<Collider>(true)) c.enabled = false;
-                foreach (var r in t.GetComponentsInChildren<Renderer>(true))
-                {
-                    if (r.transform.IsChildOf(shell.transform)) continue;
-                    if (r.gameObject.name == "barR" || r.gameObject.name == "barB") continue;
-                    r.enabled = false;
-                }
-                swapped++;
-                report.AppendLine("trocou " + t.name + " por " + src.name + " em (" + t.position.x.ToString("0") + ", " + t.position.z.ToString("0") + ")");
+                foreach (var g in templates)
+                    if (g.name.ToLowerInvariant().Contains(want)) { src = g; break; }
             }
-            Gone(holder);
-            report.AppendLine("carros da cidade trocados=" + swapped);
+            if (src == null && templates.Count > 0)
+            {
+                for (int k = 0; k < templates.Count; k++)
+                {
+                    var g = templates[(cars + k) % templates.Count];
+                    string n = g.name.ToLowerInvariant();
+                    if (n.Contains("pickup")) continue;
+                    src = g;
+                    break;
+                }
+                if (src == null) src = templates[cars % templates.Count];
+                cars++;
+            }
+            if (src == null) return false;
+            var shell = UnityEngine.Object.Instantiate(src, t, false);
+            shell.name = "ExternalShell";
+            shell.SetActive(true);
+            shell.transform.localRotation = src.transform.localRotation;
+            shell.transform.localPosition = Vector3.zero;
+            shell.transform.localScale = src.transform.localScale;
+            AimAlong(shell, t);
+            Paint(shell, PaintFile(t.name == "PoliceCar" ? "suv" : src.name));
+            var b = BoundsOf(shell);
+            if (Mathf.Max(b.size.x, b.size.y, b.size.z) < 1f || b.size.y > 4.2f || Mathf.Max(b.size.x, b.size.z) > 9f)
+            {
+                Gone(shell);
+                report.AppendLine("pulou " + t.name + " (modelo sem tamanho)");
+                return false;
+            }
+            shell.transform.position += new Vector3(t.position.x - b.center.x, t.position.y - b.min.y, t.position.z - b.center.z);
+            foreach (var c in shell.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+            foreach (var r in t.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.transform.IsChildOf(shell.transform)) continue;
+                if (r.gameObject.name == "barR" || r.gameObject.name == "barB") continue;
+                r.enabled = false;
+            }
+            report.AppendLine("trocou " + t.name + " por " + src.name + " em (" + t.position.x.ToString("0") + ", " + t.position.z.ToString("0") + ")");
+            return true;
         }
 
         static void AimAlong(GameObject shell, Transform parent)

@@ -15,7 +15,8 @@ namespace TheLastCounty
             Debug.Log("TLC_SMOKE scenery placed=" + CountyScenery.Placed + " rejected=" + CountyScenery.Rejected + " missing=" + CountyScenery.Missing
                 + " people=" + people + " showcase=" + CountyScenery.Showcase.Count + " external=" + ExternalWorldDressing.LastRenderers + " renderers");
             if (CountyScenery.Missing > 0) Debug.LogError("TLC_SMOKE scenery: " + CountyScenery.Missing + " modelos não entraram no build\n" + CountyScenery.LastReport);
-            if (people < 9) Debug.LogError("TLC_SMOKE scenery: só " + people + " de 9 pessoas Mint no mundo\n" + CountyScenery.LastReport);
+            // the static Mint figures are gone: nobody may stand frozen on a sidewalk (Etapa 8)
+            if (people > 0 && !CountyScenery.PlaceStaticPeople) Debug.LogError("TLC_SMOKE scenery: " + people + " figuras paradas ainda no mapa");
             if (CountyScenery.Placed < 80) Debug.LogError("TLC_SMOKE scenery: só " + CountyScenery.Placed + " peças colocadas\n" + CountyScenery.LastReport);
             foreach (var t in CountyScenery.People)
             {
@@ -34,6 +35,8 @@ namespace TheLastCounty
                 if (any && (b.size.y < 1.55f || b.size.y > 1.88f)) Debug.LogError("TLC_SMOKE scenery pessoa " + t.name + " com altura irreal " + b.size.y.ToString("0.00") + " m");
             }
             GunsLookCheck();
+            yield return WorkersCheck(dir);
+            yield return TrafficCheck(dir);
 
             if (string.IsNullOrEmpty(dir) || PlayerController.I == null) yield break;
             System.IO.Directory.CreateDirectory(dir);
@@ -56,6 +59,109 @@ namespace TheLastCounty
                 string name = "20_cenario_" + (n++).ToString("00") + "_" + Slug(kv.Key);
                 Debug.Log("TLC_SMOKE scenery shot " + name + " em " + pose.position);
                 Capture(System.IO.Path.Combine(dir, name + ".png"));
+            }
+        }
+
+        /// <summary>
+        /// Ashford's people at work: all nine exist, wear their own MakeHuman body (not the box fallback), are animated
+        /// and actually walk their beat. Captures each one at eye level.
+        /// </summary>
+        static IEnumerator WorkersCheck(string dir)
+        {
+            var life = AshfordLife.I;
+            if (life == null) { Debug.LogError("TLC_SMOKE workers: AshfordLife ausente"); yield break; }
+            DayNight.I?.SetHour(10.5f);
+            var list = new System.Collections.Generic.List<NpcCharacter>(life.Workers);
+            var start = new System.Collections.Generic.Dictionary<NpcCharacter, Vector3>();
+            foreach (var n in list) start[n] = n.transform.position;
+            if (list.Count < 9) Debug.LogError("TLC_SMOKE workers: só " + list.Count + " de 9 trabalhadores em Ashford");
+            // let the routines run: every worker should have left the first spot (walks between stops of 3-25 s)
+            float moved = 0f; int movers = 0;
+            for (int k = 0; k < 6; k++)
+            {
+                if (PlayerController.I != null) PlayerController.I.Teleport(WorldMap.Ground(new Vector2(890f, 20f), 0.1f), 90f);
+                yield return GameWait(15f);
+            }
+            foreach (var n in list)
+            {
+                if (n == null) continue;
+                float d = Vector3.Distance(n.transform.position, start[n]);
+                bool human = n.human != null && n.human.body != null && n.human.enabled;
+                bool drawn = false; foreach (var r in n.GetComponentsInChildren<SkinnedMeshRenderer>()) if (r.enabled && r.sharedMesh != null) drawn = true;
+                Debug.Log("TLC_SMOKE workers " + n.npcName + " humano=" + human + " pele=" + drawn + " andou=" + d.ToString("0.0") + "m ativo=" + n.gameObject.activeInHierarchy);
+                if (!human || !drawn) Debug.LogError("TLC_SMOKE workers: " + n.npcName + " sem corpo MakeHuman animado");
+                if (d > 1.5f) movers++;
+                moved += d;
+            }
+            Debug.Log("TLC_SMOKE workers count=" + list.Count + " moved=" + movers + " total=" + moved.ToString("0") + "m");
+            if (movers < list.Count - 2) Debug.LogError("TLC_SMOKE workers: só " + movers + " de " + list.Count + " saíram do lugar em 90 s de jogo");
+            if (string.IsNullOrEmpty(dir) || PlayerController.I == null) yield break;
+            System.IO.Directory.CreateDirectory(dir);
+            int i = 0;
+            foreach (var n in list)
+            {
+                if (n == null || !n.gameObject.activeInHierarchy) continue;
+                Vector3 c = n.transform.position, f = n.transform.forward;
+                Vector3 at = WorldMap.Ground(new Vector2(c.x + f.x * 3.2f + f.z * 0.8f, c.z + f.z * 3.2f - f.x * 0.8f), 0.1f);
+                PlayerController.I.Teleport(at, Mathf.Atan2(c.x - at.x, c.z - at.z) * Mathf.Rad2Deg);
+                yield return Wait(0.6f);
+                string name = "21_morador_" + (i++).ToString("00") + "_" + Slug(n.npcName);
+                Capture(System.IO.Path.Combine(dir, name + ".png"));
+                Debug.Log("TLC_SMOKE workers shot " + name);
+            }
+        }
+
+        /// <summary>
+        /// Ashford's moving cars wear the realistic shells (sedans, SUVs, pickups), keep their colliders and really drive
+        /// their routes. Captures the daytime cars from the sidewalk.
+        /// </summary>
+        static IEnumerator TrafficCheck(string dir)
+        {
+            var life = AshfordLife.I;
+            if (life == null) { Debug.LogError("TLC_SMOKE traffic: AshfordLife ausente"); yield break; }
+            DayNight.I?.SetHour(11f);
+            if (PlayerController.I != null) PlayerController.I.Teleport(WorldMap.Ground(new Vector2(880f, 28f), 0.1f), 180f);
+            yield return GameWait(2f);
+            var cars = new System.Collections.Generic.List<GameObject>(life.TrafficCars);
+            var start = new System.Collections.Generic.Dictionary<GameObject, Vector3>();
+            int shells = 0, colliders = 0, day = 0;
+            foreach (var c in cars)
+            {
+                start[c] = c.transform.position;
+                if (!c.activeSelf) continue;
+                day++;
+                var shell = c.transform.Find("ExternalShell");
+                bool drawn = false;
+                if (shell != null) foreach (var r in shell.GetComponentsInChildren<Renderer>()) if (r.enabled) drawn = true;
+                if (drawn) shells++;
+                bool solid = false; foreach (var col in c.GetComponentsInChildren<Collider>()) if (col.enabled && (shell == null || !col.transform.IsChildOf(shell))) solid = true;
+                if (solid) colliders++;
+                Debug.Log("TLC_SMOKE traffic " + c.name + " shell=" + (shell != null && shell.childCount > 0 ? shell.GetChild(0).name : "-") + " drawn=" + drawn + " solid=" + solid + " at=" + c.transform.position.ToString("0"));
+            }
+            yield return GameWait(20f);
+            int movers = 0;
+            foreach (var c in cars) if (c.activeSelf && Vector3.Distance(c.transform.position, start[c]) > 5f) movers++;
+            Debug.Log("TLC_SMOKE traffic cars=" + cars.Count + " day=" + day + " shells=" + shells + " solid=" + colliders + " moved=" + movers + " swapped=" + ExternalWorldDressing.LastTrafficSwapped);
+            if (ExternalWorldDressing.Active())
+            {
+                if (cars.Count < 6) Debug.LogError("TLC_SMOKE traffic: só " + cars.Count + " carros no tráfego de Ashford");
+                if (shells < day) Debug.LogError("TLC_SMOKE traffic: " + (day - shells) + " carro(s) em circulação sem modelo realista");
+            }
+            if (colliders < day) Debug.LogError("TLC_SMOKE traffic: carro em circulação sem colisor");
+            if (movers < day - 1) Debug.LogError("TLC_SMOKE traffic: só " + movers + " de " + day + " carros andaram em 20 s");
+            if (string.IsNullOrEmpty(dir) || PlayerController.I == null) yield break;
+            System.IO.Directory.CreateDirectory(dir);
+            int i = 0;
+            foreach (var c in cars)
+            {
+                if (c == null || !c.activeSelf) continue;
+                Vector3 p = c.transform.position, f = c.transform.forward, rgt = c.transform.right;
+                Vector3 at = WorldMap.Ground(new Vector2(p.x + f.x * 6f + rgt.x * 5f, p.z + f.z * 6f + rgt.z * 5f), 0.1f);
+                PlayerController.I.Teleport(at, Mathf.Atan2(p.x - at.x, p.z - at.z) * Mathf.Rad2Deg);
+                yield return Wait(0.3f);
+                string name = "22_trafego_" + (i++).ToString("00");
+                Capture(System.IO.Path.Combine(dir, name + ".png"));
+                Debug.Log("TLC_SMOKE traffic shot " + name);
             }
         }
 

@@ -101,3 +101,23 @@ OUTFITS.update({
     'pike':   dict(base='crane', eyes='eye_brown', clothes=[('male_elegantsuit01', ((0.12, 0.12, 0.13), (0.12, 0.12, 0.13))), ('shoes03',)], hair='short02', hair_col=(0.80, 0.79, 0.77), brows='eyebrow004', beard=0.6, beard_col=(0.78, 0.77, 0.75)),
 })
 SKIN.update({'ash_m2': ('young_african_male', (0.42, 0.29, 0.21)), 'ash_f2': ('old_asian_female', (0.80, 0.66, 0.54)), 'pike': ('old_african_male', (0.42, 0.30, 0.22))})
+# ---- Ashford townsfolk with jobs (Etapa 8): they replace the static Mint figures and walk real routines
+DENIM, NAVY = (0.26, 0.34, 0.48), (0.22, 0.28, 0.42)
+OUTFITS.update({
+    'ash_farmer':  dict(base='hank', eyes='eye_blue', clothes=[('male_worksuit01', (DENIM, DENIM)), ('shoes01',)], hair='short02', hair_col=(0.48, 0.40, 0.30), brows='eyebrow004', keep_hat=True, beard=0.45, beard_col=(0.44, 0.38, 0.30)),
+    'ash_farmwife':dict(base='martha', eyes='eye_green', clothes=[('female_casualsuit01', ((0.56, 0.24, 0.20), None)), ('shoes05',)], hair='braid01', hair_col=(0.52, 0.36, 0.20), brows='eyebrow006'),
+    'ash_butcher': dict(base='thug2', eyes='eye_brown', clothes=[('male_casualsuit02', ((0.95, 0.94, 0.90), (0.22, 0.22, 0.24))), ('shoes01',)], hair='short01', hair_col=(0.10, 0.08, 0.07), brows='eyebrow002', beard=0.85, beard_col=(0.10, 0.08, 0.07)),
+    'ash_carpenter': dict(base='lyle', eyes='eye_blue', clothes=[('male_worksuit01', ((0.60, 0.46, 0.28), (0.42, 0.32, 0.20))), ('shoes02',)], hair='short02', hair_col=(0.30, 0.22, 0.14), brows='eyebrow002', keep_hat=True, beard=0.6, beard_col=(0.28, 0.20, 0.13)),
+    'ash_guard':   dict(base='poss3', eyes='eye_dark', clothes=[('male_casualsuit01', (NAVY, (0.12, 0.13, 0.16))), ('shoes03',)], hair='short01', hair_col=(0.06, 0.05, 0.04), brows='eyebrow005'),
+    'ash_guardf':  dict(base='nora', eyes='eye_dark', clothes=[('female_casualsuit01', (NAVY, None)), ('shoes03',)], hair='bob01', hair_col=(0.08, 0.06, 0.05), brows='eyebrow009'),
+    'ash_clerk':   dict(base='caleb', eyes='eye_brown', clothes=[('male_elegantsuit01', ((0.40, 0.42, 0.46), (0.28, 0.29, 0.32))), ('shoes03',)], hair='short03', hair_col=(0.20, 0.14, 0.09), brows='eyebrow001'),
+    'ash_traveler':dict(base='lucy', eyes='eye_brown', clothes=[('female_elegantsuit01', ((0.68, 0.58, 0.42), (0.22, 0.24, 0.32))), ('shoes03',)], hair='long01', hair_col=(0.10, 0.07, 0.05), brows='eyebrow007'),
+    'ash_postman': dict(base='tommy', eyes='eye_green', clothes=[('male_casualsuit02', ((0.58, 0.66, 0.76), (0.18, 0.22, 0.34))), ('shoes06',)], hair='short02', hair_col=(0.60, 0.44, 0.24), brows='eyebrow001'),
+})
+SKIN.update({
+    'ash_farmer': ('old_caucasian_male', (0.78, 0.58, 0.46)), 'ash_farmwife': ('middleage_caucasian_female', (0.80, 0.64, 0.54)),
+    'ash_butcher': ('middleage_caucasian_male', (0.78, 0.58, 0.48)), 'ash_carpenter': ('middleage_caucasian_male', (0.74, 0.56, 0.45)),
+    'ash_guard': ('young_african_male', (0.43, 0.30, 0.22)), 'ash_guardf': ('middleage_african_female', (0.46, 0.32, 0.24)),
+    'ash_clerk': ('young_asian_male', (0.80, 0.66, 0.52)), 'ash_traveler': ('young_caucasian_female2', (0.70, 0.52, 0.40)),
+    'ash_postman': ('young_caucasian_male2', (0.78, 0.60, 0.50)),
+})
