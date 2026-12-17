@@ -208,18 +208,22 @@ namespace TheLastCounty
                 Partition(k, WM.PaintWhite, new Vector3(3.2f, 0, 1.6f), new Vector3(3.2f, 0, 6f), s.h, 0.5f, 1.1f);   // the sheriff's office
                 Props.Counter(k, new Vector3(-3.4f, 0, -3.4f), 0f, 4f, WM.WoodLight, WM.Panel);
                 Props.Computer(k, new Vector3(-2.4f, 1.06f, -3.25f), 180f); Props.Phone(k, new Vector3(-4.6f, 1.06f, -3.3f), 170f);
+                Props.Real(k.root, "binder", new Vector3(-3.6f, 1.06f, -3.25f), 80f, 1f, null, false);
+                Props.Real(k.root, "clipboard", new Vector3(-3.05f, 1.06f, -3.45f), 10f, 1f, null, false);
                 Props.Bench(k, new Vector3(5.5f, 0, -5.4f), 180f);
                 Props.Desk(k, new Vector3(-5.2f, 0, -0.6f), 180f); Props.Chair(k, new Vector3(-5.2f, 0, 0.2f), 0f);
                 Props.Desk(k, new Vector3(-1.6f, 0, -0.6f), 180f); Props.Chair(k, new Vector3(-1.6f, 0, 0.2f), 0f);
                 Props.Computer(k, new Vector3(-1.95f, 0.785f, -0.7f), 190f);
                 Props.CorkBoard(k, new Vector3(2.6f, 1.6f, 1.52f), 180f, 1.8f, 1f, 11);
                 Props.WallMap(k, new Vector3(-6f, 1.65f, 1.52f), 180f);
+                Props.Real(k.root, "clock", new Vector3(-1.1f, 2.45f, 1.51f), 180f, 1f, null, false);
                 for (int i = 0; i < 2; i++) Props.FilingCabinet(k, new Vector3(7.55f, 0, -2.6f + i * 0.5f), -90f);
                 Props.CoffeeStation(k, new Vector3(7.6f, 0, -4.6f), 90f);
                 Props.FlagStand(k, new Vector3(7f, 0, 0.9f), 30f);
                 // Mercer's office (back right) and the holding cell (back left)
                 Props.Desk(k, new Vector3(5.6f, 0, 4.4f), 0f); Props.Chair(k, new Vector3(5.6f, 0, 5.2f), 180f);
                 Props.Real(k.root, "drawercab", new Vector3(7.55f, 0, 3f), -90f, 0.72f);
+                Props.Shelf(k, new Vector3(3.6f, 0, 5.3f), 90f, true, 1.2f, 9);   // case binders, clear of the office door (z 3.25-4.35)
                 Props.JailBars(k, new Vector3(-8f, 0, 3.8f), new Vector3(-2f, 0, 3.8f), 2.6f);
                 Partition(k, WM.PaintWhite, new Vector3(-2f, 0, 3.8f), new Vector3(-2f, 0, 6f), s.h);
                 Props.Bed(k, new Vector3(-5f, 0, 5.2f), 90f, false);
