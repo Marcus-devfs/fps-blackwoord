@@ -94,4 +94,21 @@ Recusados ou deixados de lado:
 
 ## Cenário CC0 do condado
 
-30 modelos (Poly Haven e OpenGameArt, todos CC0 1.0) em `Assets/Game/Art/Candidates/`. Desde a Etapa 7, 22 deles estão no mapa e no build. As 9 pessoas Mint de `Assets/Game/Art/Incoming/Characters/` (CC0 1.0) também estão no mapa, como figuras paradas. A tabela com autor, URL, triângulos e tamanho está em `Assets/Game/Art/Candidates/CREDITS.md`. A triagem completa, com os recusados e o motivo de cada um, está em `docs/TECHNICAL/CANDIDATOS_CENARIO.md`.
+30 modelos (Poly Haven e OpenGameArt, todos CC0 1.0) em `Assets/Game/Art/Candidates/`. Desde a Etapa 7, 22 deles estão no mapa e no build. As 9 pessoas Mint de `Assets/Game/Art/Incoming/Characters/` (CC0 1.0) ficaram no disco, mas saíram do mapa na Etapa 8: eram figuras paradas, sem rig. No lugar delas entraram os moradores animados descritos abaixo. A tabela com autor, URL, triângulos e tamanho está em `Assets/Game/Art/Candidates/CREDITS.md`. A triagem completa, com os recusados e o motivo de cada um, está em `docs/TECHNICAL/CANDIDATOS_CENARIO.md`.
+
+## Etapa 8: moradores animados, tráfego e armas
+
+| O quê | Origem | Licença | Observação |
+|---|---|---|---|
+| 9 moradores de Ashford (`ash_farmer`, `ash_farmwife`, `ash_butcher`, `ash_carpenter`, `ash_guard`, `ash_guardf`, `ash_clerk`, `ash_traveler`, `ash_postman`) | Corpos [MakeHuman](https://github.com/makehumancommunity/makehuman) (assets CC0 1.0), roupas e cabelos do espelho [HumanGenWeb](https://github.com/NastyFFM/HumanGenWeb) (`data/`, os assets de sistema do MakeHuman, CC0 1.0), animações do [CMU Motion Capture Database](http://mocap.cs.cmu.edu/) já usadas pelo jogo | CC0 1.0 (MakeHuman), uso livre (CMU: "free for all uses") | Gerados pelo pipeline do próprio jogo (`Tools/characters/build_characters.py` + `outfits.py`). Mesmo esqueleto e mesmos clipes (parado, andar, correr, conversar) do elenco. O pipeline foi validado reproduzindo `ash_m0` byte a byte |
+| Carros do tráfego de Ashford | Mesmo Generic passenger car pack (Comrade1280) já creditado acima | CC-BY 4.0 | Agora também nos carros que circulam, não só nos estacionados. Só a aparência muda: rotas, colisores e movimento continuam os do carro procedural |
+| Pistola de serviço e rifle de ferrolho 7.62, texturas 2K | [Poly Haven](https://polyhaven.com/a/service_pistol) e [Poly Haven](https://polyhaven.com/a/bolt_action_rifle_7_62), Project Lighthouse | CC0 1.0 | Mesmo modelo e mesma malha; só as texturas subiram de 1K para 2K (cor e normal 2048, máscara 1024) |
+
+### Atenção: licenças de arquivos já no repositório público
+
+Estes arquivos foram importados antes da Etapa 8 e estão no git, que é público:
+
+- Bubba The Handyman, Free Scavenger e Modern Female Character B: Unity Asset Store EULA. A EULA permite usar no jogo, mas não redistribuir os arquivos-fonte num repositório aberto.
+- Rigged Characters Sampler (outdoor man, rugged man, police officer): o README proíbe "resell or redistribute the raw model files".
+
+Nada foi apagado. A decisão é do dono do projeto: tornar o repositório privado, mover esses pacotes para `LocalOnly` (fora do git) ou mantê-los assumindo o risco.

@@ -284,3 +284,62 @@ Branch `feature/visual-assets-overhaul`, sobre `00226ce` (merge do Cursor que ju
 ### Verificação
 - Compilação conferida fora da Unity: os erros que sobram são iguais aos da base (APIs da Unity 6).
 - As cenas de demonstração `VisualAssetDemo`, `VisualAssetGallery` e `VisualCharacterStage` ainda citam arquivos LocalOnly. Elas não estão no build; só abrem completas na máquina do usuário.
+
+## Etapa 8 — Moradores animados, tráfego, armas 2K, saves com backup — 2026-12-17
+
+Branch `feature/visual-assets-overhaul`, sobre `3b63edb` (Etapa 7). Nada em `main`.
+
+### Moradores (NPCs)
+- As 9 figuras Mint eram estátuas sem rig e saíram do mapa (`CountyScenery.PlaceStaticPeople = false`; os arquivos ficam no disco).
+- No lugar delas, 9 moradores MakeHuman (CC0) feitos pelo pipeline do jogo, com o mesmo esqueleto e os mesmos clipes CMU (parado, andar, correr, conversar) do elenco:
+  - Frank Delaney, açougueiro do mercado;
+  - Roy Tanner, ferragens;
+  - Owen Park, Copper Kettle;
+  - Andre Wallace, segurança do cinema;
+  - Loretta Banks, segurança do fórum;
+  - Claire Dunmore, hóspede da pensão;
+  - Mel Tucker, carteiro (as duas calçadas da Main Street);
+  - Hector Ruiz, peão do Sítio Kowalski;
+  - Carol Brennan, nora da Mae Brennan.
+- Cada um tem rota de trabalho, pausas longas no posto (`AshfordLife.Work`), falas neutras do ofício e boatos da cidade. Walt Kowalski, Mae Brennan, o elenco e as missões não mudaram.
+- Para refazer: `outfits.py` (bloco "Etapa 8") e `python3 build_characters.py --mh <makehuman> --proxies <HumanGenWeb/data> --orig <corpos originais> ash_farmer ...`.
+
+### Tráfego de Ashford
+- Os carros que circulam recebem as carrocerias realistas do pacote CC-BY já usado nos estacionados (`ExternalWorldDressing.DressTraffic`). Os tipos são sedã, SUV, wagon, hatch e picape; a viatura vira SUV com o giroflex.
+- Só a aparência muda. Rotas, colisores, paradas e som continuam os do carro procedural.
+- Dois carros diurnos a mais no circuito da Main Street (6 no total, contando a viatura noturna).
+- A F-150 do jogador não foi tocada.
+
+### Armas
+- O Poly Haven só tem estes dois modelos de arma de fogo CC0. Não há outro .45, .30-06 ou escopeta realista com licença aberta nos sites permitidos.
+- Melhoria aplicada: texturas da pistola e do rifle de 1K para 2K. Cor e normal ficam em 2048; a máscara de metal e rugosidade, em 1024.
+- Malha, IK, empunhadura, animações, munição, dano e sons sem mudança.
+- **Círculo nos inimigos:** era o decal de sangue, um quadrado plano de 0,35–0,96 m colado na cápsula do personagem. Agora o sangue do impacto em corpo cai no chão ou na parede atrás (`FX.BodySplat`). Nada foi removido do combate.
+
+### Fazenda
+- A caixa d'água e o galpão de lenha ficavam deitados porque `CountyScenery` zerava a rotação raiz do glTF, onde o arquivo guarda a correção de eixo.
+
+### Saves
+- **Backup automático** (`SaveSystem.Backup`): a cada abertura do jogo, antes de qualquer gravação, todos os arquivos `thelastcounty_*` são copiados.
+  - Destino: `<pasta dos saves>/backups/<data-hora>/`.
+  - A primeira cópia vai também para `backups/primeira-copia/`, que nunca é apagada. Das cópias datadas, ficam as 12 mais novas.
+- O formato do save não mudou. Um arquivo do build antigo, inclusive o da versão 1, continua sendo lido.
+- O save real do Capítulo 3 está no Mac do usuário: `~/Library/Application Support/TLC Indie/The Last County/thelastcounty_save.json` (backups em `.../The Last County/backups/`). Este ambiente não tem acesso a essa pasta.
+
+### Correções de teste do CI anterior
+- **"Streamer escondeu a caminhonete":** falso positivo. Os renderizadores da carroceria antiga ficam desligados de propósito desde a Ford; agora `ExternalPlayerTruck.Replaced` os identifica.
+- **"Batida no muro sem dano":** o para-choque, alinhado com a frente da carroceria, dividia o impulso da batida. Ele passou a ficar 5 cm para dentro.
+
+### Testes novos no smoke (reprovam o build)
+- `WorkersCheck`:
+  - os 9 moradores existem, com corpo MakeHuman animado;
+  - pelo menos 7 saem do lugar em 90 s de jogo;
+  - captura `21_morador_*` de cada um.
+- `TrafficCheck`:
+  - ao menos 6 carros, cada carro diurno com carroceria realista e colisor, e andando;
+  - capturas `22_trafego_*`.
+- `BackupAndLegacyCheck`:
+  - o backup é idêntico byte a byte, e existe `primeira-copia`;
+  - um save versão 1 (sem os campos dia, dinheiro, combustível e estado) é lido.
+- Tudo roda na pasta de rascunho do smoke.
+- `SceneryCheck`: reprova se aparecer figura parada.

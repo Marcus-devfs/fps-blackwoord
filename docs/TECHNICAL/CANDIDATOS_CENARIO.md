@@ -84,3 +84,8 @@ Ficaram de fora, com o motivo:
 - `lilac_evening__seated_portrait` e `office-worker-sitting-at-desk` (Mint/Sketchfab): figuras sentadas que pedem um interior; ficam para quando houver um ponto de interior verificável.
 
 O teste de fumaça confere: nenhum modelo ausente no build, as 9 pessoas no mundo, pelo menos 80 peças colocadas, cada pessoa apoiada no chão (até 10 cm) e com altura adulta real. Ele também tira uma captura de cada pessoa (`20_cenario_NN_*.png`).
+
+## Etapa 8
+
+- As 9 pessoas Mint saíram do mapa (`CountyScenery.PlaceStaticPeople = false`): eram figuras paradas, sem rig. Os moradores de Ashford agora são MakeHuman animados, com rotina de trabalho (ver `CONTINUIDADE-SESSAO.md`, Etapa 8).
+- A caixa d'água e o galpão de lenha (`oga_old_wood_barn`) estavam deitados: o código zerava a rotação raiz do glTF, que guarda a correção de eixo do arquivo. Agora a rotação do arquivo é mantida.
