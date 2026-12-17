@@ -216,15 +216,20 @@ namespace TheLastCounty
                 float len = mx.z - mn.z, wid = mx.x - mn.x;
                 // the body's own axis (direction of least width, +-15 deg around the nose) and which end is the hood
                 float yawErr = 0f, hoodTop = 0f, rearTop = 0f;
+                // the car's real axis: the long side of the rectangle of its four wheel centres
+                var cw = c.GetComponent<CarWheels>();
+                if (cw != null && cw.Count == 4)
+                {
+                    Vector3 wm = Vector3.zero; for (int q = 0; q < 4; q++) wm += cw.Centre(q) * 0.25f;
+                    float wxx = 0f, wxz = 0f, wzz = 0f;
+                    for (int q = 0; q < 4; q++) { Vector3 e = cw.Centre(q) - wm; wxx += e.x * e.x; wxz += e.x * e.z; wzz += e.z * e.z; }
+                    float axis = 0.5f * Mathf.Atan2(2f * wxz, wxx - wzz) * Mathf.Rad2Deg;   // from +X
+                    yawErr = Mathf.DeltaAngle(0f, 90f - axis);
+                    if (yawErr > 90f) yawErr -= 180f; else if (yawErr < -90f) yawErr += 180f;
+                }
+                else yawErr = 99f;
                 if (bodyPts.Count > 16)
                 {
-                    float bestW = float.MaxValue;
-                    for (int st = -60; st <= 60; st++)
-                    {
-                        float tr = st * 0.25f * Mathf.Deg2Rad, nx = Mathf.Cos(tr), nz = -Mathf.Sin(tr), lo = float.MaxValue, hi = float.MinValue;
-                        foreach (var q in bodyPts) { float w = q.x * nx + q.z * nz; if (w < lo) lo = w; if (w > hi) hi = w; }
-                        if (hi - lo < bestW - 1e-4f) { bestW = hi - lo; yawErr = st * 0.25f; }
-                    }
                     float slab = len * 0.12f; hoodTop = float.MinValue; rearTop = float.MinValue;
                     foreach (var q in bodyPts) { if (q.z > mx.z - slab) hoodTop = Mathf.Max(hoodTop, q.y); if (q.z < mn.z + slab) rearTop = Mathf.Max(rearTop, q.y); }
                 }
