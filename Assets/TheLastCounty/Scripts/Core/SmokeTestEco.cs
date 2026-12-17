@@ -246,8 +246,9 @@ namespace TheLastCounty
                 yield return Wait(0.5f);
                 truck.Enter(P);
                 float target = k == 0 ? 25f : 50f, last = 0f;
+                truck.LastCrashKmh = 0f;
                 yield return DriveLine(truck, road, dir, target, 14f, () => { if (truck.Condition < 100f) return true; last = truck.SpeedKmh; return false; });
-                hitKmh[k] = last;
+                hitKmh[k] = truck.LastCrashKmh > 0f ? truck.LastCrashKmh : last;
                 yield return GameWait(0.6f);
                 dmg[k] = 100f - truck.Condition;
                 float along = Vector2.Dot(new Vector2(truck.transform.position.x, truck.transform.position.z) - road, dir);

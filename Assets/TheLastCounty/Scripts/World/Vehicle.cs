@@ -312,6 +312,7 @@ namespace TheLastCounty
 
         void FixedUpdate()
         {
+            CloseCrash();
             if (rb.isKinematic) return;
             float dt = Time.fixedDeltaTime;
             float spd = ForwardSpeed, aspd = Mathf.Abs(spd);
@@ -546,18 +547,49 @@ namespace TheLastCounty
             }
         }
 
+        // One crash = every contact with the same obstacle over 0.1 s. PhysX spreads a wall hit over the body box, the
+        // bumper and a few steps; the first contact alone can carry too little impulse to count (the wall-crash test
+        // read 0% after the bumpers came in). The formula and its tuning are unchanged.
+        float crashWin, crashImp; Collider crashCol;
+        /// <summary>Closing speed (km/h) of the last crash that opened a damage window.</summary>
+        public float LastCrashKmh { get; set; }
+
+        void OnCollisionStay(Collision c)
+        {
+            if (crashWin > 0f && c.collider == crashCol) Accumulate(c);
+        }
+
+        void Accumulate(Collision c)
+        {
+            // damage follows how hard the truck itself was stopped (impulse / mass): a trash can barely counts, a pole or a wall a lot
+            float imp = c.impulse.magnitude;
+            var other = c.rigidbody;
+            if (other != null && !other.isKinematic && other.mass < 120f) imp *= 0.3f;
+            crashImp += imp;
+        }
+
+        void CloseCrash()
+        {
+            if (crashWin <= 0f) return;
+            crashWin -= Time.fixedDeltaTime;
+            if (crashWin > 0f) return;
+            float dv = crashImp / Mathf.Max(1f, rb.mass);
+            float hurt = Mathf.Max(0f, dv - 3f) * 4.5f;   // ~17% at 25 km/h into a wall, ~50% at 50, a wreck at 80
+            if (hurt > 0.5f) ApplyDamage(hurt);
+            crashImp = 0f; crashCol = null;
+        }
+
         void OnCollisionEnter(Collision c)
         {
-            if (crashCd > 0f || c.collider is TerrainCollider) return;
+            if (c.collider is TerrainCollider) return;
+            if (crashWin > 0f) { if (c.collider == crashCol) Accumulate(c); return; }
+            if (crashCd > 0f) return;
             float v = c.relativeVelocity.magnitude;
             if (v < 2.5f) return;
             crashCd = 0.4f;
-            // damage follows how hard the truck itself was stopped (impulse / mass): a trash can barely counts, a pole or a wall a lot
-            float dv = c.impulse.magnitude / Mathf.Max(1f, rb.mass);
-            var other = c.rigidbody;
-            if (other != null && !other.isKinematic && other.mass < 120f) dv *= 0.3f;
-            float hurt = Mathf.Max(0f, dv - 3f) * 4.5f;   // ~17% at 25 km/h into a wall, ~50% at 50, a wreck at 80
-            if (hurt > 0.5f) ApplyDamage(hurt);
+            crashWin = 0.1f; crashImp = 0f; crashCol = c.collider;
+            LastCrashKmh = v * 3.6f;
+            Accumulate(c);
             AudioManager.At(SoundBank.I?.CarCrash, c.GetContact(0).point, Mathf.Clamp01(v / 14f), 0.1f, 3f, 70f);
             if (driver != null) driver.Shake(Mathf.Clamp01(v / 20f) * 0.6f);
             // hitting a person or a gang member hurts them; the driver takes a knock in heavy crashes
