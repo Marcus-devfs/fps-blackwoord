@@ -172,7 +172,15 @@ namespace TheLastCounty
             Debug.Log("TLC_SMOKE upd pushables=" + Pushable.All.Count);
             if (Pushable.All.Count == 0) Fail("no light props were made pushable");
             Pushable prop = null;
-            foreach (var pu in Pushable.All) if (pu != null && !pu.Released && pu.mass <= 25f) { prop = pu; break; }
+            // a prop the truck meets: taller than the F-150's bumper bottom (~0.42 m). A 34 cm cardboard box rolls under the
+            // bumper between the wheels, as under the real truck, so it is not a push test.
+            foreach (var pu in Pushable.All)
+            {
+                if (pu == null || pu.Released || pu.mass > 25f) continue;
+                var bc = pu.GetComponent<BoxCollider>();
+                if (bc != null && bc.bounds.size.y < 0.5f) continue;
+                prop = pu; break;
+            }
             if (prop != null)
             {
                 var pb = prop.GetComponent<BoxCollider>();
