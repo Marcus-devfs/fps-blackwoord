@@ -540,3 +540,9 @@ Branch `feature/visual-assets-overhaul`. Nada em `main`, sem release.
 - **Rodas do tráfego em máquina lenta:** `CarWheels` só tratava como "teletransporte" movimentos de até 5 m por quadro. Com o tráfego do vale atualizado a cada 4–10 quadros, num computador lento os veículos se moviam mais que isso entre atualizações e as rodas paravam. O limite passou a 30 m; as voltas do laço e as trocas da reserva continuam sendo saltos maiores que isso.
 - **Picape destruída antes do Capítulo 3 (diagnóstico):** no Linux, a história deixou a F-150 com condição 0 antes da viagem. É a causa provável da falha da viagem no Mac do `0fcda90`. Todo dano de 5% ou mais agora vai para o log (`TLC_SMOKE truck damage …`, com o objeto atingido) para achar a origem.
 - **CI Linux:** a execução passou de ~1250 s para ~2540 s com a viagem e o teste rural em renderização por software. O limite foi para `-tlcSmokeTimeout 3600` (shell 3900 s).
+- **Picape destruída antes do Capítulo 3 (resultado):** no Mac do `852bcb3`, os registros de dano mostram batidas do próprio teste: o muro de fumaça (teste de batida), um muro em (602, 36) e um NPC atingido com a picape sem motorista. Nenhum dano veio da história, e a condição chegou ao Capítulo 3 em 49%.
+- **Jogo congelado por diálogo sobreposto (correção no sistema):**
+  - `ShowDialogue` e `ShowDocument` empilhavam uma sobreposição mesmo quando já havia um diálogo ou documento aberto. O primeiro callback se perdia e o contador ficava +1 para sempre: o tempo parava (`timeScale` 0) sem nada na tela.
+  - No Mac do `852bcb3`, a picape ficou parada em t=0 por isso, durante 900 s de tempo real.
+  - Agora um diálogo ou documento pedido por cima de outro entra numa fila e aparece quando o atual fecha; os dois callbacks rodam.
+  - O TravelCheck fecha o que a conversa com a xerife deixou aberto, como um jogador faria (`CloseScreens`). Ele reprova se o jogo continuar congelado sem nada para fechar, e para depois de 30 s de tempo congelado.
