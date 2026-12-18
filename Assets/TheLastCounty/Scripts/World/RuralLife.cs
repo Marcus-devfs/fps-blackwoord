@@ -35,6 +35,10 @@ namespace TheLastCounty
         public RoadEvents Events { get; private set; }
 
         /// <summary>Tests: every vehicle on the road now.</summary>
+        /// <summary>Tests: east-end turns made out of the player's sight (a lane change, no U-turn).</summary>
+        public int EastTurnsHidden { get; private set; }
+        /// <summary>Tests: times a rider waited on the east-end shoulder for the player to clear its turn.</summary>
+        public int EastWaits { get; private set; }
         public IEnumerable<Rider> Riders { get { foreach (var r in riders) yield return r; } }
         public int ReserveCount => reserve.Count;
         public int StopsMade { get; private set; }
@@ -131,6 +135,9 @@ namespace TheLastCounty
         /// One closed lane loop: Route 9 from the west side of the pass to J1, the valley road to J2 and a short way
         /// toward the bridge (right lane), then the same way back (the other lane). Each point carries its speed limit.
         /// </summary>
+        /// <summary>Where the loop turns back on Route 9 east of the valley junction (past the Ash bridge).</summary>
+        public const float EastEnd = 752f;
+
         void BuildLoop()
         {
             var r9 = WorldMap.Roads[0];
@@ -139,9 +146,17 @@ namespace TheLastCounty
             for (float x = 470f; x < WorldMap.ValleyJ1.x - 6f; x += 8f) { WorldMap.DistanceToRoad(new Vector2(x, 40f), r9, out Vector2 q); path.Add(q); }
             westCount = path.Count;
             foreach (var p in WorldMap.ValleyRoute) path.Add(p);
-            // J2 to x 664 (the bridge begins at 667)
-            for (float x = WorldMap.ValleyJ2.x + 6f; x <= 664f; x += 7f) { WorldMap.DistanceToRoad(new Vector2(x, 30f), r9, out Vector2 q); path.Add(q); }
+            // J2 over the Ash bridge (667..713) to x 752: the turn at the east end happens on land, clear of the bridge
+            // and short of Ashford's own traffic (x 780 on); it used to be at x 664, where a semi turning across both
+            // lanes blocked the bridge's mouth
+            for (float x = WorldMap.ValleyJ2.x + 6f; x <= EastEnd; x += 7f) { WorldMap.DistanceToRoad(new Vector2(x, 30f), r9, out Vector2 q); path.Add(q); }
             var fwd = Lane(path, 2.1f);
+            // the east end: pull onto the right shoulder first, so a car or a semi that waits there to turn waits off the road
+            {
+                Vector2 pe = path[path.Count - 1], de = (pe - path[path.Count - 2]).normalized;
+                Vector2 q = pe + new Vector2(de.y, -de.x) * (r9.width * 0.5f + 1.9f);
+                fwd[fwd.Count - 1] = new Vector3(q.x, WorldMap.RoadSurface(q.x, q.y) + 0.12f, q.y);
+            }
             path.Reverse();
             var back = Lane(path, 2.1f);
             var all = new List<Vector3>(fwd); halfCount = fwd.Count; all.AddRange(back);
@@ -305,7 +320,15 @@ namespace TheLastCounty
                 else
                 {
                     c.idx = (c.idx + 1) % c.pts.Length;
-                    if (c.idx == 0 || c.idx == halfCount) TurnedAround(c, cam);
+                    bool turn = c.idx == 0 || c.idx == halfCount;
+                    // nobody sees the east end: cross to the other lane at once instead of a slow U-turn in the road
+                    if (c.idx == halfCount)
+                    {
+                        if (OutOfSight(pos, cam) && OutOfSight(loop[halfCount], cam)) { Jump(c, halfCount); pos = c.go.transform.position; EastTurnsHidden++; }
+                        // in sight with the player close: wait on the shoulder and turn once they are past or gone
+                        else if ((player - pos).sqrMagnitude < 60f * 60f) { c.idx = halfCount - 1; c.wait = 1f; c.cur = 0f; turn = false; EastWaits++; }
+                    }
+                    if (turn) TurnedAround(c, cam);
                     // the pass is a mission scene right now: turn back at the junction instead of driving into it
                     if (passQuiet && c.idx == loop.Length - westCount) { c.cur = 0f; if (OutOfSight(pos, cam)) Jump(c, westCount); else c.idx = loop.Length - westCount - 1; }
                     TryStop(c);

@@ -462,7 +462,7 @@ Branch `feature/visual-assets-overhaul`. Nada em `main`, sem release.
 - À noite, os trechos rurais ficam escuros. Só há luz nos lugares, nas obras e no entroncamento J2.
 
 ### Tráfego do vale (`RuralLife`)
-- Sedãs, picapes, SUV, van, caminhão baú, dois cavalos-mecânicos e uma viatura, nos dois sentidos, num laço que vai da Rota 9 (x 470) pelo vale até a ponte.
+- Sedãs, picapes, SUV, van, caminhão baú, dois cavalos-mecânicos e uma viatura, nos dois sentidos, num laço que vai da Rota 9 (x 470) pelo vale, atravessa a ponte do Ash e volta em x 752, antes do tráfego de Ashford (x 780).
   - Limites: 50 km/h na serra, até 75 km/h no vale, menos nas curvas (√(2,6·R)) e menos ainda para caminhões, com frenagem antes das curvas.
   - Um terço dos motoristas entra no posto, no mercadinho, na lanchonete ou na oficina, para e volta à estrada. Os caminhões param na Parada de Caminhões.
 - Uma reserva troca veículos fora da vista, para dar variedade.
@@ -546,3 +546,12 @@ Branch `feature/visual-assets-overhaul`. Nada em `main`, sem release.
   - No Mac do `852bcb3`, a picape ficou parada em t=0 por isso, durante 900 s de tempo real.
   - Agora um diálogo ou documento pedido por cima de outro entra numa fila e aparece quando o atual fecha; os dois callbacks rodam.
   - O TravelCheck fecha o que a conversa com a xerife deixou aberto, como um jogador faria (`CloseScreens`). Ele reprova se o jogo continuar congelado sem nada para fechar, e para depois de 30 s de tempo congelado.
+- **Retorno do tráfego na boca da ponte (correção no sistema):**
+  - O laço do tráfego rural fazia o retorno em U em x 664, a 3 m da ponte. Um cavalo-mecânico de 16 m atravessava as duas faixas ali.
+  - No Mac do `fd0ec7c`, a F-150 do teste atravessou o vale inteiro (3,7 km, 18,7% do tanque) e bateu nele, em (674, 28), já na ponte.
+  - Agora o retorno fica em x 752, em terra, depois da ponte. O veículo encosta no acostamento direito antes de virar.
+  - Fora da vista do jogador, a troca de faixa é instantânea. À vista e com o jogador a menos de 60 m, o veículo espera no acostamento.
+- **Piloto do teste de viagem:**
+  - Faz a curva de 90° da J2 (estrada do vale → Rota 9) em arco de ~13 m, não no canto.
+  - Freia para qualquer veículo do tráfego que esteja de fato à frente (BoxCast), inclusive um atravessado na pista.
+  - O log informa `brakes=` e `eastTurnsHidden=`.

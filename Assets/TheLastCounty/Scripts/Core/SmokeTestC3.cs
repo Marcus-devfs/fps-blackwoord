@@ -134,6 +134,42 @@ namespace TheLastCounty
                 Debug.LogError("TLC_SMOKE " + label + ": the game is still frozen with nothing to close (overlays=" + gm.OverlayCount + ", timeScale=" + Time.timeScale + ")");
         }
 
+        /// <summary>The same polyline with a point every <paramref name="step"/> metres.</summary>
+        static List<Vector2> Resample(List<Vector2> line, float step)
+        {
+            var o = new List<Vector2> { line[0] };
+            float carry = 0f;
+            for (int i = 0; i + 1 < line.Count; i++)
+            {
+                Vector2 a = line[i], b = line[i + 1]; float len = Vector2.Distance(a, b);
+                for (float d = step - carry; d < len; d += step) o.Add(Vector2.Lerp(a, b, d / len));
+                carry = (carry + len) % step;
+            }
+            if ((o[o.Count - 1] - line[line.Count - 1]).sqrMagnitude > 0.01f) o.Add(line[line.Count - 1]);
+            return o;
+        }
+
+        /// <summary>Replaces the points within <paramref name="r"/> of a corner by a curve through it (a quadratic Bézier).</summary>
+        static List<Vector2> Fillet(List<Vector2> line, Vector2 corner, float r)
+        {
+            int first = -1, last = -1;
+            for (int i = 0; i < line.Count; i++)
+                if ((line[i] - corner).sqrMagnitude < r * r) { if (first < 0) first = i; last = i; }
+            if (first <= 0 || last >= line.Count - 1) return line;
+            Vector2 a = line[first - 1], b = line[last + 1];
+            int n = Mathf.Max(4, Mathf.CeilToInt((Vector2.Distance(a, corner) + Vector2.Distance(corner, b)) / 2f));
+            var o = new List<Vector2>(line.GetRange(0, first));
+            for (int k = 1; k < n; k++)
+            {
+                float u = k / (float)n;
+                o.Add((1 - u) * (1 - u) * a + 2f * (1 - u) * u * corner + u * u * b);
+            }
+            o.AddRange(line.GetRange(last + 1, line.Count - last - 1));
+            return o;
+        }
+
+        static readonly RaycastHit[] castHits = new RaycastHit[16];
+
         static IEnumerator TravelCheck()
         {
             var P = PlayerController.I;
@@ -195,6 +231,11 @@ namespace TheLastCounty
             foreach (var p in r9.pts) if (p.x >= 540f && p.x < WorldMap.ValleyJ1.x - 4f) centre.Add(p);
             centre.AddRange(WorldMap.ValleyRoute);
             foreach (var p in r9.pts) if (p.x > WorldMap.ValleyJ2.x + 4f && p.x <= 900f) centre.Add(p);
+            // a driver takes the two T junctions in an arc, not on the corner: the valley road meets Route 9 at J2 at a
+            // right angle 17 m before the bridge parapets, and an autopilot aiming at the corner swung into them
+            centre = Resample(centre, 2f);
+            centre = Fillet(centre, WorldMap.ValleyJ1, 13f);
+            centre = Fillet(centre, new Vector2(WorldMap.ValleyJ2.x, WorldMap.ValleyJ2.y - 2f), 13f);
             var lane = new List<Vector2>(); var vmax = new List<float>();
             for (int i = 0; i < centre.Count; i++)
             {
@@ -230,7 +271,7 @@ namespace TheLastCounty
             float ride0 = truck.transform.position.y - WorldMap.RoadSurface(truck.transform.position.x, truck.transform.position.z);
             float t = 0f, minY = float.MaxValue, landRide = float.NaN, minRide = float.MaxValue, dist = 0f, worstUp = 1f, offRoad = 0f;
             bool crossed = false, inValley = false; float valleyIn = -1f, valleyOut = -1f;
-            int li = 0, yields = 0;
+            int li = 0, yields = 0, blockedBrakes = 0;
             Vector3 last = truck.transform.position;
             float realEnd = Time.realtimeSinceStartup + 1800f;   // the Linux software renderer drives the 4 km at ~0.3x real time
             bool stuck = false, frozen = false;
@@ -244,7 +285,7 @@ namespace TheLastCounty
                 Vector2 t2 = new Vector2(tp.x, tp.z);
                 dist += Vector2.Distance(t2, new Vector2(last.x, last.z)); last = tp;
                 // advance along the lane: the nearest of the next points, then aim a few metres past it
-                for (int k = li; k < Mathf.Min(lane.Count, li + 12); k++) if ((lane[k] - t2).sqrMagnitude < (lane[li] - t2).sqrMagnitude) li = k;
+                for (int k = li; k < Mathf.Min(lane.Count, li + 30); k++) if ((lane[k] - t2).sqrMagnitude < (lane[li] - t2).sqrMagnitude) li = k;
                 float look = Mathf.Clamp(truck.SpeedKmh / 3.6f * 0.6f, 6f, 14f);
                 int ai = li; while (ai < lane.Count - 1 && Vector2.Distance(lane[ai], t2) < look) ai++;
                 Vector3 to = new Vector3(lane[ai].x - tp.x, 0f, lane[ai].y - tp.z);
@@ -260,6 +301,21 @@ namespace TheLastCounty
                         float ahead = Vector3.Dot(truck.transform.forward, rel), side = Mathf.Abs(Vector3.Dot(truck.transform.right, rel));
                         if (ahead > 0f && ahead < 30f + rd.length * 0.5f && side < 2.4f) { target = Mathf.Min(target, Mathf.Max(0f, (ahead - 12f - rd.length * 0.5f) * 1.5f)); yields++; }
                     }
+                // and brake for any of them actually in the way (one turning across the road included), like a driver
+                if (RuralLife.I != null && truck.SpeedKmh > 1f)
+                {
+                    float vs = truck.SpeedKmh / 3.6f, reach = vs * vs / (2f * 4f) + 10f;
+                    Vector3 f = Vector3.ProjectOnPlane(truck.transform.forward, Vector3.up).normalized;
+                    int nh = Physics.BoxCastNonAlloc(tp + Vector3.up * 1.2f, new Vector3(1.2f, 0.5f, 0.5f), f, castHits, Quaternion.LookRotation(f), reach, ~0, QueryTriggerInteraction.Ignore);
+                    for (int h = 0; h < nh; h++)
+                    {
+                        var hc = castHits[h].collider;
+                        if (hc == null || hc.attachedRigidbody == truck.GetComponent<Rigidbody>()) continue;
+                        foreach (var rd in RuralLife.I.Riders)
+                            if (rd.go != null && rd.go.activeSelf && hc.transform.IsChildOf(rd.go.transform))
+                            { target = Mathf.Min(target, Mathf.Max(0f, (castHits[h].distance - 7f) * 1.5f)); blockedBrakes++; break; }
+                    }
+                }
                 float thr = truck.SpeedKmh > target + 6f ? -0.6f : truck.SpeedKmh > target ? 0f : 1f;
                 Vehicle.DebugDrive = new Vector2(steer, thr);
                 float ride = tp.y - WorldMap.RoadSurface(tp.x, tp.z);
@@ -298,7 +354,7 @@ namespace TheLastCounty
             float tripM = before + dist + after;
             // town roads at 50 km/h, the open Route 9 at 80 km/h (what the speed signs ask)
             float tripS = before / (70f / 3.6f) + t + after / (50f / 3.6f);
-            Debug.Log("TLC_SMOKE c3 travel truck crossed=" + crossed + " t=" + t.ToString("0.0") + "s dist=" + dist.ToString("0") + "m avg=" + avgKmh.ToString("0") + "km/h valley=" + valleyIn.ToString("0") + ".." + valleyOut.ToString("0") + "s yields=" + yields
+            Debug.Log("TLC_SMOKE c3 travel truck crossed=" + crossed + " t=" + t.ToString("0.0") + "s dist=" + dist.ToString("0") + "m avg=" + avgKmh.ToString("0") + "km/h valley=" + valleyIn.ToString("0") + ".." + valleyOut.ToString("0") + "s yields=" + yields + " brakes=" + blockedBrakes + " eastTurnsHidden=" + (RuralLife.I != null ? RuralLife.I.EastTurnsHidden : -1)
                 + " end=" + end + " minYOnBridge=" + minY.ToString("0.0") + " river=" + river.ToString("0.0") + " upright=" + up.ToString("0.00") + " worstUpright=" + worstUp.ToString("0.00") + " offRoadS=" + offRoad.ToString("0.0")
                 + " rideLand=" + landRide.ToString("0.00") + " rideBridge=" + minRide.ToString("0.00"));
             Debug.Log("TLC_SMOKE c3 trip blackwood_ashford km=" + (tripM / 1000f).ToString("0.0") + " min=" + (tripS / 60f).ToString("0.0") + " (Route 9 " + (before / 1000f).ToString("0.0") + " km + vale " + (dist / 1000f).ToString("0.0") + " km + Ashford " + (after / 1000f).ToString("0.0") + " km)");
