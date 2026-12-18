@@ -39,6 +39,8 @@ namespace TheLastCounty
         public int EastTurnsHidden { get; private set; }
         /// <summary>Tests: times a rider waited on the east-end shoulder for the player to clear its turn.</summary>
         public int EastWaits { get; private set; }
+        /// <summary>Tests: rider updates held back by the player's truck standing in the lane.</summary>
+        public int TruckWaits { get; private set; }
         public IEnumerable<Rider> Riders { get { foreach (var r in riders) yield return r; } }
         public int ReserveCount => reserve.Count;
         public int StopsMade { get; private set; }
@@ -293,6 +295,14 @@ namespace TheLastCounty
                 Vector3 toP = player - pos; toP.y = 0f;
                 float ahead = Vector3.Dot(fwd, toP), side = Mathf.Abs(Vector3.Dot(c.go.transform.right, toP));
                 if (ahead > 0f && ahead < c.length * 0.5f + 9f && side < 2.6f) blocked = true;
+            }
+            // the player's truck left in the lane, near the camera or not (the riders are moved by hand: driving through
+            // its rigidbody would throw it off the road and wreck it)
+            if (!blocked && Vehicle.PlayerTruck != null && !Vehicle.PlayerTruck.Driving && Vehicle.PlayerTruck.gameObject.activeInHierarchy)
+            {
+                Vector3 toT = Vehicle.PlayerTruck.transform.position - pos; toT.y = 0f;
+                float at = Vector3.Dot(fwd, toT), st = Mathf.Abs(Vector3.Dot(c.go.transform.right, toT));
+                if (at > 0f && at < c.length * 0.5f + 12f && st < 2.6f) { blocked = true; TruckWaits++; }
             }
             if (!blocked)
                 foreach (var o in riders)

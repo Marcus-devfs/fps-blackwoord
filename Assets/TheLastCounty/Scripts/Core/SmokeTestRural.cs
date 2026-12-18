@@ -135,11 +135,12 @@ namespace TheLastCounty
                 yield return GameWait(1.5f);
                 var riders = new List<RuralLife.Rider>(life.Riders);
                 var start = new Dictionary<RuralLife.Rider, Vector3>();
+                var trav0 = new Dictionary<RuralLife.Rider, float>();   // distance driven before the window (a car that waits through it at a stop has not moved)
                 var rolled = new Dictionary<RuralLife.Rider, float>(); var lastRoll = new Dictionary<RuralLife.Rider, float>(); var steered = new Dictionary<RuralLife.Rider, float>();
                 int toAsh = 0, toBw = 0, trucks = 0, rigged = 0, solid = 0, needRig = 0;
                 foreach (var r in riders)
                 {
-                    start[r] = r.go.transform.position;
+                    start[r] = r.go.transform.position; trav0[r] = r.travelled;
                     var w = r.go.GetComponent<CarWheels>();
                     rolled[r] = 0f; steered[r] = 0f; lastRoll[r] = w != null ? w.Roll : 0f;
                     if (life.TowardAshford(r)) toAsh++; else toBw++;
@@ -173,11 +174,11 @@ namespace TheLastCounty
                 foreach (var r in riders)
                 {
                     float d = Vector3.Distance(r.go.transform.position, start[r]);
-                    bool moved = d > 20f || r.travelled > 20f;
+                    bool moved = d > 20f || r.travelled - trav0[r] > 20f;
                     if (moved) movers++;
                     if (moved && (r.go.GetComponent<CarWheels>() == null || rolled[r] > 360f)) rolling++;
                     if (steered[r] > 2f) steering++;
-                    Debug.Log("TLC_SMOKE rural traffic " + r.type + " toAshford=" + life.TowardAshford(r) + " moved=" + r.travelled.ToString("0") + "m rolled=" + rolled[r].ToString("0") + "deg maxSteer=" + steered[r].ToString("0.0") + " at=" + r.go.transform.position.ToString("0"));
+                    Debug.Log("TLC_SMOKE rural traffic " + r.type + " toAshford=" + life.TowardAshford(r) + " moved=" + (r.travelled - trav0[r]).ToString("0") + "m rolled=" + rolled[r].ToString("0") + "deg maxSteer=" + steered[r].ToString("0.0") + " at=" + r.go.transform.position.ToString("0"));
                 }
                 Debug.Log("TLC_SMOKE rural traffic riders=" + riders.Count + " reserve=" + life.ReserveCount + " toAshford=" + toAsh + " toBlackwood=" + toBw  + " trucks=" + trucks + " rigged=" + rigged + "/" + needRig + " solid=" + solid
                     + " moved=" + movers + " rolling=" + rolling + " steering=" + steering + " detours=" + (life.DetoursStarted - det0) + " stops=" + (life.StopsMade - stops0) + " swaps=" + life.Swaps + " worstOffRoad=" + offLane.ToString("0.00"));

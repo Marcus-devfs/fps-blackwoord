@@ -384,6 +384,14 @@ namespace TheLastCounty
             // only when the player is in the car's path: someone on the sidewalk ahead used to stop it for good
             float ahead = Vector3.Dot(fwd, toP), side = Mathf.Abs(Vector3.Dot(c.go.transform.right, toP));
             if (ahead > 0f && ahead < 10f && side < 2.4f) blocked = true;
+            // and for the player's truck left in the lane with nobody in it (driven, the player check above covers it):
+            // driving through it used to throw it out of the road and wreck it
+            if (!blocked && Vehicle.PlayerTruck != null && !Vehicle.PlayerTruck.Driving && Vehicle.PlayerTruck.gameObject.activeInHierarchy)
+            {
+                Vector3 toT = Vehicle.PlayerTruck.transform.position - pos; toT.y = 0f;
+                float at = Vector3.Dot(fwd, toT), st = Mathf.Abs(Vector3.Dot(c.go.transform.right, toT));
+                if (at > 0f && at < 12.5f && st < 2.6f) blocked = true;
+            }
             if (!blocked)
                 foreach (var o in cars)
                 {

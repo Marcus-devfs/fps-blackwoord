@@ -555,3 +555,11 @@ Branch `feature/visual-assets-overhaul`. Nada em `main`, sem release.
   - Faz a curva de 90° da J2 (estrada do vale → Rota 9) em arco de ~13 m, não no canto.
   - Freia para qualquer veículo do tráfego que esteja de fato à frente (BoxCast), inclusive um atravessado na pista.
   - O log informa `brakes=` e `eastTurnsHidden=`.
+- **Tráfego atravessando a F-150 parada (correção no sistema):**
+  - Os carros de Ashford e do vale paravam para o jogador e para outros carros, mas não para a picape sem motorista. Eles são movidos à mão, então atravessavam a picape parada na pista. A física a expulsava com violência e o motor morria.
+  - No Mac do `4c7f81f` isso ficou registrado: 3740% de dano em (782, 23, 21), na entrada de Ashford, com dv de 834 m/s, logo depois de o teste estacionar a picape. É a explicação mais provável para a picape chegar destruída ao Capítulo 3 em execuções anteriores.
+  - Agora os dois tráfegos param atrás da picape sem motorista que esteja na faixa. Com motorista, a regra de parar para o jogador já cobre o caso.
+- **Teste das rodas do tráfego rural:** "andou" passou a contar só a distância percorrida durante a janela de medição. Um carro parado num estabelecimento a janela inteira era contado como "andando com as rodas paradas" por causa da distância total acumulada desde o início do jogo.
+- **Viagem Blackwood → Ashford no Mac do `4c7f81f`:**
+  - A picape chegou a Ashford pelo vale: 4,5 km em 5,1 min, 18,2% do tanque, 0 s fora da pista, sem capotar.
+  - O tráfego fez 11 retornos invisíveis no fim leste do laço, e o piloto freou 29 vezes para veículos à frente.
