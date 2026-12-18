@@ -563,3 +563,13 @@ Branch `feature/visual-assets-overhaul`. Nada em `main`, sem release.
 - **Viagem Blackwood → Ashford no Mac do `4c7f81f`:**
   - A picape chegou a Ashford pelo vale: 4,5 km em 5,1 min, 18,2% do tanque, 0 s fora da pista, sem capotar.
   - O tráfego fez 11 retornos invisíveis no fim leste do laço, e o piloto freou 29 vezes para veículos à frente.
+
+### Resultado validado — `a5fcc6d` (2026-12-18)
+- **Mac Apple Silicon:** run 50199938078.
+  - Build ARM64 e assinatura/teste/compactação verdes; smoke `errors=0` em 1282 s.
+  - Viagem Blackwood → Ashford pelo vale: 4,5 km em 5,0 min de jogo, 18,2% do tanque, sem sair da pista.
+  - Lanternas da Ford: frente 3/3 e traseira 3/3.
+  - Desempenho: 29–36 ms em média no vale e em Ashford.
+- **Linux preview:** run 50199940775, smoke `errors=0` em 3806 s, capturas no artefato `linux-preview-shots`.
+  - A picape chegou ao Capítulo 3 com condição 100%. Antes da correção do tráfego, chegava com 0%.
+- O commit de documentação que vem depois deste não muda código.
