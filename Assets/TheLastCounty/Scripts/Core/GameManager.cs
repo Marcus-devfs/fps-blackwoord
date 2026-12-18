@@ -17,6 +17,7 @@ namespace TheLastCounty
         public int Deaths;
         public bool OverlayOpen; // document / dialogue / journal
         int overlayCount;
+        public int OverlayCount => overlayCount;
         int blockUntilFrame = -10;
 
         void Awake() { I = this; }

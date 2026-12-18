@@ -107,6 +107,33 @@ namespace TheLastCounty
         /// then drives the player's truck from the Crow Pass down the canyon, through the valley, back up the Ash and over
         /// the bridge with a simple autopilot, and estimates the whole Blackwood to Ashford trip from the time it took.
         /// </summary>
+        /// <summary>
+        /// Reads every dialogue line, closes documents, the journal and any inquiry the way a player would, then checks
+        /// that time runs again: an overlay left pushed with nothing on screen is an error, never hidden.
+        /// </summary>
+        internal static IEnumerator CloseScreens(string label)
+        {
+            var ui = UIManager.I; var gm = GameManager.I;
+            if (ui == null || gm == null) yield break;
+            string before = "overlays=" + gm.OverlayCount + " timeScale=" + Time.timeScale.ToString("0.##") + " dialogue=" + ui.DialogueOpen + " doc=" + ui.DocumentOpen
+                + " journal=" + ui.JournalOpen + " inquiry=" + ui.InquiryOpen + " queued=" + ui.QueuedScreens + " sleeping=" + SleepSystem.Sleeping + " state=" + gm.State;
+            int lines = 0;
+            for (int i = 0; i < 200 && (ui.DialogueOpen || ui.DocumentOpen || ui.JournalOpen || ui.InquiryOpen); i++)
+            {
+                if (ui.InquiryOpen) ui.CloseInquiry();
+                else if (ui.DialogueOpen) { ui.DebugAdvanceDialogue(); lines++; }
+                else if (ui.DocumentOpen) ui.DebugCloseDocument();
+                else ui.ToggleJournal(false);
+                yield return null; yield return null;
+            }
+            for (float w = 0f; w < 8f && SleepSystem.Sleeping; w += Time.unscaledDeltaTime) yield return null;
+            yield return null;
+            Debug.Log("TLC_SMOKE " + label + " screens before: " + before + " | after " + lines + " clicks: overlays=" + gm.OverlayCount
+                + " timeScale=" + Time.timeScale.ToString("0.##") + " dialogue=" + ui.DialogueOpen + " doc=" + ui.DocumentOpen);
+            if (gm.OverlayOpen || (gm.State == GameState.Playing && Time.timeScale < 0.5f))
+                Debug.LogError("TLC_SMOKE " + label + ": the game is still frozen with nothing to close (overlays=" + gm.OverlayCount + ", timeScale=" + Time.timeScale + ")");
+        }
+
         static IEnumerator TravelCheck()
         {
             var P = PlayerController.I;
@@ -189,6 +216,9 @@ namespace TheLastCounty
             Debug.Log("TLC_SMOKE c3 travel truck before fuel=" + truck.Fuel.ToString("0.0") + " cond=" + truck.Condition.ToString("0.0") + " engineDead=" + truck.EngineDead
                 + " playerInVehicle=" + P.InVehicle + " playerDead=" + P.IsDead + " state=" + (GameManager.I != null ? GameManager.I.State.ToString() : "-"));
             // the check is about the road: it starts with a full tank and a sound engine whatever the story left
+            // what the briefing left on screen: a player reads the lines and closes the papers before driving off;
+            // an overlay still counted once nothing is on screen is a leak that freezes the game, and is reported
+            yield return CloseScreens("c3 travel");
             float fuelBefore = truck.Fuel, condBefore = truck.Condition;
             truck.Repair(); truck.Refuel(100f);
             truck.PlaceAt(WorldMap.Ground(s0, 0.6f), 92f);
@@ -203,11 +233,13 @@ namespace TheLastCounty
             int li = 0, yields = 0;
             Vector3 last = truck.transform.position;
             float realEnd = Time.realtimeSinceStartup + 900f;
-            bool stuck = false;
+            bool stuck = false, frozen = false;
+            float realStart = Time.realtimeSinceStartup;
             while (t < 480f && Time.realtimeSinceStartup < realEnd)
             {
                 t += Time.deltaTime;
                 if (t > 15f && dist < 3f) { stuck = true; break; }
+                if (t < 1f && Time.realtimeSinceStartup - realStart > 30f) { frozen = true; break; }
                 Vector3 tp = truck.transform.position;
                 Vector2 t2 = new Vector2(tp.x, tp.z);
                 dist += Vector2.Distance(t2, new Vector2(last.x, last.z)); last = tp;
@@ -275,6 +307,7 @@ namespace TheLastCounty
             // the tank must carry the trip comfortably (the economy was tuned for the longer road)
             if (crossed && fuelUsed > 30f) Debug.LogError("TLC_SMOKE c3 travel: the valley trip used " + fuelUsed.ToString("0") + "% of a tank");
             if (crossed && minY == float.MaxValue) Debug.LogError("TLC_SMOKE c3 travel: the truck reached Ashford without crossing the bridge deck");
+            if (frozen) Debug.LogError("TLC_SMOKE c3 travel: game time did not run for 30 s (timeScale " + Time.timeScale + ", overlays " + (GameManager.I != null ? GameManager.I.OverlayCount : -1) + ")");
             if (stuck) Debug.LogError("TLC_SMOKE c3 travel: the truck did not move in 15 s (fuel " + truck.Fuel.ToString("0.0") + ", cond " + truck.Condition.ToString("0.0") + ", kinematic " + truck.GetComponent<Rigidbody>().isKinematic + ", inVehicle " + P.InVehicle + ")");
             else if (!crossed) Debug.LogError("TLC_SMOKE c3 travel: truck did not reach Ashford through the valley (at " + end + ", lane point " + li + "/" + lane.Count + ")");
             if (valleyIn < 0f) Debug.LogError("TLC_SMOKE c3 travel: the truck never entered the valley");

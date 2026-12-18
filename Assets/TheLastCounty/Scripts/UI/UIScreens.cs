@@ -426,9 +426,18 @@ namespace TheLastCounty
             }
         }
 
+        // a dialogue or document asked for while one is already on screen waits its turn: showing it on top used to
+        // drop the first one's callback and leave one overlay pushed for good (time frozen with nothing on screen)
+        readonly Queue<KeyValuePair<DialogueLine[], Action>> dlgQueue = new Queue<KeyValuePair<DialogueLine[], Action>>();
+        readonly Queue<KeyValuePair<DocData, Action>> docQueue = new Queue<KeyValuePair<DocData, Action>>();
+        public bool DocumentOpen => docOpen;
+        public bool JournalOpen => journalOpen;
+        public int QueuedScreens => dlgQueue.Count + docQueue.Count;
+
         public void ShowDocument(DocData d, Action onClose)
         {
             if (d == null) { onClose?.Invoke(); return; }
+            if (docOpen) { docQueue.Enqueue(new KeyValuePair<DocData, Action>(d, onClose)); return; }
             docTitle.text = d.title;
             docBody.text = d.body;
             docClose = onClose;
@@ -450,11 +459,16 @@ namespace TheLastCounty
             GameManager.I?.PopOverlay();
             var cb = docClose; docClose = null;
             cb?.Invoke();
+            if (!docOpen && docQueue.Count > 0) { var n = docQueue.Dequeue(); ShowDocument(n.Key, n.Value); }
         }
+
+        /// <summary>Smoke test only: the same as pressing the close key on an open document.</summary>
+        public void DebugCloseDocument() => CloseDocument();
 
         public void ShowDialogue(DialogueLine[] lines, Action onDone)
         {
             if (lines == null || lines.Length == 0) { onDone?.Invoke(); return; }
+            if (dlgOpen) { dlgQueue.Enqueue(new KeyValuePair<DialogueLine[], Action>(lines, onDone)); return; }
             dlgLines = lines; dlgIndex = 0; dlgChars = 0f; dlgDone = onDone;
             dlgOpen = true; dlgOpenFrame = Time.frameCount;
             dialog.gameObject.SetActive(true);
@@ -492,6 +506,7 @@ namespace TheLastCounty
                 GameManager.I?.PopOverlay();
                 var cb = dlgDone; dlgDone = null;
                 cb?.Invoke();
+                if (!dlgOpen && dlgQueue.Count > 0) { var n = dlgQueue.Dequeue(); ShowDialogue(n.Key, n.Value); }
                 return;
             }
             ShowLine();
