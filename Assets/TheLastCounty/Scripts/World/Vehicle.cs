@@ -566,17 +566,22 @@ namespace TheLastCounty
 
         string damageCause;
         static int smokeLog = -1;
+        float smallSum; int smallHits;
         public void ApplyDamage(float amount)
         {
             float before = Condition;
             Condition = Mathf.Clamp(Condition - amount, 0f, 100f);
             TotalDamageTaken += before - Condition;
             // where the truck's damage comes from (in the smoke test's log too: a story run once left it wrecked)
-            if (amount >= 5f)
+            // small knocks add up too: they are logged once they reach 10% together, with the last one's cause
+            if (amount < 5f) { smallSum += amount; smallHits++; }
+            if (amount >= 5f || smallSum >= 10f)
             {
                 if (smokeLog < 0) smokeLog = SmokeTest.Requested ? 1 : 0;
-                Debug.Log((smokeLog == 1 ? "TLC_SMOKE truck damage " : "[Veículo] dano ") + amount.ToString("0.0") + "% -> " + Condition.ToString("0") + "% at " + transform.position.ToString("0")
+                string what = amount >= 5f ? amount.ToString("0.0") + "%" : smallSum.ToString("0.0") + "% in " + smallHits + " small hits, the last";
+                Debug.Log((smokeLog == 1 ? "TLC_SMOKE truck damage " : "[Veículo] dano ") + what + " -> " + Condition.ToString("0") + "% at " + transform.position.ToString("0")
                     + " " + (damageCause ?? "outra causa") + " driver=" + (driver != null) + " kinematic=" + rb.isKinematic);
+                if (amount < 5f) { smallSum = 0f; smallHits = 0; }
             }
             if (driver == null) return;
             if (before >= 60f && Condition < 60f) UIManager.I?.Notify("A caminhonete está avariada: perdeu potência");
@@ -651,7 +656,9 @@ namespace TheLastCounty
                     npc.Knock(rb.linearVelocity, sp * 3.6f);
                     rb.linearVelocity *= 0.93f;
                     AudioManager.At(SoundBank.I?.CarCrash, npc.transform.position + Vector3.up, Mathf.Clamp01(sp / 20f) * 0.6f, 0.1f, 2f, 40f);
+                    damageCause = "atropelou " + npc.npcName + " a " + (sp * 3.6f).ToString("0") + "km/h";
                     ApplyDamage(Mathf.Max(0f, sp - 6f) * 0.6f);
+                    damageCause = null;
                     if (driver != null && (!lastHit.TryGetValue(npc, out float t0) || Time.time - t0 > 60f))
                     {
                         lastHit[npc] = Time.time;

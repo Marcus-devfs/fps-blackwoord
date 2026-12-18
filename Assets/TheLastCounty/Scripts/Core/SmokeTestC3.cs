@@ -232,7 +232,7 @@ namespace TheLastCounty
             bool crossed = false, inValley = false; float valleyIn = -1f, valleyOut = -1f;
             int li = 0, yields = 0;
             Vector3 last = truck.transform.position;
-            float realEnd = Time.realtimeSinceStartup + 900f;
+            float realEnd = Time.realtimeSinceStartup + 1800f;   // the Linux software renderer drives the 4 km at ~0.3x real time
             bool stuck = false, frozen = false;
             float realStart = Time.realtimeSinceStartup;
             while (t < 480f && Time.realtimeSinceStartup < realEnd)
