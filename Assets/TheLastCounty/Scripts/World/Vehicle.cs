@@ -282,7 +282,7 @@ namespace TheLastCounty
         /// people and props moved by hand (townsfolk walking, a script) can no longer shove it, shake it or wreck it.
         /// Getting in, or placing it anywhere, makes it a free body again.
         /// </summary>
-        float restT; Vector3 restPos; Quaternion restRot;
+        float restT;
         public bool ParkedFrozen => rb != null && rb.isKinematic && driver == null;
         /// <summary>Tests: why a parked truck is not held yet.</summary>
         public string ParkDebug => "kin=" + (rb != null && rb.isKinematic) + " driver=" + (driver != null) + " rest=" + restT.ToString("0.00") + "s sleeping=" + (rb != null && rb.IsSleeping())
@@ -296,13 +296,13 @@ namespace TheLastCounty
         static readonly RaycastHit[] groundHits = new RaycastHit[8];
         void SettleParked()
         {
-            if (driver != null || rb.isKinematic) { restT = 0f; restPos = transform.position; restRot = transform.rotation; return; }
-            // standing still for a second: under 2 cm and half a degree from where it stood a second ago (the wheels'
-            // own ground flags and the body's sleep state both proved unreliable for a parked truck)
-            bool still = (transform.position - restPos).sqrMagnitude < 0.0004f && Quaternion.Angle(transform.rotation, restRot) < 0.5f;
-            if (!still) { restT = 0f; restPos = transform.position; restRot = transform.rotation; return; }
-            restT += Time.fixedDeltaTime;
-            if (restT > 1f && GroundBelow()) { SetKinematic(true); restT = 0f; }
+            if (driver != null || rb.isKinematic) { restT = 0f; return; }
+            // all but stopped for half a second: under 15 cm/s. A parked truck creeps a few cm/s on its wheels after it
+            // settles (the wheels' ground flags and the body's sleep state both proved unreliable), and a man pressing
+            // the player against it must not find it free in that time (the shelter check saw it pushed 10 m that way)
+            bool still = rb.linearVelocity.sqrMagnitude < 0.0225f && rb.angularVelocity.sqrMagnitude < 0.0225f;
+            restT = still ? restT + Time.fixedDeltaTime : 0f;
+            if (restT > 0.5f && GroundBelow()) { SetKinematic(true); restT = 0f; }
         }
 
         void SetKinematic(bool k)
