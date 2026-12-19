@@ -641,3 +641,8 @@ Pedido do usuário: "se vem o inimigo me atacar e eu me escondo perto da minha F
   mesma lógica da Ford: a bomba de Blackwood recusou abastecer porque a Ford, posta a 4 m dela, estava a mais de
   10 m 0,6 s depois. O teste agora registra onde ela foi posta, onde está, a distância, o jogador e o estado da trava
   (`upd pump truck placed=`), para achar a causa real em vez de afrouxar o critério.
+- CI Mac `efe4eb1` mostrou a causa: Ford posta na bomba em (266, 33) e achada 0,6 s depois em (132, 22), a posição
+  anterior, travada (kinematic), com o jogador a ~550 m. `PlaceAt` movia só o transform; com o jogador longe o sono por
+  distância a deixava kinematic de novo antes de um passo de física, e a interpolação do Rigidbody redesenhava a pose
+  antiga. Bug real do jogo (reboque à oficina e save carregado longe da Ford), intermitente por depender da ordem
+  Update/FixedUpdate. Correção: `PlaceAt` move também `rb.position/rotation` e desliga a interpolação por 2 passos.

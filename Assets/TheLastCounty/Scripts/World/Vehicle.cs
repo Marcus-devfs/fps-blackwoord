@@ -214,11 +214,18 @@ namespace TheLastCounty
         public void PlaceAt(Vector3 pos, float yaw)
         {
             if (driver != null) Exit(false);
+            // a teleport: the body's own pose moves too, and interpolation is off until a physics step has run there.
+            // Moving only the transform let an interpolated body that turned kinematic again before the next physics
+            // step (the far-away sleep in Update: a tow to the garage, a save loaded far from the truck) be drawn
+            // back to its previous pose: the CI saw the truck put at the pumps and found 134 m away, where it was before
+            Vector3 p = pos + Vector3.up * 0.1f; Quaternion q = Quaternion.Euler(0f, yaw, 0f);
+            rb.interpolation = RigidbodyInterpolation.None; interpBackIn = 2;
             SetKinematic(true);
-            transform.SetPositionAndRotation(pos + Vector3.up * 0.1f, Quaternion.Euler(0f, yaw, 0f));
+            rb.position = p; rb.rotation = q;
+            transform.SetPositionAndRotation(p, q);
             Physics.SyncTransforms();
             SetKinematic(false);   // a free body again: it settles on its wheels, and SettleParked holds it once still
-            if (!rb.isKinematic) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
+            rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero;
             Park();
         }
 
@@ -461,8 +468,10 @@ namespace TheLastCounty
             }
         }
 
+        int interpBackIn;   // physics steps until interpolation is back on after a teleport (PlaceAt)
         void FixedUpdate()
         {
+            if (interpBackIn > 0 && --interpBackIn == 0) rb.interpolation = RigidbodyInterpolation.Interpolate;
             CloseCrash();
             preVel = rb.linearVelocity;   // the velocity entering this physics step (a crash found in it starts from here)
             rollingT = preVel.sqrMagnitude > 4f ? rollingT + Time.fixedDeltaTime : 0f;
