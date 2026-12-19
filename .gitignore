@@ -31,3 +31,7 @@ crashlytics-build.properties
 # Heart State FPS Guns 4K: usable in a game, raw files must not be redistributed.
 /Assets/Game/Art/LocalOnly/
 /Assets/Game/Art/LocalOnly.meta
+# NPC Casual Set 00: optional, local-only character pack. Its licence has not been verified for redistribution,
+# so it never goes to git, CI or other installs; the game must run without it.
+/Assets/npc_casual_set_00/
+/Assets/npc_casual_set_00.meta

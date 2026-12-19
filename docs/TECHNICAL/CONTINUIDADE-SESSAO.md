@@ -649,3 +649,89 @@ Pedido do usuário: "se vem o inimigo me atacar e eu me escondo perto da minha F
 - **Validado em `5b191af`:** Mac run 50455588327 (`errors=0`, build ARM64 assinado e compactado; abrigo moved=0.00m
   turned=0.0deg lost=0.0% parkedHeld=True; bomba fuel=100 money=168; reboque e saldo $1000 aprovados) e Linux run
   50455590309 (`errors=0`).
+
+## Fase 3 — Rotina e Sustento: decisões e M0 — 2026-12-19
+
+Plano aprovado com as decisões abaixo. O M0 só verifica o pipeline de personagens, ajusta o `.gitignore` e registra as
+decisões. **Nada do M1 em diante foi implementado**; o M1 só começa depois de o resultado do M0 ser apresentado.
+
+### Decisões do projeto (valem para todos os marcos da fase)
+
+1. **Fome em saves existentes:** modo **Leve**, com aviso ao carregar um save antigo. Nada de mecânica nova silenciosa
+   numa campanha em andamento.
+2. **Ritmo:** Normal = −8 de saciedade por hora de jogo; Leve = −4/h; Desligado. **Leve é o padrão** para jogos novos
+   e saves existentes. O jogador pode trocar ou desligar a qualquer momento. A fome nunca causa dano.
+3. **Casas do vale:** mudam só os **nomes exibidos**, para não associar as casas aos Pruitt e aos Whitlock da história.
+   Os ids (`casa_sul`, `casa_oeste`) ficam iguais (saves e testes). Nada de parentescos novos sem base na história.
+   Onde o nome aparece hoje: `WorldMapValley.cs:319` ("Casa dos Pruitt"), `:324` ("Casa dos Whitlock"), a estrada
+   "Entrada dos Whitlock" (`:336`) e as caixas de correio (`RuralRegion.cs:454`). O figurante "Wade Pruitt" de
+   `RoadEvents.cs:237` também fica na lista de revisão.
+4. **Mercado:** primeiro o **Mercado Lane** (Ashford). A **Mercearia Hollis** (Blackwood) fica para depois e continua
+   como está: o balcão de munição (`Economy.cs:88`) e a personagem Dorothy Hollis não mudam.
+5. **Conserto e reboque:** sempre disponíveis para o jogador, a qualquer hora. Horários podem mover os funcionários,
+   mas nunca podem deixar o jogador sem conserto ou sem reboque.
+6. **Modelos novos:** o pipeline pode ser testado no M0. O pacote **NPC Casual Set 00** é opcional e só local
+   (`Assets/npc_casual_set_00/`, fora do git). Não pode haver dependência dele no CI, na nuvem ou em outras
+   instalações, e nenhum modelo é distribuído sem licença verificada.
+
+### Ajustes técnicos
+
+- O `LifeDirector` inicia **depois** do registro do elenco protegido, mas **não depende só do Capítulo 3**: as rotinas
+  precisam funcionar nos capítulos e regiões previstos na fase.
+- Começar pela **menor demonstração** na Vila da Encruzilhada: poucos NPCs, uma rotina completa, um estabelecimento
+  funcionando, uma compra, o consumo e um teste de salvar/carregar. Só depois de validada, expandir para Ashford e
+  as outras regiões.
+- Sem reescrever sistemas maduros: campanha, missões, investigações, combate, veículos, economia e saves ficam como
+  estão. Recompensas e saldo inicial ($1000) não mudam.
+- Desempenho não é aprovado pelo CI (a VM fica em ~35 ms por quadro em qualquer cena). A medição real no **Mac M1** é
+  etapa obrigatória.
+- Saves antigos continuam compatíveis; os testes atuais continuam com os mesmos critérios.
+
+### M0 — verificação do pipeline de personagens (resultado)
+
+Feito numa cópia isolada fora do projeto (o script grava direto em `Resources/Characters`, então não rodou no
+repositório).
+
+- **Entradas obtidas** (só GitHub, clones rasos e esparsos, apenas os arquivos usados):
+  - `makehumancommunity/makehuman` @ `a8bc2d5` (2024-06-26): `base.obj`, `default.mhskel`, `default_weights.mhw`,
+    `face-poseunits.bvh/.json`, 3,1 MB. Assets CC0 1.0 (`LICENSE.ASSETS.md`).
+  - `NastyFFM/HumanGenWeb` @ `a8ee33f` (2026-10-22), pasta `data/`: proxies de roupa, cabelo, sobrancelha e peles.
+    O README diz "Mesh and targets come from MakeHuman / mpfb2 and are CC0. App code: MIT" (o código não é usado).
+    4,5 MB para um personagem e uma variante.
+  - **Corpos originais (`--orig`)**: não estão como arquivos no repositório; saem do histórico, versão anterior à
+    Etapa 2: `git show 222636b^:Assets/TheLastCounty/Resources/Characters/Meshes/<base>.bytes`. As 28 bases do
+    `outfits.py` existem nesse commit (19 MB).
+- **Reprodutibilidade:** `build_characters.py ash_clerk` gerou `Meshes/ash_clerk.bytes`, as 5 texturas
+  (`ash_clerk_d`, `_c0_d`, `_c1_d`, `hp_short03_d`, `hp_eyebrow001_d`) e `Face/units.bytes` **idênticos byte a byte**
+  aos do repositório. ~33 s por personagem (CPU), prévia com `check.py` ~7 s.
+- **Variante nova (só no scratch, não commitada):** base `caleb`, pele `middleage_african_male`, macacão
+  `male_worksuit01`, `shoes05`, cabelo `short01`, sobrancelha `eyebrow004`. Gerou sem erro (25 158 vértices,
+  118 ossos, `miss 0`); a prévia mostra roupa, sapato, cabelo e expressões faciais corretos. Prova que dá para criar
+  moradores novos sem asset externo, só combinando o que já é CC0.
+- **Limitações encontradas:**
+  - O script grava sempre em `Resources/Characters` (caminho fixo). Para gerar sem risco, rodar numa cópia da pasta
+    `Tools/characters` montada fora do projeto (como no M0). Um `--out` opcional ficaria mais seguro; não foi feito
+    porque o M0 não altera ferramentas.
+  - Variedade limitada pelo espelho: 22 peles (10 caucasianas, 6 africanas, 6 asiáticas), 20 proxies de roupa (6 sapatos e 2 chapéus entre eles), 10 cabelos, 12
+    sobrancelhas. A repetição de hoje (ash_m0, ash_m2 e ash_f1 usados por 7 pedestres) se resolve com combinações e
+    tons diferentes dessas peças.
+  - Cada personagem novo ocupa ~1,4–1,6 MB de malha e ~3–4 MB de texturas no repositório.
+  - Na prévia do `check.py` os olhos saem brancos, inclusive no `ash_clerk` já publicado: é limitação do renderizador
+    de prévia, não do modelo.
+  - O **NPC Casual Set 00 não está no ambiente remoto**: formato e licença não puderam ser verificados aqui. O jogo
+    carrega personagens como `.bytes` TLCC por `Resources`; um pacote FBX precisaria de conversão local ou de um
+    carregador com fallback para os modelos atuais. Atenção: se o pacote tiver uma pasta `Resources/`, o Unity a
+    inclui em qualquer build local, e esse build não pode ser distribuído.
+- **`.gitignore`:** `/Assets/npc_casual_set_00/` e `/Assets/npc_casual_set_00.meta` ignorados (verificado com
+  `git check-ignore`, inclusive arquivos dentro de `Resources/` do pacote); nenhum arquivo do pacote está no índice.
+
+Para repetir o M0:
+
+```bash
+git clone --depth 1 --filter=blob:none --sparse https://github.com/makehumancommunity/makehuman mh
+git -C mh sparse-checkout set --no-cone /makehuman/data/3dobjs/base.obj /makehuman/data/rigs/default.mhskel /makehuman/data/rigs/default_weights.mhw '/makehuman/data/poseunits/face-poseunits.*'
+git clone --depth 1 --filter=blob:none --sparse https://github.com/NastyFFM/HumanGenWeb hgw
+git -C hgw sparse-checkout set --no-cone /data/skins/<pele>.jpg /data/proxies/clothes/<roupa>.json /data/proxies/clothes/<roupa>.webp ...
+```
+
+(não usar `git ls-tree -l` no clone parcial: ele baixa blob por blob e trava.)
