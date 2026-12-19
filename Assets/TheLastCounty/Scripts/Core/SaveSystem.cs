@@ -360,7 +360,7 @@ namespace TheLastCounty
 
         /// <summary>Tests: how many times the hunger notice for an old save was shown.</summary>
         public static int OldSaveNotices;
-        public const string OldSaveHungerNotice = "Novidade nesta história: fome no modo Leve. Coma na Lanchonete Encruzilhada (G para comer). Mude ou desligue em Pausa > Opções.";
+        public const string OldSaveHungerNotice = "Novidade nesta história: fome no modo Leve. Lanchonetes, mercados e o Posto Cedro vendem comida; G abre o que você tem na bolsa. Mude ou desligue em Pausa > Opções.";
 
         public static SaveData Capture()
         {

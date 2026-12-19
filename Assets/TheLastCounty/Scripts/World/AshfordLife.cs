@@ -94,30 +94,9 @@ namespace TheLastCounty
             ortega = ortegaNpc; ortegaFree = ortegaAllowed; ortegaBack = returnOrtega;
             beat[0] = G(852f, 14.6f); beat[1] = G(905f, 14.6f); beat[2] = G(958f, 14.6f); beat[3] = G(905f, 25.4f);
 
-            // ---------------- people (only Ashford's own faces; the important characters live in Chapter3.cs)
-            string[] men = { "Hal Hutchins", "Rudy Okoro", "Ned Simms", "Marcus Bell" };
-            string[] women = { "Darlene Fisk", "Ivy Moreau", "Betty Lund" };
-            Walk(men[0], "ash_m0", false, new[] { G(840f, 26.6f), G(880f, 26.6f), G(925f, 26.6f), G(960f, 26.6f) }, false);
-            Walk(men[1], "ash_m2", false, new[] { G(965f, 13.4f), G(920f, 13.4f), G(870f, 13.4f), G(835f, 13.4f) }, true, G(866f, 27.4f), 200f);
-            Walk(women[0], "ash_f1", true, new[] { G(870f, 13.4f), G(900f, 13.4f), G(940f, 13.4f), G(985f, 18f), G(985.5f, 60f) }, false);
-            Walk(men[2], "ash_m0", false, new[] { G(984f, 48f), G(985f, 90f), G(986f, 128f), G(985f, 90f) }, false);
-            Walk(women[1], "ash_f1", true, new[] { G(997f, 130f), G(997f, 90f), G(996f, 48f), G(990f, 26.6f), G(950f, 26.6f) }, true, G(868f, 27.6f), 160f);
-            Walk(men[3], "ash_m2", false, new[] { G(1003f, -70f), G(980f, -78f), G(968f, -40f), G(966f, 8f) }, false);
-            Walk(women[2], "ash_f1", true, new[] { G(820f, 13.4f), G(806f, 8f), G(820f, 13.4f), G(850f, 13.4f) }, false);
-
-            // ---------------- people at work (built with the same MakeHuman + CMU motion pipeline as everyone else)
-            Work("Frank Delaney", "ash_butcher", false, "açougueiro do mercado", 8f, 22f, G(912.5f, 26.7f), G(917.5f, 26.7f), G(915f, 25.6f));
-            Work("Roy Tanner", "ash_carpenter", false, "carpinteiro da loja de ferragens", 6f, 18f, G(893f, 26.7f), G(898.5f, 26.7f), G(896f, 25.4f), G(889f, 26.7f));
-            Work("Owen Park", "ash_clerk", false, "atendente do Copper Kettle", 6f, 16f, G(875f, 26.7f), G(880f, 26.7f), G(877.5f, 25.6f));
-            Work("Andre Wallace", "ash_guard", false, "segurança do cinema", 10f, 25f, G(911f, 13.3f), G(917f, 13.3f));
-            Work("Loretta Banks", "ash_guardf", true, "segurança do fórum", 10f, 25f, G(933.5f, 13.3f), G(939.5f, 13.3f), G(936.5f, 14.4f));
-            Work("Claire Dunmore", "ash_traveler", true, "hóspede da pensão", 4f, 12f, G(858f, 13.4f), G(845f, 13.4f), G(858f, 13.4f), G(872f, 13.4f));
-            Work("Mel Tucker", "ash_postman", false, "carteiro", 3f, 7f, G(842f, 26.7f), G(856f, 26.7f), G(877f, 26.7f), G(896f, 26.7f), G(915f, 26.7f),
-                G(940f, 26.7f), G(940f, 13.3f), G(914f, 13.3f), G(880f, 13.3f), G(858f, 13.3f), G(842f, 13.3f));
-            // farm hands on the Mill Road farms (Walt Kowalski and Mae Brennan stay in Chapter3.cs, untouched)
-            var fa = WorldMap.AshFarmA; var fb = WorldMap.AshFarmB;
-            Work("Hector Ruiz", "ash_farmer", false, "peão do Sítio Kowalski", 8f, 20f, G(fa.x + 9f, fa.y + 4f), G(fa.x + 11f, fa.y + 14f), G(fa.x - 6f, fa.y + 11f), G(fa.x + 20f, fa.y - 8f));
-            Work("Carol Brennan", "ash_farmwife", true, "nora da Mae Brennan", 8f, 20f, G(fb.x + 8f, fb.y - 10f), G(fb.x + 12f, fb.y + 2f), G(fb.x - 8f, fb.y - 9f));
+            // ---------------- people: Ashford's residents (the seven on the sidewalks and the nine at work) live by their
+            // routines in LifeDirector since Fase 3 (People / Places / Routines): home, work, the diner, the square.
+            // The story characters stay in Chapter3.cs, untouched.
 
             // ---------------- traffic
             var r9 = WorldMap.Roads[0];
@@ -162,44 +141,7 @@ namespace TheLastCounty
 
         static Vector3 G(float x, float z) => WorldMap.Ground(new Vector2(x, z));
 
-        void Walk(string name, string model, bool female, Vector3[] route, bool owl, Vector3 owlSpot = default, float owlYaw = 0f)
-        {
-            var skin = Color.Lerp(new Color(0.92f, 0.76f, 0.64f), new Color(0.45f, 0.3f, 0.22f), Mathf.Abs(name.GetHashCode() % 100) / 140f);
-            Physics.SyncTransforms();
-            for (int i = 0; i < route.Length; i++) route[i].y = Ext.StandHeight(route[i], route[i].y);
-            var npc = NpcCharacter.Create(transform, route[0], 0f, name, new Color(0.4f, 0.4f, 0.4f), new Color(0.25f, 0.25f, 0.3f), skin, false, female, 1f, model);
-            int turn = 0;
-            npc.SetLines(() =>
-            {
-                var l = new List<DialogueLine>();
-                if (turn == 0) { var gr = Reputation.Greeting(name); if (gr != null) l.Add(new DialogueLine(name, gr)); }
-                l.Add(new DialogueLine(name, turn % 2 == 1 ? (Rumor() ?? Small(name, turn)) : Small(name, turn)));
-                turn++;
-                return l.ToArray();
-            });
-            walkers.Add(new Walker { npc = npc, route = route, idx = 1, wait = rng.Range(0f, 6f), nightOwl = owl, owlSpot = owlSpot, owlYaw = owlYaw });
-        }
-
-        /// <summary>A townsperson at their job: a short beat near the workplace with long stops, home at night.</summary>
-        void Work(string name, string model, bool female, string job, float waitMin, float waitMax, params Vector3[] route)
-        {
-            Walk(name, model, female, route, false);
-            var w = walkers[walkers.Count - 1];
-            w.waitMin = waitMin; w.waitMax = waitMax; w.job = job;
-            w.wait = rng.Range(0f, waitMax);
-            int turn = 0;
-            w.npc.SetLines(() =>
-            {
-                var l = new List<DialogueLine>();
-                if (turn == 0) { var gr = Reputation.Greeting(name); if (gr != null) l.Add(new DialogueLine(name, gr)); }
-                string own = JobLine(model, turn);
-                l.Add(new DialogueLine(name, turn % 3 == 2 ? (Rumor() ?? own) : own));
-                turn++;
-                return l.ToArray();
-            });
-        }
-
-        static string JobLine(string model, int turn)
+        public static string JobLine(string model, int turn)
         {
             string[] s;
             switch (model)
@@ -218,10 +160,10 @@ namespace TheLastCounty
             return s[turn % s.Length];
         }
 
-        /// <summary>Tests: the people at work, with where they started.</summary>
-        public IEnumerable<NpcCharacter> Workers { get { foreach (var w in walkers) if (w.job != null && w.npc != null) yield return w.npc; } }
+        /// <summary>Tests: Ashford's people at work (they live by their routines in LifeDirector).</summary>
+        public IEnumerable<NpcCharacter> Workers { get { if (LifeDirector.I != null) foreach (var n in LifeDirector.I.AshfordWorkers) yield return n; } }
 
-        static string Small(string name, int turn)
+        public static string Small(string name, int turn)
         {
             string[] s =
             {
@@ -236,7 +178,7 @@ namespace TheLastCounty
         }
 
         /// <summary>What Ashford talks about, following the story (null = nothing new).</summary>
-        static string Rumor()
+        public static string Rumor()
         {
             if (F("c3_finished"))
                 return F("voss_bribed") ? "Dizem que o senhor e o Voss fizeram as pazes. Engraçado... os caminhões voltaram a rodar de madrugada."

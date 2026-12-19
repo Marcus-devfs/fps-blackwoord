@@ -13,14 +13,26 @@ namespace TheLastCounty
     {
         public static readonly FoodDef Sandwich = new FoodDef { id = "sanduiche", name = "Sanduíche de presunto", plural = "sanduíches de presunto", desc = "Pão de forma, presunto e queijo, embrulhado em papel-manteiga.", price = 8, satiety = 35, max = 4 };
         public static readonly FoodDef Pie = new FoodDef { id = "torta_nozes", name = "Fatia de torta de nozes", plural = "fatias de torta de nozes", desc = "A torta da Lanchonete Encruzilhada. Doce demais, e ninguém reclama.", price = 5, satiety = 20, max = 4 };
-        public static readonly FoodDef[] All = { Sandwich, Pie };
+        // Fase 3, Condado Vivo: what the other counters sell (ids are saved: never rename one)
+        public static readonly FoodDef Coffee = new FoodDef { id = "cafe", name = "Café para viagem", plural = "cafés para viagem", desc = "Copo de papel, tampa de plástico, café de coador.", price = 2, satiety = 6, max = 4 };
+        public static readonly FoodDef PeachPie = new FoodDef { id = "torta_pessego", name = "Fatia de torta de pêssego", plural = "fatias de torta de pêssego", desc = "A torta do Sal, no Copper Kettle.", price = 5, satiety = 22, max = 4 };
+        public static readonly FoodDef Meatloaf = new FoodDef { id = "bolo_carne", name = "Marmita de bolo de carne", plural = "marmitas de bolo de carne", desc = "O especial do Copper Kettle, com purê. Pesa na mão.", price = 12, satiety = 55, max = 3 };
+        public static readonly FoodDef Burger = new FoodDef { id = "hamburguer", name = "Hambúrguer embrulhado", plural = "hambúrgueres embrulhados", desc = "Da chapa da Lanchonete Rota 9, com cebola e mostarda.", price = 9, satiety = 45, max = 3 };
+        public static readonly FoodDef Apple = new FoodDef { id = "maca", name = "Maçã", plural = "maçãs", desc = "Vermelha, um pouco farinhenta.", price = 1, satiety = 8, max = 6 };
+        public static readonly FoodDef Bread = new FoodDef { id = "pao", name = "Pão caseiro", plural = "pães caseiros", desc = "Meio filão embrulhado em papel.", price = 3, satiety = 16, max = 4 };
+        public static readonly FoodDef Beans = new FoodDef { id = "feijao_lata", name = "Lata de feijão com salsicha", plural = "latas de feijão com salsicha", desc = "Abre com o canivete. Frio mesmo.", price = 4, satiety = 30, max = 4 };
+        public static readonly FoodDef Jerky = new FoodDef { id = "carne_seca", name = "Carne-seca", plural = "pacotes de carne-seca", desc = "Salgada, dura, dura muito.", price = 4, satiety = 18, max = 4 };
+        public static readonly FoodDef Chips = new FoodDef { id = "salgadinho", name = "Pacote de salgadinho", plural = "pacotes de salgadinho", desc = "Mais ar do que batata.", price = 2, satiety = 10, max = 4 };
+        public static readonly FoodDef Bar = new FoodDef { id = "barra_cereal", name = "Barra de cereal", plural = "barras de cereal", desc = "Aveia, mel e um gosto de papelão.", price = 2, satiety = 12, max = 6 };
+        public static readonly FoodDef Wrapped = new FoodDef { id = "sanduiche_embalado", name = "Sanduíche embalado", plural = "sanduíches embalados", desc = "Do refrigerador do Posto Cedro. Validade: amanhã.", price = 6, satiety = 28, max = 4 };
+        public static readonly FoodDef[] All = { Sandwich, Pie, Coffee, PeachPie, Meatloaf, Burger, Apple, Bread, Beans, Jerky, Chips, Bar, Wrapped };
         public static FoodDef Get(string id) { foreach (var f in All) if (f.id == id) return f; return null; }
     }
 
     /// <summary>
     /// Satiety (0-100) and the food in the bag. It drops with game hours (Normal 8/h, Light 4/h, Off: never); a big
     /// clock jump (sleeping) counts at a quarter of the rate and never takes it below 25. Hunger never hurts: below
-    /// 40 stamina recovers at 80%, below 15 at 60%. G eats from the bag. Saved per story (save version 4).
+    /// 40 stamina recovers at 80%, below 15 at 60%. G (or the journal) opens a picker of what is in the bag. Saved per story (save version 4).
     /// </summary>
     public class Needs : MonoBehaviour
     {
@@ -62,6 +74,10 @@ namespace TheLastCounty
             Notice("Fome: modo " + ModeName(Mode) + (Mode == HungerMode.Off ? " (desligada)" : ""), false);
         }
 
+        /// <summary>HUD: 0 fed, 1 hungry, 2 starving (the thresholds of the stamina effect).</summary>
+        public static int State => Mode == HungerMode.Off ? 0 : Satiety < Starving ? 2 : Satiety < Hungry ? 1 : 0;
+        public static string StateName => State == 2 ? "Faminto" : State == 1 ? "Com fome" : "Alimentado";
+
         public static string StatusText()
         {
             if (Mode == HungerMode.Off) return "Fome desligada";
@@ -94,7 +110,7 @@ namespace TheLastCounty
         /// <summary>Eats one item (the one that fits the hunger best when id is null). False if nothing was eaten.</summary>
         public static bool Eat(string id = null)
         {
-            if (TotalFood == 0) { Notice("Não tenho nada para comer. A Lanchonete Encruzilhada vende sanduíche e torta.", true); return false; }
+            if (TotalFood == 0) { Notice("Não tenho nada para comer. Lanchonetes, mercados e o Posto Cedro vendem comida.", true); return false; }
             if (Mode != HungerMode.Off && Satiety >= 95f || Mode == HungerMode.Off && id == null) { Notice("Não estou com fome agora.", true); return false; }
             FoodDef pick = id != null ? Food.Get(id) : null;
             if (id == null)
@@ -121,6 +137,52 @@ namespace TheLastCounty
             return true;
         }
 
+        // ------------------------------------------------------------------ picker (G, or the journal)
+
+        /// <summary>Tests: the picker was opened (and is the window on screen).</summary>
+        public static bool PickerShown { get; private set; }
+
+        /// <summary>A small window with what is in the bag: quantity and satiety of each, one click eats one.</summary>
+        public static bool OpenPicker()
+        {
+            if (TotalFood == 0) { Notice("Não tenho nada para comer. Lanchonetes, mercados e o Posto Cedro vendem comida.", true); return false; }
+            if (UIManager.I == null) return false;
+            PickerShown = true;
+            UIManager.I.ShowShop("Comer", PickerBody, PickerEntries);
+            return true;
+        }
+
+        public static void PickerClosed() { PickerShown = false; }
+
+        static string PickerBody()
+        {
+            string s = "<b>" + StatusText() + "</b>\n";
+            if (Mode == HungerMode.Off) s += "<color=#9a9284>A fome está desligada (Pausa > Opções): comer não muda nada.</color>\n";
+            else if (Satiety >= 95f) s += "<color=#9a9284>Estou satisfeito. Guardo para depois.</color>\n";
+            s += TotalFood == 0 ? "\nA bolsa está vazia." : "\n<size=19><color=#9a9284>Escolha o que comer. Cada clique come um.</color></size>";
+            return s;
+        }
+
+        public static List<ShopEntry> PickerEntries()
+        {
+            var l = new List<ShopEntry>();
+            bool full = Mode != HungerMode.Off && Satiety >= 95f;
+            foreach (var f in Food.All)
+            {
+                int n = Count(f.id);
+                if (n <= 0) continue;
+                var food = f;
+                int gain = Mode == HungerMode.Off ? 0 : Mathf.RoundToInt(Mathf.Min(f.satiety, 100f - Satiety));
+                l.Add(new ShopEntry
+                {
+                    label = f.name + "  ×" + n + "   ·   +" + f.satiety + " de saciedade" + (full ? "  (sem fome)" : gain < f.satiety && Mode != HungerMode.Off ? "  (aproveita " + gain + ")" : ""),
+                    enabled = !full && Mode != HungerMode.Off,
+                    buy = () => Eat(food.id),
+                });
+            }
+            return l;
+        }
+
         static void Notice(string msg, bool thought)
         {
             LastNotice = msg;
@@ -141,7 +203,9 @@ namespace TheLastCounty
                 lastAbs = abs;
                 if (Mode != HungerMode.Off && h > 0f && !p.IsDead) Drain(h);
             }
-            if (gm.State == GameState.Playing && !gm.OverlayOpen && !GameInput.BlockGameplay && !p.IsDead && GameInput.EatPressed) Eat();
+            if (PickerShown && !gm.OverlayOpen) PickerShown = false;
+            // G opens the picker (it used to eat the best fit straight away; Eat(null) stays for tests and scripts)
+            if (gm.State == GameState.Playing && !gm.OverlayOpen && !GameInput.BlockGameplay && !p.IsDead && GameInput.EatPressed) OpenPicker();
         }
 
         /// <summary>Spends h game hours. More than an hour at once is a clock jump (sleep): quarter rate, floor 25.</summary>
@@ -153,7 +217,7 @@ namespace TheLastCounty
                 if (Satiety > SleepFloor) Satiety = Mathf.Max(SleepFloor, Satiety - RatePerHour * SleepFactor * h);
             }
             else Satiety = Mathf.Max(0f, Satiety - RatePerHour * h);
-            if (before >= Hungry && Satiety < Hungry) Notice("Estou com fome. Preciso comer alguma coisa (G para comer).", true);
+            if (before >= Hungry && Satiety < Hungry) Notice("Estou com fome. Preciso comer alguma coisa (G abre a comida da bolsa).", true);
             else if (before >= Starving && Satiety < Starving) Notice("A fome está pesando: canso mais rápido. Preciso comer logo.", true);
         }
 

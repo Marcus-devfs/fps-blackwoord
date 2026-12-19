@@ -4,23 +4,35 @@ using UnityEngine;
 namespace TheLastCounty
 {
     /// <summary>
-    /// Counters of the places in <see cref="Places"/> (Fase 3). For now one: the Lanchonete Encruzilhada, which sells
-    /// food only while it is open and the cook is behind the counter. The gun counters, pumps and mechanics stay in
-    /// <see cref="Economy"/>, unchanged (repair and towing are always available).
+    /// Counters of the places in <see cref="Places"/> (Fase 3, Condado Vivo): the diners, the markets, the Posto Cedro's
+    /// kiosk and the truck stop's vending machine. A counter sells its own menu while the place is open and someone is
+    /// serving (a resident at work, or the story character who keeps it); the vending machine needs nobody. The gun
+    /// counters, pumps and mechanics stay in <see cref="Economy"/>, unchanged (repair and towing are always available).
     /// </summary>
     public static class Shops
     {
         public enum Answer { Open, Closed, NoStaff, Missing }
 
-        public const string DinerId = "lanchonete_encruzilhada";
+        public const string DinerId = PlacesContent.Encruzilhada;
 
         public static StorySpot DinerCounter { get; private set; }
+        static readonly Dictionary<string, StorySpot> counters = new Dictionary<string, StorySpot>();
+        public static IReadOnlyDictionary<string, StorySpot> Counters => counters;
 
         public static void Setup(Transform parent)
         {
-            var diner = Places.Get(DinerId);
-            if (diner == null || !diner.resolved) { Debug.LogWarning("[Lojas] lanchonete não resolvida: sem balcão"); return; }
-            DinerCounter = StorySpot.Create(parent, diner.counter, "Balcão (" + diner.displayName + ")", 1.6f, null, () => TryOpen(DinerId));
+            counters.Clear(); DinerCounter = null;
+            foreach (var pl in Places.All)
+            {
+                if (!pl.HasCounter || pl.menu == null) continue;
+                if (!pl.resolved) { Debug.LogWarning("[Lojas] " + pl.id + " não resolvido: sem balcão"); continue; }
+                string id = pl.id;
+                string prompt = pl.kind == PlaceKind.Vending ? "Máquina de lanches" : "Balcão (" + pl.displayName + ")";
+                var spot = StorySpot.Create(parent, pl.counter, prompt, pl.id == DinerId ? 1.6f : 0.9f, null, () => TryOpen(id));
+                counters[id] = spot;
+                if (id == DinerId) DinerCounter = spot;
+            }
+            Debug.Log("[Lojas] " + counters.Count + " balcões com comida");
         }
 
         /// <summary>The player asks at the counter. Shows the menu or says why not; returns what happened (tests).</summary>
@@ -31,32 +43,37 @@ namespace TheLastCounty
             float hour = DayNight.I != null ? DayNight.I.hour : 12f;
             if (!pl.IsOpenAt(hour))
             {
-                UIManager.I?.Notify(pl.displayName + ": fechada agora. Aberta das " + pl.HoursText + ".");
+                UIManager.I?.Notify(pl.displayName + ": fechado agora. Aberto das " + pl.HoursText + ".");
                 return Answer.Closed;
             }
-            if (LifeDirector.I == null || !LifeDirector.I.StaffPresent(pl))
+            if (!pl.selfService && (LifeDirector.I == null || !LifeDirector.I.StaffPresent(pl)))
             {
-                var a = LifeDirector.I != null ? LifeDirector.I.StaffOf(pl) : null;
-                UIManager.I?.Notify("Não tem ninguém no balcão. " + (a != null ? a.def.displayName + " ainda não chegou." : ""));
+                string who = LifeDirector.I != null ? LifeDirector.I.StaffNames(pl) : "";
+                UIManager.I?.Notify("Não tem ninguém no balcão agora." + (who.Length > 0 ? " Quem atende aqui: " + who + "." : ""));
                 return Answer.NoStaff;
             }
-            UIManager.I?.ShowShop(pl.displayName + " — balcão", () => Body(pl), () => Entries(pl));
+            UIManager.I?.ShowShop(pl.displayName + (pl.kind == PlaceKind.Vending ? "" : " — balcão"), () => Body(pl), () => Entries(pl));
             return Answer.Open;
         }
 
         static string Body(PlaceDef pl)
         {
-            var a = LifeDirector.I != null ? LifeDirector.I.StaffOf(pl) : null;
+            string who = pl.selfService ? null : LifeDirector.I?.WhoServes(pl);
+            string line = pl.kind == PlaceKind.Vending
+                ? "<i>Uma máquina vermelha com o vidro arranhado. Aceita moedas e notas pequenas, quando está de bom humor.</i>\n\n"
+                : who != null ? "<i>" + who + ":</i> \"" + pl.greeting + "\"\n\n" : "";
             return "<b>Saldo:</b> " + Economy.Fmt(Economy.Money) + "\n" +
-                   "<b>" + Needs.StatusText() + "</b>   ·   Na bolsa: " + Needs.BagText() + "\n\n" +
-                   (a != null ? "<i>" + a.def.displayName + ", " + a.def.role + ":</i> \"Pra viagem ou pra agora? Leva que eu embrulho.\"\n\n" : "") +
-                   "<size=19><color=#9a9284>Aberta das " + pl.HoursText + ". A comida vai para a bolsa; G para comer.</color></size>";
+                   "<b>" + Needs.StatusText() + "</b>   ·   Na bolsa: " + Needs.BagText() + "\n\n" + line +
+                   "<size=19><color=#9a9284>" + (pl.AlwaysOpen ? "Aberto 24 horas." : "Aberto das " + pl.HoursText + ".") + " A comida vai para a bolsa; G para comer.</color></size>";
         }
 
         public static List<ShopEntry> Entries(PlaceDef pl)
         {
             var l = new List<ShopEntry>();
-            foreach (var f in Food.All)
+            var menu = new List<FoodDef>();
+            if (pl.menu != null) foreach (var id in pl.menu) { var f = Food.Get(id); if (f != null) menu.Add(f); }
+            else menu.AddRange(Food.All);
+            foreach (var f in menu)
             {
                 var food = f;
                 bool room = Needs.Count(food.id) < food.max;

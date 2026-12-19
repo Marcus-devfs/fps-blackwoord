@@ -85,6 +85,7 @@ namespace TheLastCounty
             yield return TruckShelterCheck();
             yield return SleepCheck();
             yield return LifeCheck(shots);
+            yield return CountyCheck();
             SaveRoundTrip("intro");
             yield return Wait(1f);
 

@@ -21,6 +21,7 @@ namespace TheLastCounty
 
         // HUD
         Image hpFill, hpTrail, stamFill; Text medText, ammoMag, ammoRes, weaponText, reloadText, vehText;
+        RectTransform hungerRow; Image hungerFill; Text hungerText;   // Fase 3: compact hunger bar under health
         Text objTitle, objText, locText, clockText;
         RectTransform compassStrip, compassMarker; readonly List<(RectTransform rt, float bearing)> compassItems = new List<(RectTransform, float)>();
         RectTransform marker; Text markerDist; CanvasGroup markerGroup;
@@ -114,6 +115,14 @@ namespace TheLastCounty
             UIB.Stretch(stamFill.rectTransform); stamFill.rectTransform.pivot = new Vector2(0, 0.5f);
             medText = UIB.Txt(hp, "Med", "", 20, new Color(0.9f, 0.87f, 0.8f), TextAnchor.LowerLeft);
             UIB.Place(medText.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(42, 44), new Vector2(300, 30));
+            // hunger: a thin bar under the stamina line and its state (hidden with hunger off)
+            hungerRow = UIB.Place(UIB.Rect(hp, "Hunger"), new Vector2(0, 0), new Vector2(0, 0), new Vector2(43, -20), new Vector2(300, 18));
+            var hgBg = UIB.Img(hungerRow, "Bg", new Color(0, 0, 0, 0.45f));
+            UIB.Place(hgBg.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 6), new Vector2(150, 6));
+            hungerFill = UIB.Img(hgBg.rectTransform, "Fill", new Color(0.62f, 0.72f, 0.45f, 0.9f));
+            UIB.Stretch(hungerFill.rectTransform); hungerFill.rectTransform.pivot = new Vector2(0, 0.5f);
+            hungerText = UIB.Txt(hungerRow, "State", "", 15, new Color(0.82f, 0.78f, 0.68f), TextAnchor.MiddleLeft);
+            UIB.Place(hungerText.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(158, 0), new Vector2(150, 18));
 
             // ammo (bottom right)
             var am = UIB.Place(UIB.Rect(hud, "Ammo"), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-48, 40), new Vector2(320, 100));
@@ -341,6 +350,25 @@ namespace TheLastCounty
             fade.raycastTarget = target > 0.5f;
         }
 
+        void UpdateHunger(float t)
+        {
+            if (hungerRow == null) return;
+            bool on = Needs.Mode != HungerMode.Off;
+            if (hungerRow.gameObject.activeSelf != on) hungerRow.gameObject.SetActive(on);
+            if (!on) return;
+            int st = Needs.State;
+            hungerFill.rectTransform.localScale = new Vector3(Mathf.Clamp01(Needs.Satiety / 100f), 1, 1);
+            Color c = st == 2 ? Color.Lerp(new Color(0.75f, 0.22f, 0.14f), new Color(1f, 0.42f, 0.3f), 0.5f + 0.5f * Mathf.Sin(t * 5f))
+                    : st == 1 ? new Color(0.88f, 0.62f, 0.25f, 0.95f) : new Color(0.62f, 0.72f, 0.45f, 0.9f);
+            hungerFill.color = c;
+            string label = st == 2 ? "<color=#ff7a5c>FAMINTO</color>" : st == 1 ? "<color=#e0a050>COM FOME</color>" : "ALIMENTADO";
+            label += "  <color=#7d776c>[G]</color>";
+            if (hungerText.text != label) hungerText.text = label;
+        }
+
+        /// <summary>Tests: what the hunger row shows (empty when hidden).</summary>
+        public string HungerHud => hungerRow != null && hungerRow.gameObject.activeSelf ? hungerText.text : "";
+
         void Update()
         {
             UpdateScreens();
@@ -360,6 +388,7 @@ namespace TheLastCounty
             hpFill.color = hp01 < 0.3f ? Color.Lerp(new Color(0.72f, 0.12f, 0.08f), new Color(1f, 0.3f, 0.2f), 0.5f + 0.5f * Mathf.Sin(t * 8f)) : new Color(0.72f, 0.12f, 0.08f);
             stamFill.rectTransform.localScale = new Vector3(Mathf.Clamp01(p.stamina), 1, 1);
             stamFill.transform.parent.gameObject.SetActive(p.stamina < 0.99f);
+            UpdateHunger(t);
             medText.text = "KIT MÉDICO ×" + p.Inv.Medkits + "  <color=#9a9284>[H]</color>   <color=#c9b27a>$" + Economy.Money + "</color>";
 
             // ammo

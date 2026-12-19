@@ -194,10 +194,15 @@ namespace TheLastCounty
 
         public static void OpenGarage(string title, Transform garage) => UIManager.I?.ShowShop(title, () => GarageBody(garage), () => GarageEntries(garage));
 
+        /// <summary>Fase 3: a line about the mechanic (where Dutch is). Text only: repair and tow stay available.</summary>
+        public static System.Func<Transform, string> GarageNote;
+
         public static string GarageBody(Transform garage)
         {
             var v = Truck;
             string s = "<b>Saldo:</b> " + Fmt(Money) + "\n\n";
+            var note = GarageNote != null ? GarageNote(garage) : null;
+            if (!string.IsNullOrEmpty(note)) s += note + "\n\n";
             if (v == null) return s;
             s += "<b>Estado da caminhonete:</b> " + Mathf.RoundToInt(v.Condition) + "%   ·   <b>Tanque:</b> " + Mathf.RoundToInt(v.Fuel) + "%\n\n" + Diagnosis(v);
             if (!TruckNear(garage, 30f)) s += "\n\n<color=#e0a060>A caminhonete não está aqui. Dá para rebocar por " + Fmt(TowPrice) + ".</color>";

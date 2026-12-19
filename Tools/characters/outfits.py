@@ -127,3 +127,23 @@ OUTFITS.update({
     'vale_cook': dict(base='martha', eyes='eye_brown', clothes=[('female_casualsuit01', ((0.84, 0.82, 0.76), None)), ('shoes05',)], hair='ponytail01', hair_col=(0.20, 0.14, 0.10), brows='eyebrow006'),
 })
 SKIN.update({'vale_cook': ('middleage_asian_female', (0.80, 0.66, 0.54))})
+# Fase 3, Condado Vivo: Ashford residents that used to share a model, the Lanchonete Rota 9 cooks and the valley staff
+OUTFITS.update({
+    'ash_m3':        dict(base='gunner', eyes='eye_blue', clothes=[('male_casualsuit02', ((0.46, 0.52, 0.40), (0.26, 0.24, 0.22))), ('shoes01',)], hair='short04', hair_col=(0.58, 0.56, 0.54), brows='eyebrow002', beard=0.3, beard_col=(0.52, 0.50, 0.48)),
+    'ash_m4':        dict(base='thug1', eyes='eye_dark', clothes=[('male_casualsuit06', ((0.62, 0.58, 0.50), None)), ('shoes03',)], hair='short01', hair_col=(0.05, 0.04, 0.04), brows='eyebrow005'),
+    'ash_f3':        dict(base='poss2', eyes='eye_green', clothes=[('female_casualsuit02', ((0.58, 0.30, 0.32), None)), ('shoes05',)], hair='long01', hair_col=(0.24, 0.15, 0.09), brows='eyebrow007'),
+    'ash_f4':        dict(base='nora', eyes='eye_blue', clothes=[('female_elegantsuit01', ((0.50, 0.48, 0.62), (0.26, 0.25, 0.28))), ('shoes03',)], hair='bob02', hair_col=(0.78, 0.72, 0.60), brows='eyebrow008'),
+    'ash_cook':      dict(base='ruth', eyes='eye_brown', clothes=[('female_casualsuit01', ((0.90, 0.88, 0.84), None)), ('shoes05',)], hair='ponytail01', hair_col=(0.38, 0.16, 0.08), brows='eyebrow006'),
+    'ash_cook2':     dict(base='thug0', eyes='eye_blue', clothes=[('male_casualsuit01', ((0.86, 0.86, 0.83), (0.18, 0.18, 0.20))), ('shoes01',)], hair='short02', hair_col=(0.36, 0.25, 0.15), brows='eyebrow001', beard=0.3, beard_col=(0.32, 0.22, 0.13)),
+    'vale_mechanic': dict(base='walter', eyes='eye_blue', clothes=[('male_worksuit01', ((0.30, 0.36, 0.44), (0.28, 0.32, 0.40))), ('shoes02',)], hair='short02', hair_col=(0.62, 0.60, 0.58), brows='eyebrow004', keep_hat=True, beard=0.85, beard_col=(0.60, 0.58, 0.56)),
+    'vale_clerk':    dict(base='pruitt', eyes='eye_dark', clothes=[('male_casualsuit04', ((0.20, 0.30, 0.52), None)), ('shoes03',)], hair='short01', hair_col=(0.06, 0.05, 0.04), brows='eyebrow002', beard=0.2, beard_col=(0.06, 0.05, 0.04)),
+    'vale_clerk2':   dict(base='poss1', eyes='eye_brown', clothes=[('male_casualsuit06', ((0.50, 0.22, 0.18), None)), ('shoes06',)], hair='short03', hair_col=(0.07, 0.05, 0.04), brows='eyebrow005'),
+    'vale_grocer':   dict(base='abernathy', eyes='eye_green', clothes=[('female_casualsuit02', ((0.36, 0.42, 0.54), None)), ('shoes03',)], hair='bob01', hair_col=(0.70, 0.68, 0.66), brows='eyebrow008'),
+})
+SKIN.update({
+    'ash_m3': ('middleage_caucasian_male', (0.76, 0.60, 0.50)), 'ash_m4': ('middleage_african_male', (0.40, 0.28, 0.20)),
+    'ash_f3': ('young_caucasian_female', (0.80, 0.64, 0.54)), 'ash_f4': ('old_caucasian_female', (0.84, 0.70, 0.62)),
+    'ash_cook': ('middleage_african_female', (0.46, 0.32, 0.24)), 'ash_cook2': ('young_caucasian_male', (0.80, 0.62, 0.52)),
+    'vale_mechanic': ('old_caucasian_male', (0.74, 0.56, 0.46)), 'vale_clerk': ('middleage_african_male', (0.38, 0.27, 0.20)),
+    'vale_clerk2': ('young_asian_male', (0.74, 0.58, 0.44)), 'vale_grocer': ('old_caucasian_female', (0.82, 0.66, 0.58)),
+})

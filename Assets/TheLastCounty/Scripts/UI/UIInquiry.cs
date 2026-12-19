@@ -49,6 +49,7 @@ namespace TheLastCounty
             inq.gameObject.SetActive(false);
             GameManager.I?.PopOverlay();
             var it = inqCur; inqCur = null; dedSteps = null; shopBody = null; shopEntries = null;
+            Needs.PickerClosed();
             it?.onClose?.Invoke();
         }
 
