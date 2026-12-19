@@ -646,3 +646,6 @@ Pedido do usuário: "se vem o inimigo me atacar e eu me escondo perto da minha F
   distância a deixava kinematic de novo antes de um passo de física, e a interpolação do Rigidbody redesenhava a pose
   antiga. Bug real do jogo (reboque à oficina e save carregado longe da Ford), intermitente por depender da ordem
   Update/FixedUpdate. Correção: `PlaceAt` move também `rb.position/rotation` e desliga a interpolação por 2 passos.
+- **Validado em `5b191af`:** Mac run 50455588327 (`errors=0`, build ARM64 assinado e compactado; abrigo moved=0.00m
+  turned=0.0deg lost=0.0% parkedHeld=True; bomba fuel=100 money=168; reboque e saldo $1000 aprovados) e Linux run
+  50455590309 (`errors=0`).
