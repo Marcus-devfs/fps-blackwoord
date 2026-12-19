@@ -126,6 +126,22 @@ namespace TheLastCounty
                 foreach (var door in FindObjectsByType<DoorInteractable>(FindObjectsSortMode.None))
                     if (Vector3.Distance(door.transform.position, doorAt) < 2.5f && !door.isOpen && !door.locked) { door.Interact(P); opened++; break; }
                 Debug.Log("TLC_SMOKE upd station front door opened=" + opened);
+                // townsfolk walk this sidewalk (and stop to talk): a person standing in the doorway is not a step in the
+                // floor. Name whoever is in the way and give them time to move on; the walk-in itself is judged as before
+                string Blockers()
+                {
+                    var sb = new System.Text.StringBuilder();
+                    foreach (var n in FindObjectsByType<NpcCharacter>(FindObjectsSortMode.None))
+                    {
+                        if (n == null || !n.isActiveAndEnabled) continue;
+                        Vector3 l = st.InverseTransformPoint(n.transform.position);
+                        if (Mathf.Abs(l.x) < 1.8f && l.z > -9.5f && l.z < -3f && Mathf.Abs(l.y) < 2f) sb.Append(n.name).Append(" at local ").Append(l.ToString("0.0")).Append("; ");
+                    }
+                    return sb.ToString();
+                }
+                string inWay = Blockers();
+                for (float bw = 0f; inWay.Length > 0 && bw < 30f; bw += 1f) { yield return Wait(1f); inWay = Blockers(); }
+                Debug.Log("TLC_SMOKE upd station doorway people=" + (inWay.Length > 0 ? inWay : "none"));
                 P.Teleport(from, st.eulerAngles.y);
                 yield return Wait(1.2f);
                 yield return Wait(0.5f);
@@ -135,7 +151,7 @@ namespace TheLastCounty
                 GameInput.DebugMove = null;
                 Vector3 lp = st.InverseTransformPoint(P.transform.position);
                 Debug.Log("TLC_SMOKE upd station walk-in local=" + lp.ToString("0.00"));
-                if (lp.z < -4.5f || Mathf.Abs(lp.y) > 0.4f) Fail("player could not walk into the station (local " + lp + ")");
+                if (lp.z < -4.5f || Mathf.Abs(lp.y) > 0.4f) Fail("player could not walk into the station (local " + lp + "; in the doorway: " + (Blockers() is var bl && bl.Length > 0 ? bl : "nobody") + ")");
             }
 
             // ---- 3. parked cars do not overlap each other nor the traffic lanes

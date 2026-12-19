@@ -631,3 +631,8 @@ Pedido do usuário: "se vem o inimigo me atacar e eu me escondo perto da minha F
 - CI Mac `0bf5bc8`: abrigo aprovado (`moved=0.00m turned=0.0deg spin=0.00 parkedHeld=True`, perda 0,0%); saldo e
   viagem do C3 aprovados. Único erro: carro do vale 0,64 m fora da superfície em (530, -130), a ~915 m do observador.
   Causa: o LOD mais distante (`skip 10`) não acertava a altura à estrada. Agora a altura é sempre a da superfície.
+- CI Mac `380e4b9`: abrigo, saldo, viagem do C3 e tráfego rural aprovados (`worstOffRoad=0.00`). Único erro: o jogador
+  não entrou andando na delegacia de Ashford (parou em local (3.23, -0.05, -6.50), na calçada, 3 m para o lado); nas
+  30 rodadas anteriores sempre terminou dentro (z ≈ -3,6) e a geometria não mudou. Hipótese: um pedestre de Ashford
+  parado na porta. O teste agora nomeia quem estiver no vão da porta (`station doorway people=`), espera até 30 s ele
+  sair, e o critério da entrada continua o mesmo; se falhar de novo, a mensagem diz quem estava no caminho.
