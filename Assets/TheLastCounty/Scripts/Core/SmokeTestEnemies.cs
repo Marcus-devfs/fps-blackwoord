@@ -132,6 +132,65 @@ namespace TheLastCounty
         /// <summary>Combat: one of Voss's men with each gun, at 14 m from the player and aggressive. Each one must find the
         /// player, raise the gun, fire at least twice through the real AI (cooldown, bolt, reload), keep both hands on the gun
         /// and the bore on the target, and drop the gun when he dies.</summary>
+        /// <summary>
+        /// The player hides beside the parked truck while gang members come at him: two thugs charge from the far side
+        /// and press against the truck for 12 s. The truck must not be shoved, shake or lose condition (a man leaning on it
+        /// used to make it shake and wreck it in seconds), and the men's hitboxes must not touch it physically.
+        /// </summary>
+        static IEnumerator TruckShelterCheck()
+        {
+            var P = PlayerController.I; var truck = Vehicle.PlayerTruck;
+            if (P == null || truck == null) yield break;
+            var rb = truck.GetComponent<Rigidbody>();
+            DayNight.I?.SetHour(11f);
+            KillNearbyEnemies(300f);
+            Vector3 keepPos = truck.transform.position; float keepYaw = truck.transform.eulerAngles.y;
+            float keepFuel = truck.Fuel, keepCond = truck.Condition;
+            truck.Repair();
+            // Route 9 east of Blackwood, out of town: open, flat and without traffic
+            Vector2 at = new Vector2(150f, 5f);
+            WorldMap.DistanceToRoad(at, WorldMap.Roads[0], out Vector2 onRoad);
+            truck.PlaceAt(WorldMap.Ground(onRoad, 0.6f), 90f);
+            yield return Wait(2f);   // settle, and let the navmesh carve the parked truck
+            Vector3 right = truck.transform.right;
+            P.Teleport(WorldMap.Ground(new Vector2(truck.transform.position.x, truck.transform.position.z) + new Vector2(right.x, right.z) * 2.3f, 0.1f), 0f);
+            yield return Wait(0.3f);
+            Vector3 p0 = truck.transform.position; Quaternion r0 = truck.transform.rotation;
+            float cond0 = truck.Condition, worstMove = 0f, worstTurn = 0f, worstSpin = 0f, closest = 99f;
+            bool ignored = Physics.GetIgnoreLayerCollision(EnemyBase.EnemyLayer, truck.gameObject.layer);
+            var men = new System.Collections.Generic.List<EnemyBase>();
+            foreach (float along in new[] { -1.2f, 1.4f })
+            {
+                Vector3 q = truck.transform.position - right * 6f + truck.transform.forward * along;
+                try { men.Add(EnemyBase.Spawn(EnemyType.Thug, WorldMap.Ground(new Vector2(q.x, q.z), 0.05f), "smoke_shelter", null, true)); } catch (Exception e) { Debug.LogError("TLC_SMOKE shelter spawn: " + e.Message); }
+            }
+            float t = 0f, end = Time.realtimeSinceStartup + 40f;
+            while (t < 12f && Time.realtimeSinceStartup < end)
+            {
+                yield return null;
+                t += Time.deltaTime;
+                worstMove = Mathf.Max(worstMove, Vector3.Distance(truck.transform.position, p0));
+                worstTurn = Mathf.Max(worstTurn, Quaternion.Angle(truck.transform.rotation, r0));
+                worstSpin = Mathf.Max(worstSpin, rb.angularVelocity.magnitude);
+                foreach (var e in men) if (e != null && e.IsAlive) closest = Mathf.Min(closest, Vector3.Distance(e.transform.position, truck.transform.position));
+            }
+            float lost = cond0 - truck.Condition;
+            Debug.Log("TLC_SMOKE shelter truck lost=" + lost.ToString("0.0") + "% moved=" + worstMove.ToString("0.00") + "m turned=" + worstTurn.ToString("0.0") + "deg spin=" + worstSpin.ToString("0.00")
+                + "rad/s menClosest=" + closest.ToString("0.0") + "m men=" + men.Count + " hitboxesIgnoreTruck=" + ignored);
+            if (!ignored) Debug.LogError("TLC_SMOKE shelter: the gang's hitboxes still collide with the truck");
+            if (lost > 0.5f) Debug.LogError("TLC_SMOKE shelter: the parked truck lost " + lost.ToString("0.0") + "% with men pressing against it");
+            if (worstMove > 0.25f || worstTurn > 3f || worstSpin > 0.6f) Debug.LogError("TLC_SMOKE shelter: the parked truck was shoved or shook (moved " + worstMove.ToString("0.00") + " m, turned " + worstTurn.ToString("0.0") + "°, spin " + worstSpin.ToString("0.00") + " rad/s)");
+            if (men.Count == 0) Debug.LogError("TLC_SMOKE shelter: no gang member spawned");
+            foreach (var e in men)
+                if (e != null && e.IsAlive)
+                    e.TakeDamage(new DamageInfo { amount = 100000f, point = e.transform.position + Vector3.up, direction = right, headshot = false, source = P.gameObject });
+            yield return Wait(1f);
+            truck.PlaceAt(keepPos, keepYaw);
+            truck.SetState(keepFuel, keepCond);
+            P.Teleport(P.SpawnPoint, 90f);
+            yield return Wait(0.5f);
+        }
+
         static IEnumerator CombatCheck()
         {
             var P = PlayerController.I;

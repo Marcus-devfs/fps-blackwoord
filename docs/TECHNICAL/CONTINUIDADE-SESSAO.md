@@ -573,3 +573,28 @@ Branch `feature/visual-assets-overhaul`. Nada em `main`, sem release.
 - **Linux preview:** run 50199940775, smoke `errors=0` em 3806 s, capturas no artefato `linux-preview-shots`.
   - A picape chegou ao Capítulo 3 com condição 100%. Antes da correção do tráfego, chegava com 0%.
 - O commit de documentação que vem depois deste não muda código.
+
+## F-150 destruída por inimigos encostados e saldo inicial — 2026-12-19
+Pedido do usuário: "se vem o inimigo me atacar e eu me escondo perto da minha Ford, o inimigo encosta nela, ela começa a bugar, tremer e já dá perda total"; e "o Harper começa com 80, não dá nem pra consertar; precisaria começar com pelo menos 1 mil".
+
+### Causa da perda total
+- Os inimigos andam pelo `NavMeshAgent`, e as hitboxes deles seguem os ossos. Nada disso tem corpo físico, então para a física um homem encostado na picape era uma parede de massa infinita entrando nela.
+- A cada passo da física, a picape era empurrada para fora e tremia. Cada empurrão contava como batida (dv ≥ 3 m/s), e a condição ia a 0 em segundos.
+- O NavMesh também não sabia da picape, então os inimigos tentavam passar por dentro dela para alcançar o jogador escondido ao lado.
+
+### Correção (sistema, não esconder)
+- `Physics.IgnoreLayerCollision(EnemyLayer, camada da picape)`: as hitboxes continuam valendo para tiros e raycasts, mas não tocam a picape fisicamente.
+- Atropelar inimigo agora passa pelo `ImpactAssist`: a sonda à frente da picape, que já derrubava os moradores. O dano no inimigo é o de antes (6 × velocidade, acima de 5 m/s, com motorista), com no máximo um golpe por segundo para cada inimigo.
+- `NavMeshObstacle` com carving quando a picape está parada: os inimigos e os moradores contornam a picape em vez de entrar nela.
+- Batida com pessoa (inimigo, morador ou jogador) nunca abre janela de dano para a picape. O dano na pessoa continua.
+- Picape sem motorista e parada (menos de 0,5 s rodando a mais de 2 m/s) não sofre dano de batida: só algo movido por script consegue empurrá-la.
+- Teste novo `TruckShelterCheck`:
+  - Cenário: a picape estacionada na Rota 9, o jogador agachado ao lado e dois capangas investindo do outro lado por 12 s.
+  - O teste reprova se a picape perder mais de 0,5%, andar mais de 0,25 m, girar mais de 3° ou girar a mais de 0,6 rad/s.
+  - Também reprova se as hitboxes ainda colidirem com a picape.
+
+### Saldo inicial
+- `Economy.StartMoney`: 80 → 1000.
+- `SaveData.version`: 2 → 3. Um save v2 com menos de $1.000 é ajustado uma vez para $1.000 ao carregar, com o aviso "Saldo ajustado…". Quem tem mais não perde nada.
+- Saves v3 guardam o valor como está. O save do Capítulo 3 do usuário recebe o ajuste na primeira vez que for carregado.
+- Teste: um save v2 com $80 vira $1.000; um save v2 com $1.700 continua $1.700; o persistente v3 com $321 continua $321.

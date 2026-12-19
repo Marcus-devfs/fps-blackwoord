@@ -409,9 +409,25 @@ namespace TheLastCounty
             SaveSystem.Apply(saved);
             yield return Wait(1f);
             Debug.Log("TLC_SMOKE upd persist money=" + Economy.Money + " fuel=" + truck.Fuel.ToString("0") + " cond=" + truck.Condition.ToString("0") + " rifle=" + inv.RifleRounds + " jerrican=" + inv.HasItem(Economy.JerricanId) + " version=" + (saved != null ? saved.version : -1));
-            if (saved == null || saved.version < 2) Fail("save not written as version 2");
+            if (saved == null || saved.version < 3) Fail("save not written as version 3");
             if (Economy.Money != 321 || Mathf.Abs(truck.Fuel - 42f) > 0.5f || Mathf.Abs(truck.Condition - 57f) > 0.5f || inv.RifleRounds != 7 || !inv.HasItem(Economy.JerricanId))
                 Fail("money/fuel/damage/inventory not restored from the save");
+            // a v2 save (starting money was $80): brought up to the new starting money once, never down; a v3 save keeps its money
+            {
+                var v2 = SaveSystem.ReadFile();
+                v2.version = 2; v2.money = 80;
+                SaveSystem.Apply(v2);
+                yield return Wait(1f);
+                int low = Economy.Money;
+                v2 = SaveSystem.ReadFile(); v2.version = 2; v2.money = Economy.StartMoney + 700;
+                SaveSystem.Apply(v2);
+                yield return Wait(1f);
+                int rich = Economy.Money;
+                Debug.Log("TLC_SMOKE upd start money=" + Economy.StartMoney + " v2 save $80 -> " + low + ", v2 save $" + (Economy.StartMoney + 700) + " -> " + rich);
+                if (Economy.StartMoney < 1000) Fail("starting money below $1000 (" + Economy.StartMoney + ")");
+                if (low != Economy.StartMoney) Fail("a v2 save with $80 was not brought up to the starting money (" + low + ")");
+                if (rich != Economy.StartMoney + 700) Fail("a v2 save with more than the starting money lost money (" + rich + ")");
+            }
             // an old (v1) save: no money field; back-pay what was already done, once, and a full tank
             var old = SaveSystem.ReadFile();
             old.version = 1; old.money = 0; old.truckFuel = 0f; old.truckCondition = 0f;

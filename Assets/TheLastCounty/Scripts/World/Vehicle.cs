@@ -141,6 +141,19 @@ namespace TheLastCounty
             Box(new Vector3(0, 0.63f, 2.40f), new Vector3(1.9f, 0.38f, 0.4f));
             Box(new Vector3(0, 0.65f, -2.40f), new Vector3(1.9f, 0.38f, 0.4f));
             rb.centerOfMass = new Vector3(0, 0.5f, 0.15f);
+            // Gang members are walked by their NavMeshAgent and their hitboxes follow the bones: none of it has a body,
+            // so a man pressing against the truck (the player hiding beside it) was a wall of infinite mass moving
+            // into it. PhysX pushed the truck out every step, it shook, every shove read as a crash and the truck was
+            // wrecked in seconds. The hitboxes stay for shots and raycasts but no longer touch the truck physically
+            // (running a man over is handled by ImpactAssist), and the parked truck is carved out of the navmesh, so
+            // they walk around it instead of into it.
+            Physics.IgnoreLayerCollision(EnemyBase.EnemyLayer, gameObject.layer, true);
+            var obstacle = gameObject.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+            obstacle.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
+            obstacle.center = new Vector3(0f, 1.0f, 0f);
+            obstacle.size = new Vector3(2.2f, 2.0f, 5.6f);
+            obstacle.carving = true;
+            obstacle.carveOnlyStationary = true;
 
             for (int i = 0; i < 4; i++)
             {
@@ -418,6 +431,7 @@ namespace TheLastCounty
         {
             CloseCrash();
             preVel = rb.linearVelocity;   // the velocity entering this physics step (a crash found in it starts from here)
+            rollingT = preVel.sqrMagnitude > 4f ? rollingT + Time.fixedDeltaTime : 0f;
             if (rb.isKinematic) return;
             float dt = Time.fixedDeltaTime;
             float spd = ForwardSpeed, aspd = Mathf.Abs(spd);
@@ -636,6 +650,7 @@ namespace TheLastCounty
         }
 
         /// <summary>Just before contact: light props become dynamic (so they are pushed), people fall out of the way.</summary>
+        readonly System.Collections.Generic.Dictionary<EnemyBase, float> lastFoeHit = new System.Collections.Generic.Dictionary<EnemyBase, float>();
         void ImpactAssist()
         {
             float sp = rb.linearVelocity.magnitude;
@@ -650,6 +665,18 @@ namespace TheLastCounty
                 if (col == null || col.attachedRigidbody == rb) continue;
                 var pu = col.GetComponent<Pushable>();
                 if (pu != null) { pu.Release(); continue; }
+                var foe = col.GetComponentInParent<EnemyBase>();
+                if (foe != null)
+                {
+                    if (foe.IsAlive && sp > 5f && driver != null && (!lastFoeHit.TryGetValue(foe, out float tf) || Time.time - tf > 1f))
+                    {
+                        lastFoeHit[foe] = Time.time;
+                        foe.TakeDamage(new DamageInfo { amount = sp * 6f, point = col.bounds.center, normal = -transform.forward * fwd.z, direction = rb.linearVelocity.normalized, source = gameObject });
+                        rb.linearVelocity *= 0.9f;
+                        AudioManager.At(SoundBank.I?.CarCrash, col.bounds.center, Mathf.Clamp01(sp / 20f) * 0.6f, 0.1f, 2f, 40f);
+                    }
+                    continue;
+                }
                 var npc = col.GetComponentInParent<NpcCharacter>();
                 if (npc != null && sp > 2.2f && !npc.KnockedDown)
                 {
@@ -681,7 +708,7 @@ namespace TheLastCounty
 
         void OnCollisionStay(Collision c)
         {
-            if (crashWin > 0f && c.collider == crashCol) Accumulate(c);
+            if (crashWin > 0f && c.collider == crashCol && !Person(c.collider)) Accumulate(c);
         }
 
         void Accumulate(Collision c)
@@ -728,9 +755,28 @@ namespace TheLastCounty
 
         static bool LightBody(Collision c) => c.rigidbody != null && !c.rigidbody.isKinematic && c.rigidbody.mass < 120f;
 
+        /// <summary>A person (gang member, townsperson or the player): knocked down or hurt, never a crash for the truck.</summary>
+        static bool Person(Collider c) => c.GetComponentInParent<EnemyBase>() != null || c.GetComponentInParent<NpcCharacter>() != null || c.GetComponentInParent<PlayerController>() != null;
+
+        /// <summary>
+        /// Seconds the truck has been really moving on its own. A parked truck with nobody in it can only be shoved by
+        /// something moved by hand (a walker, a script): that is no crash and does no damage.
+        /// </summary>
+        float rollingT;
+
         void OnCollisionEnter(Collision c)
         {
             if (c.collider is TerrainCollider) return;
+            if (Person(c.collider))
+            {
+                // hitting a person hurts them (as before); the truck itself takes nothing from it
+                var hurt = c.collider.GetComponentInParent<IDamageable>();
+                float vp = ClosingSpeed(c);
+                if (hurt != null && !(hurt is PlayerController) && driver != null && vp > 5f)
+                    hurt.TakeDamage(new DamageInfo { amount = vp * 6f, point = c.GetContact(0).point, normal = c.GetContact(0).normal, direction = rb.linearVelocity.normalized, source = gameObject });
+                return;
+            }
+            if (driver == null && rollingT < 0.5f) return;
             bool light = LightBody(c);
             if (crashWin > 0f)
             {

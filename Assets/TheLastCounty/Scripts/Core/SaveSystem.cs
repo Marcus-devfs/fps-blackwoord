@@ -13,7 +13,7 @@ namespace TheLastCounty
     [Serializable]
     public class SaveData
     {
-        public int version = 2;   // 2: money + truck fuel/condition (v1 saves get back-pay, full tank)
+        public int version = 3;   // 2: money + truck fuel/condition (v1 saves get back-pay, full tank); 3: starting money raised to $1000
         public string savedAt, missionTitle, objective;
         public float playTime; public int deaths, difficulty;
         // story
@@ -441,6 +441,12 @@ namespace TheLastCounty
                 if (truck != null && d.hasTruck) truck.PlaceAt(d.truckPos, d.truckYaw);
                 if (d.version < 2) { Economy.Money = Economy.StartMoney + Economy.Backpay(); truck?.SetState(100f, 100f); }
                 else { Economy.Money = Mathf.Max(0, d.money); truck?.SetState(d.truckFuel, d.truckCondition); }
+                // saves from before the starting money went from $80 to $1000: brought up to it once (never down)
+                if (d.version < 3 && Economy.Money < Economy.StartMoney)
+                {
+                    Economy.Money = Economy.StartMoney;
+                    UIManager.I?.Notify("Saldo ajustado para " + Economy.Fmt(Economy.StartMoney) + " (novo valor inicial)");
+                }
             }
             finally
             {

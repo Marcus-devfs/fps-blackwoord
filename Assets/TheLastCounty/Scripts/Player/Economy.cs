@@ -14,7 +14,7 @@ namespace TheLastCounty
     /// </summary>
     public static class Economy
     {
-        public const int StartMoney = 80;
+        public const int StartMoney = 1000;   // was 80: not even a repair (a wreck costs ~$140) after the first ambush
         public const string JerricanId = "galao";
         public const float JerricanFuel = 30f;
         public const float FuelPricePerPct = 0.35f;     // a full tank ≈ $35
