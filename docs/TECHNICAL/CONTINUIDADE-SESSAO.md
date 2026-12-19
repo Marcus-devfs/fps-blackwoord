@@ -611,3 +611,7 @@ Pedido do usuário: "se vem o inimigo me atacar e eu me escondo perto da minha F
 - **No Mac do `9879c62`:**
   - Com os capangas por perto, a picape ficou 0,00 m / 0,0° (antes 0,21 m / 6°), sem perder condição. Mas `ParkedFrozen` não ligou: o corpo em repouso "dorme" e os WheelColliders deixam de informar chão. Agora o repouso também conta como parado.
   - Os 2 veículos rurais "parados" eram os mesmos nas três últimas execuções, no pátio do Posto Cedro: o teste punha o observador dentro do pátio, no caminho dos carros, e eles esperavam por ele (comportamento correto). O observador agora fica do outro lado da estrada.
+- **No Mac do `9f19a7a`:**
+  - O tráfego rural passou (10/10 andando, 3 entradas em estabelecimentos), e a picape ficou imóvel e sem dano entre os capangas.
+  - A trava de estacionamento ainda não ligava. O critério agora não depende das rodas nem do "sono" da física: picape a menos de 2 cm e 0,5° de onde estava 1 s antes, ninguém dentro e chão logo abaixo (raycast).
+  - Se a trava falhar, o teste mostra o estado completo (`ParkDebug`).

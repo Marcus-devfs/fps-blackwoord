@@ -282,17 +282,27 @@ namespace TheLastCounty
         /// people and props moved by hand (townsfolk walking, a script) can no longer shove it, shake it or wreck it.
         /// Getting in, or placing it anywhere, makes it a free body again.
         /// </summary>
-        float restT;
+        float restT; Vector3 restPos; Quaternion restRot;
         public bool ParkedFrozen => rb != null && rb.isKinematic && driver == null;
+        /// <summary>Tests: why a parked truck is not held yet.</summary>
+        public string ParkDebug => "kin=" + (rb != null && rb.isKinematic) + " driver=" + (driver != null) + " rest=" + restT.ToString("0.00") + "s sleeping=" + (rb != null && rb.IsSleeping())
+            + " v=" + (rb != null ? rb.linearVelocity.magnitude.ToString("0.000") : "-") + " w=" + (rb != null ? rb.angularVelocity.magnitude.ToString("0.000") : "-") + " ground=" + GroundBelow();
+        bool GroundBelow()
+        {
+            int n = Physics.RaycastNonAlloc(transform.position + Vector3.up * 1.2f, Vector3.down, groundHits, 2.6f, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++) if (groundHits[i].collider != null && groundHits[i].collider.attachedRigidbody != rb) return true;
+            return false;
+        }
+        static readonly RaycastHit[] groundHits = new RaycastHit[8];
         void SettleParked()
         {
-            if (driver != null || rb.isKinematic) { restT = 0f; return; }
-            int grounded = 0;
-            for (int i = 0; i < 4; i++) if (wc[i] != null && wc[i].isGrounded) grounded++;
-            // a resting body goes to sleep and its wheel colliders stop reporting ground: asleep counts as standing
-            bool still = rb.IsSleeping() || (rb.linearVelocity.sqrMagnitude < 0.04f && rb.angularVelocity.sqrMagnitude < 0.02f && grounded >= 3);
-            restT = still ? restT + Time.fixedDeltaTime : 0f;
-            if (restT > 1f) { SetKinematic(true); restT = 0f; }
+            if (driver != null || rb.isKinematic) { restT = 0f; restPos = transform.position; restRot = transform.rotation; return; }
+            // standing still for a second: under 2 cm and half a degree from where it stood a second ago (the wheels'
+            // own ground flags and the body's sleep state both proved unreliable for a parked truck)
+            bool still = (transform.position - restPos).sqrMagnitude < 0.0004f && Quaternion.Angle(transform.rotation, restRot) < 0.5f;
+            if (!still) { restT = 0f; restPos = transform.position; restRot = transform.rotation; return; }
+            restT += Time.fixedDeltaTime;
+            if (restT > 1f && GroundBelow()) { SetKinematic(true); restT = 0f; }
         }
 
         void SetKinematic(bool k)

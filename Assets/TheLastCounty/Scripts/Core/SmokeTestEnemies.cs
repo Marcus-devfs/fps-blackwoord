@@ -191,7 +191,7 @@ namespace TheLastCounty
             Debug.Log("TLC_SMOKE shelter baseline (nobody around) moved=" + baseMove.ToString("0.00") + "m turned=" + baseTurn.ToString("0.0") + "deg spin=" + baseSpin.ToString("0.00") + "rad/s | touched by: " + (touched.Length > 0 ? touched.ToString() : "nothing"));
             Debug.Log("TLC_SMOKE shelter truck lost=" + lost.ToString("0.0") + "% moved=" + worstMove.ToString("0.00") + "m turned=" + worstTurn.ToString("0.0") + "deg spin=" + worstSpin.ToString("0.00")
                 + "rad/s menClosest=" + closest.ToString("0.0") + "m men=" + men.Count + " hitboxesIgnoreTruck=" + ignored + " parkedHeld=" + truck.ParkedFrozen);
-            if (!truck.ParkedFrozen) Debug.LogError("TLC_SMOKE shelter: the parked truck was not held in place after settling");
+            if (!truck.ParkedFrozen) Debug.LogError("TLC_SMOKE shelter: the parked truck was not held in place after settling (" + truck.ParkDebug + ")");
             if (!ignored) Debug.LogError("TLC_SMOKE shelter: the gang's hitboxes still collide with the truck");
             if (lost > 0.5f) Debug.LogError("TLC_SMOKE shelter: the parked truck lost " + lost.ToString("0.0") + "% with men pressing against it");
             if (worstMove > 0.25f || worstTurn > 3f || worstSpin > 0.6f) Debug.LogError("TLC_SMOKE shelter: the parked truck was shoved or shook (moved " + worstMove.ToString("0.00") + " m, turned " + worstTurn.ToString("0.0") + "°, spin " + worstSpin.ToString("0.00") + " rad/s)");
