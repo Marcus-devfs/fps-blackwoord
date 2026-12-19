@@ -131,7 +131,10 @@ namespace TheLastCounty
             {
                 var posto = WorldMap.PoiById("posto");
                 DayNight.I?.SetHour(11f);
-                P.Teleport(G(posto.roadPt + (posto.pos - posto.roadPt).normalized * 12f), Mathf.Atan2(-(posto.pos - posto.roadPt).x, -(posto.pos - posto.roadPt).y) * Mathf.Rad2Deg);
+                // watch from across the road: standing in the station's yard put the observer in the path of the cars
+                // pulling in, and they (rightly) waited for him for good
+                Vector2 toPosto = (posto.pos - posto.roadPt).normalized;
+                P.Teleport(G(posto.roadPt - toPosto * 14f), Mathf.Atan2(toPosto.x, toPosto.y) * Mathf.Rad2Deg);
                 yield return GameWait(1.5f);
                 var riders = new List<RuralLife.Rider>(life.Riders);
                 var start = new Dictionary<RuralLife.Rider, Vector3>();

@@ -289,7 +289,8 @@ namespace TheLastCounty
             if (driver != null || rb.isKinematic) { restT = 0f; return; }
             int grounded = 0;
             for (int i = 0; i < 4; i++) if (wc[i] != null && wc[i].isGrounded) grounded++;
-            bool still = rb.linearVelocity.sqrMagnitude < 0.04f && rb.angularVelocity.sqrMagnitude < 0.02f && grounded >= 3;
+            // a resting body goes to sleep and its wheel colliders stop reporting ground: asleep counts as standing
+            bool still = rb.IsSleeping() || (rb.linearVelocity.sqrMagnitude < 0.04f && rb.angularVelocity.sqrMagnitude < 0.02f && grounded >= 3);
             restT = still ? restT + Time.fixedDeltaTime : 0f;
             if (restT > 1f) { SetKinematic(true); restT = 0f; }
         }

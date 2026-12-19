@@ -608,3 +608,6 @@ Pedido do usuário: "se vem o inimigo me atacar e eu me escondo perto da minha F
   - O teste passou a contar só a distância da janela, e assim apareceram 2 de 10 veículos sem andar. Os dois estavam parados no mesmo estacionamento, e as paradas duram até ~42 s (caminhões ~63 s), mais que a janela de 30 s do teste.
   - O teste agora reconhece quem ficou a janela inteira parado num estabelecimento.
   - Por segurança, dois veículos que se bloqueiam mutuamente por mais de 6 s saem do impasse: o que espera ignora os outros veículos por 4 s, mas continua respeitando o jogador e a picape. O log mostra `unjams=`.
+- **No Mac do `9879c62`:**
+  - Com os capangas por perto, a picape ficou 0,00 m / 0,0° (antes 0,21 m / 6°), sem perder condição. Mas `ParkedFrozen` não ligou: o corpo em repouso "dorme" e os WheelColliders deixam de informar chão. Agora o repouso também conta como parado.
+  - Os 2 veículos rurais "parados" eram os mesmos nas três últimas execuções, no pátio do Posto Cedro: o teste punha o observador dentro do pátio, no caminho dos carros, e eles esperavam por ele (comportamento correto). O observador agora fica do outro lado da estrada.
