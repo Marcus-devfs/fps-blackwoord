@@ -214,11 +214,10 @@ namespace TheLastCounty
         public void PlaceAt(Vector3 pos, float yaw)
         {
             if (driver != null) Exit(false);
-            bool kin = rb.isKinematic;
             SetKinematic(true);
             transform.SetPositionAndRotation(pos + Vector3.up * 0.1f, Quaternion.Euler(0f, yaw, 0f));
             Physics.SyncTransforms();
-            SetKinematic(kin);
+            SetKinematic(false);   // a free body again: it settles on its wheels, and SettleParked holds it once still
             if (!rb.isKinematic) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
             Park();
         }
@@ -276,6 +275,23 @@ namespace TheLastCounty
             if (flashWasOn && !p.FlashlightOn) p.ToggleFlashlight();
             AudioManager.At(SoundBank.I?.CarDoorClose, transform.position, 0.8f, 0.05f, 2f, 30f);
             Park();
+        }
+
+        /// <summary>
+        /// A parked truck with nobody in it, standing still on its wheels for a second, is held in place (kinematic):
+        /// people and props moved by hand (townsfolk walking, a script) can no longer shove it, shake it or wreck it.
+        /// Getting in, or placing it anywhere, makes it a free body again.
+        /// </summary>
+        float restT;
+        public bool ParkedFrozen => rb != null && rb.isKinematic && driver == null;
+        void SettleParked()
+        {
+            if (driver != null || rb.isKinematic) { restT = 0f; return; }
+            int grounded = 0;
+            for (int i = 0; i < 4; i++) if (wc[i] != null && wc[i].isGrounded) grounded++;
+            bool still = rb.linearVelocity.sqrMagnitude < 0.04f && rb.angularVelocity.sqrMagnitude < 0.02f && grounded >= 3;
+            restT = still ? restT + Time.fixedDeltaTime : 0f;
+            if (restT > 1f) { SetKinematic(true); restT = 0f; }
         }
 
         void SetKinematic(bool k)
@@ -432,6 +448,7 @@ namespace TheLastCounty
             CloseCrash();
             preVel = rb.linearVelocity;   // the velocity entering this physics step (a crash found in it starts from here)
             rollingT = preVel.sqrMagnitude > 4f ? rollingT + Time.fixedDeltaTime : 0f;
+            SettleParked();
             if (rb.isKinematic) return;
             float dt = Time.fixedDeltaTime;
             float spd = ForwardSpeed, aspd = Mathf.Abs(spd);
@@ -706,8 +723,19 @@ namespace TheLastCounty
         public float LastCrashDv { get; private set; }
         public float LastCrashHurt { get; private set; }
 
+        /// <summary>Tests: when set, every collider touching the truck is counted here by name and layer.</summary>
+        public static System.Collections.Generic.Dictionary<string, int> DebugContacts;
+        static void Note(Collision c)
+        {
+            if (DebugContacts == null || c.collider is TerrainCollider) return;
+            var t = c.collider.transform;
+            string k = (t.parent != null ? t.parent.name + "/" : "") + t.name + " L" + t.gameObject.layer + (c.rigidbody != null ? (c.rigidbody.isKinematic ? " kin" : " dyn") : "");
+            DebugContacts.TryGetValue(k, out int n); DebugContacts[k] = n + 1;
+        }
+
         void OnCollisionStay(Collision c)
         {
+            Note(c);
             if (crashWin > 0f && c.collider == crashCol && !Person(c.collider)) Accumulate(c);
         }
 
@@ -766,6 +794,7 @@ namespace TheLastCounty
 
         void OnCollisionEnter(Collision c)
         {
+            Note(c);
             if (c.collider is TerrainCollider) return;
             if (Person(c.collider))
             {

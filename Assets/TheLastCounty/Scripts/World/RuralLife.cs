@@ -25,6 +25,8 @@ namespace TheLastCounty
             public bool reserve, shown = true; public Light head; public int frameSkip;
             public string lastStop;
             public float travelled;
+            /// <summary>Seconds held back by another rider, and seconds left ignoring the others to get out of a standoff.</summary>
+            public float riderBlockedT, unjamT;
         }
 
         readonly List<Rider> riders = new List<Rider>();
@@ -41,6 +43,8 @@ namespace TheLastCounty
         public int EastWaits { get; private set; }
         /// <summary>Tests: rider updates held back by the player's truck standing in the lane.</summary>
         public int TruckWaits { get; private set; }
+        /// <summary>Tests: standoffs between two riders broken by letting one drive on.</summary>
+        public int Unjams { get; private set; }
         public IEnumerable<Rider> Riders { get { foreach (var r in riders) yield return r; } }
         public int ReserveCount => reserve.Count;
         public int StopsMade { get; private set; }
@@ -304,14 +308,20 @@ namespace TheLastCounty
                 float at = Vector3.Dot(fwd, toT), st = Mathf.Abs(Vector3.Dot(c.go.transform.right, toT));
                 if (at > 0f && at < c.length * 0.5f + 12f && st < 2.6f) { blocked = true; TruckWaits++; }
             }
-            if (!blocked)
+            bool byRider = false;
+            if (!blocked && c.unjamT <= 0f)
                 foreach (var o in riders)
                 {
                     if (o == c || o.go == null || !o.go.activeSelf || o.wait > 0f && o.detour != null) continue;
                     Vector3 to = o.go.transform.position - pos; to.y = 0f;
                     float a = Vector3.Dot(fwd, to), sd = Mathf.Abs(Vector3.Dot(c.go.transform.right, to));
-                    if (a > 0f && a < (c.length + o.length) * 0.5f + 5f && sd < 2.2f) { blocked = true; break; }
+                    if (a > 0f && a < (c.length + o.length) * 0.5f + 5f && sd < 2.2f) { blocked = byRider = true; break; }
                 }
+            // two riders facing each other in a lot each wait for the other for good: after 6 s the one waiting drives on
+            // ignoring the other riders for 4 s (the player and the truck are always respected)
+            c.unjamT = Mathf.Max(0f, c.unjamT - dt);
+            c.riderBlockedT = byRider ? c.riderBlockedT + dt : 0f;
+            if (c.riderBlockedT > 6f) { c.riderBlockedT = 0f; c.unjamT = 4f; Unjams++; }
             float limit = inDetour ? 5f : c.vmax[c.idx] * c.topSpeed;
             float want = blocked ? 0f : limit;
             c.cur = Mathf.MoveTowards(c.cur, want, (want < c.cur ? 6f : (c.truck ? 1.2f : 2.2f)) * dt);

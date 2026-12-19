@@ -155,6 +155,16 @@ namespace TheLastCounty
             Vector3 right = truck.transform.right;
             P.Teleport(WorldMap.Ground(new Vector2(truck.transform.position.x, truck.transform.position.z) + new Vector2(right.x, right.z) * 2.3f, 0.1f), 0f);
             yield return Wait(0.3f);
+            // baseline: the same 3 s with nobody around (what the suspension alone does)
+            Vector3 b0 = truck.transform.position; Quaternion br0 = truck.transform.rotation; float baseMove = 0f, baseTurn = 0f, baseSpin = 0f;
+            for (float bt = 0f; bt < 3f; bt += Time.deltaTime)
+            {
+                yield return null;
+                baseMove = Mathf.Max(baseMove, Vector3.Distance(truck.transform.position, b0));
+                baseTurn = Mathf.Max(baseTurn, Quaternion.Angle(truck.transform.rotation, br0));
+                baseSpin = Mathf.Max(baseSpin, rb.angularVelocity.magnitude);
+            }
+            Vehicle.DebugContacts = new System.Collections.Generic.Dictionary<string, int>();
             Vector3 p0 = truck.transform.position; Quaternion r0 = truck.transform.rotation;
             float cond0 = truck.Condition, worstMove = 0f, worstTurn = 0f, worstSpin = 0f, closest = 99f;
             bool ignored = Physics.GetIgnoreLayerCollision(EnemyBase.EnemyLayer, truck.gameObject.layer);
@@ -175,8 +185,13 @@ namespace TheLastCounty
                 foreach (var e in men) if (e != null && e.IsAlive) closest = Mathf.Min(closest, Vector3.Distance(e.transform.position, truck.transform.position));
             }
             float lost = cond0 - truck.Condition;
+            var touched = new System.Text.StringBuilder();
+            foreach (var kv in Vehicle.DebugContacts) touched.Append(kv.Key).Append(" x").Append(kv.Value).Append("; ");
+            Vehicle.DebugContacts = null;
+            Debug.Log("TLC_SMOKE shelter baseline (nobody around) moved=" + baseMove.ToString("0.00") + "m turned=" + baseTurn.ToString("0.0") + "deg spin=" + baseSpin.ToString("0.00") + "rad/s | touched by: " + (touched.Length > 0 ? touched.ToString() : "nothing"));
             Debug.Log("TLC_SMOKE shelter truck lost=" + lost.ToString("0.0") + "% moved=" + worstMove.ToString("0.00") + "m turned=" + worstTurn.ToString("0.0") + "deg spin=" + worstSpin.ToString("0.00")
-                + "rad/s menClosest=" + closest.ToString("0.0") + "m men=" + men.Count + " hitboxesIgnoreTruck=" + ignored);
+                + "rad/s menClosest=" + closest.ToString("0.0") + "m men=" + men.Count + " hitboxesIgnoreTruck=" + ignored + " parkedHeld=" + truck.ParkedFrozen);
+            if (!truck.ParkedFrozen) Debug.LogError("TLC_SMOKE shelter: the parked truck was not held in place after settling");
             if (!ignored) Debug.LogError("TLC_SMOKE shelter: the gang's hitboxes still collide with the truck");
             if (lost > 0.5f) Debug.LogError("TLC_SMOKE shelter: the parked truck lost " + lost.ToString("0.0") + "% with men pressing against it");
             if (worstMove > 0.25f || worstTurn > 3f || worstSpin > 0.6f) Debug.LogError("TLC_SMOKE shelter: the parked truck was shoved or shook (moved " + worstMove.ToString("0.00") + " m, turned " + worstTurn.ToString("0.0") + "°, spin " + worstSpin.ToString("0.00") + " rad/s)");

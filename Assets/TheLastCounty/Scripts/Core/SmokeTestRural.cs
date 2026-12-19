@@ -135,7 +135,9 @@ namespace TheLastCounty
                 yield return GameWait(1.5f);
                 var riders = new List<RuralLife.Rider>(life.Riders);
                 var start = new Dictionary<RuralLife.Rider, Vector3>();
-                var trav0 = new Dictionary<RuralLife.Rider, float>();   // distance driven before the window (a car that waits through it at a stop has not moved)
+                var trav0 = new Dictionary<RuralLife.Rider, float>();
+                var atStop = new Dictionary<RuralLife.Rider, int>();   // samples spent waiting at a place (pumps, lots, truck stop: up to ~60 s)
+                int samples = 0;   // distance driven before the window (a car that waits through it at a stop has not moved)
                 var rolled = new Dictionary<RuralLife.Rider, float>(); var lastRoll = new Dictionary<RuralLife.Rider, float>(); var steered = new Dictionary<RuralLife.Rider, float>();
                 int toAsh = 0, toBw = 0, trucks = 0, rigged = 0, solid = 0, needRig = 0;
                 foreach (var r in riders)
@@ -156,8 +158,10 @@ namespace TheLastCounty
                 for (int k = 0; k < 180; k++)
                 {
                     yield return GameWait(0.5f);
+                    samples++;
                     foreach (var r in riders)
                     {
+                        if (r.wait > 0f && RuralLife.InDetour(r)) { atStop.TryGetValue(r, out int ws); atStop[r] = ws + 1; }
                         var w = r.go.GetComponent<CarWheels>();
                         if (w != null) { rolled[r] += Mathf.Abs(Mathf.DeltaAngle(lastRoll[r], w.Roll)); lastRoll[r] = w.Roll; steered[r] = Mathf.Max(steered[r], Mathf.Abs(w.Steer)); }
                         // on the road (or on its way into a place), never floating or sunk
@@ -170,24 +174,25 @@ namespace TheLastCounty
                     }
                     if (k >= 60 && life.DetoursStarted > det0 && life.StopsMade > stops0) break;
                 }
-                int movers = 0, rolling = 0, steering = 0;
+                int movers = 0, rolling = 0, steering = 0, parked = 0;
                 foreach (var r in riders)
                 {
                     float d = Vector3.Distance(r.go.transform.position, start[r]);
                     bool moved = d > 20f || r.travelled - trav0[r] > 20f;
                     if (moved) movers++;
+                    else if (atStop.TryGetValue(r, out int ws2) && ws2 >= samples - 2) parked++;   // stood at a place the whole window
                     if (moved && (r.go.GetComponent<CarWheels>() == null || rolled[r] > 360f)) rolling++;
                     if (steered[r] > 2f) steering++;
                     Debug.Log("TLC_SMOKE rural traffic " + r.type + " toAshford=" + life.TowardAshford(r) + " moved=" + (r.travelled - trav0[r]).ToString("0") + "m rolled=" + rolled[r].ToString("0") + "deg maxSteer=" + steered[r].ToString("0.0") + " at=" + r.go.transform.position.ToString("0"));
                 }
                 Debug.Log("TLC_SMOKE rural traffic riders=" + riders.Count + " reserve=" + life.ReserveCount + " toAshford=" + toAsh + " toBlackwood=" + toBw  + " trucks=" + trucks + " rigged=" + rigged + "/" + needRig + " solid=" + solid
-                    + " moved=" + movers + " rolling=" + rolling + " steering=" + steering + " detours=" + (life.DetoursStarted - det0) + " stops=" + (life.StopsMade - stops0) + " swaps=" + life.Swaps + " worstOffRoad=" + offLane.ToString("0.00"));
+                    + " moved=" + movers + " rolling=" + rolling + " steering=" + steering + " detours=" + (life.DetoursStarted - det0) + " stops=" + (life.StopsMade - stops0) + " swaps=" + life.Swaps + " unjams=" + life.Unjams + " parkedAtPlaces=" + parked + " windowSamples=" + samples + " worstOffRoad=" + offLane.ToString("0.00"));
                 if (riders.Count < 8) Debug.LogError("TLC_SMOKE rural: só " + riders.Count + " veículos na estrada do vale");
                 if (toAsh == 0 || toBw == 0) Debug.LogError("TLC_SMOKE rural: tráfego em um sentido só (" + toAsh + " / " + toBw + ")");
                 if (trucks == 0) Debug.LogError("TLC_SMOKE rural: nenhum caminhão no tráfego");
                 if (rigged < needRig) Debug.LogError("TLC_SMOKE rural: " + (needRig - rigged) + " veículo(s) sem rodas montadas (2 dianteiras)");
                 if (solid < riders.Count) Debug.LogError("TLC_SMOKE rural: veículo do vale sem colisor");
-                if (movers < riders.Count - 1) Debug.LogError("TLC_SMOKE rural: só " + movers + " de " + riders.Count + " veículos andaram");
+                if (movers + parked < riders.Count - 1) Debug.LogError("TLC_SMOKE rural: só " + movers + " de " + riders.Count + " veículos andaram (" + parked + " parados num estabelecimento a janela inteira)");
                 if (rolling < movers) Debug.LogError("TLC_SMOKE rural: " + (movers - rolling) + " veículo(s) andando com as rodas paradas");
                 if (steering == 0) Debug.LogError("TLC_SMOKE rural: nenhuma roda dianteira esterçou nas curvas do vale");
                 if (life.DetoursStarted == det0) Debug.LogError("TLC_SMOKE rural: nenhum veículo entrou em um posto, loja ou parada em 90 s");

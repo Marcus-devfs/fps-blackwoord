@@ -589,7 +589,7 @@ Pedido do usuário: "se vem o inimigo me atacar e eu me escondo perto da minha F
 - Batida com pessoa (inimigo, morador ou jogador) nunca abre janela de dano para a picape. O dano na pessoa continua.
 - Picape sem motorista e parada (menos de 0,5 s rodando a mais de 2 m/s) não sofre dano de batida: só algo movido por script consegue empurrá-la.
 - Teste novo `TruckShelterCheck`:
-  - Cenário: a picape estacionada na Rota 9, o jogador agachado ao lado e dois capangas investindo do outro lado por 12 s.
+  - Cenário: a picape estacionada na Rota 9, o jogador ao lado e dois capangas investindo do outro lado por 12 s.
   - O teste reprova se a picape perder mais de 0,5%, andar mais de 0,25 m, girar mais de 3° ou girar a mais de 0,6 rad/s.
   - Também reprova se as hitboxes ainda colidirem com a picape.
 
@@ -598,3 +598,13 @@ Pedido do usuário: "se vem o inimigo me atacar e eu me escondo perto da minha F
 - `SaveData.version`: 2 → 3. Um save v2 com menos de $1.000 é ajustado uma vez para $1.000 ao carregar, com o aviso "Saldo ajustado…". Quem tem mais não perde nada.
 - Saves v3 guardam o valor como está. O save do Capítulo 3 do usuário recebe o ajuste na primeira vez que for carregado.
 - Teste: um save v2 com $80 vira $1.000; um save v2 com $1.700 continua $1.700; o persistente v3 com $321 continua $321.
+
+### Ajustes depois do primeiro CI (`a92d34f`)
+- No Mac do `a92d34f`, a picape não perdeu nada de condição com os capangas encostados. Mesmo assim, foi deslocada 0,21 m e girou 6°.
+  - Mesmo parada, ela seguia como corpo físico livre, e qualquer coisa movida à mão podia empurrá-la, inclusive os moradores, que ficam na camada Default.
+  - **Correção:** parada, sem ninguém dentro e com as rodas no chão por 1 s, a picape fica presa no lugar (kinematic, `ParkedFrozen`). Ao entrar nela ou reposicioná-la (`PlaceAt`), volta a ser corpo livre.
+  - O teste mede antes uma linha de base sem ninguém por perto e registra todo colisor que encostar na picape (`Vehicle.DebugContacts`).
+- **Tráfego rural:**
+  - O teste passou a contar só a distância da janela, e assim apareceram 2 de 10 veículos sem andar. Os dois estavam parados no mesmo estacionamento, e as paradas duram até ~42 s (caminhões ~63 s), mais que a janela de 30 s do teste.
+  - O teste agora reconhece quem ficou a janela inteira parado num estabelecimento.
+  - Por segurança, dois veículos que se bloqueiam mutuamente por mais de 6 s saem do impasse: o que espera ignora os outros veículos por 4 s, mas continua respeitando o jogador e a picape. O log mostra `unjams=`.
