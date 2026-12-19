@@ -619,3 +619,12 @@ Pedido do usuário: "se vem o inimigo me atacar e eu me escondo perto da minha F
   - Os capangas não tocaram a picape. O único colisor que encostou nela foi o **jogador** (21 contatos): o capanga empurra o jogador contra a picape, o controlador do jogador entra nela, e a física a empurrou 10 m e girou 23°, sem perder condição.
   - A trava não ligou porque, depois de assentar, a picape desliza alguns cm/s sobre as rodas, e "2 cm em 1 s" nunca era cumprido.
   - Critério novo: sem motorista, abaixo de 0,15 m/s e 0,15 rad/s por 0,5 s, com chão embaixo. Presa assim, nem o jogador espremido contra ela a desloca.
+
+### Causa real da Ford empurrada (commit seguinte a `c6bf10b`)
+- `Vehicle.Update` tinha um "dorme longe / acorda perto": com o jogador a menos de 140 m, todo frame chamava
+  `SetKinematic(false)` se a Ford estivesse kinematic. Isso desfazia a trava de estacionamento (`SettleParked`) no
+  frame seguinte — por isso `parkedHeld=False` em todas as rodadas e a Ford empurrada pelo Harper (CC) quando os
+  bandidos o pressionavam contra ela (26 m / 178° no CI do Mac `c6bf10b`).
+- Agora o sono por distância é um estado próprio (`farAsleep`): voltar para perto só solta a Ford que foi posta para
+  dormir por estar longe; a Ford já travada estacionada continua travada. `SetKinematic` explícito (PlaceAt, Enter)
+  limpa o estado.

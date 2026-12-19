@@ -283,6 +283,7 @@ namespace TheLastCounty
         /// Getting in, or placing it anywhere, makes it a free body again.
         /// </summary>
         float restT;
+        bool farAsleep;   // kinematic only because the player is far away (Update)
         public bool ParkedFrozen => rb != null && rb.isKinematic && driver == null;
         /// <summary>Tests: why a parked truck is not held yet.</summary>
         public string ParkDebug => "kin=" + (rb != null && rb.isKinematic) + " driver=" + (driver != null) + " rest=" + restT.ToString("0.00") + "s sleeping=" + (rb != null && rb.IsSleeping())
@@ -307,6 +308,7 @@ namespace TheLastCounty
 
         void SetKinematic(bool k)
         {
+            farAsleep = false;
             if (k) { rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative; rb.isKinematic = true; }
             else { rb.isKinematic = false; rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic; }
         }
@@ -416,7 +418,12 @@ namespace TheLastCounty
             {
                 float d = (p.transform.position - transform.position).sqrMagnitude;
                 bool far = d > 140f * 140f;
-                if (far != rb.isKinematic) SetKinematic(far);
+                // the far sleep is its own state: before, coming near cleared ANY kinematic hold, so the parked hold
+                // (SettleParked) was undone every frame the player stood beside the truck, and a man shoving the player
+                // against it pushed it about. Coming back near now frees only a truck put to sleep for being far
+                // (a parked truck already held stays held)
+                if (far && !rb.isKinematic) { SetKinematic(true); farAsleep = true; }
+                else if (!far && farAsleep) SetKinematic(false);
             }
             DamageEffects();
             if (driver == null)
