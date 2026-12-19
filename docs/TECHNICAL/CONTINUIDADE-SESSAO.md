@@ -735,3 +735,77 @@ git -C hgw sparse-checkout set --no-cone /data/skins/<pele>.jpg /data/proxies/cl
 ```
 
 (não usar `git ls-tree -l` no clone parcial: ele baixa blob por blob e trava.)
+
+### M1 — demonstração mínima na Vila da Encruzilhada (2026-12-19)
+
+Escopo autorizado: uma moradora com rotina completa, um estabelecimento, uma compra, o consumo e o teste de
+salvar/carregar. Ashford e as outras regiões ficam para depois da aprovação desta demonstração.
+
+**Arquitetura implementada**
+
+- `Scripts/Life/People.cs` + `PeopleContent.cs`: cadastro com ids estáveis e modelo explícito. O elenco da
+  história (20 pessoas: Dorothy Hollis, elenco do C3) entra como **protegido**, só como dado: os scripts de capítulo
+  continuam criando e movendo essas pessoas, e o `LifeDirector` recusa rotina para elas. Moradora com rotina:
+  `irene_haskell` (Irene Haskell, cozinheira, modelo `vale_cook`).
+- `Scripts/Life/Places.cs` + `PlacesContent.cs`: `casa_haskell` (POI `casa_sul`) e `lanchonete_encruzilhada`
+  (POI `diner`, 06:00–15:00), resolvidos sobre os prédios que `RuralRegion.cs` já constrói (mesmas coordenadas
+  locais). `Places.Route` monta o caminho: de dentro da casa, pela entrada da casa, atravessa a Estrada do Vale uma
+  vez, segue pelo acostamento, cruza o pátio, entra pela porta da frente, contorna o balcão.
+- `Scripts/Life/Routines.cs`: rotina é **função pura do relógio** (`Resolve(pessoa, dia, hora)`), nada é simulado
+  longe do jogador nem salvo. O horário de saída é calculado pelo tamanho real do caminho (chega antes das 06:00).
+- `Scripts/Life/LifeDirector.cs`: criado no boot (passo "life", depois de "missions"), em qualquer capítulo; só
+  depende do vale. Bolha 120 m (entra) / 150 m (sai). Ao entrar na bolha ou com salto no relógio (dormir, carregar
+  save) a pessoa é posta onde a rotina manda; com o jogador por perto, ela **anda** o caminho todo. No trabalho fica
+  no balcão e de vez em quando vai ao fogão (volta se o jogador chega ao balcão). Em casa fica escondida (dentro).
+- `Scripts/Player/Shops.cs`: balcão da lanchonete (`StorySpot`). Fora do horário: "fechada"; no horário sem a
+  cozinheira: "não tem ninguém no balcão"; com ela: menu de compra (sanduíche $8, +35; torta $5, +20; até 4 de cada).
+- `Scripts/Player/Needs.cs`: saciedade 0–100 e bolsa de comida. Leve −4/h (padrão), Normal −8/h, Desligada.
+  Salto de mais de 1 h (sono) conta 25% e não baixa de 25. Nunca causa dano: abaixo de 40 o fôlego recupera a 80%,
+  abaixo de 15 a 60%. Tecla **G** come o item que melhor cobre a fome.
+- Save **v4**: campos novos opcionais (`needsMode`, `satiety`, `foodIds`, `foodCounts`). Arquivo antigo não tem os
+  campos: entra Leve, cheio, bolsa vazia, e aparece o aviso "Novidade nesta história: fome no modo Leve…". Um build
+  antigo continua lendo um save v4 (o JsonUtility ignora campos desconhecidos).
+
+**Alterações em sistemas existentes (aditivas, uma linha ou poucas cada)**
+
+| Arquivo | Mudança | Risco |
+|---|---|---|
+| `GameBootstrap.cs` | `Needs.ResetNewGame()` no boot; passo "life" não essencial (falha só registra) | baixo |
+| `SaveSystem.cs` | versão 4, 4 campos, `Needs.Export/Import`, aviso para save < 4 | baixo: campos com valor padrão |
+| `GameInput.cs` | `EatPressed` (G, tecla livre) | nenhum |
+| `PlayerController.cs` | recuperação do fôlego × `Needs.StaminaRegenFactor` (1 com fome desligada ou alimentado) | baixo |
+| `NpcCharacter.cs` | método novo `Face(yaw)` (virar sem pulo) | nenhum: não muda o que existia |
+| `UIScreens.cs` | botão "Fome" no menu de pausa; comida e saciedade no diário; G nos controles | baixo |
+| `WorldMapValley.cs`, `RuralRegion.cs` | nomes exibidos: "Casa Haskell", "Casa Oeste do Vale", entradas e caixas de correio | nenhum: ids iguais |
+| `SmokeTest.cs` | chama `LifeCheck` depois do `SleepCheck` | nenhum nos critérios existentes |
+| `SmokeTest.cs` (vigia) | tempo máximo padrão 1500 s → 1800 s (Mac: 1377 s com o passo novo) | nenhum: só encerra execução travada |
+
+Nada mudou em missões, diálogos da campanha, investigações, combate, veículos, recompensas, saldo inicial,
+Mercearia Hollis, Dorothy Hollis ou personagens protegidos. O NPC Casual Set 00 não é usado.
+
+**Teste automático (`SmokeTestLife.cs`, dentro do smoke test do Mac e do Linux, pasta de saves isolada)**: cadastros,
+tabela da rotina, caminhada de ida (casa → balcão) e de volta (balcão → casa) sem teleporte nem reposicionamento,
+balcão fechado antes das 06:00 e depois das 15:00, aberto com a Irene, compra (−$8, bolsa +1), consumo (50 → 85),
+regras da fome, save v4 e o mesmo save sem os campos novos (versão 3). No fim, relógio, saldo, fome e bolsa voltam
+ao que eram, para não afetar os testes seguintes.
+
+**Resultados do CI (commit `c9bf7d9`)**
+
+- Mac (run 50518131573, Apple Silicon): build ok, smoke `errors=0`, 1380 s (antes do M1: ~1225 s).
+  - Cadastros: 21 pessoas (20 protegidas), 1 com rotina. Caminho casa → balcão: 176 m, 21 pontos, ~68 s reais a pé.
+  - Turno calculado: acorda 03:38, sai 04:08, abre 06:00, fecha 15:00, em casa 16:52.
+  - Ida: saiu 04:08, chegou 05:43; volta: saiu 15:00, chegou 15:56. Nas duas, 0 teleportes, 0 reposicionamentos,
+    maior passo por quadro 0,72 m.
+  - Fome: Leve 98 e Normal 96 após 30 min, sono 25, fôlego 0,8/0,6/1. Save v4 ok; save antigo (v3) entra Leve,
+    100, bolsa vazia, 1 aviso, saldo igual.
+  - Captura `40_vida_balcao_irene.png` (artefato de capturas do run).
+- Primeira tentativa (`db07c5a`, run 50514348009) falhou no próprio teste: esperava 0,3 s entre definir a
+  saciedade em 63 e salvar, e a fome continuou caindo (62,96 gravado corretamente). Corrigido em `c0c913c`
+  comparando com o valor do instante do save (mesma tolerância 0,01).
+- Observação de escala de tempo: o relógio do jogo corre 42 s reais por hora à noite, então 176 m a pé valem ~1,6 h
+  de jogo; por isso a Irene sai às 04:08 para abrir às 06:00. É a mesma escala que o jogador tem a pé.
+- Mac `37533ba` (run 50525808665): `errors=0`, 1315 s; travessia C3 worstUpright 0,99.
+- Linux `37533ba` (run 50525806886): caminhão sem tombar (worstUpright 0,99; pior momento t=2,7 s, Semi a 13 m),
+  mas 1 erro diferente: "c3 travel: step of 3.2 m on route9 near (654.12, 31.35)" (amostragem da pista com um
+  veículo do tráfego por cima, a investigar) e 4590 s de 4800 s. Diagnóstico registrado à parte; veículos, física e
+  tráfego não foram alterados. M1 aprovado pelo usuário após teste no Mac.
