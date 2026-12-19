@@ -329,7 +329,11 @@ namespace TheLastCounty
             {
                 truck.SetState(10f, 100f);
                 truck.PlaceAt(WorldMap.Ground(new Vector2(pumps.position.x, pumps.position.z) + new Vector2(pumps.right.x, pumps.right.z) * 4f, 0.6f), pumps.eulerAngles.y);
+                Vector3 placed = truck.transform.position;
                 yield return Wait(0.6f);
+                float pumpD = Ext.FlatDistance(truck.transform.position, pumps.position);
+                Debug.Log("TLC_SMOKE upd pump truck placed=" + placed.ToString("0.0") + " now=" + truck.transform.position.ToString("0.0") + " pumps=" + pumps.position.ToString("0.0")
+                    + " flatDist=" + pumpD.ToString("0.0") + "m player=" + P.transform.position.ToString("0") + " " + truck.ParkDebug);
                 Economy.Money = 5;
                 var low = Economy.PumpEntries(pumps);
                 if (low.Count == 0 || low[0].enabled) Fail("pump lets a full tank be bought with $5");
@@ -338,7 +342,7 @@ namespace TheLastCounty
                 Economy.Money = 200;
                 var ok = Economy.PumpEntries(pumps);
                 int price = Mathf.CeilToInt(90f * Economy.FuelPricePerPct);
-                if (ok.Count == 0 || !ok[0].enabled) Fail("pump refuses a paying customer next to the truck");
+                if (ok.Count == 0 || !ok[0].enabled) Fail("pump refuses a paying customer next to the truck (truck " + Ext.FlatDistance(truck.transform.position, pumps.position).ToString("0.0") + " m from the pumps, at " + truck.transform.position.ToString("0.0") + ", fuel " + truck.Fuel.ToString("0") + ")");
                 else ok[0].buy();
                 Debug.Log("TLC_SMOKE upd pump fuel=" + truck.Fuel.ToString("0") + " money=" + Economy.Money + " (expected " + (200 - price) + ")");
                 if (truck.Fuel < 99.5f || Economy.Money != 200 - price) Fail("refuel failed (fuel " + truck.Fuel + ", money " + Economy.Money + ")");

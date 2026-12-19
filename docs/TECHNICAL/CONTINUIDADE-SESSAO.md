@@ -636,3 +636,8 @@ Pedido do usuário: "se vem o inimigo me atacar e eu me escondo perto da minha F
   30 rodadas anteriores sempre terminou dentro (z ≈ -3,6) e a geometria não mudou. Hipótese: um pedestre de Ashford
   parado na porta. O teste agora nomeia quem estiver no vão da porta (`station doorway people=`), espera até 30 s ele
   sair, e o critério da entrada continua o mesmo; se falhar de novo, a mensagem diz quem estava no caminho.
+- CI Mac `6c3e183`: delegacia aprovada (`doorway people=none`, entrou em z -3,74; a falha anterior foi passageira).
+  Abrigo, saldo, viagem e tráfego rural aprovados de novo. Novo erro, também inédito nas rodadas anteriores com a
+  mesma lógica da Ford: a bomba de Blackwood recusou abastecer porque a Ford, posta a 4 m dela, estava a mais de
+  10 m 0,6 s depois. O teste agora registra onde ela foi posta, onde está, a distância, o jogador e o estado da trava
+  (`upd pump truck placed=`), para achar a causa real em vez de afrouxar o critério.
