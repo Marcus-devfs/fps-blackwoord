@@ -271,6 +271,7 @@ namespace TheLastCounty
             float ride0 = truck.transform.position.y - WorldMap.RoadSurface(truck.transform.position.x, truck.transform.position.z);
             float t = 0f, minY = float.MaxValue, landRide = float.NaN, minRide = float.MaxValue, dist = 0f, worstUp = 1f, offRoad = 0f;
             bool crossed = false, inValley = false; float valleyIn = -1f, valleyOut = -1f;
+            string worstAt = "-", offRoadAt = "-";
             int li = 0, yields = 0, blockedBrakes = 0;
             Vector3 last = truck.transform.position;
             float realEnd = Time.realtimeSinceStartup + 1800f;   // the Linux software renderer drives the 4 km at ~0.3x real time
@@ -319,8 +320,18 @@ namespace TheLastCounty
                 float thr = truck.SpeedKmh > target + 6f ? -0.6f : truck.SpeedKmh > target ? 0f : 1f;
                 Vehicle.DebugDrive = new Vector2(steer, thr);
                 float ride = tp.y - WorldMap.RoadSurface(tp.x, tp.z);
-                if (Mathf.Abs(ride - ride0) > 1.5f) offRoad += Time.deltaTime;
-                worstUp = Mathf.Min(worstUp, Vector3.Dot(truck.transform.up, Vector3.up));
+                if (Mathf.Abs(ride - ride0) > 1.5f) { if (offRoad == 0f) offRoadAt = "t=" + t.ToString("0.0") + "s at " + tp.ToString("0") + " ride=" + ride.ToString("0.0"); offRoad += Time.deltaTime; }
+                float upNow = Vector3.Dot(truck.transform.up, Vector3.up);
+                if (upNow < worstUp)
+                {
+                    // where it happened, for a run that tips: the speed, the frame time and the nearest valley car
+                    string near = "-"; float nd = float.MaxValue;
+                    if (RuralLife.I != null)
+                        foreach (var rd in RuralLife.I.Riders)
+                            if (rd.go != null && rd.go.activeSelf) { float dd = Vector3.Distance(rd.go.transform.position, tp); if (dd < nd) { nd = dd; near = rd.type + " " + dd.ToString("0.0") + "m"; } }
+                    worstAt = "t=" + t.ToString("0.0") + "s at " + tp.ToString("0") + " v=" + truck.SpeedKmh.ToString("0") + "km/h dt=" + Time.deltaTime.ToString("0.000") + " ride=" + ride.ToString("0.0") + " nearestCar=" + near;
+                }
+                worstUp = Mathf.Min(worstUp, upNow);
                 bool v = WorldMap.InValley(tp);
                 if (v && !inValley && valleyIn < 0f) valleyIn = t;
                 if (!v && inValley) valleyOut = t;
@@ -357,6 +368,7 @@ namespace TheLastCounty
             Debug.Log("TLC_SMOKE c3 travel truck crossed=" + crossed + " t=" + t.ToString("0.0") + "s dist=" + dist.ToString("0") + "m avg=" + avgKmh.ToString("0") + "km/h valley=" + valleyIn.ToString("0") + ".." + valleyOut.ToString("0") + "s yields=" + yields + " brakes=" + blockedBrakes + " eastTurnsHidden=" + (RuralLife.I != null ? RuralLife.I.EastTurnsHidden : -1)
                 + " end=" + end + " minYOnBridge=" + minY.ToString("0.0") + " river=" + river.ToString("0.0") + " upright=" + up.ToString("0.00") + " worstUpright=" + worstUp.ToString("0.00") + " offRoadS=" + offRoad.ToString("0.0")
                 + " rideLand=" + landRide.ToString("0.00") + " rideBridge=" + minRide.ToString("0.00"));
+            Debug.Log("TLC_SMOKE c3 travel worst upright " + worstAt + " | first off road " + offRoadAt);
             Debug.Log("TLC_SMOKE c3 trip blackwood_ashford km=" + (tripM / 1000f).ToString("0.0") + " min=" + (tripS / 60f).ToString("0.0") + " (Route 9 " + (before / 1000f).ToString("0.0") + " km + vale " + (dist / 1000f).ToString("0.0") + " km + Ashford " + (after / 1000f).ToString("0.0") + " km)");
             float fuelUsed = 100f - truck.Fuel;
             Debug.Log("TLC_SMOKE c3 trip fuel used=" + fuelUsed.ToString("0.0") + "% of a tank (story left " + fuelBefore.ToString("0.0") + "%)");

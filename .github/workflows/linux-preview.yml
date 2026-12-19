@@ -77,7 +77,7 @@ jobs:
             -tlcSmokeTest ${{ inputs.hands && '-tlcHandsLab' || '' }} ${{ inputs.enemies && '-tlcEnemyLab' || '' }} -tlcShots "$PWD/shots" -tlcSmokeTimeout 4800 -logFile "$PWD/smoke-linux.log" || echo "saída: $?"
           grep "TLC_SMOKE" smoke-linux.log | grep -v "TLC_SMOKE near" | tail -40 || true
           echo "---- diagnóstico (veículos, viagem, expansão, luzes, saves)"
-          grep -E "TLC_SMOKE (c3 travel|traffic (body|wheels|night|cars)|upd crash|upd push|expansion|lights|saves? )" smoke-linux.log | cut -c1-400 || true
+          grep -E "TLC_SMOKE (c3 travel|traffic (body|wheels|night|cars)|upd crash|upd push|expansion|lights|saves? |life |truck damage )" smoke-linux.log | cut -c1-400 || true
           echo "---- todos os erros"
           grep -E "TLC_SMOKE_ERROR|TLC_SMOKE_RESULT" smoke-linux.log || true
           grep -n "GL_RENDERER\|Renderer:\|OpenGL" smoke-linux.log | head -5 || true
