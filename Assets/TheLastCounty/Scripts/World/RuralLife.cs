@@ -356,7 +356,9 @@ namespace TheLastCounty
             }
             else pos += dir / dist * step;
             if (dist > 0.2f) c.yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
-            if (skip < 10) pos.y = WorldMap.RoadSurface(pos.x, pos.z) + 0.1f;
+            // always on the road surface: far cars (skip 10) used to keep the straight line between two loop points,
+            // up to ~0.6 m above or into a hilly road (one height lookup every 10 frames is cheap)
+            pos.y = WorldMap.RoadSurface(pos.x, pos.z) + 0.1f;
             c.go.transform.position = pos;
             float pitch = skip == 1 ? Pitch(pos, c.yaw, c.length) : 0f;
             c.go.transform.rotation = skip == 1 ? Quaternion.Slerp(c.go.transform.rotation, Quaternion.Euler(pitch, c.yaw, 0f), dt * 3f) : Quaternion.Euler(pitch, c.yaw, 0f);

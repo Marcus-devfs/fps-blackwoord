@@ -628,3 +628,6 @@ Pedido do usuário: "se vem o inimigo me atacar e eu me escondo perto da minha F
 - Agora o sono por distância é um estado próprio (`farAsleep`): voltar para perto só solta a Ford que foi posta para
   dormir por estar longe; a Ford já travada estacionada continua travada. `SetKinematic` explícito (PlaceAt, Enter)
   limpa o estado.
+- CI Mac `0bf5bc8`: abrigo aprovado (`moved=0.00m turned=0.0deg spin=0.00 parkedHeld=True`, perda 0,0%); saldo e
+  viagem do C3 aprovados. Único erro: carro do vale 0,64 m fora da superfície em (530, -130), a ~915 m do observador.
+  Causa: o LOD mais distante (`skip 10`) não acertava a altura à estrada. Agora a altura é sempre a da superfície.
