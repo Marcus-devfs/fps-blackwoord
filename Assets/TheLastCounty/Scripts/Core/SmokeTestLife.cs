@@ -123,16 +123,19 @@ namespace TheLastCounty
             // ---- 7. save and load (version 4), and a story saved before hunger existed
             Needs.Mode = HungerMode.Normal; Needs.Satiety = 63f; Needs.Add(Food.Pie.id, 2);
             yield return Wait(0.3f);
+            // hunger keeps draining while the clock runs (Normal: 8 per game hour), so compare with the value at the
+            // moment of saving, not with the 63 set a few frames ago
+            float savedSat = Needs.Satiety;
             SaveSystem.SaveNow(true);
             var d = SaveSystem.ReadFile();
             if (d == null) { LifeFail("save não escrito"); }
             else
             {
-                bool fields = d.version == 4 && d.needsMode == 2 && Mathf.Abs(d.satiety - 63f) < 0.01f && d.foodIds.Count == 1 && d.foodIds[0] == Food.Pie.id && d.foodCounts[0] == 2;
-                if (!fields) LifeFail("save v4: version=" + d.version + " modo=" + d.needsMode + " saciedade=" + d.satiety + " comida=" + string.Join(",", d.foodIds));
+                bool fields = d.version == 4 && d.needsMode == 2 && Mathf.Abs(d.satiety - savedSat) < 0.01f && d.foodIds.Count == 1 && d.foodIds[0] == Food.Pie.id && d.foodCounts[0] == 2;
+                if (!fields) LifeFail("save v4: version=" + d.version + " modo=" + d.needsMode + " saciedade=" + d.satiety + "/" + savedSat + " comida=" + string.Join(",", d.foodIds));
                 Needs.ResetNewGame();
                 SaveSystem.Apply(d);
-                if (Needs.Mode != HungerMode.Normal || Mathf.Abs(Needs.Satiety - 63f) > 0.01f || Needs.Count(Food.Pie.id) != 2)
+                if (Needs.Mode != HungerMode.Normal || Mathf.Abs(Needs.Satiety - savedSat) > 0.01f || Needs.Count(Food.Pie.id) != 2)
                     LifeFail("carregar v4: modo=" + Needs.Mode + " saciedade=" + Needs.Satiety + " torta=" + Needs.Count(Food.Pie.id));
                 // the same story as an older build wrote it: no needs fields, version 3
                 string json = JsonUtility.ToJson(d);
