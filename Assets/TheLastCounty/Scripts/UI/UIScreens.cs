@@ -103,6 +103,8 @@ namespace TheLastCounty
             UIB.MakeSlider(pause, "Efeitos", new Vector2(0.5f, 0.5f), new Vector2(320, y - 230), 0f, 1f, AudioManager.SfxVolume, v => { AudioManager.SfxVolume = v; PlayerPrefs.SetFloat("sfx", v); });
             invertBtn = UIB.Btn(pause, InvertLabel(), new Vector2(0.5f, 0.5f), new Vector2(320, y - 300), new Vector2(620, 50), () => { GameInput.InvertY = !GameInput.InvertY; PlayerPrefs.SetInt("invert", GameInput.InvertY ? 1 : 0); UIB.SetLabel(invertBtn, InvertLabel()); }, 22);
             gfxBtn = UIB.Btn(pause, GfxLabel(), new Vector2(0.5f, 0.5f), new Vector2(320, y - 370), new Vector2(620, 50), () => { GraphicsQuality.Cycle(); UIB.SetLabel(gfxBtn, GfxLabel()); }, 22);
+            // hunger belongs to the open story (saved with it): Light by default, Normal or Off on request
+            hungerBtn = UIB.Btn(pause, Needs.ModeLabel, new Vector2(0.5f, 0.5f), new Vector2(320, y - 440), new Vector2(620, 50), () => { Needs.CycleMode(); UIB.SetLabel(hungerBtn, Needs.ModeLabel); SaveSystem.RequestAutosave(); }, 22);
             var ph = UIB.Txt(pause, "Controls", ControlsText(), 19, new Color(0.75f, 0.72f, 0.66f), TextAnchor.UpperCenter);
             UIB.Place(ph.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 60), new Vector2(1500, 120));
             pause.gameObject.SetActive(false);
@@ -175,7 +177,7 @@ namespace TheLastCounty
             var ctext = UIB.Txt(controlsPanel, "Text",
                 "<b><color=#dcb873>CONTROLES</color></b>\n\n" +
                 "WASD — mover · Mouse — olhar\nShift — correr · Ctrl / C — agachar\nEspaço — pular · E — interagir\nF — lanterna · Q — sacar / guardar arma\n1 / 2 / 3 ou roda — escolher arma\n" +
-                "Botão esquerdo — atirar · Botão direito — mirar\nR — recarregar · V — corpo a corpo\nH — kit médico · Tab / I — diário\nEsc — pausa (salvar / carregar)\n\n" +
+                "Botão esquerdo — atirar · Botão direito — mirar\nR — recarregar · V — corpo a corpo\nH — kit médico · G — comer · Tab / I — diário\nEsc — pausa (salvar / carregar)\n\n" +
                 "<b><color=#dcb873>CAMINHONETE</color></b>\nW / S — acelerar, frear e ré · A / D — direção\nEspaço — freio de mão · F — faróis\nV — câmera 1ª/3ª pessoa · E — sair",
                 22, new Color(0.92f, 0.9f, 0.84f), TextAnchor.UpperLeft);
             UIB.Stretch(ctext.rectTransform, 40, 30, 30, 30);
@@ -217,7 +219,7 @@ namespace TheLastCounty
             if (invertBtn != null) UIB.SetLabel(invertBtn, InvertLabel());
         }
 
-        Button gfxBtn;
+        Button gfxBtn, hungerBtn;
 
         static string GfxLabel() => "Qualidade gráfica: " + GraphicsQuality.Names[GraphicsQuality.Level] + "  (clique para trocar)";
 
@@ -229,7 +231,7 @@ namespace TheLastCounty
         }
         static string ControlsText() =>
             "WASD mover · Shift correr · Ctrl agachar · Espaço pular · E interagir · F lanterna · Q sacar/guardar arma · 1/2/3 escolher arma · Botão esq. atirar · Botão dir. mirar\n" +
-            "R recarregar · V corpo a corpo · H kit médico · Tab diário · Esc pausa  —  Na caminhonete: W/S acelerar/frear · A/D direção · Espaço freio de mão · F faróis · V câmera · E sair";
+            "R recarregar · V corpo a corpo · H kit médico · G comer · Tab diário · Esc pausa  —  Na caminhonete: W/S acelerar/frear · A/D direção · Espaço freio de mão · F faróis · V câmera · E sair";
 
         RectTransform Column(RectTransform parent, string header, float x)
         {
@@ -306,7 +308,7 @@ namespace TheLastCounty
             }
         }
 
-        public void ShowPause(bool v) { pause.gameObject.SetActive(v); }
+        public void ShowPause(bool v) { pause.gameObject.SetActive(v); if (v && hungerBtn != null) UIB.SetLabel(hungerBtn, Needs.ModeLabel); }
 
         public void ShowDeath(bool v) { death.gameObject.SetActive(v); }
 
@@ -391,6 +393,8 @@ namespace TheLastCounty
                 sb.Append("<b>Dinheiro:</b> <color=#c9b27a>$").Append(Economy.Money).Append("</color>\n");
                 if (Vehicle.PlayerTruck != null) sb.Append("<b>Caminhonete:</b> combustível ").Append(Mathf.CeilToInt(Vehicle.PlayerTruck.Fuel)).Append("%   ·   estado ").Append(Mathf.CeilToInt(Vehicle.PlayerTruck.Condition)).Append("%\n");
                 sb.Append("<b>Kits médicos:</b> ").Append(p.Inv.Medkits).Append("   <color=#9a9284>(H para usar)</color>\n");
+                sb.Append("<b>Comida:</b> ").Append(Needs.BagText()).Append("   <color=#9a9284>(G para comer)</color>\n");
+                sb.Append("<b>").Append(Needs.StatusText()).Append("</b>   <color=#9a9284>(fome: ").Append(Needs.ModeName(Needs.Mode)).Append(")</color>\n");
                 sb.Append("<b>Lanterna</b>   <color=#9a9284>(F)</color>\n\n");
                 if (p.Inv.Items.Count == 0) sb.Append("<color=#6d675e>Nenhum item especial.</color>");
                 foreach (var it in p.Inv.Items)

@@ -146,6 +146,9 @@ namespace TheLastCounty
             transform.rotation = Quaternion.Euler(0, yaw, 0);
         }
 
+        /// <summary>Turns (eased, no snap) to a resting heading and keeps it after conversations.</summary>
+        public void Face(float newYaw) { targetYaw = homeYaw = newYaw; homeT = 0f; }
+
         /// <summary>Simple straight-line walk (used for short scripted moves).</summary>
         public void WalkTo(Vector3 pos, Action arrive = null)
         {

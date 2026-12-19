@@ -190,7 +190,7 @@ namespace TheLastCounty
             Vector2 mv = canAct ? GameInput.Move : Vector2.zero;
             bool wantSprint = canAct && GameInput.SprintHeld && mv.y > 0.1f && !IsCrouching && !IsAiming && (Weapons == null || Weapons.Current == null || !Weapons.Current.Reloading);
             IsSprinting = wantSprint && stamina > 0.05f;
-            stamina = Mathf.Clamp01(stamina + (IsSprinting ? -dt / 7f : dt / 5f));
+            stamina = Mathf.Clamp01(stamina + (IsSprinting ? -dt / 7f : dt / 5f * Needs.StaminaRegenFactor));   // hunger only slows the recovery (factor 1 when fed or off)
             float speed = IsCrouching ? crouchSpeed : (IsSprinting ? runSpeed : walkSpeed);
             if (IsAiming) speed *= 0.6f;
             Vector3 wish = (transform.right * mv.x + transform.forward * mv.y) * speed;

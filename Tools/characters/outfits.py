@@ -121,3 +121,9 @@ SKIN.update({
     'ash_clerk': ('young_asian_male', (0.80, 0.66, 0.52)), 'ash_traveler': ('young_caucasian_female2', (0.70, 0.52, 0.40)),
     'ash_postman': ('young_caucasian_male2', (0.78, 0.60, 0.50)),
 })
+
+# ---- Fase 3 (M1): Vila da Encruzilhada. Irene Haskell, cook at the Lanchonete Encruzilhada (Vale do Cedro)
+OUTFITS.update({
+    'vale_cook': dict(base='martha', eyes='eye_brown', clothes=[('female_casualsuit01', ((0.84, 0.82, 0.76), None)), ('shoes05',)], hair='ponytail01', hair_col=(0.20, 0.14, 0.10), brows='eyebrow006'),
+})
+SKIN.update({'vale_cook': ('middleage_asian_female', (0.80, 0.66, 0.54))})

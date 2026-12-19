@@ -84,6 +84,7 @@ namespace TheLastCounty
             yield return CombatCheck();
             yield return TruckShelterCheck();
             yield return SleepCheck();
+            yield return LifeCheck(shots);
             SaveRoundTrip("intro");
             yield return Wait(1f);
 

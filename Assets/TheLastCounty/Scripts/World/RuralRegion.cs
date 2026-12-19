@@ -451,7 +451,7 @@ namespace TheLastCounty
                     Props.Barrel(y, new Vector3(1.5f, 0f, -2f));
                     y.Finish();
                     Props.Car(parent, PG(p, -7f, -6f), p.yaw + 10f, w ? WM.CarWhite : WM.CarBlue, false, w, true);
-                    Mailbox(p, parent, w ? "Pruitt" : "Whitlock");
+                    Mailbox(p, parent, w ? "Nº 41" : "Haskell");   // display names only (Fase 3): no tie to the story's Pruitt or Whitlock families
                     break;
                 }
                 case "posto":

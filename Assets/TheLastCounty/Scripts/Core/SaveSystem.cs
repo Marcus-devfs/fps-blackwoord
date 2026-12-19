@@ -13,7 +13,7 @@ namespace TheLastCounty
     [Serializable]
     public class SaveData
     {
-        public int version = 3;   // 2: money + truck fuel/condition (v1 saves get back-pay, full tank); 3: starting money raised to $1000
+        public int version = 4;   // 2: money + truck fuel/condition (v1 saves get back-pay, full tank); 3: starting money raised to $1000; 4: hunger and food bag
         public string savedAt, missionTitle, objective;
         public float playTime; public int deaths, difficulty;
         // story
@@ -37,6 +37,10 @@ namespace TheLastCounty
         public bool hasTruck; public Vector3 truckPos; public float truckYaw;
         public int money; public float truckFuel = 100f, truckCondition = 100f;
         public List<string> consumed = new List<string>();
+        // needs (version 4). Older files lack these fields and keep the defaults: Light hunger, full, empty bag.
+        public int needsMode = 1; public float satiety = 100f;
+        public List<string> foodIds = new List<string>();
+        public List<int> foodCounts = new List<int>();
     }
 
     /// <summary>One saved story. Slot 1 is the original thelastcounty_save.json and is never renamed.</summary>
@@ -354,6 +358,10 @@ namespace TheLastCounty
 
         // ------------------------------------------------------------------ capture
 
+        /// <summary>Tests: how many times the hunger notice for an old save was shown.</summary>
+        public static int OldSaveNotices;
+        public const string OldSaveHungerNotice = "Novidade nesta história: fome no modo Leve. Coma na Lanchonete Encruzilhada (G para comer). Mude ou desligue em Pausa > Opções.";
+
         public static SaveData Capture()
         {
             var d = new SaveData();
@@ -384,6 +392,7 @@ namespace TheLastCounty
             if (truck != null) { d.hasTruck = true; d.truckPos = truck.transform.position; d.truckYaw = truck.transform.eulerAngles.y; }
             d.money = Economy.Money;
             if (truck != null) { d.truckFuel = truck.Fuel; d.truckCondition = truck.Condition; }
+            Needs.Export(d);
 
             foreach (var kv in keys)
             {
@@ -447,6 +456,7 @@ namespace TheLastCounty
                     Economy.Money = Economy.StartMoney;
                     UIManager.I?.Notify("Saldo ajustado para " + Economy.Fmt(Economy.StartMoney) + " (novo valor inicial)");
                 }
+                Needs.Import(d);
             }
             finally
             {
@@ -455,6 +465,8 @@ namespace TheLastCounty
                 AudioManager.MuteStings = false;
             }
             UIManager.I?.ObjectiveChanged();
+            // a story from before hunger existed: it starts in Light mode, and the player is told (never silently)
+            if (d.version < 4) { OldSaveNotices++; UIManager.I?.Notify(OldSaveHungerNotice); UIManager.I?.Thought(OldSaveHungerNotice, 7f); }
             if (I != null) { I.timer = 0f; I.pending = false; }
         }
     }

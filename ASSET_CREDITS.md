@@ -112,3 +112,9 @@ Estes arquivos foram importados antes da Etapa 8 e estão no git, que é públic
 - Rigged Characters Sampler (outdoor man, rugged man, police officer): o README proíbe "resell or redistribute the raw model files".
 
 Nada foi apagado. A decisão é do dono do projeto: tornar o repositório privado, mover esses pacotes para `LocalOnly` (fora do git) ou mantê-los assumindo o risco.
+
+## Fase 3 (M1): Vila da Encruzilhada
+
+| O quê | Origem | Licença | Observação |
+|---|---|---|---|
+| Irene Haskell, cozinheira da Lanchonete Encruzilhada (`vale_cook`) | Corpo [MakeHuman](https://github.com/makehumancommunity/makehuman) (base `martha` já do jogo), roupa `female_casualsuit01`, sapato `shoes05`, cabelo `ponytail01`, sobrancelha `eyebrow006` e pele `middleage_asian_female` do espelho [HumanGenWeb](https://github.com/NastyFFM/HumanGenWeb) (`data/`, assets de sistema do MakeHuman), animações CMU já usadas pelo jogo | CC0 1.0 (MakeHuman), uso livre (CMU) | Gerada pelo pipeline do jogo (`Tools/characters/build_characters.py`, entrada `vale_cook` em `outfits.py`), validado no M0. Nenhum asset do NPC Casual Set 00 foi usado |

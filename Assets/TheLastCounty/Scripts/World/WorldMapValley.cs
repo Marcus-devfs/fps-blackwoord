@@ -316,25 +316,25 @@ namespace TheLastCounty
             // ---- places along the road (side +1: left of the J1 -> J2 direction)
             AddPoi("mirante", "Mirante do Vale do Cedro", new Vector2(300, -735), 1, 26f, 17f);
             AddPoi("miller", "Fazenda Miller", new Vector2(120, -830), -1, 62f, 30f);
-            AddPoi("casa_oeste", "Casa dos Pruitt", new Vector2(-30, -985), -1, 34f, 12f);
+            AddPoi("casa_oeste", "Casa Oeste do Vale", new Vector2(-30, -985), -1, 34f, 12f);
             AddPoi("posto", "Posto Cedro", new Vector2(390, -1033), 1, 26f, 20f);
             AddPoi("loja", "Mercadinho Cedro (conveniência)", new Vector2(432, -1041), -1, 25f, 15f);
             AddPoi("diner", "Lanchonete Encruzilhada", new Vector2(540, -1067), 1, 26f, 18f);
             AddPoi("oficina", "Oficina Rural do Dutch", new Vector2(655, -1087), -1, 26f, 17f);
-            AddPoi("casa_sul", "Casa dos Whitlock", new Vector2(478, -1050), -1, 70f, 12f);
+            AddPoi("casa_sul", "Casa Haskell", new Vector2(478, -1050), -1, 70f, 12f);
             AddPoi("dawson", "Fazenda Dawson", new Vector2(860, -1030), 1, 64f, 30f);
             AddPoi("cabana", "Cabana do Hollis Velho", new Vector2(1030, -920), -1, 92f, 11f);
             AddPoi("caminhoes", "Parada de Caminhões do Vale", new Vector2(790, -760), 1, 34f, 28f);
             AddPoi("prainha", "Prainha do Rio Ash", new Vector2(650, -180), -1, 15f, 8f);
             AddPoi("lagoa", "Lagoa do Cedro", Ponds[0].c, 0, 0f, 26f);
 
-            // side roads: farm drives, the trail into the east woods, the drive down to the Whitlock house
+            // side roads: farm drives, the trail into the east woods, the drive down to the Haskell house
             var miller = PoiById("miller"); var dawson = PoiById("dawson"); var cab = PoiById("cabana"); var cs = PoiById("casa_sul"); var cw = PoiById("casa_oeste");
             Roads.Add(new Road("Entrada da Fazenda Miller", 5f, false, miller.roadPt, Vector2.Lerp(miller.roadPt, miller.pos, 0.55f), miller.Local(0f, -16f)));
             Roads.Add(new Road("Entrada da Fazenda Dawson", 5f, false, dawson.roadPt, Vector2.Lerp(dawson.roadPt, dawson.pos, 0.55f), dawson.Local(0f, -16f)));
             Roads.Add(new Road("Trilha da Mata do Cedro", 4.2f, false, cab.roadPt, Vector2.Lerp(cab.roadPt, cab.pos, 0.4f) + new Vector2(0f, -10f), Vector2.Lerp(cab.roadPt, cab.pos, 0.75f), cab.Local(0f, -9f)));
-            Roads.Add(new Road("Entrada dos Whitlock", 4.2f, false, cs.roadPt, Vector2.Lerp(cs.roadPt, cs.pos, 0.5f) + new Vector2(6f, 0f), cs.Local(0f, -8f)));
-            Roads.Add(new Road("Entrada dos Pruitt", 4.2f, false, cw.roadPt, cw.Local(0f, -8f)));
+            Roads.Add(new Road("Entrada da Casa Haskell", 4.2f, false, cs.roadPt, Vector2.Lerp(cs.roadPt, cs.pos, 0.5f) + new Vector2(6f, 0f), cs.Local(0f, -8f)));
+            Roads.Add(new Road("Entrada da Casa Oeste", 4.2f, false, cw.roadPt, cw.Local(0f, -8f)));
 
             // flattened lots
             foreach (var p in Pois)
