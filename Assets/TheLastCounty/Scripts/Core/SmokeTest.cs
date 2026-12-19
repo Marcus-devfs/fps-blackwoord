@@ -570,11 +570,12 @@ namespace TheLastCounty
 
         class SmokeWatchdog : MonoBehaviour
         {
-            // real seconds for the whole run; the Linux preview renders in software (llvmpipe) and passes a longer one
+            // real seconds for the whole run; the Linux preview renders in software (llvmpipe) and passes a longer one.
+            // Mac: ~1225 s before the Fase 3 life check, ~1380 s with it (two real walks of the cook), hence 1800.
             float timeout = -1f;
             void Update()
             {
-                if (timeout < 0f) timeout = float.TryParse(Arg("-tlcSmokeTimeout"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float t) && t > 60f ? t : 1500f;
+                if (timeout < 0f) timeout = float.TryParse(Arg("-tlcSmokeTimeout"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float t) && t > 60f ? t : 1800f;
                 if (Time.realtimeSinceStartup - startTime > timeout) { enabled = false; Finish("timeout"); }
             }
         }
