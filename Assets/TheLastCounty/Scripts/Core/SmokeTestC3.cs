@@ -69,7 +69,7 @@ namespace TheLastCounty
                     brandt.TakeDamage(new DamageInfo { amount = brandt.maxHealth * 0.75f, point = brandt.transform.position + Vector3.up, direction = Vector3.forward, source = PlayerController.I.gameObject });
                     yield return Wait(1f);
                     bool ok = GameEvents.Has("brandt_surrendering");
-                    Debug.Log("TLC_SMOKE c3 brandt hp=" + (brandt != null ? brandt.health.ToString("0") : "gone") + " surrendered=" + ok);
+                    Debug.Log("TLC_SMOKE c3 brandt hp=" + (brandt != null ? brandt.health.ToString("0") : "gone") + " surrendered=" + ok + " deaths=" + (GameManager.I != null ? GameManager.I.Deaths : -1) + " state=" + (GameManager.I != null ? GameManager.I.State.ToString() : "-"));
                     if (!ok) Debug.LogError("TLC_SMOKE c3 brandt did not surrender");
                 }
             }

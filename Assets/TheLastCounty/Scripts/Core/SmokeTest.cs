@@ -573,9 +573,19 @@ namespace TheLastCounty
         {
             // real seconds for the whole run; the Linux preview renders in software (llvmpipe) and passes a longer one.
             // Mac: ~1225 s before the Fase 3 life check, ~1380 s with it (two real walks of the cook), hence 1800.
-            float timeout = -1f;
+            float timeout = -1f; int deaths = -1;
             void Update()
             {
+                // the run plays with damage off (Start sets it), but SaveSystem.Apply restores the saved difficulty and with it
+                // the damage multiplier: every save / load round trip of the checks turned damage back on for the rest of the
+                // run, and a death respawns the enemies with full health in the middle of a check. Keep it off.
+                var gm = GameManager.I;
+                if (gm != null)
+                {
+                    if (gm.DamageTakenMultiplier != 0f) gm.DamageTakenMultiplier = 0f;
+                    if (deaths >= 0 && gm.Deaths > deaths && gm.State == GameState.Dead) Debug.Log("TLC_SMOKE note: player died (deaths " + deaths + " -> " + gm.Deaths + ")");
+                    deaths = gm.Deaths;
+                }
                 if (timeout < 0f) timeout = float.TryParse(Arg("-tlcSmokeTimeout"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float t) && t > 60f ? t : 1800f;
                 if (Time.realtimeSinceStartup - startTime > timeout) { enabled = false; Finish("timeout"); }
             }

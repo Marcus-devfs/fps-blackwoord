@@ -447,7 +447,7 @@ namespace TheLastCounty
                 float x, z;
                 if (pl.id.StartsWith("casa_maple_n")) { x = MapleNorth[int.Parse(pl.id.Substring(12)) - 1]; z = -20f; }
                 else if (pl.id.StartsWith("casa_maple_s")) { x = MapleSouth[int.Parse(pl.id.Substring(12)) - 1]; z = -48f; }
-                else { x = Oak[int.Parse(pl.id.Substring(8)) - 1]; z = 77f; }
+                else { x = Oak[int.Parse(pl.id.Substring(9)) - 1]; z = 77f; }
                 var t = Expansion(refs, x, z);
                 if (t == null) return false;
                 var b = new Bld { t = t };
