@@ -809,3 +809,60 @@ ao que eram, para não afetar os testes seguintes.
   mas 1 erro diferente: "c3 travel: step of 3.2 m on route9 near (654.12, 31.35)" (amostragem da pista com um
   veículo do tráfego por cima, a investigar) e 4590 s de 4800 s. Diagnóstico registrado à parte; veículos, física e
   tráfego não foram alterados. M1 aprovado pelo usuário após teste no Mac.
+
+### Condado Vivo (2026-12-19/20)
+
+Entrega integrada pedida depois da aprovação do M1. Mesma arquitetura (People, Places, Routines, LifeDirector);
+nenhuma mudança em campanha, missões, diálogos, investigações, combate, veículos, física, tráfego, recompensas ou
+saldo inicial. Save continua v4 (as rotinas são função do relógio; nada novo é gravado). NPC Casual Set 00 não usado.
+
+**Alimentação e interface**
+- Barra compacta de fome no HUD, logo abaixo da vida: ALIMENTADO / COM FOME (< 40) / FAMINTO (< 15, pisca),
+  com "[G]"; some com a fome desligada.
+- G abre uma janela pequena com a comida da bolsa (quantidade e saciedade de cada item); um clique come um.
+  G não come mais o primeiro item automaticamente. O diário mantém o botão "Comer…".
+- 13 alimentos (ids de texto livre, compatíveis com o save v4).
+
+**Irene**: na volta, entra pela porta da frente, fecha a porta e só então é desativada (sem sumir na calçada).
+
+**Moradores** (`PeopleContent.cs`): os 20 protegidos continuam sem rotina (o teste confere). Rotinas por paradas
+(dias pares e ímpares), com ida ao trabalho, almoço, visitas a estabelecimentos e volta para casa:
+- Ashford, 16 civis: 7 moradores (Hal, Rudy, Darlene, Ned, Ivy, Marcus, Betty) e os 9 trabalhadores que antes
+  andavam pelo `AshfordLife` (Frank, Roy, Owen, Andre, Loretta, Claire, Mel, Hector, Carol), agora com casa, horário
+  e rotina no LifeDirector. Modelos antigos preservados; 4 modelos novos para quem repetia corpo.
+- Lanchonete Rota 9: Joyce Mabry (manhã) e Wes Corbin (noite), quartos do motel.
+- Vale: Roscoe Pratt e Gil Navarro (Posto Cedro, dois turnos), Nell Carver (Mercadinho Cedro), Dutch Kessler
+  (Oficina do Dutch). Irene não foi duplicada.
+- Ashford fica ativa enquanto o jogador está em Ashford; o vale usa a bolha de 120/150 m. Limite de 30 visíveis.
+- Calçadas de Ashford geradas no boot (`Walkways.cs`): nós ao longo das ruas, travessias, Dijkstra com heap e cache.
+
+**Estabelecimentos** (`PlacesContent.cs`, `Shops.cs`): balcão com horário, atendente e cardápio.
+| Local | Horário | Atende | Cardápio |
+|---|---|---|---|
+| Copper Kettle | 24 h | Owen Park (dia), Sal Romano (protegido, quando está lá) | café, torta de pêssego, bolo de carne, sanduíche |
+| Mercado Lane | 07–20 | Frank Delaney, Peggy Lane (protegida) | maçã, pão, feijão, carne-seca |
+| Lanchonete Rota 9 | 06–24 | Joyce Mabry / Wes Corbin | hambúrguer, sanduíche, café |
+| Posto Cedro | 06–22 | Roscoe Pratt / Gil Navarro | café, salgadinho, sanduíche embalado |
+| Lanchonete Encruzilhada | 06–15 | Irene Haskell | sanduíche, torta de nozes, café |
+| Mercadinho Cedro | 08–20 | Nell Carver | maçã, feijão, carne-seca, barra de cereal |
+| Parada de Caminhões | 24 h, máquina sem atendente | — | barra de cereal, salgadinho, café |
+| Oficina do Dutch | 07–18 (Dutch) | conserto e guincho 24 h continuam sempre disponíveis; o balcão só informa se o Dutch está | — |
+Mercearia Hollis, Dorothy Hollis e o balcão de munição ficam como estavam.
+
+**Modelos novos** (pipeline do jogo, MakeHuman CC0, créditos em `ASSET_CREDITS.md`): ash_m3, ash_m4, ash_f3, ash_f4,
+ash_cook, ash_cook2, vale_mechanic, vale_clerk, vale_clerk2, vale_grocer.
+
+**Teste novo** `SmokeTestCounty.cs` (depois do `LifeCheck`, pasta de saves isolada): porta da Irene, cadastros, rotas,
+linhas do tempo sem buracos, modelos, os 8 locais (aberto com atendente às 10:30, fechado às 03:00, máquina aberta
+às 03:00 sem atendente, compra), seletor de comida e estados do HUD, 40 s de Ashford ao meio-dia abaixo do limite de
+visíveis. Os testes antigos não mudaram de critério.
+
+**Ajustes de infraestrutura de teste**
+- Linux: tempo máximo do smoke 4800 → 6000 s (a última execução levou 4590 s, renderização por software).
+- Vigia do smoke mantém o dano do jogador desligado: `SaveSystem.Apply` restaura a dificuldade e religava o dano
+  depois de cada ida e volta de save (desde as primeiras verificações de save); uma morte reinicia a vida dos
+  inimigos. Apareceu como "c3 brandt did not surrender" (vida 420 de 420 um segundo depois do dano) no primeiro CI.
+
+**Primeiro CI (`5539501`, Mac run 50554106032)**: lojas, seletor, HUD, porta da Irene e limite de visíveis ok
+(pico 12 de 30). Falhas reais: as 5 casas da Rua Oak não resolviam (índice errado ao ler o número da casa) e 5
+moradores ficavam sem ator, o que também derrubava o WorkersCheck (5 de 9). Corrigido em `41f3525`.
