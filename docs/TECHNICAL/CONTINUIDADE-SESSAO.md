@@ -866,3 +866,27 @@ visíveis. Os testes antigos não mudaram de critério.
 **Primeiro CI (`5539501`, Mac run 50554106032)**: lojas, seletor, HUD, porta da Irene e limite de visíveis ok
 (pico 12 de 30). Falhas reais: as 5 casas da Rua Oak não resolviam (índice errado ao ler o número da casa) e 5
 moradores ficavam sem ator, o que também derrubava o WorkersCheck (5 de 9). Corrigido em `41f3525`.
+
+**CI de `41f3525`**
+- Mac (run 50557533955), tentativa 2 (só o job de teste, mesma build): smoke `errors=0`, 1374 s.
+  - Cadastros: 43 pessoas, 20 protegidas sem rotina, 23 com rotina (18 em Ashford, 5 no vale), 23 modelos distintos.
+  - WorkersCheck 9 de 9, todos andaram (678 m somados).
+  - Irene: ida e volta com 0 teleportes e 0 reposicionamentos; porta fechada ao entrar.
+  - Os 8 locais abertos às 10:30 com o atendente certo; fechados às 03:00; máquina da Parada às 03:00 sem atendente.
+  - Seletor e HUD ok. Ashford ao meio-dia: 15 à vista, 10 trabalhando, pico 16 de 30, 0 resgates de NPC preso.
+  - Brandt se rendeu (0 mortes).
+  - Calçadas: 417 nós, 7 componentes, 4 rotas em linha reta (sem ligação na malha), a melhorar.
+  - Desempenho no runner (não é o M1): Ashford 27,6–37,0 ms médios contra 35,6–44,2 ms antes (59 → 49 NPCs no
+    raio da medição, porque parte dos moradores está dentro de casa). Medição no M1 do usuário continua obrigatória.
+- Mac, tentativa 1 do mesmo run: 2 erros no teste de viagem (caminhão parado atrás de um BoxTruck do tráfego do vale
+  em x≈738, perto do retorno do tráfego em x 752; 3532 esperas; tombou aos 440 s com o BoxTruck a 7 m).
+- Linux (run 50557535557): `errors=1`, 5291 s (acima dos 4800 antigos: o aumento para 6000 era necessário).
+  Mesmo ponto: "truck did not reach Ashford through the valley (737.4, 23.0, 25.2), lane point 1903/1951", sem tombar.
+
+**Diagnóstico à parte (não corrigido, por instrução: tráfego, veículos e física intocados)**: o piloto automático do
+teste segue atrás de um veículo do vale que, no retorno leste (x 752), espera o jogador passar quando ele está a
+menos de 60 m. Os dois ficam esperando um pelo outro. Antes do Condado Vivo o Linux já registrava esperas
+(96 esperas e 131 freadas em `37533ba`) e falhas de caminhão nesse trecho. Com o Condado Vivo a falha apareceu em 2
+de 4 execuções. Não está confirmado se a carga extra de Ashford (os moradores entram em cena a partir de x 520)
+muda o tempo do tráfego a ponto de favorecer o impasse. Próxima etapa: decidir com o usuário se o retorno leste do
+tráfego do vale pode ser ajustado.
