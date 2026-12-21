@@ -213,7 +213,7 @@ namespace TheLastCounty
         {
             var list = new List<Animal>();
             Species sp = z != null ? z.species : species;
-            var home = new FaunaGroup { home = at, zone = z, bold = sp == Species.Wolf && (night ? rng.Chance(0.75f) : rng.Chance(0.3f)) };
+            var home = new FaunaGroup { home = at, zone = z, bold = sp == Species.Wolf && (night ? rng.Chance(0.85f) : rng.Chance(0.45f)) };
             for (int i = 0; i < n; i++)
             {
                 Vector2 off = i == 0 ? Vector2.zero : rng.InsideCircle(6f);
@@ -305,6 +305,8 @@ namespace TheLastCounty
         Vector3 threat, walkTo; bool hasWalkTo;
         float chaseT, biteCd, hurtCalm, blockedT, obstacleT, sightT;
         bool bitThisSwing;
+        bool standGround;          // a timid wolf that holds its ground: bites if the player comes too close
+        float chaseLimit = 20f;    // seconds of chase before giving up (shorter for a defensive bite)
         float walkSpeed, runSpeed, turnWalk, turnRun, length;
         CapsuleCollider body;
         readonly System.Random rnd = new System.Random();
@@ -388,7 +390,7 @@ namespace TheLastCounty
             // wolves: a shot sends a timid pack off; a bold one close by comes on
             bool shot = radius >= 60f;
             if (!shot) { if (st == St.Idle || st == St.Walk || st == St.Graze) Begin(St.Watch, R(6f, 10f)); return; }
-            if (group != null && group.bold && d < 30f && hurtCalm <= 0f && Time.time > group.calmUntil) Begin(St.Stalk, 0f);
+            if (group != null && group.bold && d < 30f && hurtCalm <= 0f && Time.time > group.calmUntil) { chaseLimit = 20f; Begin(St.Stalk, 0f); }
             else Flee(pos, true);
         }
 
@@ -428,7 +430,7 @@ namespace TheLastCounty
             {
                 AudioManager.I?.PlayAt(SoundBank.I?.DogBark, transform.position + Vector3.up * 0.6f, 0.55f, 1.35f, 3f, 70f);
                 if (health < maxHealth * 0.55f || group == null || !group.bold) { hurtCalm = 90f; Flee(from, false); }
-                else if (st != St.Attack) Begin(St.Stalk, 0f);
+                else if (st != St.Attack) { chaseLimit = 20f; Begin(St.Stalk, 0f); }
             }
         }
 
@@ -489,7 +491,7 @@ namespace TheLastCounty
                     if (playerOk && d < notice)
                     {
                         if (deer) { threat = pp; if (d < notice * 0.5f) Flee(pp, true); else Begin(St.Alert, R(2.5f, 4.5f)); break; }
-                        if (Time.time > (group?.calmUntil ?? 0f)) { threat = pp; Begin(St.Watch, R(6f, 12f)); if (d < 35f) Growl(); break; }
+                        if (Time.time > (group?.calmUntil ?? 0f)) { threat = pp; standGround = rnd.NextDouble() < 0.55; Begin(St.Watch, R(6f, 12f)); if (d < 35f) Growl(); break; }
                     }
                     targetSpeed = 0f;
                     if (st == St.Walk)
@@ -534,8 +536,14 @@ namespace TheLastCounty
                     targetSpeed = 0f; FaceTo(pp);
                     if (!playerOk) { Begin(St.Retreat, R(8f, 12f)); break; }
                     bool bold = group != null && group.bold && hurtCalm <= 0f && Time.time > group.calmUntil && !p.InVehicle;
-                    if (bold && d < (DayNight.I != null && DayNight.I.IsNight ? 32f : 24f)) { Begin(St.Stalk, 0f); Growl(); break; }
-                    if (!bold && d < 20f) { Begin(St.Retreat, R(10f, 15f)); threat = pp; break; }
+                    if (bold && d < (DayNight.I != null && DayNight.I.IsNight ? 32f : 24f)) { chaseLimit = 20f; Begin(St.Stalk, 0f); Growl(); break; }
+                    if (!bold)
+                    {
+                        // a timid wolf either slips away or holds its ground, growling, and bites whoever comes too close
+                        bool canBite = hurtCalm <= 0f && !p.InVehicle;
+                        if (standGround && canBite && d < 20f) { if (d < 9f) { chaseLimit = 7f; Begin(St.Stalk, 0f); Growl(); } else if (d < 16f && stT > 2.5f && rnd.NextDouble() < 0.08) Growl(); stT = Mathf.Min(stT, stDur - 0.5f); break; }
+                        if (d < 20f) { Begin(St.Retreat, R(10f, 15f)); threat = pp; break; }
+                    }
                     if (d > notice * 1.2f || stT > stDur) NextCalm(false);
                     break;
                 }
@@ -544,7 +552,7 @@ namespace TheLastCounty
                     chaseT += 0.2f;
                     if (!playerOk || p.InVehicle) { Begin(St.Retreat, R(8f, 12f)); threat = pp; break; }
                     // never a chase across the county: territory, time and wounds end it
-                    if (fromHome > 75f || chaseT > 20f || hurtCalm > 0f)
+                    if (fromHome > 75f || chaseT > chaseLimit || hurtCalm > 0f)
                     {
                         if (group != null) group.calmUntil = Time.time + 60f;
                         Begin(St.Retreat, R(12f, 16f)); threat = pp; break;
