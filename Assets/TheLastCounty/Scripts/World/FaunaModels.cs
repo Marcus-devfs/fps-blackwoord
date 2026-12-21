@@ -66,8 +66,12 @@ namespace TheLastCounty
                         weight0 = w0 / sum, weight1 = w1 / sum, weight2 = w2 / sum, weight3 = w3 / sum
                     };
                 }
+                // a zero or broken normal turns into NaN in the shader (a white bloom blob): rebuild them if any is bad
+                bool badNormals = false;
+                for (int i = 0; i < nv && !badNormals; i++) { float l = nrm[i].sqrMagnitude; if (!(l > 0.25f && l < 4f)) badNormals = true; else nrm[i] /= Mathf.Sqrt(l); }
                 var mesh = new Mesh { name = "Fauna_" + id, indexFormat = nv > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
-                mesh.vertices = pos; mesh.normals = nrm; mesh.uv = uv; mesh.boneWeights = bw;
+                mesh.vertices = pos; mesh.uv = uv; mesh.boneWeights = bw;
+                if (!badNormals) mesh.normals = nrm;
                 mesh.subMeshCount = ns;
                 m.mats = new Material[ns];
                 if (tpl == null) tpl = Resources.Load<Material>("Generated/Mat_PBR");
@@ -85,6 +89,7 @@ namespace TheLastCounty
                 var bind = new Matrix4x4[nb];
                 for (int i = 0; i < nb; i++) bind[i] = Matrix4x4.TRS(m.restPos[i], m.restRot[i], Vector3.one).inverse;
                 mesh.bindposes = bind;
+                if (badNormals) { mesh.RecalculateNormals(); Debug.LogWarning("[Fauna] " + id + ": normais inválidas no arquivo, recalculadas"); }
                 mesh.RecalculateBounds();
                 mesh.RecalculateTangents();
                 m.mesh = mesh;
@@ -116,11 +121,15 @@ namespace TheLastCounty
             var t = string.IsNullOrEmpty(tex) ? null : Resources.Load<Texture2D>("Fauna/" + tex);
             m.SetTexture("_BaseMap", t != null ? (Texture)t : Texture2D.whiteTexture);
             m.SetColor("_BaseColor", new Color(col.r, col.g, col.b, 1f));
-            // fur is matte: the eyes keep their shine
-            m.SetFloat("_Smoothness", Mathf.Clamp(smooth, 0f, 0.9f) * (smooth > 0.6f ? 1f : 0.5f));
+            // fur is matte, never metallic: the template's white metallic/gloss and occlusion maps are taken off
+            // (with them on, the map's red channel made the whole animal metal); the eyes keep a little shine
+            m.SetTexture("_MetallicGlossMap", null); m.DisableKeyword("_METALLICSPECGLOSSMAP");
+            m.SetTexture("_OcclusionMap", null); m.DisableKeyword("_OCCLUSIONMAP");
+            m.SetFloat("_Smoothness", smooth > 0.6f ? 0.6f : 0.12f);
             m.SetFloat("_Metallic", 0f);
             if (m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", null);
             m.DisableKeyword("_NORMALMAP");
+            m.DisableKeyword("_EMISSION");
             return m;
         }
 

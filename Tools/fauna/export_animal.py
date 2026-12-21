@@ -98,6 +98,9 @@ def main():
     for mo in meshes:
         me = mo.data
         me.calc_loop_triangles()
+        # Blender 4.0 leaves the loop normals at zero until they are computed (4.1+ does it by itself):
+        # zero normals became NaN in the game's shader (a white bloom blob around each animal)
+        if hasattr(me, 'calc_normals_split'): me.calc_normals_split()
         gnames = {g.index: g.name for g in mo.vertex_groups}
         uvl = me.uv_layers.active.data if me.uv_layers.active else None
         mw = mo.matrix_world; nw = mw.to_3x3().inverted().transposed()
@@ -125,7 +128,10 @@ def main():
                     tot = sum(w for w, _ in ws)
                     ws = [(w / tot, i) for w, i in ws] + [(0.0, 0)] * (4 - len(ws))
                     cache[key] = len(verts)
-                    verts.append((U(mw @ v.co), (U(nw @ Vector(n))).normalized(), uv, ws))
+                    nn = U(nw @ Vector(n))
+                    if nn.length < 1e-6: nn = U(nw @ v.normal)
+                    if nn.length < 1e-6: nn = Vector((0.0, 1.0, 0.0))
+                    verts.append((U(mw @ v.co), nn.normalized(), uv, ws))
                 ids.append(cache[key])
             by_mat.setdefault(tri.material_index, []).append(ids)
         for mi, tris in by_mat.items():
