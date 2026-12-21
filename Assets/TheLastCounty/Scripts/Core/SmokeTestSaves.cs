@@ -64,7 +64,10 @@ namespace TheLastCounty
                     if (!panel.gameObject.activeSelf) open.onClick.Invoke();
                     yield return null;
                     listed = 0;
-                    foreach (Transform c in list) if (c.GetComponent<Button>() != null) listed++;
+                    int dels = 0;
+                    foreach (Transform c in list)
+                        if (c.GetComponent<Button>() != null) { if (c.name.StartsWith("Btn_Del")) dels++; else listed++; }
+                    if (dels != listed) Debug.LogError("TLC_SMOKE stories: " + listed + " histórias e " + dels + " botões Apagar");
                     if (listed != count) Debug.LogError("TLC_SMOKE stories: o menu lista " + listed + " de " + count + " histórias");
                     open.onClick.Invoke();
                 }
@@ -123,7 +126,14 @@ namespace TheLastCounty
                 var d = SaveSystem.ReadSlot(free);
                 legacy = d != null && d.version == 1 && d.day == 1 && Mathf.Approximately(d.truckFuel, 100f) && d.missionIndex == now.missionIndex
                     && d.flags.Count == now.flags.Count && !string.IsNullOrEmpty(SaveSystem.Describe(d));
-                File.Delete(path);
+                // "Apagar" moves the file to apagadas/ and leaves the other stories alone
+                int active = SaveSystem.ActiveSlot;
+                bool gone = SaveSystem.DeleteStory(free) && !File.Exists(path)
+                    && Directory.GetFiles(SaveSystem.DeletedFolder, Path.GetFileName(path), SearchOption.AllDirectories).Length > 0
+                    && File.Exists(SaveSystem.SlotFile(first)) && File.Exists(SaveSystem.SlotFile(second)) && SaveSystem.ActiveSlot == active;
+                if (!gone) Debug.LogError("TLC_SMOKE stories: apagar a história " + free + " falhou ou mexeu nas outras");
+                if (File.Exists(path)) File.Delete(path);
+                Debug.Log("TLC_SMOKE stories delete slot=" + free + " ok=" + gone);
                 Debug.Log("TLC_SMOKE backup legacy slot=" + free + " mission=" + (d != null ? d.missionIndex : -9) + " flags=" + (d != null ? d.flags.Count : -1) + " ok=" + legacy);
             }
             if (!legacy) Debug.LogError("TLC_SMOKE backup: um save da versão 1 (build antigo) não foi lido");

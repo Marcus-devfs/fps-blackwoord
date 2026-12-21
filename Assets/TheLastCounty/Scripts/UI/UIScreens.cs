@@ -273,6 +273,15 @@ namespace TheLastCounty
             }
         }
 
+        /// <summary>Opens the story list on the main menu (used when "Novo Jogo" finds every slot taken).</summary>
+        public void ShowStories()
+        {
+            if (storiesPanel == null || storiesPanel.gameObject.activeSelf) { if (storiesPanel != null) RefreshStories(); return; }
+            ToggleStories();
+        }
+
+        int confirmDelete = -1;
+
         void ToggleStories()
         {
             if (storiesPanel == null) return;
@@ -305,8 +314,20 @@ namespace TheLastCounty
             {
                 int slot = stories[i].slot;
                 var data = stories[i].data;
-                var b = UIB.Btn(storiesList, "H" + slot, new Vector2(0.5f, 1f), new Vector2(0, -40f - i * 88f), new Vector2(620, 80), () => GameManager.I.ContinueSlot(slot), 20);
+                float y = -40f - i * 88f;
+                var b = UIB.Btn(storiesList, "H" + slot, new Vector2(0.5f, 1f), new Vector2(-62f, y), new Vector2(496, 80), () => { confirmDelete = -1; GameManager.I.ContinueSlot(slot); }, 20);
                 UIB.SetLabel(b, SaveSystem.StoryLabel(slot, data));
+                bool asking = confirmDelete == slot;
+                var del = UIB.Btn(storiesList, "Del" + slot, new Vector2(0.5f, 1f), new Vector2(252f, y), new Vector2(116, 80), () =>
+                {
+                    if (confirmDelete != slot) { confirmDelete = slot; RefreshStories(); return; }
+                    confirmDelete = -1;
+                    if (SaveSystem.DeleteStory(slot)) Notify("História " + slot + " apagada. Uma cópia ficou na pasta \"apagadas\".");
+                    else Notify("Não foi possível apagar a história " + slot);
+                    ShowMenu(true);
+                    RefreshStories();
+                }, asking ? 17 : 19);
+                UIB.SetLabel(del, asking ? "Confirmar?" : "Apagar");
             }
         }
 

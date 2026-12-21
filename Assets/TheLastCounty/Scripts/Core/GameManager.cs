@@ -73,7 +73,8 @@ namespace TheLastCounty
         {
             if (!SaveSystem.BeginNewStory())
             {
-                UIManager.I?.Notify("Já existem " + SaveSystem.MaxStories + " histórias. A primeira continua salva.");
+                UIManager.I?.Notify("Já existem " + SaveSystem.MaxStories + " histórias. Apague uma em Histórias para começar outra.");
+                UIManager.I?.ShowStories();
                 return;
             }
             State = GameState.Playing;

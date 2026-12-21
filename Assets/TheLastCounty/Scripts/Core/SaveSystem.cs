@@ -237,6 +237,46 @@ namespace TheLastCounty
             return Remember(slot);
         }
 
+        /// <summary>Folder (inside the save folder) that keeps the stories the player deleted from the menu.</summary>
+        public static string DeletedFolder => Path.Combine(Folder, "apagadas");
+
+        /// <summary>
+        /// Menu "Apagar": takes one story off the list. The file is moved to apagadas/&lt;date-time&gt;, never destroyed,
+        /// so a wrong click can be undone by hand. If it was the open story, the next one left becomes the open one.
+        /// </summary>
+        public static bool DeleteStory(int slot)
+        {
+            if (slot < 1 || slot > MaxStories) return false;
+            string path = SlotPath(slot);
+            if (!File.Exists(path)) return false;
+            try
+            {
+                string stamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
+                string target = Path.Combine(DeletedFolder, stamp);
+                for (int n = 2; Directory.Exists(target); n++) target = Path.Combine(DeletedFolder, stamp + "_" + n);
+                Directory.CreateDirectory(target);
+                File.Move(path, Path.Combine(target, Path.GetFileName(path)));
+                Debug.Log("[Save] história " + slot + " movida para " + target);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Save] não foi possível apagar a história " + slot + ": " + e.Message);
+                return false;
+            }
+            if (ActiveSlot == slot)
+            {
+                var left = Stories();
+                if (left.Count > 0) Remember(left[0].slot);
+                else
+                {
+                    try { if (File.Exists(IndexPath)) File.Delete(IndexPath); }
+                    catch (Exception e) { Debug.LogWarning("[Save] índice: " + e.Message); }
+                    activeSlot = -1;
+                }
+            }
+            return true;
+        }
+
         /// <summary>
         /// Picks a free file for "Novo Jogo". The original file is used only when it does not exist yet.
         /// Returns false when every slot already has a story.
