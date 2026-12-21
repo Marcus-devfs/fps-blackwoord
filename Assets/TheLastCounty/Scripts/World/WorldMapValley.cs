@@ -348,6 +348,8 @@ namespace TheLastCounty
             Locations.Add(new Location("vale_canyon_e", "Subida do Rio Ash (Estrada do Vale)", new Vector2(660f, -480f), 150f));
             Locations.Add(new Location("slopeworks", "Rota 9 — obras de contenção", SlopeWorks, 30f));
             foreach (var p in Pois) Locations.Add(new Location("vale_" + p.id, p.name, p.pos, Mathf.Max(18f, p.radius + 8f)));
+            // Living County 2.0: the dirt roads to the organisation's hideouts
+            LivingMap.Extend();
         }
 
         static void AddCreek(string name, params Vector2[] pts)

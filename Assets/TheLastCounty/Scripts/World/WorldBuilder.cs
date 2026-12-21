@@ -108,6 +108,10 @@ namespace TheLastCounty
             yield return null;
             // Mundo Livre: cabins, camps and caches worth a detour (before the trees, so none grows through them)
             try { Discoveries.Build(root); } catch (System.Exception e) { Debug.LogError("[Descobertas] falhou: " + e); }
+            // Living County 2.0: the organisation's hideouts, the homes for sale, the bar's pool table (before the trees and the navmesh)
+            try { Hideouts.Build(root); } catch (System.Exception e) { Debug.LogError("[Esconderijos] falhou: " + e); }
+            try { LcHomes.Build(root); } catch (System.Exception e) { Debug.LogError("[Casas] falhou: " + e); }
+            try { PoolGame.Setup(Refs.bar); } catch (System.Exception e) { Debug.LogError("[Sinuca] falhou: " + e); }
             ExternalWorldDressing.Reserve(veg);
             veg.Populate(2024);
             progress(0.8f, "Mobiliando o condado...");

@@ -87,6 +87,7 @@ namespace TheLastCounty
             yield return LifeCheck(shots);
             yield return CountyCheck();
             yield return FaunaCheck();
+            yield return LivingCheck();
             SaveRoundTrip("intro");
             yield return Wait(1f);
 

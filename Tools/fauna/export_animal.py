@@ -34,6 +34,12 @@ ANIMALS = {
                            HL=['b_LeftLeg01', 'b_LeftLeg02', 'b_LeftFoot01'], HR=['b_RightLeg01', 'b_RightLeg02', 'b_RightFoot01']),
                  spine=['b_Spine01', 'b_Spine02', 'b_Spine03'], neck=['b_Neck'], head='b_Head',
                  tail=['b_Tail01', 'b_Tail02', 'b_Tail03', 'b_Tail04'], jaw='b_Jaw', hip='b_Hip'),
+    # Quaternius "Farm Animals" (opengameart.org/content/lowpoly-animated-farm-animal-pack), CC0: rigged and animated
+    # (a 4th item names the take when it differs from the clip)
+    'horse': dict(mesh='Horse.fbx', height=2.2, root='root',
+                  clips=[('idle', 'Horse.fbx', True, 'Idle'), ('walk', 'Horse.fbx', True, 'WalkSlow'), ('trot', 'Horse.fbx', True, '|Walk'),
+                         ('run', 'Horse.fbx', True, 'Run'), ('die', 'Horse.fbx', False, 'Death')],
+                  synth=[], legs={}, spine=[], neck=[], head='Head', tail=[], jaw=None, hip='Hips'),
 }
 
 C = Matrix(((-1, 0, 0), (0, 0, 1), (0, -1, 0)))   # Blender -> Unity axes (a reflection)
@@ -67,9 +73,11 @@ def main():
 
     # clips of the model's own: the action from each file, put on our armature
     actions = {}
-    for cname, f, loop in cfg['clips']:
+    for clip in cfg['clips']:
+        cname, f, loop = clip[:3]
+        take = (clip[3] if len(clip) > 3 else cname).lower()
         if f == cfg['mesh']:
-            act = next((a for a in mesh_actions if cname.lower() in a.name.lower()), None)
+            act = next((a for a in mesh_actions if a.name.lower().endswith(take.lstrip('|')) and (not take.startswith('|') or a.name.lower().endswith(take))), None)
         else:
             acts_before = set(bpy.data.actions)
             new = import_fbx(os.path.join(src, f))

@@ -4,7 +4,7 @@ using UnityEngine.AI;
 
 namespace TheLastCounty
 {
-    public enum EnemyType { Creature, Possessed, PossessedGunner, Boss, Thug, Gunman, GangBoss, Guard }
+    public enum EnemyType { Creature, Possessed, PossessedGunner, Boss, Thug, Gunman, GangBoss, Guard, Police }
     public enum AIState { Waiting, Patrol, Investigate, Chase, Attack, Leap, Charge, Retreat, Stagger, Dead, Cover, Flank, Flee }
 
     /// <summary>
@@ -30,7 +30,7 @@ namespace TheLastCounty
         // stats
         float walkSpeed = 1.6f, runSpeed = 5.5f, attackRange = 2f, attackDamage = 15f, attackTime = 1.1f, sightRange = 30f;
         bool ranged, canLeap, isBoss;
-        public bool IsHuman => type == EnemyType.Thug || type == EnemyType.Gunman || type == EnemyType.GangBoss || type == EnemyType.Guard;
+        public bool IsHuman => type == EnemyType.Thug || type == EnemyType.Gunman || type == EnemyType.GangBoss || type == EnemyType.Guard || type == EnemyType.Police;
         float leashRange = 140f;
 
         Vector3 home; Vector3[] patrol; int patrolIdx; float waitT;
@@ -108,6 +108,16 @@ namespace TheLastCounty
                     e.maxHealth = 150f; e.walkSpeed = 1.5f; e.runSpeed = 4.6f; e.attackRange = 30f; e.attackDamage = 12f; e.attackTime = 0.55f; e.ranged = true; e.sightRange = 42f;
                     e.tactical = true; e.veteran = true;
                     break;
+                // ---- county police (Living County): only when Harper resists arrest
+                case EnemyType.Police:
+                    {
+                        var gk = GunFor(type);
+                        e.rig = EnemyBodies.BuildHuman(go.transform, Random.value < 0.7f ? "ash_guard" : "ash_guardf", 1.0f, false, true, false, true, gk)
+                            ?? EnemyBodies.BuildHuman(go.transform, "guard0", 1.0f, false, true, false, true, gk) ?? EnemyBodies.BuildPossessed(go.transform, 0, true);
+                    }
+                    e.maxHealth = 130f; e.walkSpeed = 1.5f; e.runSpeed = 4.8f; e.attackRange = 28f; e.attackDamage = 9f; e.attackTime = 0.7f; e.ranged = true; e.sightRange = 45f;
+                    e.tactical = true;
+                    break;
                 case EnemyType.GangBoss:
                     e.rig = EnemyBodies.BuildHuman(go.transform, "lyle", 1.0f, false, true, false, true, GunFor(type)) ?? EnemyBodies.BuildPossessed(go.transform, 0, true);
                     e.maxHealth = 480f; e.walkSpeed = 1.6f; e.runSpeed = 4.4f; e.attackRange = 28f; e.attackDamage = 13f; e.attackTime = 0.5f; e.ranged = true; e.sightRange = 50f; e.leashRange = 200f;
@@ -123,13 +133,14 @@ namespace TheLastCounty
 
         public static NpcGun GunFor(EnemyType t)
         {
-            if (TestGun != NpcGun.None && (t == EnemyType.Gunman || t == EnemyType.Guard || t == EnemyType.GangBoss)) return TestGun;
+            if (TestGun != NpcGun.None && (t == EnemyType.Gunman || t == EnemyType.Guard || t == EnemyType.GangBoss || t == EnemyType.Police)) return TestGun;
             float r = Random.value;
             switch (t)
             {
                 case EnemyType.Gunman: return r < 0.72f ? NpcGun.Pistol : NpcGun.Shotgun;                                   // Lyle's gang: handguns, the odd scattergun
                 case EnemyType.Guard: return r < 0.6f ? NpcGun.Rifle : r < 0.8f ? NpcGun.Shotgun : NpcGun.Pistol;            // Voss's men: rifles
                 case EnemyType.GangBoss: return NpcGun.Pistol;
+                case EnemyType.Police: return r < 0.75f ? NpcGun.Pistol : NpcGun.Shotgun;
                 case EnemyType.PossessedGunner: return NpcGun.Pistol;
                 default: return NpcGun.None;
             }

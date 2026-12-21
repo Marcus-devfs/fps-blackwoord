@@ -35,6 +35,8 @@ namespace TheLastCounty
         public float stamina = 1f;
         public bool IsDead => health <= 0f;
         public bool InputEnabled = true;
+        /// <summary>Living County 2.0: riding the horse (higher eye, faster, lighter on stamina). 0/1 on foot.</summary>
+        public float MountLift; public float MountSpeed = 1f; public bool Mounted;
         public bool IsCrouching { get; private set; }
         public bool IsSprinting { get; private set; }
         public bool IsAiming => Weapons != null && Weapons.Current != null && Weapons.Current.Aiming;
@@ -173,7 +175,7 @@ namespace TheLastCounty
             head.localRotation = Quaternion.Euler(pitch, 0, 0);
 
             // ---------------- crouch
-            if (canAct && GameInput.CrouchPressed) IsCrouching = !IsCrouching;
+            if (canAct && GameInput.CrouchPressed && !Mounted) IsCrouching = !IsCrouching;
             if (canAct && GameInput.JumpPressed && IsCrouching) IsCrouching = false;
             if (!IsCrouching && cc.height < StandHeight - 0.01f)
             {
@@ -190,9 +192,10 @@ namespace TheLastCounty
             Vector2 mv = canAct ? GameInput.Move : Vector2.zero;
             bool wantSprint = canAct && GameInput.SprintHeld && mv.y > 0.1f && !IsCrouching && !IsAiming && (Weapons == null || Weapons.Current == null || !Weapons.Current.Reloading);
             IsSprinting = wantSprint && stamina > 0.05f;
-            stamina = Mathf.Clamp01(stamina + (IsSprinting ? -dt / 7f : dt / 5f * Needs.StaminaRegenFactor));   // hunger only slows the recovery (factor 1 when fed or off)
+            stamina = Mathf.Clamp01(stamina + (IsSprinting ? -dt / (Mounted ? 28f : 7f) : dt / 5f * Needs.StaminaRegenFactor));   // hunger only slows the recovery (factor 1 when fed or off)
             float speed = IsCrouching ? crouchSpeed : (IsSprinting ? runSpeed : walkSpeed);
             if (IsAiming) speed *= 0.6f;
+            speed *= MountSpeed;
             Vector3 wish = (transform.right * mv.x + transform.forward * mv.y) * speed;
             grounded = cc.isGrounded;
             float accel = grounded ? 12f : 2.5f;
@@ -219,7 +222,7 @@ namespace TheLastCounty
             {
                 stepDist += hs * dt;
                 float stride = IsSprinting ? 2.3f : (IsCrouching ? 1.25f : 1.75f);
-                if (stepDist > stride) { stepDist = 0f; Footstep(IsCrouching ? 0.35f : (IsSprinting ? 1f : 0.7f)); }
+                if (stepDist > stride) { stepDist = 0f; if (!Mounted) Footstep(IsCrouching ? 0.35f : (IsSprinting ? 1f : 0.7f)); }
                 bobT += dt * hs * (IsSprinting ? 1.45f : 1.8f);
             }
             float bobAmt = cc.isGrounded ? Mathf.Clamp01(hs / walkSpeed) * (IsSprinting ? 0.055f : 0.03f) * (IsAiming ? 0.3f : 1f) : 0f;
@@ -235,7 +238,7 @@ namespace TheLastCounty
             }
 
             // ---------------- camera rig
-            head.localPosition = new Vector3(0, eye, 0);
+            head.localPosition = new Vector3(0, eye + MountLift, 0);
             trauma = Mathf.Max(0f, trauma - dt * 1.4f);
             float sh = trauma * trauma;
             Vector3 shake = new Vector3(Noise.Perlin(Time.time * 25f, 1f) - 0.5f, Noise.Perlin(Time.time * 25f, 2f) - 0.5f, Noise.Perlin(Time.time * 25f, 3f) - 0.5f) * sh * 6f;

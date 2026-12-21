@@ -1,11 +1,20 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace TheLastCounty
 {
     /// <summary>Friendly NPC: procedural body, idle animation, faces the player while talking.</summary>
-    public class NpcCharacter : MonoBehaviour
+    public class NpcCharacter : MonoBehaviour, IDamageable
     {
+        /// <summary>Living County: everyone with a face, for witnesses and the police (kept small: no per-frame scans).</summary>
+        public static readonly List<NpcCharacter> All = new List<NpcCharacter>();
+        /// <summary>Living County: raised when a person is shot, punched or run over (the law decides what it was).</summary>
+        public static event Action<NpcCharacter, DamageInfo> Hurt;
+        /// <summary>Living County: raised when Harper keeps a gun pointed at a civilian.</summary>
+        public static event Action<NpcCharacter> Threatened;
+        /// <summary>Only the extras staged by the living systems can die; the campaign's people only flinch.</summary>
+        public bool mortal; public float hp = 100f; public bool Dead { get; private set; }
         public string npcName;
         public EnemyRig rig;
         public HumanAnimator human;
@@ -107,6 +116,30 @@ namespace TheLastCounty
             return pool[Mathf.Abs(name.GetHashCode()) % pool.Length];
         }
 
+        void Awake() { All.Add(this); }
+        void OnDestroy() { All.Remove(this); }
+
+        /// <summary>Hands up and a frightened face for a while (witnesses, victims).</summary>
+        public void Frighten(float seconds) { fearT = Mathf.Max(fearT, seconds); Express(Mood.Afraid, 1f, seconds); }
+
+        public void TakeDamage(DamageInfo info)
+        {
+            if (Dead) return;
+            Express(Mood.Pain, 1f, 4f);
+            Frighten(8f);
+            if (mortal)
+            {
+                hp -= info.amount;
+                if (hp <= 0f)
+                {
+                    Dead = true;
+                    if (talk != null) talk.enabled = false;
+                    knockT = -1f; Knock(info.direction, 6f);
+                }
+            }
+            Hurt?.Invoke(this, info);
+        }
+
         public void SetLines(Func<DialogueLine[]> lines, Action onFinished = null)
         {
             talk.lines = lines;
@@ -203,6 +236,7 @@ namespace TheLastCounty
             transform.position = np;
             Vector3 axis = Vector3.Cross(Vector3.up, knockDir);
             transform.rotation = Quaternion.AngleAxis(84f * fall, axis) * Quaternion.Euler(0, yaw, 0);
+            if (Dead && knockT > KnockLie - 0.1f) { knockT = KnockLie - 0.1f; return; }
             if (knockT >= KnockUp)
             {
                 knockT = -1f;
@@ -282,6 +316,7 @@ namespace TheLastCounty
                     if (aimedAt > 0.8f)
                     {
                         fearT = 4f; aimedAt = 0f;
+                        Threatened?.Invoke(this);
                         int day = DayNight.I != null ? DayNight.I.day : 0;
                         if (day != lastAimDay)
                         {

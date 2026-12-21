@@ -11,7 +11,7 @@ namespace TheLastCounty
     /// </summary>
     public static class Shops
     {
-        public enum Answer { Open, Closed, NoStaff, Missing }
+        public enum Answer { Open, Closed, NoStaff, Missing, Refused }
 
         public const string DinerId = PlacesContent.Encruzilhada;
 
@@ -52,7 +52,10 @@ namespace TheLastCounty
                 UIManager.I?.Notify("Não tem ninguém no balcão agora." + (who.Length > 0 ? " Quem atende aqui: " + who + "." : ""));
                 return Answer.NoStaff;
             }
-            UIManager.I?.ShowShop(pl.displayName + (pl.kind == PlaceKind.Vending ? "" : " — balcão"), () => Body(pl), () => Entries(pl));
+            // Living County 2.0: a counter that will not serve someone wanted, or who robbed it
+            string refusal = LawDirector.Refusal(pl);
+            if (refusal != null) { UIManager.I?.Notify(refusal); return Answer.Refused; }
+            UIManager.I?.ShowShop(pl.displayName + (pl.kind == PlaceKind.Vending ? "" : " — balcão"), () => Body(pl), () => CounterEntries(pl));
             return Answer.Open;
         }
 
@@ -61,10 +64,19 @@ namespace TheLastCounty
             string who = pl.selfService ? null : LifeDirector.I?.WhoServes(pl);
             string line = pl.kind == PlaceKind.Vending
                 ? "<i>Uma máquina vermelha com o vidro arranhado. Aceita moedas e notas pequenas, quando está de bom humor.</i>\n\n"
-                : who != null ? "<i>" + who + ":</i> \"" + pl.greeting + "\"\n\n" : "";
+                : who != null ? "<i>" + who + ":</i> \"" + (LawDirector.Grateful(pl) ? "Investigador! Aqui você é sempre bem-vindo, depois do que fez por nós." : pl.greeting) + "\"\n\n" : "";
             return "<b>Saldo:</b> " + Economy.Fmt(Economy.Money) + "\n" +
                    "<b>" + Needs.StatusText() + "</b>   ·   Na bolsa: " + Needs.BagText() + "\n\n" + line +
                    "<size=19><color=#9a9284>" + (pl.AlwaysOpen ? "Aberto 24 horas." : "Aberto das " + pl.HoursText + ".") + " A comida vai para a bolsa; G para comer." + (pl.buys != null ? " Compra carne de caça, couros e peles." : "") + "</color></size>";
+        }
+
+        /// <summary>What the counter window lists: the menu, and (Living County 2.0) holding up the cashier.</summary>
+        static List<ShopEntry> CounterEntries(PlaceDef pl)
+        {
+            var l = Entries(pl);
+            var rob = LawDirector.RobEntry(pl);
+            if (rob != null) l.Add(rob);
+            return l;
         }
 
         public static List<ShopEntry> Entries(PlaceDef pl)

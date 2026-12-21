@@ -97,6 +97,16 @@ namespace TheLastCounty
             sb.Append("· Uns lenhadores acamparam entre o Bosque dos Corvos e o lago e foram embora às pressas. Fica ").Append(B(WorldMap.Lake, camp)).Append(" do Lago Silencioso.\n\n");
             sb.Append("· O guarda-florestal tinha uma cabana na encosta, ").Append(B(WorldMap.HunterCabin, ranger)).Append(" da cabana do Amos Kerr. Faz tempo que ninguém sobe.\n\n");
             sb.Append("· Os caminhoneiros falam de um barraco no mato ").Append(B(caminhoes, cache)).Append(" da parada. Pode ser conversa. Pode não ser.\n\n");
+            // ---- 6. Living County 2.0: what changed on the roads (and what Harper can make hers)
+            sb.Append("\fO CONDADO ANDA ESTRANHO\n");
+            sb.Append("· Tem assalto em loja de estrada, gente cercada na beira do caminho, carro roubado, \"pedágio\" no meio da estrada. Você pode intervir, conversar, ou seguir viagem — mas o povo comenta, nos dois casos.\n\n");
+            sb.Append("· Essa gente não age sozinha. Há uma organização por trás do Vernon e do Lyle: comandantes, chefes de bando, e alguém em cima de todos. Se você mexer com eles, vão procurar você — por onde você anda, não onde você está. Uma picape atrás de você por muito tempo não é coincidência.\n\n");
+            sb.Append("· Dizem que usam um galpão da pedreira ").Append(B(town, new Vector2(346, -154))).Append(" de Blackwood e um sítio no fim de uma estrada de terra a oeste. Em Ashford, falam de barracas no mato perto do rio e de uma casa no fundo da mata, ao sul da serraria.\n\n");
+            sb.Append("· Polícia do condado: atirar na cidade, ameaçar ou machucar morador, arrombar carro, assaltar balcão — se alguém vir, chama a viatura. Dá para pagar multa, explicar-se, se entregar ou fugir. Apontar arma para policial é outra história. Quem é procurado não é atendido nos balcões.\n\n");
+            sb.Append("· Wes Hadley, o filho do velho Hadley, aparece de dia no posto de caça do pai. Se você já resolveu o seu primeiro caso, ele topa andar com você (T: seguir/esperar).\n\n");
+            sb.Append("· O Miller vende a égua dele, a Canela, na fazenda do vale (E no cavalo: montar, seguir, ficar; B: desmontar ou assobiar).\n\n");
+            sb.Append("· À venda: a casa Nº 41 no vale, a cabana do guarda-florestal e o quarto 5 do Motel Pinheiral. Cama, baú e uma mesa para salvar.\n\n");
+            sb.Append("· No Cervo Negro tem sinuca (o Earl aposta) e, de noite, atrás do bar, uma luta que eu finjo não saber que existe.\n\n");
             sb.Append("Tecla M abre o mapa do condado. Boa sorte, investigador.");
             return sb.ToString();
         }

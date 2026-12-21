@@ -150,6 +150,8 @@ namespace TheLastCounty
             Step("life", () => { Needs.Ensure(sys); LifeDirector.Create(sys, world.Refs); }, false);
             // Mundo Livre: wildlife and the places worth a detour (no campaign dependence, nothing in the save but flags)
             Step("fauna", () => FaunaDirector.Create(sys), false);
+            // Living County 2.0: crimes on the roads, the organisation, the police, the partner, the horse (all optional)
+            Step("living", () => LivingCounty.Create(sys), false);
             Step("save", () => { sys.gameObject.AddComponent<SaveSystem>(); SaveSystem.RegisterWorld(); SleepSystem.Ensure(sys); }, false);
             if (fatal != null) { ShowFatal(); yield break; }
 
