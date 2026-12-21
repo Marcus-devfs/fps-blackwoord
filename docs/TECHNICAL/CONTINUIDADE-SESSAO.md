@@ -937,3 +937,6 @@ Regra da etapa: implementação primeiro, uma rodada de CI, validação manual p
 - `SmokeTest.FaunaCheck` (curto): modelos e clipes, descobertas no chão, um cervo e um lobo postos, no chão e animados,
   abate → carcaça → bolsa → venda, couro fora do seletor; tudo é desfeito no fim. `RuralCheck` já monta todos os tipos de
   ocorrência registrados, então os quatro tipos novos entram nele sem mudança.
+- CI (run 50828829486, commit aef4864): job "Unity build (StandaloneOSX, ARM64)" ok, artefato `TheLastCounty-unsigned`.
+  O job "Assinar, testar e compactar" não pegou runner macOS do GitHub (falta de capacidade); uma reexecução foi pedida
+  e não foi acompanhada: o usuário testa direto com o artefato sem assinatura. Smoke no Mac (incluindo `FaunaCheck`) não rodou.
