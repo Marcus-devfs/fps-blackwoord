@@ -890,3 +890,50 @@ menos de 60 m. Os dois ficam esperando um pelo outro. Antes do Condado Vivo o Li
 de 4 execuções. Não está confirmado se a carga extra de Ashford (os moradores entram em cena a partir de x 520)
 muda o tempo do tráfego a ponto de favorecer o impasse. Próxima etapa: decidir com o usuário se o retorno leste do
 tráfego do vale pode ser ajustado.
+
+## Mundo Livre 1.0 — fauna, caça livre, eventos dinâmicos e exploração — 2026-12-21
+
+Regra da etapa: implementação primeiro, uma rodada de CI, validação manual pelo usuário. Nada da campanha, do save
+(versão continua 4), do tráfego, da física de veículos ou da F-150 foi alterado.
+
+### Fauna e caça (`World/FaunaModels.cs`, `World/Fauna.cs`)
+- Modelos: `Resources/Fauna/deer.bytes` e `wolf.bytes`, gerados por `Tools/fauna/export_animal.py`
+  (`blender -b --python Tools/fauna/export_animal.py -- <deer|wolf> <pasta do FBX> Assets/TheLastCounty/Resources/Fauna`).
+  Formato próprio: esqueleto plano em espaço do modelo, malha skinned, partes texturizadas, clipes amostrados por quadro.
+  `FaunaRig` toca os clipes com crossfade; longe ou fora de vista atualiza menos (ou nada).
+- `FaunaDirector` (passo de boot `fauna`, não essencial): 9 zonas nomeadas (5 de cervos, 4 de lobos) longe dos pontos da
+  campanha; grupos postos fora de vista a 90–230 m do jogador, removidos além de 300 m; no máximo 8 cervos e 4 lobos.
+  Nada é simulado longe e nada é salvo. Desligado nos smoke tests, a não ser em `FaunaCheck`.
+- `Animal` (IDamageable, colisores na camada 29 dos inimigos: tiros e o raio de interação acham; a caminhonete, que ignora
+  essa camada, passa — o atropelamento é tratado pelo próprio animal). Cervos pastam, olham, andam e fogem de
+  proximidade, ruído (`GameEvents.NoiseMade`) e tiros; o grupo foge junto. Lobos rondam o território, param para observar,
+  de dia em geral recuam; alcateia ousada (mais à noite) ataca com mordidas, mas desiste fora do território (75 m),
+  após ~20 s de perseguição ou ferida. Nunca atacam o jogador dentro do veículo. Sem lobos perto de tiroteio da história.
+- Carcaça (`Carcass`): cervo = 2 carnes + 1 couro; lobo = 1 carne + 1 pele. Vai para a bolsa (`Needs`); o que não cabe fica.
+- Itens novos em `Food` (ids salvos no bag, sem migração): `carne_cervo` e `carne_lobo` (comestíveis), `couro_cervo` e
+  `pele_lobo` (`edible = false`: não aparecem no seletor de comida). `PlaceDef.buys`: Mercado Lane compra os quatro,
+  Mercadinho Cedro compra carne de cervo, couro e pele. `Shops.Sell`, `Economy.Earn` (ganho repetível).
+
+### Eventos dinâmicos (`World/RoadEvents.cs`, sem arquitetura paralela)
+- Tipos novos no enum (no fim, os antigos mantêm o número): `Cacador`, `AcampamentoAbandonado`, `PessoaPrecisaAjuda`,
+  `CervosNaPista`. `RoadEventDef` ganhou variações (`thoughts`), falas dinâmicas, `onInteract`, `spotPrompt` e janela de horário.
+- Caçador (Wes Hadley): aponta a zona de cervos e a de lobos mais próximas com direção e distância, e o posto de caça do pai.
+- Acampamento abandonado: dinheiro e comida, ou cartuchos, ou um mapa que aponta o esconderijo do vale.
+- Pessoa precisando de ajuda (3 variações): dar kit médico ou comida → reputação e um agradecimento em dinheiro; ignorar não pesa.
+- Motorista com o carro parado (já existia): agora dá para tentar consertar ou prometer avisar o Dutch.
+- Carro abandonado com porta-luvas (`abandonado_saque`): dinheiro, munição .45 ou uma pista da cabana do guarda.
+- Cervos na pista (fim de tarde à manhã): os cervos só aparecem quando o jogador chega perto (~210 m).
+
+### Descobertas (`World/Discoveries.cs`, montadas com o mundo, antes das árvores)
+- Posto de caça do velho Hadley (mata oeste do vale): munição .30-06, carne-seca, caderno de caça (zonas e compradores).
+- Acampamento abandonado dos lenhadores (norte do lago): dinheiro, feijão, cartuchos, bilhete (aponta os lobos e a cabana).
+- Cabana do guarda-florestal (acima do Passo do Corvo, território dos lobos): kit médico, munição .45, diário (aponta o esconderijo).
+- Esconderijo no mato leste do vale: dinheiro, munição .45, lista de entregas.
+- Coletáveis e documentos rastreados pelo save como os demais (por posição); documentos novos não contam como colecionáveis
+  (`StoryContent.RegisterExtra`). Primeira visita: flag `descoberta_<id>` e aviso.
+
+### Testes
+- Compilação local contra a baseline de 13 erros só do Unity 6: nenhum erro novo além do mesmo uso de `linearVelocity`.
+- `SmokeTest.FaunaCheck` (curto): modelos e clipes, descobertas no chão, um cervo e um lobo postos, no chão e animados,
+  abate → carcaça → bolsa → venda, couro fora do seletor; tudo é desfeito no fim. `RuralCheck` já monta todos os tipos de
+  ocorrência registrados, então os quatro tipos novos entram nele sem mudança.

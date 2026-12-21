@@ -64,7 +64,7 @@ namespace TheLastCounty
                 : who != null ? "<i>" + who + ":</i> \"" + pl.greeting + "\"\n\n" : "";
             return "<b>Saldo:</b> " + Economy.Fmt(Economy.Money) + "\n" +
                    "<b>" + Needs.StatusText() + "</b>   ·   Na bolsa: " + Needs.BagText() + "\n\n" + line +
-                   "<size=19><color=#9a9284>" + (pl.AlwaysOpen ? "Aberto 24 horas." : "Aberto das " + pl.HoursText + ".") + " A comida vai para a bolsa; G para comer.</color></size>";
+                   "<size=19><color=#9a9284>" + (pl.AlwaysOpen ? "Aberto 24 horas." : "Aberto das " + pl.HoursText + ".") + " A comida vai para a bolsa; G para comer." + (pl.buys != null ? " Compra carne de caça, couros e peles." : "") + "</color></size>";
         }
 
         public static List<ShopEntry> Entries(PlaceDef pl)
@@ -72,7 +72,7 @@ namespace TheLastCounty
             var l = new List<ShopEntry>();
             var menu = new List<FoodDef>();
             if (pl.menu != null) foreach (var id in pl.menu) { var f = Food.Get(id); if (f != null) menu.Add(f); }
-            else menu.AddRange(Food.All);
+            else foreach (var f in Food.All) if (f.edible && f.price > 0) menu.Add(f);
             foreach (var f in menu)
             {
                 var food = f;
@@ -84,7 +84,28 @@ namespace TheLastCounty
                     buy = () => Buy(food),
                 });
             }
+            // Mundo Livre: the counter buys what the hunt gives
+            if (pl.buys != null)
+                foreach (var id in pl.buys)
+                {
+                    var f = Food.Get(id); if (f == null || f.sell <= 0) continue;
+                    var good = f; int n = Needs.Count(f.id);
+                    if (n <= 0) continue;
+                    l.Add(new ShopEntry { label = "Vender " + good.name.ToLowerInvariant() + "  ×" + n + "  —  " + Economy.Fmt(good.sell) + " cada", enabled = true, buy = () => Sell(good, 1) });
+                    if (n > 1) l.Add(new ShopEntry { label = "Vender tudo (" + n + " " + good.plural + ")  —  " + Economy.Fmt(good.sell * n), enabled = true, buy = () => Sell(good, Needs.Count(good.id)) });
+                }
             return l;
+        }
+
+        /// <summary>Mundo Livre: sells n of a hunted good at a counter that buys it. False if the bag has fewer.</summary>
+        public static bool Sell(FoodDef f, int n)
+        {
+            if (f == null || f.sell <= 0 || !Needs.Remove(f.id, n)) return false;
+            Economy.Earn(f.sell * n, "venda: " + (n == 1 ? f.name.ToLowerInvariant() : n + " " + f.plural));
+            GameEvents.Add("caca_vendas", n);
+            AudioManager.UI(SoundBank.I?.UIClick, 0.6f);
+            SaveSystem.RequestAutosave();
+            return true;
         }
 
         /// <summary>Charges and puts one item in the bag. False if there is no room or not enough money.</summary>

@@ -5,7 +5,9 @@ using UnityEngine;
 namespace TheLastCounty
 {
     /// <summary>Kinds of things that happen on the valley road.</summary>
-    public enum RoadEventKind { CarroQuebrado, AcidenteLeve, MotoristaPedeAjuda, CaminhaoParado, VeiculoAbandonado, Caroneiro, AtividadeSuspeita, Patrulha, EventoFazenda }
+    public enum RoadEventKind { CarroQuebrado, AcidenteLeve, MotoristaPedeAjuda, CaminhaoParado, VeiculoAbandonado, Caroneiro, AtividadeSuspeita, Patrulha, EventoFazenda,
+        // Mundo Livre (appended: the old values keep their numbers)
+        Cacador, AcampamentoAbandonado, PessoaPrecisaAjuda, CervosNaPista }
 
     /// <summary>
     /// One occurrence the road can stage. Fixed ones have their own place (<see cref="fixedS"/>) and come back whenever
@@ -22,6 +24,12 @@ namespace TheLastCounty
         public string thought;            // what Harper notices when checking it
         public string[] lines;            // what the person there says (if anyone)
         public string missionId, dialogueId, rewardId;   // hooks for future side missions
+        // Mundo Livre: small variations and what stopping by gives
+        public string[] thoughts;         // one is drawn per occurrence (instead of thought)
+        public Func<RoadEventInstance, string[]> dynamicLines;   // lines made when the player talks (instead of lines)
+        public Action<RoadEventInstance> onInteract;              // every time the player checks it or talks
+        public string spotPrompt;         // the look-around spot's prompt ("Verificar" if null)
+        public float fromHour = -1f, toHour = -1f;   // hours it can happen (wraps past midnight); -1: any
     }
 
     /// <summary>A staged occurrence: where, what was put there, whether the player has seen to it.</summary>
@@ -33,6 +41,9 @@ namespace TheLastCounty
         public NpcCharacter npc; public bool interacted; public float age;
         /// <summary>Kept on the road whatever the distance (tests staging it, or a side mission that owns it).</summary>
         public bool hold;
+        // Mundo Livre
+        public string thought; public int variant; public bool resolved, populated;
+        public readonly List<Animal> animals = new List<Animal>();
     }
 
     /// <summary>
@@ -112,6 +123,228 @@ namespace TheLastCounty
                 thought = "A viatura de sempre, de olho em quem passa pela encruzilhada à noite." });
             Add(new RoadEventDef { id = "carcaca_oeste", kind = RoadEventKind.VeiculoAbandonado, isFixed = true, fixedS = S("casa_oeste", -90f), fixedSide = -1, cooldown = 0f,
                 thought = "A carcaça de uma picape enferrujando no capim há anos." });
+            MundoLivreDefs();
+        }
+
+        // ------------------------------------------------------------------ Mundo Livre: what stopping by gives
+
+        void MundoLivreDefs()
+        {
+            Add(new RoadEventDef { id = "cacador", kind = RoadEventKind.Cacador, weight = 1.1f, cooldown = 600f, dayOnly = true,
+                thoughts = new[] { "Uma picape encostada e um homem de colete laranja, espingarda quebrada no braço.", "Um caçador conferindo o mapa no capô da picape." },
+                dynamicLines = HunterLines, onInteract = i => { GameEvents.SetFlag("fauna_dica_cacador"); } });
+            Add(new RoadEventDef { id = "acampamento", kind = RoadEventKind.AcampamentoAbandonado, weight = 0.8f, cooldown = 900f, spotPrompt = "Revirar o acampamento",
+                thoughts = new[] { "Uma barraca armada a poucos metros da estrada. Cinzas frias, ninguém à vista.", "Um acampamento largado na beira do mato. Quem dormiu aqui saiu cedo — ou não voltou." },
+                onInteract = LootCamp });
+            Add(new RoadEventDef { id = "pessoa_ajuda", kind = RoadEventKind.PessoaPrecisaAjuda, weight = 0.9f, cooldown = 700f, dayOnly = true,
+                thought = "Alguém sentado na beira da estrada, a pé, longe de tudo.", dynamicLines = PersonLines });
+            Add(new RoadEventDef { id = "abandonado_saque", kind = RoadEventKind.VeiculoAbandonado, weight = 0.6f, cooldown = 900f, spotPrompt = "Revirar o porta-luvas",
+                thoughts = new[] { "Um carro largado no mato, vidro de trás quebrado. O porta-luvas está fechado.", "Um sedã atolado no barro, chave ainda no contato. Ninguém por perto." },
+                onInteract = LootCar });
+            Add(new RoadEventDef { id = "cervos_pista", kind = RoadEventKind.CervosNaPista, weight = 0.9f, cooldown = 600f, fromHour = 16.5f, toHour = 9f,
+                thought = "Cervos na beira da pista. Devagar — um cervo atravessa sem olhar." });
+        }
+
+        string[] HunterLines(RoadEventInstance inst)
+        {
+            var l = new List<string> { inst.variant == 1 ? "Boa tarde. Está caçando também, ou só passando?" : "Fala, investigador. Dia bom para cervo." };
+            var fd = FaunaDirector.I; Vector3 me = inst.pos;
+            FaunaZone deer = null, wolf = null; float bd = float.MaxValue, bw = float.MaxValue;
+            if (fd != null)
+                foreach (var z in fd.Zones)
+                {
+                    float d = Vector2.Distance(z.c, new Vector2(me.x, me.z));
+                    if (z.species == Species.Deer && d < bd) { bd = d; deer = z; }
+                    if (z.species == Species.Wolf && d < bw) { bw = d; wolf = z; }
+                }
+            if (deer != null)
+            {
+                GameEvents.SetFlag("fauna_dica_" + deer.id);
+                l.Add("Cervo você acha n" + deer.name + ", " + Discoveries.Bearing(me, new Vector3(deer.c.x, 0f, deer.c.y)) + " daqui. Saem no começo e no fim do dia. Vá agachado e contra o vento, que eles ouvem tudo.");
+            }
+            if (wolf != null)
+            {
+                GameEvents.SetFlag("fauna_dica_" + wolf.id);
+                l.Add("Lobo tem n" + wolf.name + ", " + Discoveries.Bearing(me, new Vector3(wolf.c.x, 0f, wolf.c.y)) + ". De dia eles somem. À noite, não fique por lá — e não corra atrás de lobo dentro do mato dele.");
+            }
+            var stand = Discoveries.Get("posto_hadley");
+            if (stand != null && !Discoveries.Found(stand.id))
+                l.Add("Meu pai tinha um posto de caça na mata oeste do vale, " + Discoveries.Bearing(me, stand.pos) + ". Se achar o caderno dele, pode ficar. Ele anotava tudo.");
+            else
+            {
+                Discoveries.Site next = null;
+                foreach (var st in Discoveries.Sites) if (!Discoveries.Found(st.id)) { next = st; break; }
+                if (next != null) l.Add("Já que anda pelo mato: tem " + next.name.ToLowerInvariant() + ", " + Discoveries.Bearing(me, next.pos) + ". Pouca gente vai lá.");
+            }
+            l.Add("Carne e couro, o Frank do Mercado Lane compra. O Mercadinho Cedro também, mas chora no preço.");
+            return l.ToArray();
+        }
+
+        string[] PersonLines(RoadEventInstance inst)
+        {
+            if (inst.resolved) return new[] { "Obrigado de novo. Não esqueço." };
+            switch (inst.variant)
+            {
+                case 0: return new[] { "Torci o pé descendo o barranco. Ia a pé até o Posto Cedro.", "Se tiver alguma coisa para enfaixar isso, eu agradeço." };
+                case 1: return new[] { "Estou andando desde a Casa Oeste. Acabou a comida ontem.", "Você não teria alguma coisa para comer? Eu pago quando der." };
+                default: return new[] { "Meu cachorro correu para o mato atrás de um cervo e não voltou.", "Se vir um vira-lata caramelo, ele atende por Biscoito. Mas fico sem comer desde cedo procurando..." };
+            }
+        }
+
+        void HelpPerson(RoadEventInstance inst)
+        {
+            if (inst.resolved || UIManager.I == null) return;
+            Interact(inst);
+            string who = inst.variant == 2 ? "Nora Pike" : "Tom Becker";
+            var p = PlayerController.I;
+            UIManager.I.ShowShop("Ajudar " + who, () => inst.variant == 0
+                    ? "O tornozelo está inchado. Um kit médico resolveria."
+                    : "Parece cansado e com fome. Qualquer coisa de comer ajuda.",
+                () =>
+                {
+                    var l = new List<ShopEntry>();
+                    if (inst.resolved) return l;
+                    bool med = p != null && p.Inv.Medkits > 0;
+                    l.Add(new ShopEntry { label = "Dar um kit médico" + (med ? "" : "  (não tenho)"), enabled = med, buy = () =>
+                    {
+                        if (inst.resolved || p == null || p.Inv.Medkits <= 0) return;
+                        p.Inv.Medkits--; Thank(inst, who, 2, inst.variant == 0 ? 30 : 15);
+                    } });
+                    var food = CheapestEdible();
+                    l.Add(new ShopEntry { label = food != null ? "Dar " + food.name.ToLowerInvariant() : "Dar algo de comer  (bolsa sem comida)", enabled = food != null, buy = () =>
+                    {
+                        var f = CheapestEdible();
+                        if (inst.resolved || f == null || !Needs.Remove(f.id)) return;
+                        Thank(inst, who, 1, inst.variant == 0 ? 5 : 12);
+                    } });
+                    return l;
+                });
+        }
+
+        static FoodDef CheapestEdible()
+        {
+            FoodDef best = null;
+            foreach (var f in Food.All) if (f.edible && Needs.Count(f.id) > 0 && (best == null || f.satiety < best.satiety)) best = f;
+            return best;
+        }
+
+        void Thank(RoadEventInstance inst, string who, int rep, int money)
+        {
+            inst.resolved = true;
+            UIManager.I?.CloseInquiry();
+            Reputation.Change(rep, "ajudou " + who + " na estrada do vale");
+            if (money > 0) Economy.Earn(money, who + " insistiu em pagar");
+            GameEvents.Add("ocorrencias_ajudadas");
+            UIManager.I?.Thought(inst.variant == 2 ? "\"Se eu achar o Biscoito, conto pra todo mundo que o investigador parou.\"" : "\"Deus lhe pague. Já consigo seguir até o posto.\"", 4f);
+            SaveSystem.RequestAutosave();
+        }
+
+        void HelpDriver(RoadEventInstance inst)
+        {
+            if (inst.resolved || UIManager.I == null) return;
+            Interact(inst);
+            UIManager.I.ShowShop("Carro parado", () => "O motor está frio. Cheiro de borracha queimada — " + (inst.variant == 2 ? "a correia arrebentou." : "pode ser só um cabo solto da bateria."),
+                () =>
+                {
+                    var l = new List<ShopEntry>();
+                    if (inst.resolved) return l;
+                    l.Add(new ShopEntry { label = "Tentar consertar", enabled = true, buy = () =>
+                    {
+                        if (inst.resolved) return;
+                        inst.resolved = true; UIManager.I?.CloseInquiry();
+                        if (inst.variant != 2)
+                        {
+                            Reputation.Change(2, "consertou o carro de Marla Jensen");
+                            Economy.Earn(40, "Marla Jensen agradece o conserto");
+                            UIManager.I?.Thought("Cabo da bateria apertado. O motor pegou na segunda. Ela quase chorou.", 4f);
+                        }
+                        else
+                        {
+                            Reputation.Change(1, "tentou ajudar Marla Jensen");
+                            UIManager.I?.Thought("Correia arrebentada. Sem peça não tem jeito — ao menos ela sabe o que pedir ao Dutch.", 4f);
+                        }
+                        GameEvents.Add("ocorrencias_ajudadas");
+                        SaveSystem.RequestAutosave();
+                    } });
+                    l.Add(new ShopEntry { label = "Prometer avisar a oficina do Dutch", enabled = true, buy = () =>
+                    {
+                        if (inst.resolved) return;
+                        inst.resolved = true; UIManager.I?.CloseInquiry();
+                        GameEvents.SetFlag("avisar_dutch_guincho");
+                        Reputation.Change(1, "prometeu chamar o guincho para Marla Jensen");
+                        UIManager.I?.Thought("Passo na oficina do Dutch e peço o guincho.", 3f);
+                    } });
+                    return l;
+                });
+        }
+
+        void LootCamp(RoadEventInstance inst)
+        {
+            if (inst.resolved) return;
+            inst.resolved = true;
+            var p = PlayerController.I;
+            switch (inst.variant)
+            {
+                case 0:
+                {
+                    int cash = rng.Range(12, 31);
+                    Economy.Earn(cash, "dinheiro esquecido no acampamento");
+                    if (Needs.Add(Food.Beans.id)) UIManager.I?.Notify("+1 lata de feijão com salsicha");
+                    break;
+                }
+                case 1:
+                    if (p != null) { p.Inv.Shells = Mathf.Min(Economy.MaxShells, p.Inv.Shells + 4); UIManager.I?.Notify("+4 cartuchos calibre 12"); }
+                    if (Needs.Add(Food.Jerky.id)) UIManager.I?.Notify("+1 carne-seca");
+                    break;
+                default:
+                {
+                    var cache = Discoveries.Get("esconderijo_vale");
+                    if (cache != null && !Discoveries.Found(cache.id))
+                    {
+                        GameEvents.SetFlag("dica_esconderijo_vale");
+                        UIManager.I?.Thought("Um mapa rabiscado na lona: um X na mata leste do vale, " + Discoveries.Bearing(inst.pos, cache.pos) + " daqui, e a palavra \"SÁBADO\".", 6f);
+                    }
+                    else Economy.Earn(rng.Range(8, 20), "moedas num pote de café");
+                    break;
+                }
+            }
+            AudioManager.UI(SoundBank.I?.UIClick, 0.5f);
+            SaveSystem.RequestAutosave();
+        }
+
+        void LootCar(RoadEventInstance inst)
+        {
+            if (inst.resolved) return;
+            inst.resolved = true;
+            var p = PlayerController.I;
+            switch (inst.variant)
+            {
+                case 0: Economy.Earn(rng.Range(15, 41), "notas amassadas no porta-luvas"); break;
+                case 1:
+                    if (p != null) { p.Inv.AmmoReserve = Mathf.Min(Economy.MaxPistol, p.Inv.AmmoReserve + 8); UIManager.I?.Notify("+8 balas .45"); }
+                    break;
+                default:
+                {
+                    var cabin = Discoveries.Get("cabana_guarda");
+                    UIManager.I?.Thought("Um recibo da parada de caminhões do vale, carimbado às 23h40, e um mapa do condado com um círculo acima do Passo do Corvo" +
+                        (cabin != null ? ", " + Discoveries.Bearing(inst.pos, cabin.pos) + " daqui." : "."), 6f);
+                    GameEvents.SetFlag("dica_cabana_guarda");
+                    break;
+                }
+            }
+            AudioManager.UI(SoundBank.I?.UIClick, 0.5f);
+            SaveSystem.RequestAutosave();
+        }
+
+        /// <summary>Deer standing on the road's edge: put when the player comes near (and taken away by the FaunaDirector).</summary>
+        void Populate(RoadEventInstance inst)
+        {
+            inst.populated = true;
+            var fd = FaunaDirector.I;
+            if (fd == null || !FaunaDirector.Running) return;
+            int n = 2 + inst.variant % 2;
+            var list = fd.SpawnGroup(null, inst.pos, n, false);
+            inst.animals.AddRange(list);
         }
 
         /// <summary>Tests: forget the cooldowns and the recent kinds (the next draws start fresh).</summary>
@@ -123,6 +356,12 @@ namespace TheLastCounty
         bool TimeOk(RoadEventDef d)
         {
             bool night = DayNight.I != null && DayNight.I.IsNight;
+            if (d.fromHour >= 0f && d.toHour >= 0f && DayNight.I != null)
+            {
+                float h = DayNight.I.hour;
+                bool inside = d.fromHour <= d.toHour ? h >= d.fromHour && h < d.toHour : h >= d.fromHour || h < d.toHour;
+                if (!inside) return false;
+            }
             return !(d.nightOnly && !night) && !(d.dayOnly && night);
         }
 
@@ -139,6 +378,7 @@ namespace TheLastCounty
                 bool gone = d > 750f || (!TimeOk(a.def) && d > 250f) || (a.interacted && a.age > 240f && d > 250f);
                 if (gone) End(a);
             }
+            foreach (var a in Active) if (!a.populated && a.def.kind == RoadEventKind.CervosNaPista && Vector3.Distance(a.pos, cam) < 210f) Populate(a);
             timer -= dt;
             if (timer > 0f) return;
             timer = 5f;
@@ -216,7 +456,8 @@ namespace TheLastCounty
             // the shoulder: just off the asphalt, cars facing the way that side's traffic goes
             float travelYaw = side > 0 ? Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg : Mathf.Atan2(-dir.x, -dir.y) * Mathf.Rad2Deg;
             Vector2 shoulder = p + right * (WorldMap.ValleyRoadWidth * 0.5f + 1.6f);
-            var inst = new RoadEventInstance { def = def, s = s, side = side, yaw = travelYaw, pos = WorldMap.Ground(shoulder) };
+            var inst = new RoadEventInstance { def = def, s = s, side = side, yaw = travelYaw, pos = WorldMap.Ground(shoulder), variant = rng.Range(0, 3) };
+            inst.thought = def.thoughts != null && def.thoughts.Length > 0 ? def.thoughts[rng.Range(0, def.thoughts.Length)] : def.thought;
             Vector2 along = new Vector2(Mathf.Sin(travelYaw * Mathf.Deg2Rad), Mathf.Cos(travelYaw * Mathf.Deg2Rad));
             Vector2 outward = right.normalized;
             try
@@ -242,6 +483,9 @@ namespace TheLastCounty
                         var car = Borrow(carPool, inst, shoulder, travelYaw);
                         Hazards(inst, car, true);
                         Person(inst, shoulder + outward * 2.4f - along * 3.5f, travelYaw + 180f, "Marla Jensen", "ash_f1");
+                        // Mundo Livre: the hood is open; the player may try to help
+                        var hood = StorySpot.Create(root, WorldMap.Ground(shoulder + along * 2.6f, 1f), "Dar uma olhada no motor", 1.4f, () => !inst.resolved, () => HelpDriver(inst));
+                        inst.objects.Add(hood.gameObject);
                         break;
                     }
                     case RoadEventKind.CaminhaoParado:
@@ -292,13 +536,47 @@ namespace TheLastCounty
                         Person(inst, shoulder + outward * 2f, travelYaw + 120f, "Jodie Miller", "ash_farmwife");
                         break;
                     }
+                    case RoadEventKind.Cacador:
+                    {
+                        Borrow(carPool, inst, shoulder + outward * 0.6f, travelYaw);
+                        Person(inst, shoulder + outward * 3.2f - along * 2.5f, travelYaw + 200f, "Wes Hadley", "ash_m2");
+                        break;
+                    }
+                    case RoadEventKind.AcampamentoAbandonado:
+                    {
+                        Vector2 q = shoulder + outward * 20f + along * 4f;
+                        var k = new Kit("AcampamentoNaBeira", root, WorldMap.Ground(q), travelYaw + 30f);
+                        k.surface = Surface.Wood;
+                        foreach (var sd in new[] { -1f, 1f }) k.Box(WM.Fabric, new Vector3(sd * 0.55f, 0.62f, 0f), new Vector3(0.03f, 1.45f, 2.3f), false, 0f, 0f, sd * -38f);
+                        foreach (var z in new[] { -1.15f, 1.15f }) k.Box(WM.Wood, new Vector3(0f, 0.6f, z), new Vector3(0.04f, 1.2f, 0.04f), false);
+                        k.Collider(new Vector3(0f, 0.5f, 0f), new Vector3(1.6f, 1f, 2.3f), Quaternion.identity, Surface.Wood);
+                        Props.Real(k.root, "firepit", new Vector3(0.4f, 0f, -2.6f), 0f, 1f);
+                        Props.Crate(k, new Vector3(-1.6f, 0f, -1.4f), 15f, 0.6f);
+                        Props.Real(k.root, inst.variant == 1 ? "lantern" : "bucket", new Vector3(1.4f, 0f, -1.2f), 0f, 1f, null, false);
+                        k.Finish();
+                        inst.objects.Add(k.root.gameObject);
+                        inst.pos = WorldMap.Ground(q + outward * -1.5f);
+                        break;
+                    }
+                    case RoadEventKind.PessoaPrecisaAjuda:
+                    {
+                        string who = inst.variant == 2 ? "Nora Pike" : "Tom Becker";
+                        Vector2 at = shoulder + outward * 1.6f;
+                        Person(inst, at, travelYaw + 180f, who, inst.variant == 2 ? "ash_f2" : "ash_m3");
+                        var spot = StorySpot.Create(root, WorldMap.Ground(at + along * 1.1f, 1f), "Oferecer ajuda", 1.2f, () => !inst.resolved, () => HelpPerson(inst));
+                        inst.objects.Add(spot.gameObject);
+                        break;
+                    }
+                    case RoadEventKind.CervosNaPista:
+                        // the deer come when the player is close enough to see them (FaunaDirector takes them away)
+                        break;
                 }
             }
             catch (Exception e) { Debug.LogError("[Vale] ocorrência " + def.id + ": " + e); End(inst); return null; }
             // a look-around spot for occurrences without a person to talk to
             if (inst.npc == null)
             {
-                var spot = StorySpot.Create(root, inst.pos + Vector3.up * 1f, "Verificar", 4f, null, () => Interact(inst));
+                var spot = StorySpot.Create(root, inst.pos + Vector3.up * 1f, def.spotPrompt ?? "Verificar", 4f, null, () => Interact(inst));
                 inst.objects.Add(spot.gameObject);
             }
             Active.Add(inst);
@@ -315,8 +593,10 @@ namespace TheLastCounty
         public void Interact(RoadEventInstance inst)
         {
             if (inst == null) return;
-            if (!inst.interacted && !string.IsNullOrEmpty(inst.def.thought)) UIManager.I?.Thought(inst.def.thought, 5f);
+            string thought = inst.thought ?? inst.def.thought;
+            if (!inst.interacted && !string.IsNullOrEmpty(thought)) UIManager.I?.Thought(thought, 5f);
             inst.interacted = true;
+            try { inst.def.onInteract?.Invoke(inst); } catch (Exception e) { Debug.LogError("[Vale] ocorrência " + inst.def.id + ": " + e); }
             Interacted?.Invoke(inst);
         }
 
@@ -325,6 +605,7 @@ namespace TheLastCounty
             foreach (var g in inst.borrowed) if (g != null) { g.SetActive(false); foreach (var b in g.GetComponentsInChildren<WorksBeacon>(true)) UnityEngine.Object.Destroy(b.gameObject); }
             foreach (var g in inst.objects) if (g != null) UnityEngine.Object.Destroy(g);
             if (inst.npc != null) { inst.npc.gameObject.SetActive(false); npcPool.Add(inst.npc); inst.npc = null; }
+            inst.animals.Clear();   // the deer are the FaunaDirector's: they leave when the player is far
             Active.Remove(inst);
             Ended?.Invoke(inst);
         }
@@ -382,6 +663,7 @@ namespace TheLastCounty
             n.SetLines(() =>
             {
                 Interact(inst);
+                if (inst.def.dynamicLines != null) lines = inst.def.dynamicLines(inst) ?? inst.def.lines;
                 var l = new List<DialogueLine>();
                 if (lines != null) foreach (var t in lines) l.Add(new DialogueLine(name, t));
                 else l.Add(new DialogueLine(name, "Boa tarde."));

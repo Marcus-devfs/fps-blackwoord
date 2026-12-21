@@ -39,6 +39,14 @@ namespace TheLastCounty
             return true;
         }
 
+        /// <summary>Mundo Livre: money earned again and again (selling what the hunt gives, a found wallet, a tip).</summary>
+        public static void Earn(int amount, string why)
+        {
+            if (amount <= 0) return;
+            Money += amount;
+            if (!SaveSystem.Restoring) UIManager.I?.Notify("+" + Fmt(amount) + " — " + why);
+        }
+
         /// <summary>Pays a reward once per key (mission, case...). Returns the amount paid now (0 if already paid).</summary>
         public static int Reward(string key, int amount, string why)
         {

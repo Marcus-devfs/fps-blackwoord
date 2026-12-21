@@ -106,6 +106,8 @@ namespace TheLastCounty
             try { BuildValleyRegion(); } catch (System.Exception e) { Debug.LogError("[Vale] região rural: " + e); }
             progress(0.74f, "Plantando a floresta...");
             yield return null;
+            // Mundo Livre: cabins, camps and caches worth a detour (before the trees, so none grows through them)
+            try { Discoveries.Build(root); } catch (System.Exception e) { Debug.LogError("[Descobertas] falhou: " + e); }
             ExternalWorldDressing.Reserve(veg);
             veg.Populate(2024);
             progress(0.8f, "Mobiliando o condado...");

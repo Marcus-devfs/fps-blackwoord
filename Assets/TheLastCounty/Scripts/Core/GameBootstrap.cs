@@ -148,6 +148,8 @@ namespace TheLastCounty
             }, true);
             // Fase 3: people with routines and the needs. After the story cast exists (missions), in every chapter.
             Step("life", () => { Needs.Ensure(sys); LifeDirector.Create(sys, world.Refs); }, false);
+            // Mundo Livre: wildlife and the places worth a detour (no campaign dependence, nothing in the save but flags)
+            Step("fauna", () => FaunaDirector.Create(sys), false);
             Step("save", () => { sys.gameObject.AddComponent<SaveSystem>(); SaveSystem.RegisterWorld(); SleepSystem.Ensure(sys); }, false);
             if (fatal != null) { ShowFatal(); yield break; }
 

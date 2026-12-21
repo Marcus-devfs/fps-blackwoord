@@ -34,6 +34,13 @@ namespace TheLastCounty
 
         static void Add(string id, string title, string body) => docs[id] = new DocData(id, title, body);
 
+        /// <summary>Mundo Livre: notes found off the story's path. Not collectibles (the collectible count stays as it was).</summary>
+        public static void RegisterExtra(string id, string title, string body)
+        {
+            if (docs == null) Build();
+            docs[id] = new DocData(id, title, body) { collectible = false };
+        }
+
         static void Build()
         {
             docs = new Dictionary<string, DocData>();

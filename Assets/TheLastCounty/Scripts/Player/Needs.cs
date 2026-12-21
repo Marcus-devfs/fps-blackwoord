@@ -7,7 +7,14 @@ namespace TheLastCounty
     public enum HungerMode { Off = 0, Light = 1, Normal = 2 }
 
     /// <summary>Something to eat, bought at a counter and carried in the bag.</summary>
-    public class FoodDef { public string id, name, plural, desc; public int price, satiety, max; }
+    public class FoodDef
+    {
+        public string id, name, plural, desc; public int price, satiety, max;
+        /// <summary>Mundo Livre: false for what the hunt yields and is only sold (hides, pelts). It rides in the bag, never eaten.</summary>
+        public bool edible = true;
+        /// <summary>Mundo Livre: what a buying counter pays for one (0: nobody buys it).</summary>
+        public int sell;
+    }
 
     public static class Food
     {
@@ -25,7 +32,12 @@ namespace TheLastCounty
         public static readonly FoodDef Chips = new FoodDef { id = "salgadinho", name = "Pacote de salgadinho", plural = "pacotes de salgadinho", desc = "Mais ar do que batata.", price = 2, satiety = 10, max = 4 };
         public static readonly FoodDef Bar = new FoodDef { id = "barra_cereal", name = "Barra de cereal", plural = "barras de cereal", desc = "Aveia, mel e um gosto de papelão.", price = 2, satiety = 12, max = 6 };
         public static readonly FoodDef Wrapped = new FoodDef { id = "sanduiche_embalado", name = "Sanduíche embalado", plural = "sanduíches embalados", desc = "Do refrigerador do Posto Cedro. Validade: amanhã.", price = 6, satiety = 28, max = 4 };
-        public static readonly FoodDef[] All = { Sandwich, Pie, Coffee, PeachPie, Meatloaf, Burger, Apple, Bread, Beans, Jerky, Chips, Bar, Wrapped };
+        // Mundo Livre: what a hunted animal gives (never sold at a counter: price 0; the butcher and the grocer buy them)
+        public static readonly FoodDef Venison = new FoodDef { id = "carne_cervo", name = "Carne de cervo", plural = "porções de carne de cervo", desc = "Corte limpo, embrulhado em papel pardo. Assada rápido num fogo de beira de estrada, sustenta o dia.", satiety = 30, max = 6, sell = 18 };
+        public static readonly FoodDef WolfMeat = new FoodDef { id = "carne_lobo", name = "Carne de lobo", plural = "porções de carne de lobo", desc = "Escura e dura. Ninguém por aqui gosta, mas enche a barriga.", satiety = 16, max = 4, sell = 7 };
+        public static readonly FoodDef DeerHide = new FoodDef { id = "couro_cervo", name = "Couro de cervo", plural = "couros de cervo", desc = "Enrolado e amarrado com barbante. O Mercado Lane e o Mercadinho Cedro compram.", edible = false, max = 4, sell = 30 };
+        public static readonly FoodDef WolfPelt = new FoodDef { id = "pele_lobo", name = "Pele de lobo", plural = "peles de lobo", desc = "Pelo cinzento e grosso. Vale mais que o couro de cervo.", edible = false, max = 4, sell = 42 };
+        public static readonly FoodDef[] All = { Sandwich, Pie, Coffee, PeachPie, Meatloaf, Burger, Apple, Bread, Beans, Jerky, Chips, Bar, Wrapped, Venison, WolfMeat, DeerHide, WolfPelt };
         public static FoodDef Get(string id) { foreach (var f in All) if (f.id == id) return f; return null; }
     }
 
@@ -89,6 +101,17 @@ namespace TheLastCounty
 
         public static int Count(string id) => bag.TryGetValue(id, out int n) ? n : 0;
         public static int TotalFood { get { int n = 0; foreach (var kv in bag) n += kv.Value; return n; } }
+        /// <summary>What in the bag can be eaten (hides and pelts ride along but are not food).</summary>
+        public static int TotalEdible { get { int n = 0; foreach (var kv in bag) { var f = Food.Get(kv.Key); if (f != null && f.edible) n += kv.Value; } return n; } }
+
+        /// <summary>Takes n of an item out of the bag (selling). False if there are not that many.</summary>
+        public static bool Remove(string id, int n = 1)
+        {
+            int have = Count(id);
+            if (n <= 0 || have < n) return false;
+            if (have == n) bag.Remove(id); else bag[id] = have - n;
+            return true;
+        }
 
         public static bool Add(string id, int n = 1)
         {
@@ -110,7 +133,7 @@ namespace TheLastCounty
         /// <summary>Eats one item (the one that fits the hunger best when id is null). False if nothing was eaten.</summary>
         public static bool Eat(string id = null)
         {
-            if (TotalFood == 0) { Notice("Não tenho nada para comer. Lanchonetes, mercados e o Posto Cedro vendem comida.", true); return false; }
+            if (TotalEdible == 0) { Notice("Não tenho nada para comer. Lanchonetes, mercados e o Posto Cedro vendem comida.", true); return false; }
             if (Mode != HungerMode.Off && Satiety >= 95f || Mode == HungerMode.Off && id == null) { Notice("Não estou com fome agora.", true); return false; }
             FoodDef pick = id != null ? Food.Get(id) : null;
             if (id == null)
@@ -120,13 +143,13 @@ namespace TheLastCounty
                 FoodDef fits = null, biggest = null;
                 foreach (var f in Food.All)
                 {
-                    if (Count(f.id) == 0) continue;
+                    if (Count(f.id) == 0 || !f.edible) continue;
                     if (f.satiety >= need && (fits == null || f.satiety < fits.satiety)) fits = f;
                     if (biggest == null || f.satiety > biggest.satiety) biggest = f;
                 }
                 pick = fits ?? biggest;
             }
-            if (pick == null || Count(pick.id) == 0) return false;
+            if (pick == null || !pick.edible || Count(pick.id) == 0) return false;
             bag[pick.id] = Count(pick.id) - 1;
             if (bag[pick.id] <= 0) bag.Remove(pick.id);
             float before = Satiety;
@@ -145,7 +168,7 @@ namespace TheLastCounty
         /// <summary>A small window with what is in the bag: quantity and satiety of each, one click eats one.</summary>
         public static bool OpenPicker()
         {
-            if (TotalFood == 0) { Notice("Não tenho nada para comer. Lanchonetes, mercados e o Posto Cedro vendem comida.", true); return false; }
+            if (TotalEdible == 0) { Notice("Não tenho nada para comer. Lanchonetes, mercados e o Posto Cedro vendem comida.", true); return false; }
             if (UIManager.I == null) return false;
             PickerShown = true;
             UIManager.I.ShowShop("Comer", PickerBody, PickerEntries);
@@ -159,7 +182,7 @@ namespace TheLastCounty
             string s = "<b>" + StatusText() + "</b>\n";
             if (Mode == HungerMode.Off) s += "<color=#9a9284>A fome está desligada (Pausa > Opções): comer não muda nada.</color>\n";
             else if (Satiety >= 95f) s += "<color=#9a9284>Estou satisfeito. Guardo para depois.</color>\n";
-            s += TotalFood == 0 ? "\nA bolsa está vazia." : "\n<size=19><color=#9a9284>Escolha o que comer. Cada clique come um.</color></size>";
+            s += TotalEdible == 0 ? "\nA bolsa está vazia." : "\n<size=19><color=#9a9284>Escolha o que comer. Cada clique come um.</color></size>";
             return s;
         }
 
@@ -170,7 +193,7 @@ namespace TheLastCounty
             foreach (var f in Food.All)
             {
                 int n = Count(f.id);
-                if (n <= 0) continue;
+                if (n <= 0 || !f.edible) continue;
                 var food = f;
                 int gain = Mode == HungerMode.Off ? 0 : Mathf.RoundToInt(Mathf.Min(f.satiety, 100f - Satiety));
                 l.Add(new ShopEntry

@@ -23,6 +23,8 @@ namespace TheLastCounty
         public float opens, closes;
         /// <summary>Food sold at the counter (ids of <see cref="Food"/>). Null: no food counter.</summary>
         public string[] menu;
+        /// <summary>Mundo Livre: what the counter buys from the player (ids of <see cref="Food"/> with a sell price). Null: buys nothing.</summary>
+        public string[] buys;
         /// <summary>Story characters who serve here (they are never moved: the counter only checks they are at it).</summary>
         public string[] protectedStaff;
         /// <summary>No staff needed (a vending machine).</summary>
