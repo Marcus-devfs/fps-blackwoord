@@ -82,6 +82,7 @@ namespace TheLastCounty
 
             BuildHUD();
             BuildScreens();
+            try { Minimap.Create(this, hud, root); } catch (System.Exception e) { Debug.LogWarning("[Mapa] " + e.Message); }
 
             fade = UIB.Img(root, "Fade", new Color(0, 0, 0, 0));
             UIB.Stretch(fade.rectTransform);

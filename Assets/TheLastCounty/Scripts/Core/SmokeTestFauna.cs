@@ -98,6 +98,28 @@ namespace TheLastCounty
             foreach (var e in Needs.PickerEntries()) if (e.label.StartsWith(Food.DeerHide.name)) FaunaFail("couro aparece no seletor de comida");
             Needs.Remove(Food.DeerHide.id);
 
+            // ---- map and the sheriff's notebook
+            var mm = Minimap.I;
+            for (int i = 0; i < 300 && mm != null && !mm.Ready; i++) yield return null;
+            if (mm == null || !mm.Ready || mm.Tex == null) FaunaFail("minimapa não ficou pronto");
+            else
+            {
+                Color Px(Vector2 w) { var uv = Minimap.UV(new Vector3(w.x, 0f, w.y)); return mm.Tex.GetPixel(Mathf.FloorToInt(uv.x * mm.Tex.width), Mathf.FloorToInt(uv.y * mm.Tex.height)); }
+                Color road = Px(new Vector2(-200f, -5f)), woods = Px(new Vector2(-300f, 330f)), lake = Px(WorldMap.Lake);
+                float lr = road.grayscale, lw = woods.grayscale;
+                Debug.Log("TLC_SMOKE map ready road=" + lr.ToString("0.00") + " woods=" + lw.ToString("0.00") + " lake=" + lake + " dots=" + mm.transform.GetComponentsInChildren<UnityEngine.UI.Image>(true).Length);
+                if (lr < lw + 0.2f) FaunaFail("minimapa: a Rota 9 não aparece mais clara que a mata");
+                if (!(lake.b > lake.r)) FaunaFail("minimapa: o lago não está azul");
+                mm.SetBig(true); yield return null;
+                if (!mm.BigOpen) FaunaFail("mapa grande não abriu");
+                mm.SetBig(false);
+            }
+            var guide = StoryContent.Doc(CountyGuide.DocId);
+            int pages = guide != null ? guide.body.Split('\f').Length : 0;
+            Debug.Log("TLC_SMOKE guide pages=" + pages + " chars=" + (guide != null ? guide.body.Length : 0));
+            if (guide == null || pages < 5) FaunaFail("caderno da xerife ausente ou incompleto (" + pages + " páginas)");
+            else if (guide.body.Contains("uns 0 metros")) FaunaFail("caderno com distância zero");
+
             // ---- put it all back
             foreach (var a in new List<Animal>(fd.Animals)) fd.Remove(a);
             FaunaDirector.AllowInSmoke = false;

@@ -940,3 +940,11 @@ Regra da etapa: implementação primeiro, uma rodada de CI, validação manual p
 - CI (run 50828829486, commit aef4864): job "Unity build (StandaloneOSX, ARM64)" ok, artefato `TheLastCounty-unsigned`.
   O job "Assinar, testar e compactar" não pegou runner macOS do GitHub (falta de capacidade); uma reexecução foi pedida
   e não foi acompanhada: o usuário testa direto com o artefato sem assinatura. Smoke no Mac (incluindo `FaunaCheck`) não rodou.
+
+## Ajustes pós-teste do Mundo Livre, minimapa e caderno da xerife — 2026-12-21
+
+- **Histórias**: o menu não tinha como apagar história; com 8 salvas, "Novo Jogo" ficava bloqueado. Botão "Apagar" (com "Confirmar?") na lista; o arquivo vai para `apagadas/<data>` na pasta de saves, nunca é destruído. Com o limite cheio, "Novo Jogo" abre a lista. Smoke cobre (pasta de teste).
+- **Animais brancos**: o material da fauna desligava `_NORMALMAP/_METALLICSPECGLOSSMAP/_OCCLUSIONMAP`; essa variante do Lit é removida do build e o animal saía sem textura. Agora segue a receita do PH (keywords ligadas, normal plano, máscara 2×2 sem metal). Smoke verifica textura e keywords.
+- **Desempenho**: o CI do Mac não mostra piora do Mundo Livre (Ashford/Equilibrado 27,6 → 26,7 ms; vale 36,6 → 31,7 ms na VM). Fauna mais leve mesmo assim (longe e fora de vista atualiza a cada 4 quadros, SphereCast sem alocação, sombra só até 70 m). **F3** mostra FPS, ms e o pior quadro.
+- **Minimapa** (`UI/Minimap.cs`): redondo no canto inferior esquerdo, gira com o jogador, abre mais dirigindo; imagem pintada uma vez a partir do `WorldMap` (estradas, rio, riachos, lago/lagoa pelo terreno, mata, relevo), alguns ms por quadro depois do mundo pronto. Locais, objetivo (dourado, preso na borda) e descobertas já encontradas (verde). **M** abre o mapa grande com nomes.
+- **Caderno da xerife** (`World/CountyGuide.cs`): documento de 5 páginas (Blackwood, Ashford, Vale do Cedro, mato e caça, lugares esquecidos) com distâncias e direções calculadas do mapa. Aparece no diário ~8 s depois de entrar em jogo (história nova ou salva antes dele); só acrescenta um id em `docs`. O leitor de documentos agora vira páginas (`\f`): E/→ avança, ← volta, Esc fecha.

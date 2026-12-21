@@ -17,6 +17,7 @@ namespace TheLastCounty
         RectTransform journal; Text jMissions, jInventory, jDocsTitle; RectTransform jDocsList; bool journalOpen; int journalOpenFrame;
         // document
         RectTransform docPanel; Text docTitle, docBody; Action docClose; bool docOpen; int docOpenFrame;
+        string[] docPages; int docPage; Button docPrev, docNext; Text docPageLabel;
         // dialogue
         public bool DialogueOpen => dlgOpen;
         RectTransform dialog; Text dlgSpeaker, dlgText; DialogueLine[] dlgLines; int dlgIndex; float dlgChars; Action dlgDone; bool dlgOpen; int dlgOpenFrame;
@@ -68,7 +69,14 @@ namespace TheLastCounty
             docBody = UIB.Txt(paper.rectTransform, "Body", "", 25, UIB.Ink, TextAnchor.UpperLeft, FontStyle.Normal, false);
             UIB.Place(docBody.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -120), new Vector2(780, 720));
             docBody.lineSpacing = 1.1f;
-            UIB.Btn(docPanel, "Fechar  [E]", new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(260, 54), CloseDocument, 22);
+            // a long text shrinks a little to stay on the paper instead of running off it
+            docBody.resizeTextForBestFit = true; docBody.resizeTextMinSize = 17; docBody.resizeTextMaxSize = 25;
+            UIB.Btn(docPanel, "Fechar  [Esc]", new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(260, 54), CloseDocument, 22);
+            // pages ('\f' in a document's text): ◀ / ▶ under the paper, E or → turns forward
+            docPrev = UIB.Btn(docPanel, "Página anterior", new Vector2(0.5f, 0), new Vector2(-330, 40), new Vector2(260, 54), () => TurnPage(-1), 20);
+            docNext = UIB.Btn(docPanel, "Próxima página  [E]", new Vector2(0.5f, 0), new Vector2(330, 40), new Vector2(260, 54), () => TurnPage(1), 20);
+            docPageLabel = UIB.Txt(paper.rectTransform, "Page", "", 18, UIB.Ink, TextAnchor.LowerRight, FontStyle.Italic, false);
+            UIB.Place(docPageLabel.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-50, 28), new Vector2(300, 26));
             docPanel.gameObject.SetActive(false);
 
             // ---------------- journal
@@ -466,7 +474,9 @@ namespace TheLastCounty
             if (d == null) { onClose?.Invoke(); return; }
             if (docOpen) { docQueue.Enqueue(new KeyValuePair<DocData, Action>(d, onClose)); return; }
             docTitle.text = d.title;
-            docBody.text = d.body;
+            docPages = (d.body ?? "").Split('\f');
+            docPage = 0;
+            ShowPage();
             docClose = onClose;
             docOpen = true;
             docOpenFrame = Time.frameCount;
@@ -475,6 +485,29 @@ namespace TheLastCounty
             fade.transform.SetAsLastSibling();
             GameManager.I?.PushOverlay();
         }
+
+        void ShowPage()
+        {
+            int n = docPages != null ? docPages.Length : 1;
+            docPage = Mathf.Clamp(docPage, 0, n - 1);
+            docBody.text = docPages != null ? docPages[docPage].Trim('\n') : "";
+            bool many = n > 1;
+            docPrev.gameObject.SetActive(many && docPage > 0);
+            docNext.gameObject.SetActive(many && docPage < n - 1);
+            docPageLabel.text = many ? "página " + (docPage + 1) + " de " + n : "";
+        }
+
+        void TurnPage(int dir)
+        {
+            if (!docOpen || docPages == null) return;
+            int to = Mathf.Clamp(docPage + dir, 0, docPages.Length - 1);
+            if (to == docPage) return;
+            docPage = to;
+            AudioManager.UI(SoundBank.I?.Paper, 0.35f, 1.1f);
+            ShowPage();
+        }
+
+        bool LastPage => docPages == null || docPage >= docPages.Length - 1;
 
         void CloseDocument()
         {
@@ -555,7 +588,13 @@ namespace TheLastCounty
             }
             else if (docOpen)
             {
-                if (f > docOpenFrame && (GameInput.SubmitPressed || GameInput.PausePressed || GameInput.InventoryPressed)) CloseDocument();
+                if (f > docOpenFrame)
+                {
+                    if (GameInput.PausePressed || GameInput.InventoryPressed) CloseDocument();
+                    else if (GameInput.PageNextPressed) TurnPage(1);
+                    else if (GameInput.PagePrevPressed) TurnPage(-1);
+                    else if (GameInput.SubmitPressed) { if (LastPage) CloseDocument(); else TurnPage(1); }
+                }
             }
             else if (journalOpen)
             {

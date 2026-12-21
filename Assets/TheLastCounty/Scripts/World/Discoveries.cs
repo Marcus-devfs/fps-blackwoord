@@ -32,6 +32,8 @@ namespace TheLastCounty
             Try("acampamento_lenhadores", () => LoggersCamp(parent));
             Try("cabana_guarda", () => RangerCabin(parent));
             Try("esconderijo_vale", () => Cache(parent));
+            try { CountyGuide.Register(); root.gameObject.AddComponent<CountyGuideGiver>(); }
+            catch (Exception e) { Debug.LogWarning("[Caderno] " + e.Message); }
             Debug.Log("[Descobertas] " + Sites.Count + " lugares: " + string.Join(", ", Sites.ConvertAll(s => s.id + " " + Mathf.RoundToInt(s.pos.x) + "," + Mathf.RoundToInt(s.pos.z))));
         }
 
