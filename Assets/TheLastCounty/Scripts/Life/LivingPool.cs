@@ -23,8 +23,8 @@ namespace TheLastCounty
         readonly Vector2[] pos = new Vector2[16], vel = new Vector2[16];
         readonly bool[] inPlay = new bool[16];
         readonly Transform[] balls = new Transform[16];
-        Transform cue; Camera cam; LineRenderer guide;
-        bool active, playerTurn, moving, shotPocketedOwn, scratch, firstPocketed, aiCharging;
+        Transform cue; Camera cam; Transform guide;
+        Vector2 lastMouse; bool waitRelease, overlay, active, playerTurn, moving, shotPocketedOwn, scratch, firstPocketed, aiCharging;
         int playerGroup;   // 0 undecided, 1 solids, 2 stripes
         int bet; float aim, power, powerDir = 1f, aiT, aiPower; string status = "";
         LcActor earl; Vector3 oldCamLocal; bool hadMain;
@@ -38,6 +38,7 @@ namespace TheLastCounty
             go.transform.SetParent(bar, false);
             I = go.AddComponent<PoolGame>();
             I.table = bar;
+            I.DrawTable();
             var at = new GameObject("JogarSinuca");
             at.transform.SetParent(bar, false);
             at.transform.localPosition = new Vector3(4f, 0.9f, 1.5f);
@@ -46,6 +47,41 @@ namespace TheLastCounty
             ai.condition = () => !Playing;
             ai.action = () => I.Offer();
             ai.EnsureTrigger(new Vector3(2.6f, 0.6f, 1.5f));
+        }
+
+        /// <summary>The bar's table is a plain slab: the six pockets and the cushions are drawn on it.</summary>
+        void DrawTable()
+        {
+            var black = Mats.Lit(new Color(0.02f, 0.02f, 0.02f), null, 1f, 0.05f);
+            var rail = Mats.Lit(new Color(0.06f, 0.24f, 0.12f), null, 1f, 0.1f);
+            float y = tableLocal.y - R;
+            foreach (var pk in Pockets)
+            {
+                var c = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Destroy(c.GetComponent<Collider>());
+                c.name = "Cacapa"; c.transform.SetParent(table, false);
+                c.transform.localPosition = new Vector3(tableLocal.x + pk.x, y + 0.003f, tableLocal.z + pk.y);
+                c.transform.localScale = new Vector3(PocketR * 2.1f, 0.003f, PocketR * 2.1f);
+                c.GetComponent<Renderer>().sharedMaterial = black;
+            }
+            // cushions: between the pockets, along the four sides
+            void Rail(float cx, float cz, float sx, float sz)
+            {
+                var b = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Destroy(b.GetComponent<Collider>());
+                b.name = "Tabela"; b.transform.SetParent(table, false);
+                b.transform.localPosition = new Vector3(tableLocal.x + cx, y + 0.018f, tableLocal.z + cz);
+                b.transform.localScale = new Vector3(sx, 0.036f, sz);
+                b.GetComponent<Renderer>().sharedMaterial = rail;
+            }
+            float gap = PocketR * 1.25f, t = 0.035f;
+            float halfLen = HX - gap;
+            foreach (float sz in new[] { -1f, 1f })
+            {
+                Rail(-HX * 0.5f, sz * (HZ + t * 0.5f), HX - gap * 1.6f, t);
+                Rail(HX * 0.5f, sz * (HZ + t * 0.5f), HX - gap * 1.6f, t);
+            }
+            foreach (float sx in new[] { -1f, 1f }) Rail(sx * (HX + t * 0.5f), 0f, t, 2f * (HZ - gap));
         }
 
         void Offer()
@@ -64,16 +100,18 @@ namespace TheLastCounty
         void Begin(int amount)
         {
             if (amount > 0 && !Economy.Spend(amount, "aposta na sinuca")) { UIManager.I?.Notify("Sem dinheiro para essa aposta."); return; }
-            bet = amount; active = true; playerTurn = true; playerGroup = 0; firstPocketed = false; status = "Sua vez: quebre o triângulo.";
+            bet = amount; active = true; waitRelease = true; power = 0f; playerTurn = true; playerGroup = 0; firstPocketed = false; status = "Sua vez: quebre o triângulo.";
             BuildBalls(); Rack();
             var p = LC.P;
-            GameInput.BlockGameplay = true;
             p.Weapons?.HolsterNow();
+            // the game's own overlay mode: Harper stands still, the world waits, the cursor is free to aim with
+            GameManager.I?.PushOverlay(); overlay = true;
             // overhead camera
             var cgo = new GameObject("CameraSinuca");
             cgo.transform.SetParent(table, false);
             cam = cgo.AddComponent<Camera>();
             cam.nearClipPlane = 0.05f; cam.farClipPlane = 30f; cam.fieldOfView = 50f; cam.depth = (p.cam != null ? p.cam.depth : 0f) + 5f;
+            cam.cullingMask = ~((1 << Layers.Player) | (1 << Layers.Viewmodel));
             cgo.transform.position = W(Vector2.zero) + table.up * 2.15f - table.forward * 0.25f;
             cgo.transform.rotation = Quaternion.LookRotation(W(Vector2.zero) - cgo.transform.position, table.forward);
             hadMain = p.cam != null && p.cam.enabled;
@@ -109,10 +147,12 @@ namespace TheLastCounty
             cg.transform.localScale = new Vector3(0.012f, 0.7f, 0.012f);
             cg.GetComponent<Renderer>().sharedMaterial = WM.Wood;
             cue = cg.transform;
-            var lg = new GameObject("Mira"); lg.transform.SetParent(transform, false);
-            guide = lg.AddComponent<LineRenderer>();
-            guide.positionCount = 2; guide.widthMultiplier = 0.004f; guide.useWorldSpace = true;
-            guide.sharedMaterial = Mats.Lit(new Color(1f, 1f, 1f, 0.5f), null, 1f, 0f);
+            var lg = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(lg.GetComponent<Collider>());
+            lg.name = "Mira"; lg.transform.SetParent(transform, false);
+            lg.GetComponent<Renderer>().sharedMaterial = Mats.Lit(new Color(0.95f, 0.95f, 0.85f), null, 1f, 0f);
+            lg.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            guide = lg.transform;
         }
 
         void Rack()
@@ -139,12 +179,26 @@ namespace TheLastCounty
         void Update()
         {
             if (!active) return;
-            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             if (GameInput.HolsterPressed) { End(false, "Você desistiu da partida."); return; }
+            // the click that chose the bet is no shot: wait until the button is up
+            if (waitRelease) { if (GameInput.FireHeld) return; waitRelease = false; }
             if (moving) { Simulate(dt); Sync(); if (!AnyMoving()) TurnOver(); UpdateCue(false); return; }
             if (playerTurn)
             {
-                aim += GameInput.LookDelta.x * 0.6f;
+                Vector2 mp = GameInput.MousePosition;
+                if ((mp - lastMouse).sqrMagnitude > 1f && cam != null)
+                {
+                    lastMouse = mp;
+                    var ray = cam.ScreenPointToRay(mp);
+                    var plane = new Plane(table.up, W(pos[0]));
+                    if (plane.Raycast(ray, out float hitD))
+                    {
+                        Vector2 q = Lp(ray.GetPoint(hitD)) - pos[0];
+                        if (q.sqrMagnitude > 1e-4f) aim = Mathf.Atan2(q.y, q.x) * Mathf.Rad2Deg;
+                    }
+                }
+                aim += GameInput.Move.x * dt * -25f;   // A/D: fine aim
                 if (GameInput.FireHeld) { power += powerDir * dt * 0.9f; if (power > 1f) { power = 1f; powerDir = -1f; } if (power < 0.05f) { power = 0.05f; powerDir = 1f; } }
                 else if (power > 0.06f) { Shoot(aim, power); power = 0f; powerDir = 1f; }
                 UpdateCue(true);
@@ -161,14 +215,17 @@ namespace TheLastCounty
         void UpdateCue(bool show)
         {
             bool vis = show && inPlay[0];
-            cue.gameObject.SetActive(vis); guide.enabled = vis && playerTurn;
+            cue.gameObject.SetActive(vis); guide.gameObject.SetActive(vis && playerTurn);
             if (!vis) return;
             Vector2 d = new Vector2(Mathf.Cos(aim * Mathf.Deg2Rad), Mathf.Sin(aim * Mathf.Deg2Rad));
             float back = 0.05f + power * 0.18f + 0.35f;
             Vector3 c = W(pos[0]), tip = W(pos[0] - d * (0.05f + power * 0.18f)), end = W(pos[0] - d * (back + 0.35f));
             cue.position = (tip + end) * 0.5f + table.up * 0.02f;
             cue.rotation = Quaternion.FromToRotation(Vector3.up, (tip - end).normalized);
-            guide.SetPosition(0, c); guide.SetPosition(1, W(pos[0] + d * 0.6f));
+            Vector3 g1 = W(pos[0] + d * 0.6f) - table.up * (R * 0.9f), g0 = c - table.up * (R * 0.9f);
+            guide.position = (g0 + g1) * 0.5f;
+            guide.rotation = Quaternion.LookRotation(g1 - g0, table.up);
+            guide.localScale = new Vector3(0.006f, 0.001f, (g1 - g0).magnitude);
         }
 
         void Shoot(float deg, float pw)
@@ -228,7 +285,7 @@ namespace TheLastCounty
         bool NearPocket(Vector2 q) { foreach (var pk in Pockets) if ((q - pk).sqrMagnitude < (PocketR * 1.6f) * (PocketR * 1.6f)) return true; return false; }
 
         float clickT;
-        void Click(int i, float v) { if (Time.time - clickT < 0.05f) return; clickT = Time.time; AudioManager.At(SoundBank.I?.UIClick, W(pos[i]), Mathf.Clamp(v, 0.05f, 0.6f), 0.2f, 1f, 12f); }
+        void Click(int i, float v) { if (Time.unscaledTime - clickT < 0.05f) return; clickT = Time.unscaledTime; AudioManager.At(SoundBank.I?.UIClick, W(pos[i]), Mathf.Clamp(v, 0.05f, 0.6f), 0.2f, 1f, 12f); }
 
         void Pocket(int i)
         {
@@ -322,13 +379,13 @@ namespace TheLastCounty
         void End(bool won, string msg)
         {
             active = false; moving = false;
-            GameInput.BlockGameplay = false;
+            if (overlay) { overlay = false; GameManager.I?.PopOverlay(); }
             var p = LC.P;
             if (cam != null) Destroy(cam.gameObject);
             if (p != null && p.cam != null) p.cam.enabled = true;
             for (int i = 0; i < 16; i++) if (balls[i] != null) balls[i].gameObject.SetActive(false);
             if (cue != null) cue.gameObject.SetActive(false);
-            if (guide != null) guide.enabled = false;
+            if (guide != null) guide.gameObject.SetActive(false);
             if (earl != null) { Destroy(earl.gameObject); earl = null; }
             if (won) { GameEvents.Add("sinuca_vitorias"); if (bet > 0) Economy.Earn(bet * 2, "sinuca"); }
             LC.Think(msg + (bet > 0 ? (won ? " Ganhei " + Economy.Fmt(bet * 2) + "." : " Lá se foram " + Economy.Fmt(bet) + ".") : ""), 4f);
@@ -344,7 +401,7 @@ namespace TheLastCounty
             float w = Screen.width, h = Screen.height;
             GUI.Label(new Rect(w * 0.03f, h * 0.03f, w * 0.9f, h * 0.06f), "SINUCA — " + (bet > 0 ? "aposta " + Economy.Fmt(bet) : "amistoso") + (playerGroup != 0 ? "   ·   você: " + (playerGroup == 1 ? "lisas" : "listradas") : ""), big);
             GUI.Label(new Rect(w * 0.03f, h * 0.09f, w * 0.9f, h * 0.05f), status, style);
-            GUI.Label(new Rect(w * 0.03f, h * 0.92f, w * 0.9f, h * 0.05f), "Mouse: mirar   ·   segurar botão esquerdo: força   ·   soltar: tacada   ·   Q: desistir", style);
+            GUI.Label(new Rect(w * 0.03f, h * 0.92f, w * 0.9f, h * 0.05f), "Mouse: aponte onde bater   ·   A/D: ajuste fino   ·   segurar botão esquerdo: força   ·   soltar: tacada   ·   Q: desistir", style);
             if (playerTurn && !moving)
             {
                 var bar = new Rect(w * 0.35f, h * 0.86f, w * 0.3f, h * 0.025f);

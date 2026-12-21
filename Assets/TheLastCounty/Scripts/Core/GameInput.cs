@@ -74,6 +74,7 @@ namespace TheLastCounty
         public static bool FirePressed { get { var m = Mouse.current; return m != null && m.leftButton.wasPressedThisFrame; } }
         public static bool FireHeld { get { var m = Mouse.current; return m != null && m.leftButton.isPressed; } }
         public static bool AimHeld { get { var m = Mouse.current; return m != null && m.rightButton.isPressed; } }
+        public static Vector2 MousePosition { get { var m = Mouse.current; return m != null ? m.position.ReadValue() : Vector2.zero; } }
         public static bool AnyKeyPressed
         {
             get
@@ -135,6 +136,7 @@ namespace TheLastCounty
         public static bool FirePressed => Input.GetMouseButtonDown(0);
         public static bool FireHeld => Input.GetMouseButton(0);
         public static bool AimHeld => Input.GetMouseButton(1);
+        public static Vector2 MousePosition => Input.mousePosition;
         public static bool AnyKeyPressed => Input.anyKeyDown;
 #endif
     }
