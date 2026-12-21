@@ -119,6 +119,11 @@ namespace TheLastCounty
             Material m = tpl != null ? new Material(tpl) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
             m.name = "Fauna_" + name;
             var t = string.IsNullOrEmpty(tex) ? null : Resources.Load<Texture2D>("Fauna/" + tex);
+            if (t == null && !string.IsNullOrEmpty(tex))
+            {
+                var any = Resources.Load("Fauna/" + tex);
+                Debug.LogWarning("[Fauna] textura Fauna/" + tex + " não é Texture2D (" + (any != null ? any.GetType().Name : "ausente") + ")");
+            }
             m.SetTexture("_BaseMap", t != null ? (Texture)t : Texture2D.whiteTexture);
             m.SetColor("_BaseColor", new Color(col.r, col.g, col.b, 1f));
             // fur is matte, never metallic. The keywords stay as the template has them (_NORMALMAP, _METALLICSPECGLOSSMAP,
