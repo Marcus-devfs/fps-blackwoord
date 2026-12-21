@@ -55,6 +55,7 @@ namespace TheLastCounty
         public static bool ReloadPressed => KD(Key.R);
         public static bool MeleePressed => KD(Key.V);
         public static bool PausePressed => KD(Key.Escape) || KD(Key.P);
+        public static bool FpsPressed => KD(Key.F3);
         public static bool InventoryPressed => KD(Key.Tab) || KD(Key.I);
         public static bool MedkitPressed => KD(Key.H);
         public static bool EatPressed => KD(Key.G);
@@ -111,6 +112,7 @@ namespace TheLastCounty
         public static bool ReloadPressed => KD(KeyCode.R);
         public static bool MeleePressed => KD(KeyCode.V);
         public static bool PausePressed => KD(KeyCode.Escape) || KD(KeyCode.P);
+        public static bool FpsPressed => KD(KeyCode.F3);
         public static bool InventoryPressed => KD(KeyCode.Tab) || KD(KeyCode.I);
         public static bool MedkitPressed => KD(KeyCode.H);
         public static bool EatPressed => KD(KeyCode.G);

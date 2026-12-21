@@ -372,6 +372,7 @@ namespace TheLastCounty
         void Update()
         {
             UpdateScreens();
+            UpdateFps();
             if (!hud.gameObject.activeSelf) return;
             var p = PlayerController.I;
             if (p == null) return;

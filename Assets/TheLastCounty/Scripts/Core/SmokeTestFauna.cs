@@ -28,6 +28,12 @@ namespace TheLastCounty
                 if (m == null) { FaunaFail("modelo " + id + " não carregou"); continue; }
                 Debug.Log("TLC_SMOKE fauna model " + id + " bones=" + m.boneNames.Length + " verts=" + m.mesh.vertexCount + " clips=" + string.Join(",", new List<string>(m.clips.Keys)) + " height=" + m.height.ToString("0.00"));
                 foreach (var c in new[] { "idle", "walk", "run", "die" }) if (!m.clips.ContainsKey(c)) FaunaFail(id + " sem clipe " + c);
+                // the fur texture is on (a white animal means the texture or its shader variant is missing)
+                var tex = m.mats != null && m.mats.Length > 0 && m.mats[0] != null ? m.mats[0].GetTexture("_BaseMap") : null;
+                bool keys = m.mats != null && m.mats.Length > 0 && m.mats[0] != null && m.mats[0].IsKeywordEnabled("_METALLICSPECGLOSSMAP") && m.mats[0].IsKeywordEnabled("_NORMALMAP");
+                Debug.Log("TLC_SMOKE fauna tex " + id + " basemap=" + (tex != null ? tex.name : "null") + " keywords=" + keys);
+                if (tex == null || tex == Texture2D.whiteTexture) FaunaFail(id + " sem textura de pelagem");
+                if (!keys) FaunaFail(id + " material sem as keywords do template (variante removida do build)");
             }
 
             // ---- discoveries on the ground

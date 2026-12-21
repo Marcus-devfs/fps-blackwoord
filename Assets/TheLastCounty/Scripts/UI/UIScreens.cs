@@ -233,7 +233,7 @@ namespace TheLastCounty
         }
         static string ControlsText() =>
             "WASD mover · Shift correr · Ctrl agachar · Espaço pular · E interagir · F lanterna · Q sacar/guardar arma · 1/2/3 escolher arma · Botão esq. atirar · Botão dir. mirar\n" +
-            "R recarregar · V corpo a corpo · H kit médico · G comer · Tab diário · Esc pausa  —  Na caminhonete: W/S acelerar/frear · A/D direção · Espaço freio de mão · F faróis · V câmera · E sair";
+            "R recarregar · V corpo a corpo · H kit médico · G comer · Tab diário · Esc pausa · F3 medidor de FPS  —  Na caminhonete: W/S acelerar/frear · A/D direção · Espaço freio de mão · F faróis · V câmera · E sair";
 
         RectTransform Column(RectTransform parent, string header, float x)
         {

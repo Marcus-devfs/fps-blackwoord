@@ -463,10 +463,21 @@ namespace TheLastCounty
 
         // ------------------------------------------------------------------ behaviour
 
+        float lodDt; int lodFrame;
+
         void Update()
         {
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
+            // far away and out of sight: think and move every 4th frame with the time gathered meanwhile
+            if (!Engaged && rig != null && rig.skin != null && !rig.skin.isVisible
+                && (FaunaDirector.PlayerPos - transform.position).sqrMagnitude > 110f * 110f)
+            {
+                lodDt += dt;
+                if (++lodFrame % 4 != 0) return;
+                dt = Mathf.Min(lodDt, 0.25f); lodDt = 0f;
+            }
+            else lodDt = 0f;
             if (Dead) { Settle(dt); return; }
             stT += dt; biteCd -= dt; hurtCalm -= dt;
             think -= dt;
@@ -668,11 +679,14 @@ namespace TheLastCounty
             else { targetYaw = yaw + side * 70f; hasWalkTo = false; }
         }
 
+        static readonly RaycastHit[] hitBuf = new RaycastHit[16];
+
         bool Blocked(Vector3 o, Vector3 dir, float reach)
         {
-            var hits = Physics.SphereCastAll(o, 0.3f, dir, reach, ~((1 << Layers.Player) | (1 << Layers.Viewmodel)), QueryTriggerInteraction.Ignore);
-            foreach (var h in hits)
+            int n = Physics.SphereCastNonAlloc(o, 0.3f, dir, hitBuf, reach, ~((1 << Layers.Player) | (1 << Layers.Viewmodel)), QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
             {
+                var h = hitBuf[i];
                 if (h.collider is TerrainCollider || h.collider.transform.IsChildOf(transform)) continue;
                 if (h.collider.GetComponentInParent<Animal>() != null && h.distance > 0.5f) return true;
                 if (h.collider.GetComponentInParent<Animal>() != null) continue;
@@ -702,7 +716,9 @@ namespace TheLastCounty
         {
             var p = PlayerController.I;
             if (p == null || !p.InVehicle) return;
-            var v = p.InVehicleRef; var rb = v.GetComponent<Rigidbody>();
+            var v = p.InVehicleRef;
+            if (v == null || (v.transform.position - transform.position).sqrMagnitude > 12f * 12f) return;
+            var rb = v.GetComponent<Rigidbody>();
             if (rb == null) return;
             float sp = rb.linearVelocity.magnitude;
             if (sp < 6f) return;

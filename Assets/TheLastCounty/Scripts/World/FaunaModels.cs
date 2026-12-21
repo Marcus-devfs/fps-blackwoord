@@ -121,16 +121,34 @@ namespace TheLastCounty
             var t = string.IsNullOrEmpty(tex) ? null : Resources.Load<Texture2D>("Fauna/" + tex);
             m.SetTexture("_BaseMap", t != null ? (Texture)t : Texture2D.whiteTexture);
             m.SetColor("_BaseColor", new Color(col.r, col.g, col.b, 1f));
-            // fur is matte, never metallic: the template's white metallic/gloss and occlusion maps are taken off
-            // (with them on, the map's red channel made the whole animal metal); the eyes keep a little shine
-            m.SetTexture("_MetallicGlossMap", null); m.DisableKeyword("_METALLICSPECGLOSSMAP");
-            m.SetTexture("_OcclusionMap", null); m.DisableKeyword("_OCCLUSIONMAP");
-            m.SetFloat("_Smoothness", smooth > 0.6f ? 0.6f : 0.12f);
+            // fur is matte, never metallic. The keywords stay as the template has them (_NORMALMAP, _METALLICSPECGLOSSMAP,
+            // _OCCLUSIONMAP): a material with them off needs a shader variant the build strips, and the animal then
+            // renders untextured white. Same recipe as PH: a flat normal map and a tiny mask (R metal 0, G occlusion 1,
+            // A smoothness) instead of the template's white map (which made the whole animal metal).
+            if (m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", Texture2D.normalTexture); m.SetFloat("_BumpScale", 1f); }
+            m.EnableKeyword("_NORMALMAP");
+            m.SetTexture("_MetallicGlossMap", Mask(smooth > 0.6f ? 0.7f : 0.15f));
+            m.SetTexture("_OcclusionMap", Mask(smooth > 0.6f ? 0.7f : 0.15f));
+            m.SetFloat("_Smoothness", 0.85f);
+            m.SetFloat("_OcclusionStrength", 1f);
             m.SetFloat("_Metallic", 0f);
-            if (m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", null);
-            m.DisableKeyword("_NORMALMAP");
+            m.EnableKeyword("_METALLICSPECGLOSSMAP");
+            m.EnableKeyword("_OCCLUSIONMAP");
             m.DisableKeyword("_EMISSION");
             return m;
+        }
+
+        static readonly Dictionary<float, Texture2D> masks = new Dictionary<float, Texture2D>();
+
+        /// <summary>2×2 linear mask: no metal, full occlusion, the given smoothness in alpha.</summary>
+        static Texture2D Mask(float smooth)
+        {
+            if (masks.TryGetValue(smooth, out var t) && t != null) return t;
+            t = new Texture2D(2, 2, TextureFormat.RGBA32, false, true) { name = "Fauna_mask_" + smooth };
+            var px = new Color(0f, 1f, 0f, smooth);
+            t.SetPixels(new[] { px, px, px, px }); t.Apply(false, true);
+            masks[smooth] = t;
+            return t;
         }
 
         /// <summary>A rigged instance under <paramref name="parent"/>: bones are flat children of the model root.</summary>
@@ -208,7 +226,7 @@ namespace TheLastCounty
         public string Current => cur != null ? cur.name : "";
         public float CurrentTime => tCur;
         public bool Finished => cur != null && !cur.loop && tCur >= cur.Length;
-        float accum; int frameSkip;
+        float accum; int frameSkip; bool shadowOn = true;
 
         public void Init(FaunaModel m, Transform[] b, SkinnedMeshRenderer s)
         {
@@ -239,6 +257,9 @@ namespace TheLastCounty
             var cam = Camera.main;
             float d = cam != null ? (cam.transform.position - transform.position).sqrMagnitude : 0f;
             int every = d > 120f * 120f ? 4 : d > 60f * 60f ? 2 : 1;
+            // shadows only up close (a far animal's shadow is a few pixels but costs a full shadow pass draw)
+            bool sh = d < 70f * 70f;
+            if (sh != shadowOn) { shadowOn = sh; skin.shadowCastingMode = sh ? ShadowCastingMode.On : ShadowCastingMode.Off; }
             frameSkip++;
             if (frameSkip % every != 0 && fade >= 1f) return;
             Apply();
