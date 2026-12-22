@@ -1,0 +1,839 @@
+P	civ_m	cm0,cm1,cm2,cm3
+P	civ_f	cf0,cf1,cf2
+P	crim	cr0,cr1,cr2
+P	police	po0,po1,pof0
+L	0078940f	cm3
+L	00f20c39	harper
+L	015c3a1f	cf2
+L	01e11fe4	cm3
+L	02435f64	cf1
+L	026f6587	cm2
+L	02b3b4cd	cm0
+L	02bc0154	cm1
+L	042289a2	cm3
+L	04333e19	cm2
+L	049bf1ab	ruth
+L	04cdbaed	cm3
+L	050f5c80	harper
+L	053b6b97	cf2
+L	056c1edc	cf2
+L	059200d3	harper
+L	05bffbef	cm0
+L	05d02262	crane
+L	072d3349	cm2
+L	0799a7c8	cf2
+L	07a51961	crane
+L	07a5d62b	cm2
+L	07f0de8c	ruth
+L	081e8962	wes
+L	088bfaa9	okafor
+L	091b0c8d	harper
+L	0970b429	harper
+L	09870010	vernon
+L	0a3db107	harper
+L	0a406bf4	cm2
+L	0ac31c19	vernon
+L	0b6a1acc	cm1
+L	0c25c0e5	harper
+L	0c388224	harper
+L	0d1fcde8	vernon
+L	0ded5f27	cf1
+L	0ee78377	cf0
+L	0f7a7f7d	harper
+L	0fa5aec8	harper
+L	108b5a6f	harper
+L	112ac2c8	cm0
+L	117e194c	okafor
+L	11ee7689	harper
+L	1218b6c9	harper
+L	12f1c459	ruth
+L	13af0ac1	cm0
+L	13cb56a4	ruth
+L	144c3320	harper
+L	1473cfb5	cm3
+L	1492ddf1	cf2
+L	1496b6e6	cf1
+L	149e599e	hank
+L	154c3f6b	harper
+L	1675210e	cm2
+L	16eefc8a	cf1
+L	176037d7	harper
+L	1805e93e	cm2
+L	182d28c7	ruth
+L	185e2132	harper
+L	188086b6	cm2
+L	189d89f3	harper
+L	18be1823	harper
+L	1964ed8e	harper
+L	197d8ea9	voss
+L	199e825b	cm0
+L	19c39ecd	cf0
+L	19ec7973	reyes
+L	19f62eca	ruth
+L	1a772d72	ruth
+L	1ae8337c	cm3
+L	1ba83e81	cm2
+L	1bc31a79	cm3
+L	1c8fc9f4	harper
+L	1cbd13bd	harper
+L	1d38f84c	cm3
+L	1ddfcc24	cm1
+L	1f2ab89f	harper
+L	1f428a2e	harper
+L	1f6e6541	harper
+L	1f801fc1	cf2
+L	200de52d	ruth
+L	20e5c647	cf0
+L	220ca7e3	harper
+L	22362a27	cm0
+L	224b41bf	cf2
+L	231c3b7d	cm1
+L	235d7671	cm0
+L	236fe8b1	harper
+L	238f9f43	okafor
+L	24a8c253	ruth
+L	24d3279e	harper
+L	24eb64ea	harper
+L	24fef464	cm0
+L	25c0e8b5	ruth
+L	25cf5c3c	harper
+L	26124009	cm3
+L	2629f4eb	voss
+L	269e40b4	cm3
+L	26c337dd	okafor
+L	278d9267	po0
+L	279861f6	ruth
+L	27a1b37f	harper
+L	27b4c8be	cm2
+L	280260f2	harper
+L	282af154	cm1
+L	28c1f17c	okafor
+L	29149e63	cf1
+L	291b21f5	eli
+L	2a45a514	harper
+L	2aeb8036	ruth
+L	2b004103	ruth
+L	2b25b08d	cm0
+L	2b881f60	harper
+L	2ca6315f	cm2
+L	2cad5ea8	cm2
+L	2d7844b7	cm3
+L	2de365b0	harper
+L	2e546437	cm1
+L	2f8049dd	cm2
+L	2fc96026	cf1
+L	2fdd7bb8	cf1
+L	2ff1ba77	cm2
+L	301a8620	cm3
+L	3042b3a0	ruth
+L	310e3341	vernon
+L	31739b90	cf0
+L	31d43639	cm1
+L	31f963e1	cm3
+L	320a7e08	harper
+L	328c0912	voss
+L	32d7df4a	cm2
+L	33a708c1	cm1
+L	33b368d8	okafor
+L	348bac53	cf2
+L	348c1572	hank
+L	34930b7b	cm1
+L	34bd60c3	harper
+L	34f31e92	cm3
+L	359e39cd	cm0
+L	3604808e	harper
+L	360a704e	harper
+L	3721c7af	cm0
+L	372cbfd4	cf2
+L	3805de5f	harper
+L	382e56de	ruth
+L	383224e7	cm2
+L	3851db17	cm0
+L	387bb156	cm3
+L	38cc2d7e	vernon
+L	39f941a8	harper
+L	39fd78f7	cf1
+L	3a7e1d7a	harper
+L	3aeed0e7	voss
+L	3afa134d	cm2
+L	3b0ee14a	voss
+L	3b698fdb	cm3
+L	3b927ea9	okafor
+L	3b935d8d	harper
+L	3bff75fa	cf2
+L	3c167adb	harper
+L	3cee3807	harper
+L	3df7a9f7	harper
+L	3e15253e	ruth
+L	3e4775ed	voss
+L	3e5ca038	cf2
+L	3e75e021	okafor
+L	3ec56a19	harper
+L	3ed2a9d9	cf2
+L	3fdf54c3	cm0
+L	3ffa1dcc	voss
+L	40d092ea	cm1
+L	4160845a	cf1
+L	41806935	vernon
+L	425f296c	cm1
+L	42b7666f	harper
+L	42e25b00	eli
+L	43cc316e	eli
+L	44165686	po1
+L	4436fdf1	harper
+L	443ad3b2	harper
+L	446fd59a	cm1
+L	44c84801	harper
+L	451bfc73	harper
+L	464d0c33	cm2
+L	46d1be04	harper
+L	482c3033	harper
+L	48f2c365	harper
+L	49204b66	cm3
+L	4998851a	okafor
+L	4a2fd27f	vernon
+L	4bd07aa5	harper
+L	4d225715	cm3
+L	4dc31829	cm0
+L	4e0a9307	harper
+L	4f07292d	cm3
+L	4f2c276f	crane
+L	4f5b93bd	cm2
+L	4f629838	okafor
+L	4f90d5d4	okafor
+L	50e8ecde	wes
+L	51e4797b	harper
+L	51e937ba	eli
+L	5363c364	cf1
+L	53c3541d	cm2
+L	53c77d11	cm0
+L	53c86e3f	harper
+L	5405588a	cm3
+L	54890b66	cf0
+L	54daf97f	cf1
+L	54ddd688	ruth
+L	54fd37f6	cm3
+L	55519b2e	cm0
+L	555ce34a	voss
+L	5598d245	cm1
+L	55a1c474	cf0
+L	5625f466	cf0
+L	565365bd	cm1
+L	56566c03	cm2
+L	565fef37	harper
+L	5674381a	cm1
+L	56c8b15d	cm0
+L	57dd058a	harper
+L	585b5a4f	cf0
+L	5906b18a	cm0
+L	5a047252	cm2
+L	5a812f6f	cm2
+L	5af360c7	cf0
+L	5b970c8a	ruth
+L	5c88fff9	cm2
+L	5d48078e	cm2
+L	5d9732ff	cf2
+L	5e50713b	harper
+L	5e869c9a	eli
+L	5edf167a	ruth
+L	5f1d5185	cm2
+L	5f5355d1	ruth
+L	5ffb1df5	harper
+L	5ffc6e82	cm2
+L	6064c4b3	cf1
+L	610237be	harper
+L	6103127f	cm1
+L	6165b2f7	harper
+L	61feb30f	harper
+L	622d92d5	cm3
+L	62381aa4	cm2
+L	62598d91	ruth
+L	626ec97c	wes
+L	6334b65b	cm2
+L	63793726	okafor
+L	63892d14	harper
+L	639cb43a	ruth
+L	63cf797c	harper
+L	649d1518	cf2
+L	64a16fc0	harper
+L	64a81bec	voss
+L	64da9beb	cm0
+L	65b3213a	ruth
+L	65e20c2f	harper
+L	66416c80	cm2
+L	6658e31a	po0
+L	66ae46fa	ruth
+L	6776375b	cm3
+L	6778716e	harper
+L	686504f7	harper
+L	68e2fe01	cm2
+L	69b5f59e	harper
+L	69f3230e	cm3
+L	6a1b9cfa	voss
+L	6a20426f	ruth
+L	6ab7c632	hank
+L	6bc53af9	radio
+L	6c69f48b	cf2
+L	6e1fb1c6	cm3
+L	6e60bf81	harper
+L	6f646823	harper
+L	6fce5097	cf2
+L	6fff8ac8	harper
+L	7001864f	cf0
+L	70061e6a	reyes
+L	7009378e	cm1
+L	708003ad	ruth
+L	70b87bdd	harper
+L	71a26cd5	cm2
+L	71d13c32	cm3
+L	7263b660	harper
+L	732648a6	cm2
+L	732ec045	okafor
+L	73864f11	ruth
+L	73884060	harper
+L	73c2b138	cm2
+L	73e714ed	harper
+L	73e838f7	okafor
+L	74301fc6	ruth
+L	74aa3fc2	voss
+L	74d63361	cm0
+L	752241bb	cf1
+L	75381418	cm2
+L	75b4f2db	ruth
+L	75f9de2e	cf1
+L	76463aae	cm1
+L	7649cb5d	cm0
+L	771687e2	eli
+L	77460dd1	harper
+L	77d4b8da	cm2
+L	782ce459	harper
+L	78708142	ruth
+L	79145274	cm0
+L	791fb4fe	cm1
+L	793cfaf1	cm2
+L	7946d1ab	cf1
+L	79823a1e	cm1
+L	7ab4f234	ruth
+L	7af48d77	cm0
+L	7b133a03	cm0
+L	7ba2b204	harper
+L	7c1f7b0c	cm1
+L	7c214195	cm1
+L	7c399e67	eli
+L	7cb3a489	cm1
+L	7cbd5a9a	cm0
+L	7cdc0845	harper
+L	7dd3f630	cm3
+L	7e4765db	cm0
+L	7e6cce2f	harper
+L	7f365d59	voss
+L	7f3dc564	cm0
+L	7f524309	harper
+L	7f72538e	eli
+L	7fbe79e0	ruth
+L	7fe7beed	harper
+L	80ce8955	cm1
+L	8131c823	okafor
+L	81bd2fb9	cf1
+L	828e71bf	ruth
+L	829a5755	cf1
+L	8305f435	harper
+L	83280f46	harper
+L	83379e01	ruth
+L	84360368	harper
+L	85d3a800	eli
+L	862eaa1c	ruth
+L	86879f24	cm3
+L	87912dc9	cf2
+L	87962d76	cm1
+L	87fb1ad5	cm1
+L	88456801	cm3
+L	884d9048	cm1
+L	8993f0c4	harper
+L	89992685	harper
+L	89ae0cda	harper
+L	8a821190	harper
+L	8aef135f	cm2
+L	8b91d081	harper
+L	8b921b16	harper
+L	8bd75263	cm1
+L	8c4342e4	harper
+L	8c54fb9f	cf2
+L	8c67dab7	cm2
+L	8d2341b6	harper
+L	8d35663b	harper
+L	8d4d140e	cm0
+L	8d88de4b	cm3
+L	8deec624	cm3
+L	8e5f9437	cf0
+L	8eb0abc7	wes
+L	8ece17ca	hank
+L	8ee7819f	ruth
+L	8eec871b	voss
+L	90935fc0	cm2
+L	90d055a9	eli
+L	90eb287d	cm0
+L	90ef3596	cf0
+L	93ff6a02	vernon
+L	9519abfb	cm0
+L	9611ce29	cm1
+L	9661da0d	harper
+L	973420d3	eli
+L	97630b82	ruth
+L	97cf0509	cm2
+L	99e25977	cf1
+L	9abee4d6	cm1
+L	9b4d7818	cm0
+L	9b73df15	harper
+L	9c45d9e4	harper
+L	9db3d589	harper
+L	9de03153	cm0
+L	9de0a590	cm0
+L	9e201951	voss
+L	9e24a321	vernon
+L	9f6d97a2	harper
+L	9f8427a1	harper
+L	9fc02c7f	eli
+L	a049cd73	cm3
+L	a05695b9	harper
+L	a088426e	harper
+L	a0b1f4df	cm2
+L	a0c061e1	harper
+L	a0cabdb1	harper
+L	a14516d3	eli
+L	a19b45b6	cm0
+L	a2301f9d	cm3
+L	a2c92ef2	cm3
+L	a3785275	harper
+L	a3bf4eba	cm1
+L	a4206a6a	cf2
+L	a4c56cd0	harper
+L	a4dcc2b1	cm2
+L	a4e67297	wes
+L	a569b6a3	ruth
+L	a5edd3a0	ruth
+L	a67580b9	harper
+L	a688962e	harper
+L	a6c55a3e	harper
+L	a7904b8c	cf1
+L	a84191b2	cm3
+L	a848470e	harper
+L	a8d5252f	ruth
+L	a8dad987	cf2
+L	a932cca8	cm3
+L	a95d1c9c	cm0
+L	a9a20785	cm2
+L	aab5fd76	voss
+L	aad6f969	cm2
+L	aba9048f	voss
+L	abb64385	ruth
+L	ac00c305	cm3
+L	ac235dee	harper
+L	ad2c4136	harper
+L	ad3333b5	cm2
+L	ad4d230f	harper
+L	ad7fa7bf	harper
+L	ad96ee22	harper
+L	ade00c7a	harper
+L	ae7bca66	harper
+L	aed13152	harper
+L	afeeaaa6	cm1
+L	affa829a	hank
+L	b06b1874	cf2
+L	b0b6ed6c	cm2
+L	b0cd4315	hank
+L	b1044a66	cm2
+L	b128fc2d	harper
+L	b1a78c4d	harper
+L	b26dcac6	cm1
+L	b2b79b3e	ruth
+L	b2ca3452	cf2
+L	b330cf8f	harper
+L	b3441107	cm2
+L	b3937add	voss
+L	b47ffa89	harper
+L	b4da7567	cm0
+L	b52eb023	cm1
+L	b6408147	harper
+L	b65ab34b	harper
+L	b6fba281	cm0
+L	b6ff6fe4	cf1
+L	b7188857	eli
+L	b813c44d	harper
+L	b8ba6bd6	cm3
+L	b8c42274	cf2
+L	b8c6b3b2	cf2
+L	b8e1ed1d	ruth
+L	b94ca79d	harper
+L	b953d763	cm1
+L	b9a58b51	eli
+L	baf535ed	ruth
+L	bb4b41e4	harper
+L	bbca6b75	cm3
+L	bc61c8b0	vernon
+L	bc75f512	cf0
+L	bc83af7d	cf2
+L	bcaab7c9	harper
+L	bd0c3fe7	cf2
+L	bdeaab83	eli
+L	be185880	cm0
+L	be401bd3	okafor
+L	be990626	cm2
+L	bea47244	harper
+L	bfac76dc	cf2
+L	c0aed856	cf1
+L	c0bc5c87	cm3
+L	c0c9b51e	cm3
+L	c1961f0f	cm3
+L	c19f07cf	cm2
+L	c2598ab2	harper
+L	c26dc32d	harper
+L	c39ae3f7	harper
+L	c3b709fa	eli
+L	c3ce5f3b	harper
+L	c434dc24	cf1
+L	c5505090	hank
+L	c5a38f74	cm2
+L	c5f3bb8c	harper
+L	c612927e	cm2
+L	c6bc1d1a	eli
+L	c6ef3b0d	cf1
+L	c7ef87a9	voss
+L	c8a3aac5	cm2
+L	c901dd45	eli
+L	c9d1b9c5	cm3
+L	ca228932	cm3
+L	cabc2858	cm2
+L	cadc2c06	harper
+L	cb089ca4	okafor
+L	cb3cabab	cm3
+L	cb470c46	ruth
+L	cc117c3f	cm0
+L	cd9be5fa	cm1
+L	cdc28e5a	cm2
+L	ce1f1809	cm3
+L	ce3b9a93	cm1
+L	ce4c1f6a	harper
+L	ce9176d9	harper
+L	ce99cc7e	harper
+L	ceaabca6	cm1
+L	cf6b0c1d	harper
+L	d072d096	reyes
+L	d1a356e4	cm2
+L	d1b4eba3	crane
+L	d240fccd	harper
+L	d246f779	cm2
+L	d3b34b47	wes
+L	d4685ec9	harper
+L	d5fcceb2	cf0
+L	d5fdb906	cm0
+L	d61b6300	voss
+L	d6541ee7	harper
+L	d753e2f5	harper
+L	d840fa8f	reyes
+L	d8acf228	cf2
+L	d8f653e0	ruth
+L	d954dd30	cf0
+L	d9855c19	cm1
+L	d9bbd24d	harper
+L	dab1caee	harper
+L	db9814b9	crane
+L	dbc516b2	harper
+L	dbd0a123	cf2
+L	dc1b4e3d	hank
+L	dc26fae6	cm2
+L	dc96cccf	cm3
+L	dcad88d6	cm2
+L	dcd94db2	ruth
+L	dd7df25f	cf1
+L	ddf3fd12	harper
+L	de02bc6c	cm3
+L	de3450f8	ruth
+L	de48034f	cm3
+L	debdc30e	cm3
+L	dee30b20	harper
+L	dee4a39b	harper
+L	df20dcb2	okafor
+L	dfc6ffdd	cm2
+L	e09bc2f6	cf0
+L	e0f79070	harper
+L	e11591bb	voss
+L	e13b70e9	cm3
+L	e2d17c4c	okafor
+L	e38910c3	ruth
+L	e3abd5d1	harper
+L	e3b67153	cm0
+L	e4bdbf49	harper
+L	e4c7491d	okafor
+L	e511a0cb	harper
+L	e5aa76c7	cm3
+L	e61f12f0	harper
+L	e6498180	harper
+L	e68ea7fa	cf2
+L	e6b5f700	cm0
+L	e6ba0dc6	eli
+L	e6ca0be7	harper
+L	e7362f44	harper
+L	e8393325	cm3
+L	e8688bf3	harper
+L	e86b37cb	harper
+L	e9184b56	cm2
+L	e92b3a4f	harper
+L	e948a379	harper
+L	e94d2555	harper
+L	e9726088	cm2
+L	ea6eb67d	cm3
+L	ea71652c	cf2
+L	eabd01af	okafor
+L	eb374a79	ruth
+L	ec0b6780	harper
+L	ec0fca6f	harper
+L	ecc00a9e	harper
+L	ecd0eb0f	po0
+L	ecda2583	voss
+L	ecf9810e	cf1
+L	ed540dc0	harper
+L	eda5fc34	voss
+L	edaddd9a	ruth
+L	edc7602b	reyes
+L	edc9882d	eli
+L	ee11f040	cm0
+L	ee904770	harper
+L	ee916bd1	cm0
+L	ef784b61	ruth
+L	effad475	cf2
+L	effce5ec	harper
+L	f028a688	harper
+L	f04c34ce	cm0
+L	f0c5a03d	cm1
+L	f1fa7010	voss
+L	f3032d61	harper
+L	f3701a4f	cm3
+L	f38bbfb3	harper
+L	f40e6d51	cf1
+L	f425ba66	ruth
+L	f4855e10	cf2
+L	f4ec243d	cf0
+L	f4ffcaf2	harper
+L	f55f132a	harper
+L	f5f467fe	harper
+L	f60a4f63	harper
+L	f65699be	vernon
+L	f68a29f8	ruth
+L	f70326df	cf2
+L	f791dea3	voss
+L	f79a2d95	cm0
+L	f7fd4634	cf1
+L	f8851a0f	cf1
+L	f897fd3d	cm1
+L	f8a0aa47	ruth
+L	f8bc0cfd	cm1
+L	f9529006	cm3
+L	fa0d946b	harper
+L	fa2f4d87	cm3
+L	fa51f123	cf1
+L	fafc493a	cm2
+L	fb2e4f4e	cf0
+L	fb30fe04	cm0
+L	fbeb7df0	harper
+L	fbfabe6c	cm3
+L	fc244b29	harper
+L	fd3d7b5d	cm3
+L	fdfefe3c	cm2
+L	fed59af6	okafor
+L	ff177d6f	ruth
+L	ff386fb6	okafor
+L	ffe7edd3	cm0
+S	Ajudante Luis Ortega	po0
+S	Ajudante Tom Reyes	reyes
+S	Amos Kerr	cm3
+S	Bookie	cm2
+S	Bud Carter	cm1
+S	Caleb Hale	cm0
+S	Capanga	cm0
+S	Chefe Dale Mercer	cm2
+S	Clyde Varner (fazendeiro)	cm2
+S	Colby Vess	cm3
+S	Dale Hutton	cm1
+S	Daniel Pruitt	cm2
+S	Danny Tan	cm2
+S	Dorothy Hollis (mercearia)	cf1
+S	Dutch Kessler	cm0
+S	Earl Parrish	cm0
+S	Eli Marsh (coveiro)	eli
+S	Ellen Reed	cf2
+S	Ellie Mae (andarilha)	cf1
+S	Frank Doyle	cm0
+S	Gil Navarro	cm2
+S	Grace Okafor	okafor
+S	Gus Pell	cm1
+S	Hank (barman)	hank
+S	Harlan Briggs	cm3
+S	Harper	harper
+S	Henry Tan	cm2
+S	Hollis Grady (fazendeiro)	cm3
+S	Irene Haskell	cf0
+S	Joe Whitaker	cm2
+S	Joyce Mabry	cf0
+S	Juiz Harlan Pike	cm2
+S	June Parrish	cf2
+S	Karl Brandt	cm2
+S	Lucy Pruitt	cf0
+S	Mae Brennan	cf1
+S	Malcolm Voss	voss
+S	Martha Hale	cf0
+S	Nell Carver	cf1
+S	Nina Vasquez	cf1
+S	Nora Dunn	cf1
+S	Otis Whitaker	cm3
+S	Pastor Gene	cm1
+S	Paul Whitlock	cm0
+S	Policial Ruiz	cm0
+S	Policial Tanner	cm2
+S	Ray (mecânico)	cm2
+S	Ray Tolliver (mecânico)	cm3
+S	Rosa Delgado	cf2
+S	Roscoe Pratt	cm1
+S	Roy Hutton	cm1
+S	Rádio da viatura	radio
+S	Sal Romano	cm3
+S	Segurança	po1
+S	Silas Crane	crane
+S	Sra. Abernathy	cf1
+S	Thomas Reed	cm3
+S	Tommy (menino)	cm0
+S	Vernon Blake	vernon
+S	Wade Colter	cm3
+S	Walt Kowalski	cm0
+S	Walt Simmons (vendedor)	cm1
+S	Walter Hale	cm2
+S	Wes Corbin	cm3
+S	Wes Hadley	wes
+S	Willy Teague	cm1
+S	Xerife Ruth Calloway	ruth
+B	civ	greet	Bom dia.
+B	civ	greet	Opa, tudo certo?
+B	civ	greet	Fala, investigador.
+B	civ	greet	Precisa de alguma coisa?
+B	civ	greet	Dia bonito pra andar por aí, né?
+B	civ	greet	Ei. Tudo tranquilo por aqui.
+B	civ	greet	Se procura alguém, pergunta lá no bar do Hank.
+B	civ	greet	Ah, é você de novo. Tudo bem?
+B	civ	greet	Pois não?
+B	civ	greet	Cuidado na estrada, viu? Tem gente correndo demais.
+B	civ	greet_night	Boa noite.
+B	civ	greet_night	Andando a essa hora? Toma cuidado.
+B	civ	greet_night	Já tá tarde pra ficar na rua.
+B	civ	greet_night	Noite fria hoje, hein?
+B	civ	aim	Ei, ei! Abaixa isso!
+B	civ	aim	Calma! Eu não fiz nada!
+B	civ	aim	Pelo amor de Deus, não atira!
+B	civ	aim	Tira essa arma da minha cara!
+B	civ	aim	Socorro! Alguém chama a xerife!
+B	civ	aim	Tá bom, tá bom, eu tô indo embora!
+B	civ	aim	O que é isso? Eu tenho família!
+B	civ	aim	Abaixa essa arma agora, moço!
+B	civ	aim_tough	Vai atirar ou vai ficar só olhando?
+B	civ	aim_tough	Aponta essa coisa pra outro lado.
+B	civ	aim_tough	Você tá ficando maluco? Eu chamo a polícia!
+B	civ	shot	Isso foi um tiro?!
+B	civ	shot	Meu Deus, tão atirando!
+B	civ	shot	Corre, corre!
+B	civ	shot	Abaixa todo mundo!
+B	civ	shot	De onde veio isso?
+B	civ	clear	Que sol bom hoje.
+B	civ	clear	Céu limpinho. Dia bom pra trabalhar.
+B	civ	overcast	Esse céu tá com cara de chuva.
+B	civ	overcast	Tempo fechado. Melhor recolher a roupa do varal.
+B	civ	fog	Não se enxerga nada com essa neblina.
+B	civ	fog	Com essa cerração, nem o caminhão do leite passa.
+B	civ	animal	Vi um cervo atravessando a estrada hoje cedo.
+B	civ	animal	Tem lobo rondando as fazendas de novo. Fica esperto.
+B	crim	alert	Ali! Pega ele!
+B	crim	alert	Temos visita, rapaziada!
+B	crim	alert	É o tira do estado! Atira!
+B	crim	alert	Achei ele, achei ele!
+B	crim	alert	Ninguém sai daqui vivo!
+B	crim	cover	Me cobre, me cobre!
+B	crim	cover	Atrás do carro, rápido!
+B	crim	cover	Abaixa a cabeça, idiota!
+B	crim	cover	Segura ele aí que eu dou a volta!
+B	crim	taunt	Você devia ter ficado na capital!
+B	crim	taunt	Sai daí, covarde!
+B	crim	taunt	O chefe vai adorar saber disso.
+B	crim	taunt	Tá sozinho aqui, investigador!
+B	crim	reinforce	Chama o resto do pessoal!
+B	crim	reinforce	Mais gente vindo, aguenta firme!
+B	crim	mandown	Derrubaram o Jimmy!
+B	crim	mandown	Perdemos um! Cuidado!
+B	crim	mandown	Ele pegou o Earl, desgraçado!
+B	crim	hurt	Ah! Fui atingido!
+B	crim	hurt	Desgraçado!
+B	crim	hurt	Tô sangrando!
+B	crim	flee	Sai fora, sai fora!
+B	crim	flee	Isso não vale o dinheiro!
+B	police	alert	Polícia! Parado aí!
+B	police	alert	Larga a arma e mãos pra cima!
+B	police	alert	Departamento do xerife! Não se mexa!
+B	police	arrive	Central, chegamos ao local.
+B	police	arrive	Viatura no local. Vou verificar.
+B	police	cover	Me cobre, vou avançar!
+B	police	cover	Fica atrás da viatura!
+B	police	surrender	Acabou! Se entrega!
+B	police	surrender	Deita no chão, agora!
+B	police	surrender	Não piora a sua situação!
+B	police	mandown	Policial ferido! Policial ferido!
+B	police	mandown	Precisamos de reforço, agora!
+B	police	chase	Ele tá fugindo!
+B	police	chase	Não deixa ele escapar!
+B	harper	deer	Um cervo. Bonito animal.
+B	harper	deer	Calma, amigo. Ninguém vai te machucar.
+B	harper	wolf	Lobo. Melhor não dar as costas.
+B	harper	wolf	Cheiro de carniça. Tem lobo por perto.
+B	harper	hurt	Argh!
+B	harper	hurt	Essa doeu.
+B	harper	hurt	Preciso sair da linha de tiro.
+B	harper	lowhp	Tô perdendo sangue. Preciso de um kit.
+B	harper	lowhp	Não aguento muito mais assim.
+B	harper	kill	Acabou.
+B	harper	kill	Ele escolheu isso.
+B	harper	kill	Fica no chão.
+B	harper	night	Noite escura. Melhor ligar a lanterna.
+B	harper	night	Essa cidade muda depois que o sol se põe.
+B	harper	fog	Neblina fechada. Não dá pra ver dez metros.
+B	harper	fog	Que cerração. Tenho que ir devagar.
+B	harper	town	Blackwood. Tudo parece calmo até alguém abrir a boca.
+B	harper	town	Cidade pequena guarda segredo grande.
+B	harper	road	Estrada vazia. Vazia demais.
+B	harper	road	Marcas de pneu recentes. Alguém passou com pressa.
+B	harper	horse	Calma, Canela. Vamos devagar.
+B	harper	horse	Boa menina. Vamos nessa.
+B	harper	idle	Preciso juntar as peças.
+B	harper	idle	Tem alguma coisa que eu não estou vendo.
+B	harper	idle	Quem mente pra polícia sempre esquece um detalhe.
+B	wes	follow	Tô com você.
+B	wes	follow	Vamos nessa, investigador.
+B	wes	follow	Vai na frente que eu cubro.
+B	wes	wait	Tá bom, espero aqui.
+B	wes	wait	Fico de olho. Não demora.
+B	wes	combat	Contato! Abaixa!
+B	wes	combat	Tô vendo dois ali na frente!
+B	wes	combat	Recarregando, me cobre!
+B	wes	combat	Atira, atira!
+B	wes	kill	Um a menos.
+B	wes	kill	Esse não levanta mais.
+B	wes	idle	Meu pai sempre disse que essa mata tem dono. Só não disse quem.
+B	wes	idle	Silêncio demais por aqui. Não gosto disso.
+B	wes	idle	Se aparecer cervo, deixa comigo.
+C	day	Você viu o preço da gasolina no posto?|Vi. Daqui a pouco vou ter que ir pra cidade de bicicleta.|Ou de cavalo, igual o meu avô.
+C	day	A mercearia recebeu farinha nova hoje.|Ainda bem. A da semana passada veio cheia de caruncho.
+C	day	Você soube da serraria? Vão cortar mais gente.|Soube. Cidade pequena, todo mundo sabe de tudo antes do patrão.|Pois é. Só não sabem pagar direito.
+C	day	Meu filho quer ir embora pra capital.|Deixa ir. Aqui não tem futuro pra moço novo.|Eu sei. Mas a casa vai ficar tão quieta.
+C	any	Esse investigador do estado tá mexendo em muita coisa.|Alguém tinha que mexer. A cidade tava apodrecendo calada.
+C	any	Dizem que tem gente armada nas estradas de terra.|Eu não passo mais pela pedreira depois que escurece.|Nem eu. Volto pela rodovia, mesmo dando a volta.
+C	any	Tá vindo pro culto no domingo?|Se o joelho deixar, eu vou.|Então eu guardo um lugar pra você.
+C	night	Fechou o bar mais cedo hoje?|O Hank disse que tava sem cerveja gelada.|Desculpa de quem quer dormir, isso sim.
+C	night	Ouviu aquele barulho na mata ontem?|Ouvi. Deve ser bicho.|Bicho não anda de lanterna.
+C	overcast	Vai chover hoje, pode escrever.|Tomara. A roça tá precisando.
+C	crime	Teve confusão na estrada de novo.|Eu soube. Ainda bem que apareceu alguém pra ajudar.|Dessa vez. Da próxima, quem sabe.
+C	crime	A viatura passou correndo agora há pouco.|Coisa boa não é. Fica longe da rodovia hoje.

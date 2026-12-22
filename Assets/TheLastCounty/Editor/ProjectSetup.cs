@@ -236,6 +236,18 @@ namespace TheLastCounty.EditorTools
                 m.SetTexture("_OcclusionMap", Texture2D.whiteTexture); m.EnableKeyword("_OCCLUSIONMAP");
             };
             Make("Mat_PBR", lit, m => { pbr(m); });
+            // Realism & Immersion: skin = PBR + a shared tiled detail (pores, fine creases, tone mottling); keeps the _DETAIL_MULX2 variant
+            Make("Mat_Skin", lit, m =>
+            {
+                pbr(m);
+                var dn = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/TheLastCounty/Resources/Characters/Tex/fab_skinpores_n.png");
+                var da = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/TheLastCounty/Resources/Characters/Tex/fab_skinmottle_d.png");
+                m.SetTexture("_DetailNormalMap", dn != null ? dn : Texture2D.normalTexture);
+                m.SetTexture("_DetailAlbedoMap", da != null ? da : Texture2D.grayTexture);
+                m.SetTexture("_DetailMask", Texture2D.whiteTexture);
+                m.SetFloat("_DetailNormalMapScale", 0.55f); m.SetFloat("_DetailAlbedoMapScale", 1f);
+                m.EnableKeyword("_DETAIL_MULX2");
+            });
             Make("Mat_PBRCutout", lit, m => { pbr(m); m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", 0.5f); m.SetFloat("_Cull", 0f); m.EnableKeyword("_ALPHATEST_ON"); m.SetTexture("_BaseMap", Texture2D.whiteTexture); });
             if (unlit != null) Make("Mat_Unlit", unlit, m => { });
             if (particles != null)

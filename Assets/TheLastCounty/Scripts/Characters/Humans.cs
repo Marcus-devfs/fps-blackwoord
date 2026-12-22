@@ -25,7 +25,7 @@ namespace TheLastCounty
 
         static readonly Dictionary<string, Def> cache = new Dictionary<string, Def>();
         static readonly Dictionary<string, Texture2D> texCache = new Dictionary<string, Texture2D>();
-        static Material tpl, tplCut;
+        static Material tpl, tplCut, tplSkin;
         public static bool Disabled;
 
         public static bool Has(string id)
@@ -91,6 +91,7 @@ namespace TheLastCounty
                 d.subVisibleFirstPerson = new bool[ns];
                 if (tpl == null) tpl = Resources.Load<Material>("Generated/Mat_PBR");
                 if (tplCut == null) tplCut = Resources.Load<Material>("Generated/Mat_PBRCutout");
+                if (tplSkin == null) tplSkin = Resources.Load<Material>("Generated/Mat_Skin");
                 for (int s = 0; s < ns; s++)
                 {
                     string kind = Str(r), tex = Str(r), ntex = Str(r), mtex = Str(r);
@@ -121,7 +122,7 @@ namespace TheLastCounty
         static Material MakeMat(string kind, string tex, string ntex, string mtex, Color col, float smooth, float metal, byte flags, Color emis)
         {
             bool cut = (flags & 8) != 0;   // alpha-tested cards (hair, eyebrows)
-            Material src = cut && tplCut != null ? tplCut : tpl;
+            Material src = cut && tplCut != null ? tplCut : kind == "body" && tplSkin != null ? tplSkin : tpl;
             Material m = src != null ? new Material(src) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
             m.name = "Human_" + kind;
             if (cut)
@@ -144,7 +145,8 @@ namespace TheLastCounty
             if (mt != null)
             {
                 m.SetTexture("_MetallicGlossMap", mt); m.SetTexture("_OcclusionMap", mt);
-                m.SetFloat("_Smoothness", kind == "body" ? 0.45f : 0.6f); m.SetFloat("_OcclusionStrength", 1f); m.SetFloat("_Metallic", 0f);   // smoothness is also the fallback if the mask variant is stripped
+                // skin: lower gloss scale (the mask already holds the oily T-zone), so faces read as skin, not plastic
+                m.SetFloat("_Smoothness", kind == "body" ? 0.36f : 0.6f); m.SetFloat("_OcclusionStrength", 1f); m.SetFloat("_Metallic", 0f);   // smoothness is also the fallback if the mask variant is stripped
                 m.EnableKeyword("_METALLICSPECGLOSSMAP"); m.EnableKeyword("_OCCLUSIONMAP");
             }
             else
@@ -152,6 +154,18 @@ namespace TheLastCounty
                 m.SetTexture("_MetallicGlossMap", null); m.DisableKeyword("_METALLICSPECGLOSSMAP"); m.DisableKeyword("_OCCLUSIONMAP");
                 m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", metal);
             }
+            if (kind == "body" && src == tplSkin && tplSkin != null)
+            {
+                // pores and mottling: one shared tiled detail over every character's own skin texture
+                var dn = Tex("fab_skinpores_n"); var da = Tex("fab_skinmottle_d");
+                if (dn != null) m.SetTexture("_DetailNormalMap", dn);
+                if (da != null) m.SetTexture("_DetailAlbedoMap", da);
+                m.SetTextureScale("_DetailAlbedoMap", new Vector2(12f, 12f));   // ~8 cm per tile: pores read up close, fade into the mips at distance
+                m.SetFloat("_DetailNormalMapScale", 0.55f);
+                m.EnableKeyword("_DETAIL_MULX2");
+                m.SetFloat("_BumpScale", 1.15f);
+            }
+            if (cut) m.SetFloat("_Smoothness", Mathf.Min(m.GetFloat("_Smoothness"), kind == "brows" ? 0.15f : 0.3f));   // hair and brows: no helmet sheen
             if (tile && bt != null)
             {
                 m.SetTextureScale("_BaseMap", Vector2.one);
@@ -400,6 +414,11 @@ namespace TheLastCounty
         /// <summary>Frame of the last pose evaluation (the distance LOD skips frames); IK layers on top use it.</summary>
         public int evalFrame = -1;
 
+        // lip sync from a playing voice clip (VoiceDirector feeds it every frame the voice is heard)
+        float lipLevel, lipSmooth; int lipShape = -1, lipFrame = -10;
+        public void Lip(float level, int shape) { lipLevel = level; lipShape = shape; lipFrame = Time.frameCount; }
+        public bool LipActive => Time.frameCount - lipFrame <= 2;
+
         public static HumanAnimator Attach(HumanBody b, Transform mover)
         {
             var a = b.gameObject.AddComponent<HumanAnimator>();
@@ -462,7 +481,7 @@ namespace TheLastCounty
             float dt = Time.deltaTime;
             if (body == null || idle == null || pose == null) return;
             bool worldPaused = dt <= 0f;
-            if (worldPaused && talking) dt = Time.unscaledDeltaTime;   // dialogue pauses the world, not the speaker
+            if (worldPaused && (talking || LipActive)) dt = Time.unscaledDeltaTime;   // dialogue pauses the world, not the speaker
             if (dt <= 0f) { if (!posed) Evaluate(0f); return; }   // paused: still leave the bind pose
             // measure speed from the mover
             Vector3 p = mover.position;
@@ -605,7 +624,8 @@ namespace TheLastCounty
             if (face != null)
             {
                 face.mood = scared ? Mood.Afraid : mood; face.moodAmount = scared ? 0.85f : moodAmount;
-                face.Evaluate(pose, dt, talking, dieT >= 0f);
+                face.lipLevel = LipActive ? lipLevel : -1f; face.lipShape = lipShape;
+                face.Evaluate(pose, dt, talking || LipActive, dieT >= 0f);
             }
             // apply
             var bones = body.bones;
@@ -662,7 +682,15 @@ namespace TheLastCounty
             if (jawI >= 0)
             {
                 float open = 0f;
-                if (talking) { talkPhase += dt * 9f; open = Mathf.Max(0f, Mathf.Sin(talkPhase) * Mathf.Sin(talkPhase * 0.37f + 1f)) * 9f; }
+                if (LipActive)
+                {
+                    // the voice itself opens the jaw: quick to open, a touch slower to close
+                    float want = lipLevel * 13f;
+                    lipSmooth = Mathf.Lerp(lipSmooth, want, 1f - Mathf.Exp(-dt * (want > lipSmooth ? 30f : 16f)));
+                    open = lipSmooth;
+                }
+                else if (talking) { talkPhase += dt * 9f; open = Mathf.Max(0f, Mathf.Sin(talkPhase) * Mathf.Sin(talkPhase * 0.37f + 1f)) * 9f; lipSmooth = 0f; }
+                else lipSmooth = 0f;
                 bones[jawI].localRotation = Quaternion.Euler(open, 0, 0) * (face != null ? face.jawExtra : Quaternion.identity);
             }
         }

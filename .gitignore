@@ -35,3 +35,7 @@ crashlytics-build.properties
 # so it never goes to git, CI or other installs; the game must run without it.
 /Assets/npc_casual_set_00/
 /Assets/npc_casual_set_00.meta
+
+# Python caches of the offline tools
+__pycache__/
+Tools/voice/manifest.json

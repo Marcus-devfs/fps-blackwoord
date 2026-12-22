@@ -98,6 +98,7 @@ namespace TheLastCounty
         public Quaternion jawExtra = Quaternion.identity;
 
         public Mood mood; public float moodAmount;          // target expression
+        public float lipLevel = -1f; public int lipShape = -1;  // audio-driven mouth (>= 0 while a voice clip plays)
         public float pain;                                   // decays: hits flash a wince
         float visemeClock; int viseme = -1;
 
@@ -128,7 +129,14 @@ namespace TheLastCounty
                 if (mood != Mood.Neutral && presets.TryGetValue(mood, out var mix))
                     foreach (var m in mix) Add(m.unit, m.w * moodAmount);
                 if (pain > 0.01f) foreach (var m in presets[Mood.Pain]) Add(m.unit, m.w * pain);
-                if (talking)
+                if (talking && lipLevel >= 0f)
+                {
+                    // shape picked from the voice's spectrum, opened as loud as the voice
+                    if (lipShape >= 0 && lipShape < visemes.Length) Add(visemes[lipShape], 0.25f + lipLevel * 0.55f);
+                    if (lipShape == 1) Add("MouthRightPullSide", 0.25f + lipLevel * 0.5f);
+                    if (lipLevel > 0.5f) Add("JawDrop", (lipLevel - 0.5f) * 0.4f);
+                }
+                else if (talking)
                 {
                     visemeClock -= dt;
                     if (visemeClock <= 0f) { visemeClock = UnityEngine.Random.Range(0.09f, 0.22f); viseme = UnityEngine.Random.value < 0.3f ? -1 : UnityEngine.Random.Range(0, visemes.Length); }

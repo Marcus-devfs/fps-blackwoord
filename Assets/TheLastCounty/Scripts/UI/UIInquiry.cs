@@ -57,6 +57,7 @@ namespace TheLastCounty
         {
             var sb = new System.Text.StringBuilder();
             if (lines == null) return "";
+            VoiceDirector.Sequence(lines);
             foreach (var l in lines)
             {
                 string col = l.speaker == StoryContent.PlayerName ? "#a6c7e6" : "#dcb873";

@@ -111,6 +111,7 @@ namespace TheLastCounty
             UIB.MakeSlider(pause, "Volume geral", new Vector2(0.5f, 0.5f), new Vector2(320, y - 110), 0f, 1f, AudioManager.MasterVolume, v => { AudioManager.MasterVolume = v; PlayerPrefs.SetFloat("vol", v); });
             UIB.MakeSlider(pause, "Música", new Vector2(0.5f, 0.5f), new Vector2(320, y - 170), 0f, 1f, AudioManager.MusicVolume, v => { AudioManager.MusicVolume = v; PlayerPrefs.SetFloat("music", v); });
             UIB.MakeSlider(pause, "Efeitos", new Vector2(0.5f, 0.5f), new Vector2(320, y - 230), 0f, 1f, AudioManager.SfxVolume, v => { AudioManager.SfxVolume = v; PlayerPrefs.SetFloat("sfx", v); });
+            UIB.MakeSlider(pause, "Vozes (diálogos)", new Vector2(0.5f, 0.5f), new Vector2(-380, y - 480), 0f, 1f, Voice.Volume, v => { Voice.Volume = v; PlayerPrefs.SetFloat("voice", v); });
             invertBtn = UIB.Btn(pause, InvertLabel(), new Vector2(0.5f, 0.5f), new Vector2(320, y - 300), new Vector2(620, 50), () => { GameInput.InvertY = !GameInput.InvertY; PlayerPrefs.SetInt("invert", GameInput.InvertY ? 1 : 0); UIB.SetLabel(invertBtn, InvertLabel()); }, 22);
             gfxBtn = UIB.Btn(pause, GfxLabel(), new Vector2(0.5f, 0.5f), new Vector2(320, y - 370), new Vector2(620, 50), () => { GraphicsQuality.Cycle(); UIB.SetLabel(gfxBtn, GfxLabel()); }, 22);
             // hunger belongs to the open story (saved with it): Light by default, Normal or Off on request
@@ -215,6 +216,7 @@ namespace TheLastCounty
             AudioManager.MasterVolume = PlayerPrefs.GetFloat("vol", AudioManager.MasterVolume);
             AudioManager.MusicVolume = PlayerPrefs.GetFloat("music", AudioManager.MusicVolume);
             AudioManager.SfxVolume = PlayerPrefs.GetFloat("sfx", AudioManager.SfxVolume);
+            Voice.Volume = PlayerPrefs.GetFloat("voice", Voice.Volume);
             GameInput.InvertY = PlayerPrefs.GetInt("invert", 0) == 1;
             GraphicsQuality.Load();
             if (gfxBtn != null) UIB.SetLabel(gfxBtn, GfxLabel());
@@ -225,6 +227,7 @@ namespace TheLastCounty
                 else if (n.Contains("geral")) s.SetValueWithoutNotify(AudioManager.MasterVolume);
                 else if (n.Contains("Música")) s.SetValueWithoutNotify(AudioManager.MusicVolume);
                 else if (n.Contains("Efeitos")) s.SetValueWithoutNotify(AudioManager.SfxVolume);
+                else if (n.Contains("Vozes")) s.SetValueWithoutNotify(Voice.Volume);
             }
             if (invertBtn != null) UIB.SetLabel(invertBtn, InvertLabel());
         }
@@ -241,7 +244,7 @@ namespace TheLastCounty
         }
         static string ControlsText() =>
             "WASD mover · Shift correr · Ctrl agachar · Espaço pular · E interagir · F lanterna · Q sacar/guardar arma · 1/2/3 escolher arma · Botão esq. atirar · Botão dir. mirar\n" +
-            "R recarregar · V corpo a corpo · H kit médico · G comer · Tab diário · Esc pausa · F3 medidor de FPS  —  Na caminhonete: W/S acelerar/frear · A/D direção · Espaço freio de mão · F faróis · V câmera · E sair";
+            "R recarregar · V corpo a corpo · X primeira/terceira pessoa · H kit médico · G comer · Tab diário · Esc pausa · F3 medidor de FPS  —  Na caminhonete: W/S acelerar/frear · A/D direção · Espaço freio de mão · F faróis · V câmera · E sair";
 
         RectTransform Column(RectTransform parent, string header, float x)
         {
@@ -542,6 +545,7 @@ namespace TheLastCounty
         {
             var l = dlgLines[dlgIndex];
             DialogueState.Line(l.speaker, l.text);
+            VoiceDirector.DialogueLine(l.speaker, l.text);
             dlgSpeaker.text = l.speaker;
             dlgSpeaker.color = l.speaker == StoryContent.PlayerName ? new Color(0.65f, 0.78f, 0.9f) : UIB.Gold;
             dlgText.text = "";
@@ -560,7 +564,7 @@ namespace TheLastCounty
             dlgIndex++;
             if (dlgIndex >= dlgLines.Length)
             {
-                dlgOpen = false; DialogueState.Close();
+                dlgOpen = false; DialogueState.Close(); VoiceDirector.DialogueClosed();
                 closedFrame = Time.frameCount;
                 dialog.gameObject.SetActive(false);
                 GameManager.I?.PopOverlay();

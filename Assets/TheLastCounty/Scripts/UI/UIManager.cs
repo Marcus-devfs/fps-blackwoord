@@ -306,6 +306,7 @@ namespace TheLastCounty
         {
             if (Muted) return;
             thoughtText.text = text;
+            VoiceDirector.Thought(text);
             thoughtT = Time.unscaledTime + Mathf.Max(dur, 1.5f + text.Length * 0.045f);
         }
 

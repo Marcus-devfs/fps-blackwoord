@@ -1,0 +1,64 @@
+{
+ "civ": {
+  "greet": ["Bom dia.", "Opa, tudo certo?", "Fala, investigador.", "Precisa de alguma coisa?", "Dia bonito pra andar por aí, né?", "Ei. Tudo tranquilo por aqui.", "Se procura alguém, pergunta lá no bar do Hank.", "Ah, é você de novo. Tudo bem?", "Pois não?", "Cuidado na estrada, viu? Tem gente correndo demais."],
+  "greet_night": ["Boa noite.", "Andando a essa hora? Toma cuidado.", "Já tá tarde pra ficar na rua.", "Noite fria hoje, hein?"],
+  "aim": ["Ei, ei! Abaixa isso!", "Calma! Eu não fiz nada!", "Pelo amor de Deus, não atira!", "Tira essa arma da minha cara!", "Socorro! Alguém chama a xerife!", "Tá bom, tá bom, eu tô indo embora!", "O que é isso? Eu tenho família!", "Abaixa essa arma agora, moço!"],
+  "aim_tough": ["Vai atirar ou vai ficar só olhando?", "Aponta essa coisa pra outro lado.", "Você tá ficando maluco? Eu chamo a polícia!"],
+  "shot": ["Isso foi um tiro?!", "Meu Deus, tão atirando!", "Corre, corre!", "Abaixa todo mundo!", "De onde veio isso?"],
+  "clear": ["Que sol bom hoje.", "Céu limpinho. Dia bom pra trabalhar."],
+  "overcast": ["Esse céu tá com cara de chuva.", "Tempo fechado. Melhor recolher a roupa do varal."],
+  "fog": ["Não se enxerga nada com essa neblina.", "Com essa cerração, nem o caminhão do leite passa."],
+  "animal": ["Vi um cervo atravessando a estrada hoje cedo.", "Tem lobo rondando as fazendas de novo. Fica esperto."]
+ },
+ "conv": [
+  {"when": "day", "lines": ["Você viu o preço da gasolina no posto?", "Vi. Daqui a pouco vou ter que ir pra cidade de bicicleta.", "Ou de cavalo, igual o meu avô."]},
+  {"when": "day", "lines": ["A mercearia recebeu farinha nova hoje.", "Ainda bem. A da semana passada veio cheia de caruncho."]},
+  {"when": "day", "lines": ["Você soube da serraria? Vão cortar mais gente.", "Soube. Cidade pequena, todo mundo sabe de tudo antes do patrão.", "Pois é. Só não sabem pagar direito."]},
+  {"when": "day", "lines": ["Meu filho quer ir embora pra capital.", "Deixa ir. Aqui não tem futuro pra moço novo.", "Eu sei. Mas a casa vai ficar tão quieta."]},
+  {"when": "any", "lines": ["Esse investigador do estado tá mexendo em muita coisa.", "Alguém tinha que mexer. A cidade tava apodrecendo calada."]},
+  {"when": "any", "lines": ["Dizem que tem gente armada nas estradas de terra.", "Eu não passo mais pela pedreira depois que escurece.", "Nem eu. Volto pela rodovia, mesmo dando a volta."]},
+  {"when": "any", "lines": ["Tá vindo pro culto no domingo?", "Se o joelho deixar, eu vou.", "Então eu guardo um lugar pra você."]},
+  {"when": "night", "lines": ["Fechou o bar mais cedo hoje?", "O Hank disse que tava sem cerveja gelada.", "Desculpa de quem quer dormir, isso sim."]},
+  {"when": "night", "lines": ["Ouviu aquele barulho na mata ontem?", "Ouvi. Deve ser bicho.", "Bicho não anda de lanterna."]},
+  {"when": "overcast", "lines": ["Vai chover hoje, pode escrever.", "Tomara. A roça tá precisando."]},
+  {"when": "crime", "lines": ["Teve confusão na estrada de novo.", "Eu soube. Ainda bem que apareceu alguém pra ajudar.", "Dessa vez. Da próxima, quem sabe."]},
+  {"when": "crime", "lines": ["A viatura passou correndo agora há pouco.", "Coisa boa não é. Fica longe da rodovia hoje."]}
+ ],
+ "crim": {
+  "alert": ["Ali! Pega ele!", "Temos visita, rapaziada!", "É o tira do estado! Atira!", "Achei ele, achei ele!", "Ninguém sai daqui vivo!"],
+  "cover": ["Me cobre, me cobre!", "Atrás do carro, rápido!", "Abaixa a cabeça, idiota!", "Segura ele aí que eu dou a volta!"],
+  "taunt": ["Você devia ter ficado na capital!", "Sai daí, covarde!", "O chefe vai adorar saber disso.", "Tá sozinho aqui, investigador!"],
+  "reinforce": ["Chama o resto do pessoal!", "Mais gente vindo, aguenta firme!"],
+  "mandown": ["Derrubaram o Jimmy!", "Perdemos um! Cuidado!", "Ele pegou o Earl, desgraçado!"],
+  "hurt": ["Ah! Fui atingido!", "Desgraçado!", "Tô sangrando!"],
+  "flee": ["Sai fora, sai fora!", "Isso não vale o dinheiro!"]
+ },
+ "police": {
+  "alert": ["Polícia! Parado aí!", "Larga a arma e mãos pra cima!", "Departamento do xerife! Não se mexa!"],
+  "arrive": ["Central, chegamos ao local.", "Viatura no local. Vou verificar."],
+  "cover": ["Me cobre, vou avançar!", "Fica atrás da viatura!"],
+  "surrender": ["Acabou! Se entrega!", "Deita no chão, agora!", "Não piora a sua situação!"],
+  "mandown": ["Policial ferido! Policial ferido!", "Precisamos de reforço, agora!"],
+  "chase": ["Ele tá fugindo!", "Não deixa ele escapar!"]
+ },
+ "harper": {
+  "deer": ["Um cervo. Bonito animal.", "Calma, amigo. Ninguém vai te machucar."],
+  "wolf": ["Lobo. Melhor não dar as costas.", "Cheiro de carniça. Tem lobo por perto."],
+  "hurt": ["Argh!", "Essa doeu.", "Preciso sair da linha de tiro."],
+  "lowhp": ["Tô perdendo sangue. Preciso de um kit.", "Não aguento muito mais assim."],
+  "kill": ["Acabou.", "Ele escolheu isso.", "Fica no chão."],
+  "night": ["Noite escura. Melhor ligar a lanterna.", "Essa cidade muda depois que o sol se põe."],
+  "fog": ["Neblina fechada. Não dá pra ver dez metros.", "Que cerração. Tenho que ir devagar."],
+  "town": ["Blackwood. Tudo parece calmo até alguém abrir a boca.", "Cidade pequena guarda segredo grande."],
+  "road": ["Estrada vazia. Vazia demais.", "Marcas de pneu recentes. Alguém passou com pressa."],
+  "horse": ["Calma, Canela. Vamos devagar.", "Boa menina. Vamos nessa."],
+  "idle": ["Preciso juntar as peças.", "Tem alguma coisa que eu não estou vendo.", "Quem mente pra polícia sempre esquece um detalhe."]
+ },
+ "wes": {
+  "follow": ["Tô com você.", "Vamos nessa, investigador.", "Vai na frente que eu cubro."],
+  "wait": ["Tá bom, espero aqui.", "Fico de olho. Não demora."],
+  "combat": ["Contato! Abaixa!", "Tô vendo dois ali na frente!", "Recarregando, me cobre!", "Atira, atira!"],
+  "kill": ["Um a menos.", "Esse não levanta mais."],
+  "idle": ["Meu pai sempre disse que essa mata tem dono. Só não disse quem.", "Silêncio demais por aqui. Não gosto disso.", "Se aparecer cervo, deixa comigo."]
+ }
+}

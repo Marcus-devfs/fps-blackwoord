@@ -136,6 +136,7 @@ namespace TheLastCounty
             // weapon
             var holder = camGo.transform.NewChild("WeaponHolder");
             p.Weapons = WeaponHub.Create(p, holder);
+            PlayerView.Attach(p);   // Harper's whole body (shadow in first person, visible in third)
             return p;
         }
 
@@ -289,7 +290,8 @@ namespace TheLastCounty
         void UpdateInteraction()
         {
             Focus = null;
-            var ray = new Ray(cam.transform.position, cam.transform.forward);
+            // third person: the reach is measured from Harper's eyes, not from the camera behind the shoulder
+            var ray = new Ray(cam.transform.position + cam.transform.forward * PlayerView.EyeOffset(cam.transform), cam.transform.forward);
             var hits = Physics.RaycastAll(ray, 2.7f, Layers.ShootMask, QueryTriggerInteraction.Collide);
             float best = float.MaxValue;
             float wallDist = float.MaxValue;

@@ -198,7 +198,7 @@ namespace TheLastCounty
             });
         }
 
-        public static void Say(string who, string text, float t = 4f) => UIManager.I?.Thought(who + ": \"" + text + "\"", t);
+        public static void Say(string who, string text, float t = 4f) { UIManager.I?.Thought(who + ": \"" + text + "\"", t); VoiceDirector.Said(who, text); }
         public static void Think(string text, float t = 4f) => UIManager.I?.Thought(text, t);
         public static void Note(string text) => UIManager.I?.Notify(text);
 

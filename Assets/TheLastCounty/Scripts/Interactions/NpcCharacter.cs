@@ -39,7 +39,7 @@ namespace TheLastCounty
             go.transform.rotation = Quaternion.Euler(0, yaw, 0);
             go.transform.localScale = Vector3.one * scale;
             var n = go.AddComponent<NpcCharacter>();
-            n.npcName = name;
+            n.npcName = name; n.female = female;
             string model = modelOverride ?? ModelFor(name, female);
             var body = model != null ? CharacterModels.Spawn(model, go.transform) : null;
             if (body != null)
@@ -150,6 +150,7 @@ namespace TheLastCounty
         public Mood baseMood = Mood.Neutral; public float baseMoodAmount;
         /// <summary>Background chatter with another resident (lips + gestures without a dialogue box).</summary>
         public bool ambientTalk;
+        public bool female;
         /// <summary>Civilians flinch when Harper points a gun at them (and the town remembers it).</summary>
         public bool civilian = true;
         float aimedAt, fearT; int lastAimDay = -1;
@@ -322,7 +323,8 @@ namespace TheLastCounty
                         {
                             lastAimDay = day;
                             Reputation.Change(-2, "apontou a arma para " + npcName);
-                            UIManager.I?.Thought(npcName + ": \"Ei! Abaixa isso! Eu não fiz nada!\"", 2.5f);
+                            if (VoiceDirector.I == null || !VoiceDirector.I.Speaking(npcName))   // a voiced reaction brings its own subtitle
+                                UIManager.I?.Thought(npcName + ": \"Ei! Abaixa isso! Eu não fiz nada!\"", 2.5f);
                         }
                     }
                 }
