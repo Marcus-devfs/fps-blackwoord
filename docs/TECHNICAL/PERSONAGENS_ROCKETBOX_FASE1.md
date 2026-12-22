@@ -105,3 +105,91 @@ Distribuir os 115 avatares pelo elenco (cerca de 90 ids). A proposta é esta, se
 
 Avatares de profissão (Construction, Business, Medical, Fire) servem para os ofícios; os uniformes estrangeiros
 precisam do mesmo retoque do policial.
+
+## Elenco completo (22/12/2026, depois da aprovação)
+
+O usuário aprovou a Fase 1 ("pode implementar em todos"). Todos os **75 personagens humanos** passaram a usar Rocketbox. Isso inclui a campanha dos capítulos 1 a 3, os moradores e comerciantes de Ashford e do vale, a polícia e os criminosos, distribuídos por 60 avatares diferentes. Os ids sobrenaturais (`creature`, `poss0`–`poss3`) mantêm o corpo antigo, de propósito.
+
+- **Fallback mantido:** com `tlc_cast_rb=0` ou `-tlcClassicCast`, todos voltam ao modelo original. Nenhum modelo antigo foi apagado.
+- **Rostos repetidos:** só aparecem em figurantes e inimigos. Nesses casos, a roupa muda de cor (`hue`/`val` em `rb_costume.py`, sem tocar na pele).
+- **Personagens com fala:** todos têm rosto próprio. Os avatares de operário e a piloto da Peggy perderam o capacete, o cinto de ferramentas ou o quepe (`drop=` no `rb_convert.py`). Vértices que nenhum triângulo usa são removidos da malha.
+- **Grisalho:** `grey` só tem efeito em avatares com textura de cabelo separada (`_opacity`).
+- **Verificação:** o `CastCheck` do smoke testa os 75 ids no laboratório (`cast ok=75/75 all=True`, exigido pelo `linux-preview.yml`). Ele checa ossos, 51 expressões, altura e texturas. O laboratório também fotografa o elenco inteiro, dez por vez (`cast_05_elenco_*.png`).
+
+| id | avatar | ajustes |
+|---|---|---|
+| `harper` | `Male_Adult_05` |  |
+| `ruth` | `Female_Adult_09` |  |
+| `ash_m0` | `Male_Adult_13` |  |
+| `ash_f1` | `Female_Adult_07` |  |
+| `ash_guard` | `Police_Male_01` |  |
+| `thug0` | `Male_Adult_11` |  |
+| `hank` | `Male_Adult_07` |  |
+| `caleb` | `Male_Adult_06` |  |
+| `tommy` | `Male_Adult_01` |  |
+| `eli` | `Gardener_Male_01` |  |
+| `dorothy` | `Business_Female_02` | grey |
+| `gene` | `Business_Male_04` |  |
+| `joe` | `Male_Adult_14` |  |
+| `abernathy` | `Business_Female_03` | grey |
+| `ray` | `Male_Adult_12` |  |
+| `martha` | `Female_Adult_15` |  |
+| `bud` | `Delivery_Male_01` |  |
+| `lucy` | `Female_Adult_01` |  |
+| `nora` | `Business_Female_04` |  |
+| `walter` | `Male_Adult_20` |  |
+| `crane` | `Male_Adult_03` |  |
+| `pruitt` | `Male_Adult_02` |  |
+| `lyle` | `Construction_Male_05` | drop=helmet |
+| `reyes` | `Wood_Male_01` |  |
+| `earl` | `Male_Adult_08` |  |
+| `june` | `Female_Adult_11` |  |
+| `amos` | `Delivery_Male_01` | grey,hue=25,val=0.85 |
+| `vernon` | `Business_Male_01` |  |
+| `otis` | `Business_Male_07` |  |
+| `wade` | `Male_Adult_04` |  |
+| `cody` | `Male_Adult_16` |  |
+| `voss` | `Business_Male_03` |  |
+| `mercer` | `Security_Male_01` |  |
+| `ortega` | `Police_Male_06` |  |
+| `okafor` | `Business_Female_01` |  |
+| `ellen` | `Female_Adult_13` |  |
+| `rosa` | `Female_Adult_05` |  |
+| `gus` | `Construction_Male_03` | drop=helmet+tools |
+| `henry` | `Male_Adult_09` | grey |
+| `peggy` | `Pilot_Female_02` | drop=hat,grey |
+| `danny` | `Male_Adult_10` |  |
+| `pike` | `Business_Male_05` | grey |
+| `ash_clerk` | `Business_Male_02` |  |
+| `ash_cook` | `Medical_Female_01` |  |
+| `ash_f0` | `Female_Adult_12` |  |
+| `ash_f2` | `Female_Adult_03` | grey |
+| `ash_f3` | `Female_Adult_17` |  |
+| `ash_f4` | `Female_Adult_02` | grey |
+| `ash_farmwife` | `Female_Adult_08` |  |
+| `ash_guardf` | `Security_Female_01` |  |
+| `ash_traveler` | `Female_Adult_04` |  |
+| `vale_clerk2` | `Male_Adult_17` |  |
+| `vale_cook` | `Chef_Female_01` |  |
+| `vale_grocer` | `Female_Adult_14` | grey |
+| `reed` | `Business_Male_06` |  |
+| `doyle` | `Construction_Male_08` | drop=helmet |
+| `brandt` | `Construction_Male_01` | drop=helmet+tools |
+| `sal` | `Business_Male_07` | hue=30,val=0.8 |
+| `paul` | `Male_Adult_16` | hue=-30 |
+| `ash_butcher` | `Male_Adult_20` | hue=40 |
+| `ash_carpenter` | `Construction_Male_06` | drop=helmet+tools |
+| `ash_cook2` | `Male_Adult_06` | hue=40 |
+| `ash_farmer` | `Gardener_Male_01` | hue=30 |
+| `ash_m1` | `Construction_Male_04` | drop=helmet+tools |
+| `ash_m2` | `Male_Adult_04` | hue=40 |
+| `ash_m3` | `Male_Adult_08` | hue=40 |
+| `ash_m4` | `Male_Adult_12` | hue=40 |
+| `ash_postman` | `Male_Adult_01` | hue=40 |
+| `vale_clerk` | `Male_Adult_18` |  |
+| `vale_mechanic` | `Construction_Male_02` | drop=helmet |
+| `guard0` | `Male_Adult_18` | hue=-40,val=0.75 |
+| `guard1` | `Delivery_Male_01` | hue=-40,val=0.8 |
+| `gunner` | `Male_Adult_20` | hue=-40,val=0.8 |
+| `thug1` | `Male_Adult_04` | hue=-40,val=0.8 |
+| `thug2` | `Male_Adult_02` | hue=40,val=0.85 |

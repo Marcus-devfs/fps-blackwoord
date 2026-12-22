@@ -990,3 +990,14 @@ Pacote sandbox opcional; a campanha, os saves v3/v4 e o formato do save não mud
 - Gerar ou refazer: `RB_REPO=<clone Rocketbox> Tools/characters/rb_build_cast.sh [ids]` (lista em `rb_cast.txt`). O clone fica fora do repositório.
 - Teste no jogo: `Linux preview` com `cast=true` (`-tlcCastLab`), capturas `cast_*.png` no artefato `linux-cast-shots`. Toda execução do smoke registra `TLC_SMOKE cast ...`.
 - Próximo passo, só depois da avaliação do usuário: distribuir os 115 avatares pelo restante do elenco, um id por vez e sempre com fallback.
+
+## Elenco Rocketbox completo, terceira pessoa armada e vozes (22/12/2026)
+
+- **Elenco:** os 75 ids humanos usam Rocketbox, com fallback para o original. Mapeamento em `Tools/characters/rb_cast.txt` e na tabela de `docs/TECHNICAL/PERSONAGENS_ROCKETBOX_FASE1.md`.
+- **Terceira pessoa:** o Harper segura a arma com o mesmo sistema dos NPCs (`EnemyGunHold` em modo `external`, com IK nas duas mãos).
+  - Em repouso, a arma fica baixa; ao mirar ou depois de um tiro, sobe para o olho ou para o ombro, com recuo e recarga.
+  - O clarão do cano, a fumaça e o cartucho saem da arma do corpo (`PlayerView.ThirdMuzzle`). `WeaponHub.Fired` avisa o corpo a cada tiro.
+  - A cópia estática da arma da primeira pessoa (`Prop`) foi retirada.
+- **Vozes:** só as 125 falas ElevenLabs ficam em `Resources/Voice`. As 1157 falas Kokoro (robóticas) foram movidas para `Tools/voice/kokoro_provisional/` (fora do build, para referência) por `gen_eleven.py apply`.
+  - Uma fala sem take aparece só como legenda. As falas ambientes sorteiam apenas entre as que têm áudio.
+  - As que faltam serão geradas no ElevenLabs quando os créditos do plano Free renovarem (status em `docs/TECHNICAL/VOICE_STATUS.md`).

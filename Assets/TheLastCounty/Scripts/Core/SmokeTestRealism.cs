@@ -21,18 +21,25 @@ namespace TheLastCounty
             int story = Voice.StoryCount;
             Debug.Log("TLC_SMOKE realism voice story=" + story + " barkGroups=" + Voice.Barks.Count + " convs=" + Voice.Convs.Count);
             if (story < 100) RealFail("poucas falas da história no manifesto: " + story);
-            var c = Voice.Story(StoryContent.Sheriff, "Você deve ser o Harper, o investigador do estado. Achei que mandariam alguém de terno.");
+            // only ElevenLabs takes are in the game (the robotic Kokoro takes were taken out): a Ruth line that has one
+            const string RuthVoiced = "A gente, Harper? Eu sou xerife de Blackwood. Você é que é do estado. ...Mas eu levo o café.";
+            var c = Voice.Story(StoryContent.Sheriff, RuthVoiced);
             Debug.Log("TLC_SMOKE realism clip ruth=" + (c != null ? c.length.ToString("0.0") + "s freq=" + c.frequency : "null"));
             if (c == null) RealFail("fala da xerife sem áudio");
-            int civ = 0, miss = 0;
-            foreach (var pr in Voice.Pool("civ_m"))
-                foreach (var t in Voice.Barks.TryGetValue("civ/greet", out var l) ? l : new System.Collections.Generic.List<string>())
-                { if (Voice.Clip(pr, t) != null) civ++; else miss++; }
-            Debug.Log("TLC_SMOKE realism greet clips=" + civ + " missing=" + miss);
-            if (civ == 0) RealFail("saudações sem áudio");
+            int civ = 0, miss = 0; string barkPreset = null, barkGroup = null;
+            var presets = new System.Collections.Generic.List<string>(Voice.Pool("civ_m")); presets.AddRange(Voice.Pool("civ_f"));
+            foreach (var kv in Voice.Barks)
+                foreach (var pr in presets)
+                    foreach (var t in kv.Value)
+                    {
+                        if (Voice.Clip(pr, t) != null) { civ++; if (barkPreset == null) { barkPreset = pr; barkGroup = kv.Key; } }
+                        else miss++;
+                    }
+            Debug.Log("TLC_SMOKE realism civilian bark clips=" + civ + " missing(legenda)=" + miss + " test=" + barkPreset + " " + barkGroup);
+            if (civ == 0) RealFail("nenhuma fala ambiente de civil com áudio");
             // a dialogue line plays (the box itself is driven by the existing dialogue checks)
             int played0 = VoiceDirector.Played;
-            VoiceDirector.DialogueLine(StoryContent.Sheriff, "Você deve ser o Harper, o investigador do estado. Achei que mandariam alguém de terno.");
+            VoiceDirector.DialogueLine(StoryContent.Sheriff, RuthVoiced);
             float maxLevel = 0f;
             for (int i = 0; i < 40; i++) { yield return null; maxLevel = Mathf.Max(maxLevel, VoiceDirector.DialogueLevel); }
             VoiceDirector.DialogueClosed();
@@ -40,7 +47,7 @@ namespace TheLastCounty
             if (VoiceDirector.Played == played0) RealFail("diálogo não tocou");
             // a 3D bark from a nearby stand-in
             var dummy = new GameObject("VozTeste").transform; dummy.position = P.transform.position + P.transform.forward * 3f;
-            bool barked = VoiceDirector.I.Bark(dummy, null, "Teste", "cm0", "civ/greet", 2, 0f);
+            bool barked = barkPreset != null && VoiceDirector.I.Bark(dummy, null, "Teste", barkPreset, barkGroup, 2, 0f);
             for (int i = 0; i < 10; i++) yield return null;
             Debug.Log("TLC_SMOKE realism bark=" + barked + " speaking=" + VoiceDirector.I.Speaking("Teste"));
             if (!barked) RealFail("fala ambiente não tocou");

@@ -7,13 +7,14 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/../.."
 RES="$ROOT/Assets/TheLastCounty/Resources/Characters"
 WORK="${RB_WORK:-$(mktemp -d)}"
 : "${RB_REPO:?set RB_REPO to a clone of microsoft/Microsoft-Rocketbox}"
-grep -v '^#' "$HERE/rb_cast.txt" | while read -r id av size lead; do
+grep -v '^#' "$HERE/rb_cast.txt" | while read -r id av size lead ops; do
   [ -z "$id" ] && continue
   if [ $# -gt 0 ] && [[ " $* " != *" $id "* ]]; then continue; fi
   name="$(basename "$av")"; src="$WORK/$av"
-  for f in $(git -C "$RB_REPO" ls-tree -r --name-only HEAD "Assets/Avatars/$av" | grep -E '_facial\.fbx$|\.tga$'); do
-    o="$WORK/${f#Assets/Avatars/}"; mkdir -p "$(dirname "$o")"; [ -f "$o" ] || git -C "$RB_REPO" show "HEAD:$f" > "$o"
+  git -C "$RB_REPO" ls-tree -r --name-only HEAD "Assets/Avatars/$av" | grep -E '_facial\.fbx$|\.tga$' | while IFS= read -r f; do
+    o="$WORK/${f#Assets/Avatars/}"; mkdir -p "$(dirname "$o")"; [ -f "$o" ] || git -C "$RB_REPO" show "HEAD:$f" > "$o" < /dev/null
   done
-  blender -b -P "$HERE/rb_convert.py" -- "$src/Export/${name}_facial.fbx" "$id" "$RES/Meshes" "$RES/Tex" "$size" "$lead" | grep RBC
-  python3 "$HERE/rb_costume.py" "$RES/Meshes" "$RES/Tex" "$id" "$src/Textures"
+  drop="$(tr ',' '\n' <<< "${ops:--}" | sed -n 's/^drop=//p')"
+  blender -b -P "$HERE/rb_convert.py" -- "$src/Export/${name}_facial.fbx" "$id" "$RES/Meshes" "$RES/Tex" "$size" "$lead" "${drop:--}" | grep RBC
+  python3 "$HERE/rb_costume.py" "$RES/Meshes" "$RES/Tex" "$id" "$src/Textures" "${ops:--}"
 done

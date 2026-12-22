@@ -231,6 +231,19 @@ elif A.cmd in ('batch', 'apply'):
             f = src_of.get((p, fnv(t)))
             if f: os.makedirs(os.path.join(RES, p), exist_ok=True); shutil.copy(f, os.path.join(RES, p, fnv(t) + '.ogg')); n += 1
         print('ElevenLabs em Resources/Voice:', n, 'de', len(J))
+        # 22/12/2026: the Kokoro takes sounded robotic next to ElevenLabs, so they leave the game (the line stays as a
+        # subtitle) and are kept out of the build in Tools/voice/kokoro_provisional/, same layout, should they be wanted again
+        KEEP = os.path.join(HERE, 'kokoro_provisional'); moved = 0
+        for p in sorted(os.listdir(RES)):
+            d = os.path.join(RES, p)
+            if not os.path.isdir(d): continue
+            for fn in sorted(os.listdir(d)):
+                if not fn.endswith('.ogg') or (p, fn[:-4]) in src_of: continue
+                os.makedirs(os.path.join(KEEP, p), exist_ok=True)
+                for ext in ('', '.meta'):
+                    if os.path.exists(os.path.join(d, fn + ext)): shutil.move(os.path.join(d, fn + ext), os.path.join(KEEP, p, fn + ext))
+                moved += 1
+        print('Kokoro retirado do jogo (guardado em Tools/voice/kokoro_provisional):', moved)
         # status list: which clip is final-quality and which is still the provisional Kokoro take
         speaker = {}
         for ln in open(os.path.join(RES, 'manifest.txt'), encoding='utf-8').read().splitlines():
@@ -242,14 +255,16 @@ elif A.cmd in ('batch', 'apply'):
         with open(os.path.join(REPO, 'docs/TECHNICAL/VOICE_STATUS.md'), 'w', encoding='utf-8') as f:
             f.write('# Estado da dublagem\n\nGerado por `Tools/voice/gen_eleven.py apply`. **ElevenLabs** = take definitivo de qualidade, '
                     'gerado no **plano Free** (sem licença comercial; exige crédito ao ElevenLabs): precisa ser regerado num plano pago '
-                    'antes de qualquer uso comercial. **Kokoro** = provisório, a substituir. O id do arquivo é o mesmo nos dois casos.\n\n')
-            f.write('ElevenLabs: %d de %d clipes. Faltam %d.\n\n| voz | personagens | ElevenLabs | Kokoro (falta) | caracteres que faltam |\n|---|---|---|---|---|\n'
+                    'antes de qualquer uso comercial. **Sem voz** = a fala aparece só na legenda até ganhar o take ElevenLabs: o Kokoro provisório '
+                    'soava robótico e saiu do jogo (22/12/2026); os arquivos ficam em `Tools/voice/kokoro_provisional/`, fora do build. '
+                    'O id do arquivo é o mesmo nos dois casos.\n\n')
+            f.write('ElevenLabs: %d de %d clipes. Faltam %d.\n\n| voz | personagens | ElevenLabs | sem voz (falta) | caracteres que faltam |\n|---|---|---|---|---|\n'
                     % (len(el), len(allJ), len(allJ) - len(el)))
             for p, (a_, b_, c_) in sorted(by.items(), key=lambda x: -x[1][0]):
                 f.write('| %s | %s | %d | %d | %d |\n' % (p, ', '.join(speaker.get(p, [])[:4]) or '(falas ambientes)', a_, b_, c_))
             f.write('\n## Falas por clipe\n\n| voz | id | fonte | contexto | texto |\n|---|---|---|---|---|\n')
             for t, p, kind, cat in allJ:
-                f.write('| %s | %s | %s | %s | %s |\n' % (p, fnv(t), 'ElevenLabs (Free)' if (p, fnv(t)) in src_of else 'Kokoro — substituir',
+                f.write('| %s | %s | %s | %s | %s |\n' % (p, fnv(t), 'ElevenLabs (Free)' if (p, fnv(t)) in src_of else 'sem voz (legenda)',
                                                      cat[5:] if cat.startswith('file:') else cat or kind, t.replace('|', '/').replace('\n', ' ')))
         sys.exit(0)
     pilot = set()

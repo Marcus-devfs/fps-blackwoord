@@ -22,6 +22,8 @@ namespace TheLastCounty
 
         /// <summary>Game ids that load a Rocketbox body (Tools/characters/rb_cast.txt).</summary>
         public static readonly string[] CastIds = { "harper", "ruth", "ash_m0", "ash_f1", "ash_guard", "thug0" };
+        /// <summary>Every id with a Rocketbox body (Tools/characters/rb_cast.txt); the supernatural bodies (poss0-3, creature) keep theirs.</summary>
+        public static readonly string[] AllCast = { "harper", "ruth", "ash_m0", "ash_f1", "ash_guard", "thug0", "hank", "caleb", "tommy", "eli", "dorothy", "gene", "joe", "abernathy", "ray", "martha", "bud", "lucy", "nora", "walter", "crane", "pruitt", "lyle", "reyes", "earl", "june", "amos", "vernon", "otis", "wade", "cody", "voss", "mercer", "ortega", "okafor", "ellen", "rosa", "gus", "henry", "peggy", "danny", "pike", "ash_clerk", "ash_cook", "ash_f0", "ash_f2", "ash_f3", "ash_f4", "ash_farmwife", "ash_guardf", "ash_traveler", "vale_clerk2", "vale_cook", "vale_grocer", "reed", "doyle", "brandt", "sal", "paul", "ash_butcher", "ash_carpenter", "ash_cook2", "ash_farmer", "ash_m1", "ash_m2", "ash_m3", "ash_m4", "ash_postman", "vale_clerk", "vale_mechanic", "guard0", "guard1", "gunner", "thug1", "thug2" };
         static readonly string[] CastBones = { "root", "spine05", "spine03", "spine01", "neck01", "head", "jaw", "eye.L", "eye.R", "clavicle.L", "upperarm01.L", "upperarm02.R",
                                                "lowerarm01.R", "lowerarm02.L", "wrist.L", "wrist.R", "finger2-1.R", "finger1-3.L", "upperleg01.L", "lowerleg01.R", "foot.R" };
         static readonly string[] CastShapes = { "AK_EyeBlinkLeft", "AK_EyeBlinkRight", "AA_VI_10_aa", "AA_VI_13_O", "AA_VI_07_SS", "AA_VI_12_I", "AK_MouthSmileLeft", "AK_BrowDownLeft", "AK_JawOpen" };
@@ -32,10 +34,10 @@ namespace TheLastCounty
             void Update() { if (a != null && level >= 0f) a.Lip(level, shape); }
         }
 
-        static void CastCheck()
+        static void CastCheck(bool all = false)
         {
-            int ok = 0;
-            foreach (var id in CastIds)
+            int ok = 0; var list = all ? AllCast : CastIds;
+            foreach (var id in list)
             {
                 var d = CharacterModels.Get(id);
                 if (d == null) { Debug.LogError("TLC_SMOKE cast " + id + ": modelo não carregou"); continue; }
@@ -52,16 +54,24 @@ namespace TheLastCounty
                 }
                 if (good) ok++;
             }
-            Debug.Log("TLC_SMOKE cast ok=" + ok + "/" + CastIds.Length + " newCast=" + CharacterModels.NewCast);
+            Debug.Log("TLC_SMOKE cast ok=" + ok + "/" + list.Length + " all=" + all + " newCast=" + CharacterModels.NewCast);
         }
 
         static IEnumerator CastLab(string dir)
         {
-            CastCheck();
+            CastCheck(true);
             var P = PlayerController.I;
             if (P == null) { Debug.LogError("TLC_SMOKE cast lab: sem jogador"); yield break; }
             bool shots = !string.IsNullOrEmpty(dir);
             if (shots) Directory.CreateDirectory(dir);
+            // ---------------------------------------------------------------- 0. the whole Rocketbox cast, ten at a time
+            if (shots)
+                for (int k = 0; k * 10 < AllCast.Length; k++)
+                {
+                    int n = Mathf.Min(10, AllCast.Length - k * 10);
+                    var ids = new string[n]; Array.Copy(AllCast, k * 10, ids, 0, n);
+                    yield return LineupOf(dir, ids, "cast_05_elenco_" + k);
+                }
             string F(string n) => Path.Combine(dir, "cast_" + n + ".png");
             float ts = Time.timeScale; Time.timeScale = 1f;
             Vector3 G(float x, float z) => WorldMap.Ground(new Vector2(x, z), 0f);
@@ -252,6 +262,26 @@ namespace TheLastCounty
                 if (shots) Render(c2, F("33_harper_3p_frente"));
                 Destroy(c2.gameObject);
                 Debug.Log("TLC_SMOKE cast harper body=" + pb.id + " rocketbox=" + pb.def.rocketbox + " third=" + PlayerView.Third);
+                // third person with each gun: low ready, then raised (a shot raises it), seen over the shoulder and from the side
+                string[] gunName = { "pistola", "escopeta", "rifle" };
+                for (int g = 0; g < 3 && hub != null; g++)
+                {
+                    if (!hub.Owns(g)) hub.Give(g, false);
+                    hub.Equip(g); yield return Wait(1.6f);
+                    var hold = PlayerView.I.Hold;
+                    if (shots) Capture(F("34_harper_3p_" + gunName[g] + "_baixa"));
+                    WeaponHub.NotifyFired(g); yield return Wait(0.45f);
+                    WeaponHub.NotifyFired(g); yield return Wait(0.5f);
+                    if (shots) Capture(F("35_harper_3p_" + gunName[g] + "_mirando"));
+                    var c3 = TempCam(pb.transform.position + pb.transform.right * 2.3f + pb.transform.forward * 0.9f + Vector3.up * 1.45f, pb.transform.position + pb.transform.forward * 0.3f + Vector3.up * 1.35f);
+                    c3.fieldOfView = 38f;
+                    if (shots) Render(c3, F("36_harper_3p_" + gunName[g] + "_lado"));
+                    Destroy(c3.gameObject);
+                    Debug.Log("TLC_SMOKE cast harper3p gun=" + gunName[g] + " hold=" + (hold != null ? hold.kind.ToString() : "none") +
+                              (hold != null ? " handR=" + hold.HandErrorR.ToString("0.000") + " handL=" + hold.HandErrorL.ToString("0.000") + " aimErr=" + hold.AimError.ToString("0.0") + " aimBlend=" + hold.AimBlend.ToString("0.00") : ""));
+                    if (hold == null) Debug.LogError("TLC_SMOKE cast: terceira pessoa sem a arma nas mãos (" + gunName[g] + ")");
+                    else if (hold.HandErrorR > 0.06f) Debug.LogError("TLC_SMOKE cast: mão direita longe da arma em terceira pessoa (" + gunName[g] + ")");
+                }
             }
             if (hub != null) { hub.Equip(0); yield return Wait(0.3f); }
             PlayerView.I?.Toggle();      // back to first person
@@ -267,9 +297,10 @@ namespace TheLastCounty
                 P.Teleport(rt.position + rt.forward * 2.2f, rt.eulerAngles.y + 180f);
                 yield return Wait(1.5f);
                 Debug.Log("TLC_SMOKE cast world ruth name='" + worldRuth.npcName + "' at " + rt.position.ToString("0.0") + " rocketbox=" + worldRuth.human.body.def.rocketbox);
-                var line = StoryContent.SheriffIntro()[0];
-                VoiceDirector.DialogueLine(line.speaker, line.text);
-                DialogueState.Line(line.speaker, line.text);
+                // a Ruth line with its ElevenLabs take (lines without one stay as subtitles)
+                const string ruthVoiced = "A gente, Harper? Eu sou xerife de Blackwood. Você é que é do estado. ...Mas eu levo o café.";
+                VoiceDirector.DialogueLine(StoryContent.Sheriff, ruthVoiced);
+                DialogueState.Line(StoryContent.Sheriff, ruthVoiced);
                 float maxV = 0f; var smr = worldRuth.human.body.smr;
                 float endV = Time.realtimeSinceStartup + 1.2f;
                 while (Time.realtimeSinceStartup < endV)

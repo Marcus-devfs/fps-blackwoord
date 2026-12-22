@@ -43,6 +43,9 @@ namespace TheLastCounty
     public class WeaponHub : MonoBehaviour
     {
         public static WeaponHub I;
+        /// <summary>Raised on every player shot with the weapon's slot (the third-person body kicks its gun).</summary>
+        public static event System.Action<int> Fired;
+        public static void NotifyFired(int slot) { Fired?.Invoke(slot); }
         PlayerController owner;
         readonly IFirearm[] slots = new IFirearm[WeaponCatalog.Count];
         readonly bool[] owned = new bool[WeaponCatalog.Count];

@@ -240,6 +240,7 @@ namespace TheLastCounty
             for (int i = 0; i < list.Count; i++)
             {
                 var t = list[(start + i) % list.Count];
+                if (Voice.Clip(preset, t) == null) continue;   // only lines that have a recorded take (the rest stay unsaid)
                 float last = lastSaid.TryGetValue(preset + t, out var lt) ? lt : -9999f;
                 if (last < bestT) { bestT = last; best = t; }
             }

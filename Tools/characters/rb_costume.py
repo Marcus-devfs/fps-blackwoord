@@ -1,6 +1,11 @@
 """Costume touches on converted Rocketbox textures (run after rb_convert.py; idempotent from the source TGA).
 
-  python3 rb_costume.py <meshes_dir> <tex_dir> <game_id> <rocketbox_textures_dir>
+  python3 rb_costume.py <meshes_dir> <tex_dir> <game_id> <rocketbox_textures_dir> [ops]
+
+ops (comma list, from rb_cast.txt), so one Rocketbox face can serve two minor characters without looking like twins:
+    grey      hair, brows and lashes (the _opacity texture) turned grey-white: an older version of the same person.
+    hue=N     clothes turned N degrees round the colour wheel (skin, and greys/blacks/whites, are left alone).
+    val=N     clothes made N times as bright (0.8 = darker).
 
 ash_guard (Police_Male_01): the foreign flag and police crest on the sleeves become a plain county-sheriff shoulder patch
     (khaki shield, gold border and star; no text, no real agency).
@@ -14,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import mhbase as M
 
 mesh_dir, tex_dir, gid, src_tex = sys.argv[1:5]
+OPS = dict((o.split('=') + [''])[:2] for o in (sys.argv[5] if len(sys.argv) > 5 else '').split(',') if o and o != '-')
 GOLD, GOLD_D = (201, 166, 70), (120, 92, 30)
 
 def star(d, cx, cy, r, fill, outline=None, w=1):
@@ -95,3 +101,47 @@ if gid == 'ruth':
     sub[..., 0] = np.maximum(sub[..., 0], a * 230).astype(np.uint8); sub[..., 3] = np.maximum(sub[..., 3], a * 255 * 0.95).astype(np.uint8)
     Image.fromarray(arr, 'RGBA').save(mp, optimize=True)
     print('costume ruth: star at uv', np.round(uv, 3), 'point', np.round(at, 3), 'radius px', round(r, 1))
+
+
+def rgb_to_hsv(a):
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    mx = a.max(-1); mn = a.min(-1); d = mx - mn
+    h = np.zeros_like(mx)
+    m = d > 1e-6
+    rr = m & (mx == r); gg = m & (mx == g) & ~rr; bb = m & ~rr & ~gg
+    h[rr] = ((g - b)[rr] / d[rr]) % 6; h[gg] = (b - r)[gg] / d[gg] + 2; h[bb] = (r - g)[bb] / d[bb] + 4
+    return h * 60.0, np.where(mx > 1e-6, d / np.maximum(mx, 1e-6), 0), mx
+
+def hsv_to_rgb(h, s, v):
+    c = v * s; hp = (h % 360) / 60.0; x = c * (1 - np.abs(hp % 2 - 1)); z = np.zeros_like(h)
+    i = np.floor(hp).astype(int) % 6
+    r = np.choose(i, [c, x, z, z, x, c]); g = np.choose(i, [x, c, c, x, z, z]); b = np.choose(i, [z, z, x, c, c, x])
+    m = v - c
+    return np.stack([r + m, g + m, b + m], -1)
+
+if 'grey' in OPS:
+    p = os.path.join(tex_dir, 'rb_%s_opacity_d.png' % gid)
+    if os.path.exists(p):
+        im = Image.open(p).convert('RGBA'); a = np.asarray(im).astype(np.float64) / 255.0
+        lum = a[..., :3] @ np.array([0.3, 0.59, 0.11])
+        g = 0.52 + 0.42 * lum                                   # silver-grey, keeping the strand shading
+        grey = np.stack([g * 0.98, g * 0.98, g], -1)
+        a[..., :3] = a[..., :3] * 0.12 + grey * 0.88
+        Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), 'RGBA').save(p, optimize=True)
+        print('costume %s: grey hair' % gid)
+
+if 'hue' in OPS or 'val' in OPS:
+    dh = float(OPS.get('hue') or 0); kv = float(OPS.get('val') or 1)
+    for part in ('body', 'equipment'):
+        p = os.path.join(tex_dir, 'rb_%s_%s_d.jpg' % (gid, part))
+        if not os.path.exists(p): continue
+        a = np.asarray(Image.open(p).convert('RGB')).astype(np.float64) / 255.0
+        h, sat, v = rgb_to_hsv(a)
+        skin = (((h < 52) | (h > 340)) & (sat > 0.10) & (sat < 0.72) & (v > 0.22))
+        cloth = ~skin
+        # soft edge so the boundary between skin and cloth does not show a seam
+        w = np.asarray(Image.fromarray((cloth * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2))).astype(np.float64) / 255.0
+        out = hsv_to_rgb(h + dh * (sat > 0.06), sat, np.clip(v * kv, 0, 1))
+        a = a * (1 - w[..., None]) + out * w[..., None]
+        Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), 'RGB').save(p, quality=92, optimize=True, subsampling=0)
+        print('costume %s: %s hue %+g val %g (%.0f%% of texels)' % (gid, part, dh, kv, 100 * cloth.mean()))

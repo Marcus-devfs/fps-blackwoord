@@ -290,7 +290,7 @@ namespace TheLastCounty
             slide.localPosition = new Vector3(0, 0, -0.045f * slideT);
 
             // ---- flash
-            if (flashT > 0f) { flashT -= dt; flashQuad.enabled = flashT > 0f; }
+            if (flashT > 0f) { flashT -= dt; flashQuad.enabled = flashT > 0f && !PlayerView.Third; }
 
             // ---- sway & bob
             Vector2 look = canAct ? GameInput.LookDelta : Vector2.zero;
@@ -359,9 +359,13 @@ namespace TheLastCounty
             flashT = 0.045f;
             flashQuad.transform.localRotation = Quaternion.Euler(0, 0, Random.Range(0, 360f));
             flashQuad.transform.localScale = Vector3.one * Random.Range(0.12f, 0.18f);
-            flashQuad.enabled = true;
-            FX.Flash(cam.position + cam.forward * 0.8f, 6f, 0.06f);
-            FX.Smoke(cam.position + cam.forward * 0.9f + cam.right * 0.1f - cam.up * 0.05f, cam.forward, 2, new Color(0.7f, 0.7f, 0.7f, 0.25f), 0.25f);
+            // third person: the flash and smoke come out of the gun in Harper's hands, not in front of the camera
+            bool tp = PlayerView.ThirdMuzzle(out var tpMuzzle, out var tpFwd);
+            flashQuad.enabled = !tp;
+            FX.Flash(tp ? tpMuzzle + tpFwd * 0.05f : cam.position + cam.forward * 0.8f, 6f, 0.06f);
+            FX.Smoke(tp ? tpMuzzle : cam.position + cam.forward * 0.9f + cam.right * 0.1f - cam.up * 0.05f, tp ? tpFwd : cam.forward, 2, new Color(0.7f, 0.7f, 0.7f, 0.25f), 0.25f);
+            if (tp) FX.WorldMuzzle(tpMuzzle, tpFwd);
+            WeaponHub.NotifyFired(WeaponCatalog.Pistol);
 
             posVel += new Vector3(Random.Range(-0.15f, 0.15f), 0.25f, -1.6f) * (Aiming ? 0.6f : 1f);
             rotVel += new Vector3(-180f, Random.Range(-40f, 40f), Random.Range(-30f, 30f)) * (Aiming ? 0.5f : 1f);
@@ -411,6 +415,7 @@ namespace TheLastCounty
             shellIdx = (shellIdx + 1) % shells.Length;
             go.SetActive(true);
             go.transform.position = cam.position + cam.forward * 0.35f + cam.right * 0.12f - cam.up * 0.08f;
+            if (PlayerView.ThirdMuzzle(out var tpM, out var tpF)) go.transform.position = tpM - tpF * 0.12f + Vector3.up * 0.03f;   // third person: from the gun's port
             go.transform.rotation = Random.rotation;
             var body = go.GetComponent<Rigidbody>();
             body.linearVelocity = owner.Velocity + cam.right * Random.Range(1.8f, 2.6f) + cam.up * Random.Range(1.2f, 2f) - cam.forward * 0.3f;

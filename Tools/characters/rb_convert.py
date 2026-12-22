@@ -23,6 +23,8 @@ argv = sys.argv[sys.argv.index('--') + 1:]
 fbx, gid, out_mesh, out_tex = argv[0], argv[1], argv[2], argv[3]
 TEX = int(argv[4]) if len(argv) > 4 else 1024
 LEAD = len(argv) > 5 and argv[5] == 'lead'
+# materials left out of the game mesh (rb_cast.txt "drop=helmet+tools"): hard hats, caps and tool belts of the profession avatars
+DROP = set(o for o in (argv[6] if len(argv) > 6 else '').split('+') if o and o != '-')
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import mhbase as M
 OUT = 'rb_' + gid
@@ -218,8 +220,10 @@ height = float(P[:, 1].max())
 TEXD = os.path.join(os.path.dirname(os.path.dirname(fbx)), 'Textures')
 os.makedirs(out_tex, exist_ok=True); os.makedirs(out_mesh, exist_ok=True)
 def load(name):
-    p = os.path.join(TEXD, name + '.tga')
-    return Image.open(p) if os.path.exists(p) else None
+    for suffix in ('', '_a'):              # a few avatars ship variant sheets only (Chef_Female_01: head_color_a)
+        p = os.path.join(TEXD, name + suffix + '.tga')
+        if os.path.exists(p): return Image.open(p)
+    return None
 def save_tex(img, name, size, mode, fmt='png'):
     img = img.convert(mode)
     if img.size[0] != size: img = img.resize((size, size), Image.LANCZOS)
@@ -230,17 +234,22 @@ def save_tex(img, name, size, mode, fmt='png'):
 subs = []; offs = 0; done = {}
 for p in parts:
     for mi, tl in sorted(p['tris'].items()):
-        mname = p['mats'][mi].split('.')[0]
+        mname = p['mats'][mi].split('.')[0].replace('_A_', '_')   # variant material (f110_A_head) uses <prefix>_head_color_a
         part = mname.split('_', 1)[1] if '_' in mname else mname
+        if part in DROP: print('RBC dropped material', mname); continue
         tri = np.array(tl, dtype=np.int64) + offs
-        kind = 'hair' if part == 'opacity' else 'body' if part == 'head' else 'cloth'
+        # cut-out parts: hair/lashes ("<prefix>_opacity") and see-through extras such as glasses ("_glasses_opacity_color")
+        cut = part == 'opacity' or (load(mname + '_color') is None and load(mname + '_opacity_color') is not None)
+        kind = 'hair' if cut else 'body' if part == 'head' else 'cloth'
         tname = OUT + '_' + part
         size = TEX if (part in ('head', 'body') or LEAD) else min(TEX, 1024)
-        if part == 'opacity': size = min(size, 1024)
+        if cut: size = min(size, 1024)
         if tname not in done:
             c = load(mname + '_color'); n_ = load(mname + '_normal'); sp = load(mname + '_specular')
-            if part == 'opacity':
-                save_tex(c, tname + '_d', size, 'RGBA'); done[tname] = ('', '')
+            if cut:
+                save_tex(c if c is not None else load(mname + '_opacity_color'), tname + '_d', size, 'RGBA'); done[tname] = ('', '')
+            elif c is None:
+                raise SystemExit('RBC error: no colour texture for material ' + mname)
             else:
                 save_tex(c, tname + '_d', size, 'RGB', 'jpg')
                 nt = save_tex(n_, tname + '_n', size, 'RGB') if n_ is not None else ''
@@ -259,6 +268,12 @@ for p in parts:
                          fl=(1 | 8) if kind == 'hair' else 0, em=(0, 0, 0), tris=tri.reshape(-1, 3)))
     offs += len(p['P'])
 
+# vertices no triangle uses any more (a dropped hard hat or tool belt) leave the mesh, and the height is measured without them
+used = np.unique(np.concatenate([s_['tris'].reshape(-1) for s_ in subs]))
+remap = -np.ones(len(P), np.int64); remap[used] = np.arange(len(used))
+for s_ in subs: s_['tris'] = remap[s_['tris']]
+P, N, UV, B, W4 = P[used], N[used], UV[used], B[used], W4[used]
+height = float(P[:, 1].max())
 path = os.path.join(out_mesh, OUT + '.bytes')
 M.write_tlcc(path, dict(ver=2, h=height, bones=bones, P=P, N=N, UV=UV, B=B, W=W4, subs=subs))
 
@@ -269,6 +284,7 @@ with open(path, 'ab') as f:
     for k in keys:
         dP = np.concatenate([p['shapes'][k][0] if k in p['shapes'] else np.zeros_like(p['P']) for p in parts])
         dN = np.concatenate([p['shapes'][k][1] if k in p['shapes'] else np.zeros_like(p['P']) for p in parts])
+        dP, dN = dP[used], dN[used]
         idx = np.nonzero((np.abs(dP).max(1) > 2e-5) | (np.abs(dN).max(1) > 2e-3))[0]
         M._ws(f, k); f.write(struct.pack('<i', len(idx)))
         f.write(idx.astype('<i4').tobytes()); f.write(dP[idx].astype('<f4').tobytes()); f.write(dN[idx].astype('<f4').tobytes())

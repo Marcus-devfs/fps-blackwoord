@@ -115,7 +115,7 @@ jobs:
         if: always() && inputs.cast
         run: |
           grep -E "TLC_SMOKE cast|TLC_SMOKE_RESULT|TLC_SMOKE_ERROR|TLC_SMOKE_FIRST_ERROR" smoke-linux.log | cut -c1-400 || true
-          grep -q "TLC_SMOKE cast ok=6/6" smoke-linux.log || { echo "::error::Elenco Rocketbox incompleto (veja o log acima)"; exit 1; }
+          grep -qE "TLC_SMOKE cast ok=([0-9]+)/\1 all=True" smoke-linux.log || { echo "::error::Elenco Rocketbox incompleto (veja o log acima)"; exit 1; }
           grep -q "TLC_SMOKE_RESULT phase=complete errors=0" smoke-linux.log || { echo "::error::Laboratório do elenco reprovado (veja o log acima)"; exit 1; }
 
       # O laboratório de armas dos inimigos é um teste: reprova se o jogo registrou qualquer erro.

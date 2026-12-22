@@ -1,7 +1,82 @@
-# game_id   rocketbox_avatar (Assets/Avatars/...)   tex_size   lead
-harper      Adults/Male_Adult_05                   2048       lead
-ruth        Adults/Female_Adult_09                 2048       lead
-ash_m0      Adults/Male_Adult_13                   1024       -
-ash_f1      Adults/Female_Adult_07                 1024       -
-ash_guard   Professions/Police_Male_01             1024       -
-thug0       Adults/Male_Adult_11                   1024       -
+# game_id     rocketbox_avatar (Assets/Avatars/...)   tex_size  lead  ops: drop=a+b (rb_convert.py tira materiais: capacete, cinto de ferramentas, quepe);
+#                                                                     rb_costume.py: grey = grisalho, hue=N = gira a cor da roupa, val=N = clareia/escurece
+# Personagens de história e moradores com nome têm rosto próprio; só figurantes e inimigos repetem um rosto, sempre com outra roupa.
+harper        Adults/Male_Adult_05                   2048      lead  -
+ruth          Adults/Female_Adult_09                 2048      lead  -
+ash_m0        Adults/Male_Adult_13                   1024      -     -
+ash_f1        Adults/Female_Adult_07                 1024      -     -
+ash_guard     Professions/Police_Male_01             1024      -     -
+thug0         Adults/Male_Adult_11                   1024      -     -
+# ---- capítulos 1 e 2 (Blackwood)
+hank          Adults/Male_Adult_07                   1024      -     -
+caleb         Adults/Male_Adult_06                   1024      -     -
+tommy         Adults/Male_Adult_01                   1024      -     -
+eli           Professions/Gardener_Male_01           1024      -     -
+dorothy       Professions/Business_Female_02         1024      -     grey
+gene          Professions/Business_Male_04           1024      -     -
+joe           Adults/Male_Adult_14                   1024      -     -
+abernathy     Professions/Business_Female_03         1024      -     grey
+ray           Adults/Male_Adult_12                   1024      -     -
+martha        Adults/Female_Adult_15                 1024      -     -
+bud           Professions/Delivery_Male_01           1024      -     -
+lucy          Adults/Female_Adult_01                 1024      -     -
+nora          Professions/Business_Female_04         1024      -     -
+walter        Adults/Male_Adult_20                   1024      -     -
+crane         Adults/Male_Adult_03                   1024      -     -
+pruitt        Adults/Male_Adult_02                   1024      -     -
+lyle          Professions/Construction_Male_05       1024      -     drop=helmet
+reyes         Professions/Wood_Male_01               1024      -     -
+earl          Adults/Male_Adult_08                   1024      -     -
+june          Adults/Female_Adult_11                 1024      -     -
+amos          Professions/Delivery_Male_01           1024      -     grey,hue=25,val=0.85
+vernon        Professions/Business_Male_01           1024      -     -
+otis          Professions/Business_Male_07           1024      -     -
+wade          Adults/Male_Adult_04                   1024      -     -
+cody          Adults/Male_Adult_16                   1024      -     -
+# ---- capítulo 3 (Ashford e o vale)
+voss          Professions/Business_Male_03           1024      -     -
+mercer        Professions/Security_Male_01           1024      -     -
+ortega        Professions/Police_Male_06             1024      -     -
+okafor        Professions/Business_Female_01         1024      -     -
+ellen         Adults/Female_Adult_13                 1024      -     -
+rosa          Adults/Female_Adult_05                 1024      -     -
+gus           Professions/Construction_Male_03       1024      -     drop=helmet+tools
+henry         Adults/Male_Adult_09                   1024      -     grey
+peggy         Professions/Pilot_Female_02            1024      -     drop=hat,grey
+danny         Adults/Male_Adult_10                   1024      -     -
+pike          Professions/Business_Male_05           1024      -     grey
+ash_clerk     Professions/Business_Male_02           1024      -     -
+ash_cook      Professions/Medical_Female_01          1024      -     -
+ash_f0        Adults/Female_Adult_12                 1024      -     -
+ash_f2        Adults/Female_Adult_03                 1024      -     grey
+ash_f3        Adults/Female_Adult_17                 1024      -     -
+ash_f4        Adults/Female_Adult_02                 1024      -     grey
+ash_farmwife  Adults/Female_Adult_08                 1024      -     -
+ash_guardf    Professions/Security_Female_01         1024      -     -
+ash_traveler  Adults/Female_Adult_04                 1024      -     -
+vale_clerk2   Adults/Male_Adult_17                   1024      -     -
+vale_cook     Professions/Chef_Female_01             1024      -     -
+vale_grocer   Adults/Female_Adult_14                 1024      -     grey
+# ---- moradores e figurantes que repetem um rosto (outra roupa, outra cor)
+reed          Professions/Business_Male_06           1024      -     -
+doyle         Professions/Construction_Male_08       1024      -     drop=helmet
+brandt        Professions/Construction_Male_01       1024      -     drop=helmet+tools
+sal           Professions/Business_Male_07           1024      -     hue=30,val=0.8
+paul          Adults/Male_Adult_16                   1024      -     hue=-30
+ash_butcher   Adults/Male_Adult_20                   1024      -     hue=40
+ash_carpenter Professions/Construction_Male_06       1024      -     drop=helmet+tools
+ash_cook2     Adults/Male_Adult_06                   1024      -     hue=40
+ash_farmer    Professions/Gardener_Male_01           1024      -     hue=30
+ash_m1        Professions/Construction_Male_04       1024      -     drop=helmet+tools
+ash_m2        Adults/Male_Adult_04                   1024      -     hue=40
+ash_m3        Adults/Male_Adult_08                   1024      -     hue=40
+ash_m4        Adults/Male_Adult_12                   1024      -     hue=40
+ash_postman   Adults/Male_Adult_01                   1024      -     hue=40
+vale_clerk    Adults/Male_Adult_18                   1024      -     -
+vale_mechanic Professions/Construction_Male_02       1024      -     drop=helmet
+# ---- inimigos
+guard0        Adults/Male_Adult_18                   1024      -     hue=-40,val=0.75
+guard1        Professions/Delivery_Male_01           1024      -     hue=-40,val=0.8
+gunner        Adults/Male_Adult_20                   1024      -     hue=-40,val=0.8
+thug1         Adults/Male_Adult_04                   1024      -     hue=-40,val=0.8
+thug2         Adults/Male_Adult_02                   1024      -     hue=40,val=0.85

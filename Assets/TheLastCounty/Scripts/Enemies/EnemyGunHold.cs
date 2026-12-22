@@ -151,6 +151,9 @@ namespace TheLastCounty
         public Transform aimAt;
         public Vector3 aimOffset = new Vector3(0f, -0.3f, 0f);
         public int capacity, rounds;
+        /// <summary>Driven by the player (Harper in third person): no rounds of its own, no top-up reloads and no
+        /// mechanism sounds (the first-person weapon already plays them); kicks and reloads come from the player's gun.</summary>
+        public bool external;
         public bool Released => released;
         public bool Reloading => reloadT >= 0f;
         public bool Cycling => cycleT >= 0f;
@@ -261,6 +264,21 @@ namespace TheLastCounty
             return 0f;
         }
 
+        /// <summary>Player's shot (external hold): recoil, and the rifle's bolt is worked.</summary>
+        public void Kick()
+        {
+            if (released) return;
+            kick = 1f; ShotsFired++;
+            if (kind == NpcGun.Rifle && reloadT < 0f) cycleT = 0f;
+        }
+
+        /// <summary>Player's reload (external hold): the hands go through the same reload, over the player's time.</summary>
+        public void PlayerReload(float len)
+        {
+            if (released || reloadT >= 0f) return;
+            BeginReload(0f); reloadLen = Mathf.Max(0.6f, len);
+        }
+
         float CycleLen => 0.72f;
         float delayT;
 
@@ -324,17 +342,17 @@ namespace TheLastCounty
             else if (reloadT >= 0f)
             {
                 reloadT += dt / reloadLen;
-                ReloadSounds();
+                if (!external) ReloadSounds();
                 if (reloadT >= 1f) { reloadT = -1f; rounds = capacity; RestoreParts(); }
             }
             if (cycleT >= 0f)
             {
                 cycleT += dt / CycleLen;
-                if (soundStep == 0 && cycleT > 0.3f) { soundStep = 1; Mech(SoundBank.I != null ? SoundBank.I.NpcBolt() : null, 0.7f); }
+                if (soundStep == 0 && cycleT > 0.3f && !external) { soundStep = 1; Mech(SoundBank.I != null ? SoundBank.I.NpcBolt() : null, 0.7f); }
                 if (cycleT >= 1f) { cycleT = -1f; soundStep = 0; }
             }
             // top up a half-empty gun when there is a quiet moment
-            if (!aim && reloadT < 0f && cycleT < 0f && rounds < capacity)
+            if (!external && !aim && reloadT < 0f && cycleT < 0f && rounds < capacity)
             {
                 idleReloadT += dt;
                 if (idleReloadT > 4f) { idleReloadT = 0f; BeginReload(0f); }

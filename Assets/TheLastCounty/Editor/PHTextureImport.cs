@@ -52,7 +52,7 @@ namespace TheLastCounty.EditorTools
                     ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = 0.42f;
                     ti.wrapMode = TextureWrapMode.Clamp; ti.maxTextureSize = 512;
                 }
-                if (chars && n.StartsWith("rb_") && n.EndsWith("_opacity_d"))
+                if (chars && n.StartsWith("rb_") && (n.EndsWith("_opacity_d") || n.EndsWith("_glasses_d")))
                 {
                     // Rocketbox hair / lash sheet: alpha-tested like the MakeHuman cards
                     ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.alphaIsTransparency = true;
