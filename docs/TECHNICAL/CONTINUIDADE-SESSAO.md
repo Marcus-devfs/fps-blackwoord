@@ -1031,7 +1031,11 @@ Branch `feature/visual-assets-overhaul`. Orçamento zero: tudo é CC0, CC BY, MI
 - **Luz**: noite menos fechada, lâmpadas e janelas quentes.
 
 ### Lanterna
-- `Player/FlashBeam.cs` + `Resources/Shaders/TLC_Glow.shader`: feixe visível da ponta da lanterna até o ponto da mira. O cookie era lido como sRGB e apagava a luz; agora é linear.
+- `Player/PlayerController.cs`: duas luzes. `flashlight` é o facho (38°, alcance 140 m) e `flashSpill` é a luz larga que clareia o chão perto. A potência acompanha a distância do que está na mira (`FlashNeed`). Não usar cookie: ele apagava a luz larga.
+- `Player/FlashBeam.cs` + `Resources/Shaders/TLC_Glow.shader`: feixe visível da ponta da lanterna até o ponto da mira.
+
+### Lago
+- A "Trilha do Caçador" cruzava o lago sobre um aterro que enterrava o píer e a nota dele. Agora contorna a margem leste, e nenhuma estrada levanta o terreno dentro da bacia (`WorldMap.RoadSurface`). Árvores não nascem na água (`Vegetation.InWater`).
 
 ### Fase B — cavalo
 - `Life/HorseMotion.cs` move o "Bay Horse" (vinish.dev, CC BY 4.0): uma fase contínua para passo, trote, galope e disparada, cascos no chão por IK, inclinação nas curvas, sela e rédeas próprias. O Quaternius antigo (`horse.bytes`) é só reserva. Preço, posse, assobio e save iguais.
@@ -1045,4 +1049,9 @@ Branch `feature/visual-assets-overhaul`. Orçamento zero: tudo é CC0, CC BY, MI
 - **Itens novos** (`Player/Needs.cs`): peixes, vara, iscas e ovo. Os ids vão para o save: não renomear.
 
 ### Laboratório
-- `Core/SmokeTestWorld.cs`, com `Linux preview` e `world=true`: capturas `mundo_01…87` e linhas `TLC_SMOKE world`.
+- `Core/SmokeTestWorld.cs`, com `Linux preview` e `world=true`: capturas `mundo_01…87` e linhas `TLC_SMOKE world`. `parts` roda só alguns blocos (blackwood, ashford, campo, interiores, lanterna, cavalo, pesca, fazenda, atividades, ocorrencias).
+- `HumanAnimator.LabLive` faz as pessoas se mexerem mesmo sem câmera. Fora do laboratório fica desligado.
+
+### Build do Mac
+- `build-macos.yml` entrega o app assinado (ad-hoc, `rcodesign`) no artefato **TheLastCounty-Mac-ARM64**, feito inteiro no Ubuntu. O teste num Mac do GitHub só roda com `testar_no_mac=true`. Em `feature/*` não há Release.
+- Primeira compilação com shaders novos leva cerca de uma hora; com cache, uns 6 minutos.
