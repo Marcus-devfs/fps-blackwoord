@@ -194,13 +194,13 @@ namespace TheLastCounty
             var ctext = UIB.Txt(controlsPanel, "Text",
                 "<b><color=#dcb873>CONTROLES</color></b>\n\n" +
                 "WASD — mover · Mouse — olhar\nShift — correr · Ctrl / C — agachar\nEspaço — pular · E — interagir\nF — lanterna · Q — sacar / guardar arma\n1 / 2 / 3 ou roda — escolher arma\n" +
-                "Botão esquerdo — atirar · Botão direito — mirar\nR — recarregar · V — corpo a corpo\nH — kit médico · G — comer · Tab / I — diário\nEsc — pausa (salvar / carregar)\n\n" +
-                "<b><color=#dcb873>CAMINHONETE</color></b>\nW / S — acelerar, frear e ré · A / D — direção\nEspaço — freio de mão · F — faróis\nV — câmera 1ª/3ª pessoa · E — sair",
-                22, new Color(0.92f, 0.9f, 0.84f), TextAnchor.UpperLeft);
+                "Botão esquerdo — atirar · Botão direito — mirar\nR — recarregar · V — corpo a corpo\nH — kit médico · G — comer · Tab / I — diário\nX — 1ª/3ª pessoa · B — cavalo · T — parceiro\nEsc — pausa (salvar / carregar)\n\n" +
+                "<b><color=#dcb873>CAMINHONETE</color></b>\nW / S — acelerar, frear e ré · A / D — direção\nEspaço — freio de mão · F — faróis\nV — câmera 1ª/3ª pessoa · E — sair\n\n<b><color=#dcb873>PESCA</color></b>\nBotão esquerdo — segurar, soltar para lançar e recolher\nA / D — segurar o peixe contra a corrida · Q — parar",
+                20, new Color(0.92f, 0.9f, 0.84f), TextAnchor.UpperLeft);
             UIB.Stretch(ctext.rectTransform, 40, 30, 30, 30);
             controlsPanel.gameObject.SetActive(false);
-            var foot = UIB.Txt(menu, "Footer", "Aventura, ação e investigação em primeira pessoa · modelos 3D CC0 (Poly Haven) e áudio procedural", 16, new Color(0.6f, 0.58f, 0.52f), TextAnchor.LowerLeft);
-            UIB.Place(foot.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(110, 36), new Vector2(1400, 30));
+            var foot = UIB.Txt(menu, "Footer", "Modelos CC BY 4.0: cavalo \"Bay Horse\", vinish.dev · carros, Comrade1280 · escopeta, ExodeCode · pinheiros, Falk Lochmann e Dari\nPersonagens: Microsoft Rocketbox (MIT) · Objetos, texturas e animais: Poly Haven e OpenGameArt (CC0) · Lista completa em ASSET_CREDITS.md", 15, new Color(0.6f, 0.58f, 0.52f), TextAnchor.LowerLeft);
+            UIB.Place(foot.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(110, 22), new Vector2(1400, 46));
             menu.gameObject.SetActive(false);
 
             // ---------------- loading
