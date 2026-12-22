@@ -1015,3 +1015,7 @@ Pacote sandbox opcional; a campanha, os saves v3/v4 e o formato do save não mud
 - **Carros de reserva** desligados recebiam a carroceria e a descartavam (limites vazios): agora são ligados durante a troca (`ExternalWorldDressing.Shell`).
 - **Laboratório** (`cast=true`): capturas 37–43 (agachado 3ª/1ª pessoa, câmeras do veículo), `TLC_SMOKE cast vehicles shelled= old=` (erro se sobrar carro antigo). O log da execução traz miniaturas `TLC_IMG_BEGIN/END` em base64.
 - **Etapa 2:** só diagnóstico e proposta, em `docs/TECHNICAL/VISUAL_WORLD_OVERHAUL_ETAPA2.md`. Nada foi comprado.
+- **Agachamento ajustado depois do laboratório:** profundidade 0,30 (3ª pessoa) e 0,40 (corpo da 1ª pessoa), pé esquerdo à frente, tronco mais inclinado. O laboratório mostrou o quadril sentado nos calcanhares com 0,44.
+- **Status da entrega (commit 7e62a5f):**
+  - Passou: laboratório Linux (`cast=true`) do commit 12bbfcf, com erros=0, 75/75 personagens, carros `shelled=74 old=0`, câmeras do veículo e 1ª pessoa agachada sem o corpo na frente; build Unity macOS ARM64 do 7e62a5f (artefato `TheLastCounty-unsigned`).
+  - Não verificado em captura: o agachamento final (7e62a5f), a câmera próxima do veículo e a lanterna à noite (as miniaturas do log vieram cortadas), e a sirene (só se ouve no jogo).
