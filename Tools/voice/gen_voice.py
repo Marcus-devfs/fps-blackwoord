@@ -13,6 +13,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../Assets/The
 ap = argparse.ArgumentParser()
 ap.add_argument('--model'); ap.add_argument('--voices'); ap.add_argument('--lines'); ap.add_argument('--only', default='')
 ap.add_argument('--force', action='store_true'); ap.add_argument('--inventory', default='')
+ap.add_argument('--keys', default='', help='file of "preset<TAB>key" lines: regenerate exactly these (forced)')
+ap.add_argument('--pace', type=float, default=0.95, help='speed factor on top of each preset (1 = the first pass)')
 A = ap.parse_args()
 
 # ---- voice presets: (blend, speed, semitones) ----
@@ -68,10 +70,20 @@ SAY = [(r'\bHarper\b', 'Rárper'), (r'\bRuth\b', 'Rúti'), (r'\bCalloway\b', 'K�
        (r'\bBlake\b', 'Blêik'), (r'\bOkafor\b', 'Okáfor'), (r'\bAshford\b', 'Échford'), (r'\bTommy\b', 'Tômi'), (r'\bJimmy\b', 'Djími'),
        (r'\bNora\b', 'Nóra'), (r'\bOtis\b', 'Ôtis'), (r'\bAmos\b', 'Êimos'), (r'\bCody\b', 'Côdi'), (r'\bColter\b', 'Côlter'),
        (r'\bAbernathy\b', 'Abernáti'), (r'\bGene\b', 'Djin'), (r'\bSal\b', 'Sél'), (r'\bBrandt\b', 'Brént'), (r'\bRoss\b', 'Róss'),
-       (r'\bKeller\b', 'Kéler'), (r'\bVic\b', 'Víc'), (r'\bMarlow\b', 'Márlou'), (r'\bTom\b', 'Tóm'), (r'\bDaniel\b', 'Dêniel')]
+       (r'\bKeller\b', 'Kéler'), (r'\bVic\b', 'Víc'), (r'\bMarlow\b', 'Márlou'), (r'\bTom\b', 'Tóm'), (r'\bDaniel\b', 'Dêniel'),
+       # added after the ElevenLabs pilot review: English stress the phonemizer got wrong (checked phoneme by phoneme)
+       (r'\bBlackwood\b', 'Blécuud'), (r'\bCarter\b', 'Cárter'), (r'\bHarold\b', 'Rárold'), (r'\bHollister\b', 'Rólister'),
+       (r'\bParrish\b', 'Périch'), (r'\bDutch\b', 'Dátch'), (r'\bCopper\b', 'Cóper'), (r'\bKettle\b', 'Kétol'),
+       (r'\bHollow\b', 'Rólou'), (r'\bMarsh\b', 'Márch'), (r'\bTennessee\b', 'Tenessí'), (r'\bAbner\b', 'Ébner'),
+       (r'\bMartha\b', 'Márta'), (r'\bMabel\b', 'Mêibel'), (r'\bJosiah\b', 'Djossáia'), (r'\bBriggs\b', 'Brígs'),
+       (r'\bDunn\b', 'Dân'), (r'\bAsh\b', 'Éch'), (r'\bElm\b', 'Élm'), (r'\bLane\b', 'Lêin'), (r'\bRoscoe\b', 'Róscou'),
+       (r'\bJoyce\b', 'Djóis'), (r'\bWilly\b', 'Uíli'), (r'\bAda\b', 'Êida'), (r'\bKerr\b', 'Kér'), (r'\bLucy\b', 'Lúci'),
+       (r'\bShift\b', 'Chíft'), (r'\bFord\b', 'Fórd'), (r'\bEllen\b', 'Élen'), (r'\bCreek\b', 'Crík')]
 def tts_text(t):
     t = re.sub(r'<[^>]+>', '', t)
     t = re.sub(r'\$\s?(\d[\d.,]*)', r'\1 dólares', t)
+    t = re.sub(r'\bSra\.', 'senhora', t); t = re.sub(r'\bSr\.', 'senhor', t)      # were spelled out letter by letter
+    t = re.sub(r'(?<![\w.])\.(\d+)', r'ponto \1', t)                              # calibre .45
     t = t.replace('—', ', ').replace('–', ', ').replace('"', '').replace('“', '').replace('”', '').replace('\n', ' ')
     t = re.sub(r'\*[^*]*\*', '', t)            # stage directions
     for a, b in SAY: t = re.sub(a, b, t)
@@ -83,12 +95,27 @@ def style(mix):
     return sum(K.get_voice_style(v) * w for v, w in mix.items()) / sum(mix.values())
 styles = {k: style(v[0]) for k, v in P.items()}
 
+def trim(s, sr, tail=.12):
+    a = np.abs(s); thr = max(1e-3, a.max() * 0.02); nz = np.where(a > thr)[0]
+    return s[max(0, nz[0] - int(sr * .03)):min(len(s), nz[-1] + int(sr * tail))] if len(nz) else s
+
+# a real pause after each sentence and each hesitation, the way an actor breathes (Kokoro alone runs them together)
+GAP = {'...': .40, '…': .40, '.': .28, '?': .24, '!': .16}
+def segments(t):
+    parts = [p for p in re.split(r'(?<=[.!?…])\s+', t) if p.strip()]
+    return [(p, 0. if i == len(parts) - 1 else GAP['...'] if p.endswith(('...', '…')) else GAP.get(p[-1], .2))
+            for i, p in enumerate(parts)]
+
 def synth(text, preset, path):
     mix, speed, semi = P[preset]
-    s, sr = K.create(tts_text(text), voice=styles[preset], speed=speed, lang='pt-br')
-    s = np.asarray(s, np.float32)
-    a = np.abs(s); thr = max(1e-3, a.max() * 0.02); nz = np.where(a > thr)[0]
-    if len(nz): s = s[max(0, nz[0] - int(sr * .03)):min(len(s), nz[-1] + int(sr * .12))]
+    out, sr = [], 24000
+    t = tts_text(text)
+    short = len(t) < 45        # shouts and quick replies stay as in the first pass: one piece, the preset's speed
+    for seg, gap in ([(t, 0.)] if short else segments(t)):
+        s, sr = K.create(seg, voice=styles[preset], speed=speed * (1. if short else A.pace), lang='pt-br')
+        out.append(trim(np.asarray(s, np.float32), sr, .06 if gap else .12))
+        if gap: out.append(np.zeros(int(sr * gap), np.float32))
+    s = np.concatenate(out)
     rms = np.sqrt(np.mean(s ** 2)) + 1e-9; s = s * (0.1 / rms)          # ~-20 dBFS
     s = np.concatenate([np.zeros(int(sr * .04), np.float32), s, np.zeros(int(sr * .08), np.float32)])
     with tempfile.NamedTemporaryFile(suffix='.raw', delete=False) as f: f.write(s.astype('<f4').tobytes()); raw = f.name
@@ -117,11 +144,13 @@ for c in B['conv']:
 bark(B['crim'], manifest['crim']); bark(B['police'], manifest['police'])
 bark(B['harper'], ['harper']); bark(B['wes'], ['wes'])
 only = set(x for x in A.only.split(',') if x)
+keys = set(tuple(l.split('\t')) for l in open(A.keys, encoding='utf-8').read().splitlines() if l) if A.keys else None
 done = 0
 for i, (t, p) in enumerate(jobs):
     if only and p not in only: continue
+    if keys is not None and (p, fnv(t)) not in keys: continue
     path = '%s/%s/%s.ogg' % (ROOT, p, fnv(t))
-    if os.path.exists(path) and not A.force: continue
+    if os.path.exists(path) and not A.force and keys is None: continue
     try: synth(t, p, path); done += 1
     except Exception as e: print('FAIL', p, t[:50], e, flush=True)
     if done % 50 == 0: print(done, '/', len(jobs), flush=True)
