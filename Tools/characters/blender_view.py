@@ -34,6 +34,7 @@ sc.view_settings.view_transform = 'AgX' if 'AgX' in [v.identifier for v in bpy.t
 def img(name):
     if not name: return None
     p = TEX + name + '.png'
+    if not os.path.exists(p): p = TEX + name + '.jpg'      # converted Rocketbox colour maps
     if not os.path.exists(p): p = PTEX + name + '.png'   # shared textures stay in the project
     if not os.path.exists(p): return None
     im = bpy.data.images.load(p, check_existing=True); return im

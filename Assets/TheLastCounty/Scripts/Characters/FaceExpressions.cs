@@ -162,4 +162,93 @@ namespace TheLastCounty
 
         void Add(string unit, float w) { if (units.TryGetValue(unit, out var u)) u.target = Mathf.Clamp(u.target + w, 0f, 1.2f); }
     }
+
+    /// <summary>
+    /// Face of the Rocketbox bodies (MIT): their own blendshapes, baked into the TLCC file (15 visemes AA_VI_*, ARKit AK_*).
+    /// HumanAnimator feeds it the same signals the bone face gets: lids (blinks, droop, death), brows, the mood read from
+    /// the dialogue line, pain flashes, and the voice's level and spectral shape for lip sync.
+    /// </summary>
+    public class BlendFace
+    {
+        struct Mix { public string s; public float w; public Mix(string s, float w) { this.s = s; this.w = w; } }
+        static readonly Dictionary<Mood, Mix[]> presets = new Dictionary<Mood, Mix[]>
+        {
+            { Mood.Smile, new[] { new Mix("AK_MouthSmileLeft", 0.7f), new Mix("AK_MouthSmileRight", 0.7f), new Mix("AK_CheekSquintLeft", 0.45f), new Mix("AK_CheekSquintRight", 0.45f), new Mix("AK_EyeSquintLeft", 0.2f), new Mix("AK_EyeSquintRight", 0.2f) } },
+            { Mood.Angry, new[] { new Mix("AK_BrowDownLeft", 0.9f), new Mix("AK_BrowDownRight", 0.9f), new Mix("AK_NoseSneerLeft", 0.35f), new Mix("AK_NoseSneerRight", 0.35f), new Mix("AK_MouthPressLeft", 0.4f), new Mix("AK_MouthPressRight", 0.4f), new Mix("AK_EyeSquintLeft", 0.3f), new Mix("AK_EyeSquintRight", 0.3f) } },
+            { Mood.Sad, new[] { new Mix("AK_BrowInnerUp", 0.85f), new Mix("AK_MouthFrownLeft", 0.6f), new Mix("AK_MouthFrownRight", 0.6f), new Mix("AK_MouthPressLeft", 0.15f), new Mix("AK_MouthPressRight", 0.15f) } },
+            { Mood.Surprised, new[] { new Mix("AK_BrowInnerUp", 0.7f), new Mix("AK_BrowOuterUpLeft", 0.8f), new Mix("AK_BrowOuterUpRight", 0.8f), new Mix("AK_EyeWideLeft", 0.6f), new Mix("AK_EyeWideRight", 0.6f), new Mix("AK_JawOpen", 0.2f) } },
+            { Mood.Afraid, new[] { new Mix("AK_BrowInnerUp", 0.9f), new Mix("AK_EyeWideLeft", 0.7f), new Mix("AK_EyeWideRight", 0.7f), new Mix("AK_MouthStretchLeft", 0.5f), new Mix("AK_MouthStretchRight", 0.5f), new Mix("AK_JawOpen", 0.1f) } },
+            { Mood.Doubt, new[] { new Mix("AK_BrowDownLeft", 0.6f), new Mix("AK_BrowOuterUpRight", 0.7f), new Mix("AK_MouthPressLeft", 0.4f) } },
+            { Mood.Pain, new[] { new Mix("AK_BrowDownLeft", 0.8f), new Mix("AK_BrowDownRight", 0.8f), new Mix("AK_EyeSquintLeft", 0.8f), new Mix("AK_EyeSquintRight", 0.8f), new Mix("AK_NoseSneerLeft", 0.6f), new Mix("AK_NoseSneerRight", 0.6f), new Mix("AK_MouthStretchLeft", 0.5f), new Mix("AK_MouthStretchRight", 0.5f) } },
+        };
+        // Voice.Measure shapes: 0 rounded (o, u), 1 sibilant (s, f, x), 2 spread (i, e), 3 open (a)
+        static readonly Mix[][] lip =
+        {
+            new[] { new Mix("AA_VI_13_O", 0.6f), new Mix("AA_VI_14_U", 0.35f) },
+            new[] { new Mix("AA_VI_07_SS", 0.7f), new Mix("AA_VI_02_FF", 0.2f) },
+            new[] { new Mix("AA_VI_12_I", 0.6f), new Mix("AA_VI_11_E", 0.3f) },
+            new[] { new Mix("AA_VI_10_aa", 0.8f), new Mix("AA_VI_11_E", 0.15f) },
+        };
+        static readonly string[] babble = { "AA_VI_10_aa", "AA_VI_11_E", "AA_VI_12_I", "AA_VI_13_O", "AA_VI_14_U", "AA_VI_01_PP", "AA_VI_02_FF", "AA_VI_07_SS", "AA_VI_08_nn", "AA_VI_04_DD" };
+
+        readonly SkinnedMeshRenderer smr;
+        readonly Dictionary<string, int> idx = new Dictionary<string, int>();
+        readonly float[] cur, target, sent;
+        readonly bool[] fast;
+        readonly int blinkL = -1, blinkR = -1;
+
+        public Mood mood; public float moodAmount;
+        public float lipLevel = -1f; public int lipShape = -1;
+        public float pain, lid, brow;
+        float babbleClock; int babbleShape = -1;
+
+        public BlendFace(HumanBody body)
+        {
+            smr = body.smr;
+            var names = body.def.shapes;
+            int n = names.Length;
+            cur = new float[n]; target = new float[n]; sent = new float[n]; fast = new bool[n];
+            for (int i = 0; i < n; i++) { idx[names[i]] = i; sent[i] = -1f; fast[i] = names[i].StartsWith("AA_VI") || names[i] == "AK_JawOpen"; }
+            idx.TryGetValue("AK_EyeBlinkLeft", out blinkL); if (!idx.ContainsKey("AK_EyeBlinkLeft")) blinkL = -1;
+            idx.TryGetValue("AK_EyeBlinkRight", out blinkR); if (!idx.ContainsKey("AK_EyeBlinkRight")) blinkR = -1;
+        }
+
+        void Add(string s, float w) { if (idx.TryGetValue(s, out int i)) target[i] = Mathf.Clamp01(target[i] + w); }
+
+        public void Evaluate(float dt, bool talking, bool dead)
+        {
+            Array.Clear(target, 0, target.Length);
+            if (!dead)
+            {
+                if (mood != Mood.Neutral && presets.TryGetValue(mood, out var mix)) foreach (var m in mix) Add(m.s, m.w * moodAmount);
+                if (pain > 0.01f) foreach (var m in presets[Mood.Pain]) Add(m.s, m.w * pain);
+                if (brow > 0.02f) { Add("AK_BrowInnerUp", brow * 0.6f); Add("AK_BrowOuterUpLeft", brow * 0.5f); Add("AK_BrowOuterUpRight", brow * 0.5f); }
+                else if (brow < -0.02f) { Add("AK_BrowDownLeft", -brow * 0.7f); Add("AK_BrowDownRight", -brow * 0.7f); }
+                if (talking && lipLevel >= 0f)
+                {
+                    if (lipLevel > 0.04f && lipShape >= 0 && lipShape < lip.Length)
+                        foreach (var m in lip[lipShape]) Add(m.s, m.w * (0.25f + lipLevel * 0.75f));
+                    Add("AK_JawOpen", lipLevel * (lipShape == 3 ? 0.3f : 0.15f));
+                }
+                else if (talking)
+                {
+                    babbleClock -= dt;
+                    if (babbleClock <= 0f) { babbleClock = UnityEngine.Random.Range(0.08f, 0.2f); babbleShape = UnityEngine.Random.value < 0.25f ? -1 : UnityEngine.Random.Range(0, babble.Length); }
+                    if (babbleShape >= 0) { Add(babble[babbleShape], 0.55f); Add("AK_JawOpen", 0.08f); }
+                }
+            }
+            pain = Mathf.MoveTowards(pain, 0f, dt * 1.2f);
+            float kSlow = dt > 0f ? 1f - Mathf.Exp(-dt * 7f) : 1f, kFast = dt > 0f ? 1f - Mathf.Exp(-dt * (talking ? 18f : 10f)) : 1f;
+            for (int i = 0; i < cur.Length; i++) cur[i] = Mathf.Lerp(cur[i], target[i], fast[i] ? kFast : kSlow);
+            // lids come straight from the animator (blinks are 70 ms: no smoothing here)
+            if (blinkL >= 0) cur[blinkL] = Mathf.Clamp01(lid);
+            if (blinkR >= 0) cur[blinkR] = Mathf.Clamp01(lid);
+            for (int i = 0; i < cur.Length; i++)
+            {
+                float w = cur[i] < 0.004f ? 0f : cur[i] * 100f;
+                if (Mathf.Abs(w - sent[i]) < 0.25f) continue;
+                sent[i] = w; smr.SetBlendShapeWeight(i, w);
+            }
+        }
+    }
 }

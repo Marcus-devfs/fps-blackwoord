@@ -142,6 +142,9 @@ namespace TheLastCounty
 
         void Awake() { I = this; }
 
+        /// <summary>Tests and captures: tilt the view (degrees, + looks down).</summary>
+        public void SetPitch(float deg) { pitch = Mathf.Clamp(deg, -85f, 85f); }
+
         public void Teleport(Vector3 pos, float yawDeg)
         {
             if (InVehicleRef != null) InVehicleRef.Exit(false);

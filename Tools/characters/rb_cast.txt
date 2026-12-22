@@ -1,0 +1,7 @@
+# game_id   rocketbox_avatar (Assets/Avatars/...)   tex_size   lead
+harper      Adults/Male_Adult_05                   2048       lead
+ruth        Adults/Female_Adult_09                 2048       lead
+ash_m0      Adults/Male_Adult_13                   1024       -
+ash_f1      Adults/Female_Adult_07                 1024       -
+ash_guard   Professions/Police_Male_01             1024       -
+thug0       Adults/Male_Adult_11                   1024       -

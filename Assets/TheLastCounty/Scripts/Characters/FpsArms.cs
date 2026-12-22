@@ -31,7 +31,7 @@ namespace TheLastCounty
         float lenUpR, lenForeR, lenUpL, lenForeL;
         Transform[] fingersR, fingersL;
 
-        static Mesh armsMesh; static Material[] armsMats;
+        static Mesh armsMesh; static Material[] armsMats; static CharacterModels.Def armsDef;
 
         public static FpsArms Create(Transform parent, Transform gun, int layer)
         {
@@ -39,7 +39,7 @@ namespace TheLastCounty
             var body = CharacterModels.Spawn("harper", parent, layer);
             if (body == null) return null;
             var def = body.def;
-            if (armsMesh == null) armsMesh = BuildArmsMesh(def, out armsMats);
+            if (armsMesh == null || armsDef != def) { armsMesh = BuildArmsMesh(def, out armsMats); armsDef = def; }   // the cast can be switched between stories
             body.smr.sharedMesh = armsMesh;
             body.smr.sharedMaterials = armsMats;
             body.smr.shadowCastingMode = ShadowCastingMode.Off;

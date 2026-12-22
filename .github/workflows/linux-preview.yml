@@ -14,12 +14,16 @@ on:
         description: "Só o laboratório de armas dos inimigos (pistola, escopeta, rifle)"
         type: boolean
         default: false
+      cast:
+        description: "Só o laboratório do elenco Rocketbox (rua de dia e de noite, animações, rostos, Harper 1ª/3ª pessoa)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 concurrency:
-  group: linux-preview-${{ github.ref }}-${{ inputs.hands }}-${{ inputs.enemies }}
+  group: linux-preview-${{ github.ref }}-${{ inputs.hands }}-${{ inputs.enemies }}-${{ inputs.cast }}
   cancel-in-progress: true
 
 jobs:
@@ -74,7 +78,7 @@ jobs:
           export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
           timeout 6300 xvfb-run -a -s "-screen 0 1600x900x24" \
             build/linux/TheLastCounty.x86_64 -force-glcore -screen-fullscreen 0 -screen-width 1600 -screen-height 900 \
-            -tlcSmokeTest ${{ inputs.hands && '-tlcHandsLab' || '' }} ${{ inputs.enemies && '-tlcEnemyLab' || '' }} -tlcShots "$PWD/shots" -tlcSmokeTimeout 6000 -logFile "$PWD/smoke-linux.log" || echo "saída: $?"
+            -tlcSmokeTest ${{ inputs.hands && '-tlcHandsLab' || '' }} ${{ inputs.enemies && '-tlcEnemyLab' || '' }} ${{ inputs.cast && '-tlcCastLab' || '' }} -tlcShots "$PWD/shots" -tlcSmokeTimeout 6000 -logFile "$PWD/smoke-linux.log" || echo "saída: $?"
           grep "TLC_SMOKE" smoke-linux.log | grep -v "TLC_SMOKE near" | tail -40 || true
           echo "---- diagnóstico (veículos, viagem, expansão, luzes, saves)"
           grep -E "TLC_SMOKE (c3 travel|traffic (body|wheels|night|cars)|upd crash|upd push|expansion|lights|saves? |life |truck damage )" smoke-linux.log | cut -c1-400 || true
@@ -87,7 +91,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: linux-${{ inputs.enemies && 'enemies' || inputs.hands && 'hands' || 'preview' }}-shots
+          name: linux-${{ inputs.cast && 'cast' || inputs.enemies && 'enemies' || inputs.hands && 'hands' || 'preview' }}-shots
           path: |
             shots/*.png
             smoke-linux.log
@@ -102,9 +106,17 @@ jobs:
         run: |
           zip -q -9 -j TheLastCounty-Linux-Screenshots.zip shots/*.png smoke-linux.log || true
           [ -f TheLastCounty-Linux-Screenshots.zip ] || exit 0
-          tag=linux-preview; [ "${{ inputs.hands }}" = "true" ] && tag=linux-hands; [ "${{ inputs.enemies }}" = "true" ] && tag=linux-enemies
+          tag=linux-preview; [ "${{ inputs.hands }}" = "true" ] && tag=linux-hands; [ "${{ inputs.enemies }}" = "true" ] && tag=linux-enemies; [ "${{ inputs.cast }}" = "true" ] && tag=linux-cast
           gh release delete $tag --yes --cleanup-tag 2>/dev/null || true
           gh release create $tag TheLastCounty-Linux-Screenshots.zip --title "Capturas de referência (Linux, renderização por software) - $tag" --notes "Commit ${GITHUB_SHA::7}" --prerelease --target "$GITHUB_SHA"
+
+      # O laboratório do elenco também é um teste: reprova se algum corpo novo não carregou ou o jogo registrou erro.
+      - name: Resultado do laboratório do elenco
+        if: always() && inputs.cast
+        run: |
+          grep -E "TLC_SMOKE cast|TLC_SMOKE_RESULT|TLC_SMOKE_ERROR|TLC_SMOKE_FIRST_ERROR" smoke-linux.log | cut -c1-400 || true
+          grep -q "TLC_SMOKE cast ok=6/6" smoke-linux.log || { echo "::error::Elenco Rocketbox incompleto (veja o log acima)"; exit 1; }
+          grep -q "TLC_SMOKE_RESULT phase=complete errors=0" smoke-linux.log || { echo "::error::Laboratório do elenco reprovado (veja o log acima)"; exit 1; }
 
       # O laboratório de armas dos inimigos é um teste: reprova se o jogo registrou qualquer erro.
       - name: Resultado do laboratório de armas dos inimigos

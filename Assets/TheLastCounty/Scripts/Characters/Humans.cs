@@ -21,12 +21,44 @@ namespace TheLastCounty
             /// <summary>Generated face bones (-1 when absent) and how far each upper lid rotates to close (degrees).</summary>
             public int lidL = -1, lidR = -1, browL = -1, browR = -1;
             public float lidCloseL = 30f, lidCloseR = 30f;
+            /// <summary>Facial blendshape names (TLCC v2, Rocketbox): null for the MakeHuman bodies, whose faces are bone-driven.</summary>
+            public string[] shapes;
+            /// <summary>True when this body came from the Rocketbox cast (rb_&lt;id&gt;.bytes) instead of the original model.</summary>
+            public bool rocketbox;
         }
 
         static readonly Dictionary<string, Def> cache = new Dictionary<string, Def>();
         static readonly Dictionary<string, Texture2D> texCache = new Dictionary<string, Texture2D>();
         static Material tpl, tplCut, tplSkin;
         public static bool Disabled;
+
+        /// <summary>
+        /// New cast (Microsoft Rocketbox, MIT): when on, an id with a converted body (Resources/Characters/Meshes/rb_&lt;id&gt;)
+        /// loads that one; every other id, and any rb file that fails to load, uses the original model. Same ids, same
+        /// skeleton names, same clips: routines, dialogue, voices and saves do not change. Pause > Opções switches it
+        /// (applies when the story is loaded again); -tlcClassicCast / -tlcRocketboxCast force it for a run.
+        /// </summary>
+        public static bool NewCast
+        {
+            get
+            {
+                if (newCast < 0)
+                {
+                    newCast = PlayerPrefs.GetInt("tlc_cast_rb", 1);
+                    foreach (var a in Environment.GetCommandLineArgs())
+                    {
+                        if (string.Equals(a, "-tlcClassicCast", StringComparison.OrdinalIgnoreCase)) newCast = 0;
+                        if (string.Equals(a, "-tlcRocketboxCast", StringComparison.OrdinalIgnoreCase)) newCast = 1;
+                    }
+                }
+                return newCast == 1;
+            }
+            set { newCast = value ? 1 : 0; PlayerPrefs.SetInt("tlc_cast_rb", newCast); PlayerPrefs.Save(); cache.Clear(); }
+        }
+        static int newCast = -1;
+
+        /// <summary>Ids that currently load a Rocketbox body (for the smoke test and the log).</summary>
+        public static bool IsRocketbox(string id) { var d = string.IsNullOrEmpty(id) || Disabled ? null : Get(id); return d != null && d.rocketbox; }
 
         public static bool Has(string id)
         {
@@ -47,6 +79,17 @@ namespace TheLastCounty
         {
             if (cache.TryGetValue(id, out var d)) return d;
             d = null;
+            if (NewCast)
+            {
+                var rb = Resources.Load<TextAsset>("Characters/Meshes/rb_" + id);
+                if (rb != null)
+                {
+                    try { d = Parse(rb.bytes, "rb_" + id); d.rocketbox = true; }
+                    catch (Exception e) { Debug.LogError("[Humans] corpo novo rb_" + id + " inválido, usando o original: " + e.Message); d = null; }
+                    Resources.UnloadAsset(rb);
+                    if (d != null) { cache[id] = d; return d; }
+                }
+            }
             try
             {
                 var ta = Resources.Load<TextAsset>("Characters/Meshes/" + id);
@@ -106,12 +149,30 @@ namespace TheLastCounty
                     d.mats[s] = MakeMat(kind, tex, ntex, mtex, col, smooth, metal, flags, emis);
                     d.subVisibleFirstPerson[s] = kind == "body" || kind == "cloth";
                 }
-                FaceRig.Build(d, pos, bw, subIdx, subKind);
+                // v1 (MakeHuman): lids and brows are bones added here. v2 (Rocketbox): the face is blendshapes (TLBS block).
+                if (ver < 2) FaceRig.Build(d, pos, bw, subIdx, subKind);
                 mesh.boneWeights = bw;
                 nb = d.bones.Length;
                 var bind = new Matrix4x4[nb];
                 for (int i = 0; i < nb; i++) bind[i] = Matrix4x4.Translate(-d.heads[i]);
                 mesh.bindposes = bind;
+                if (ver >= 2 && r.BaseStream.Length - r.BaseStream.Position >= 8 && new string(r.ReadChars(4)) == "TLBS")
+                {
+                    int nsh = r.ReadInt32();
+                    d.shapes = new string[nsh];
+                    var dv = new Vector3[nv]; var dn = new Vector3[nv];
+                    for (int k = 0; k < nsh; k++)
+                    {
+                        d.shapes[k] = Str(r);
+                        int cnt = r.ReadInt32();
+                        var ix = new int[cnt];
+                        for (int j = 0; j < cnt; j++) ix[j] = r.ReadInt32();
+                        Array.Clear(dv, 0, nv); Array.Clear(dn, 0, nv);
+                        for (int j = 0; j < cnt; j++) dv[ix[j]] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                        for (int j = 0; j < cnt; j++) dn[ix[j]] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                        mesh.AddBlendShapeFrame(d.shapes[k], 100f, dv, dn, null);
+                    }
+                }
                 mesh.RecalculateBounds();
                 mesh.RecalculateTangents();
                 d.mesh = mesh;
@@ -408,9 +469,13 @@ namespace TheLastCounty
         bool doubleBlink;
         /// <summary>0 = neutral, &gt;0 lifts the brows (surprise, emphasis), &lt;0 lowers them (frown). Scripts may set it.</summary>
         public float browBias;
+        /// <summary>Tests and captures: holds the lids at this closure (0..1); negative = automatic blinks.</summary>
+        public float lidOverride = -1f;
         /// <summary>Facial expression (MakeHuman face rig). Scripts set mood/moodAmount; fear, pain and lip sync are automatic.</summary>
         public Mood mood; public float moodAmount;
         public FaceDriver face;
+        /// <summary>Blendshape face (Rocketbox bodies): blinks, brows, moods, visemes. Null on bone-driven faces.</summary>
+        public BlendFace blend;
         /// <summary>Frame of the last pose evaluation (the distance LOD skips frames); IK layers on top use it.</summary>
         public int evalFrame = -1;
 
@@ -448,8 +513,8 @@ namespace TheLastCounty
             blinkClock = UnityEngine.Random.Range(0.5f, 4f);
             jawI = body.Index("jaw"); headI = body.Index("head"); neckI = body.Index("neck01"); spineI = sp; chestI = body.Index("spine01");
             tIdle = UnityEngine.Random.value * 10f; tTalk = UnityEngine.Random.value * 10f; tWalk = UnityEngine.Random.value;
-            var fd = new FaceDriver(body);
-            if (fd.Valid) face = fd;
+            if (body.def.shapes != null && body.def.shapes.Length > 0 && body.smr != null) blend = new BlendFace(body);
+            else { var fd = new FaceDriver(body); if (fd.Valid) face = fd; }
         }
 
         public void Load()
@@ -465,7 +530,7 @@ namespace TheLastCounty
             if (pose != null) Load();
         }
 
-        public void Hurt(Vector3 dirLocal) { if (face != null) face.pain = 1f; hurtT = 1f; hurtAxis = new Vector3(dirLocal.z, 0, -dirLocal.x); if (hurtAxis.sqrMagnitude < 0.01f) hurtAxis = Vector3.right; }
+        public void Hurt(Vector3 dirLocal) { if (face != null) face.pain = 1f; if (blend != null) blend.pain = 1f; hurtT = 1f; hurtAxis = new Vector3(dirLocal.z, 0, -dirLocal.x); if (hurtAxis.sqrMagnitude < 0.01f) hurtAxis = Vector3.right; }
         public void Die() { if (dieT < 0f) dieT = 0f; }
         public bool Dead => dieT >= 0f;
 
@@ -586,7 +651,7 @@ namespace TheLastCounty
             }
 
             // eyelids: relaxed droop, lids follow a downward gaze, blinks every few seconds; dead eyes half shut
-            if (lidLI >= 0)
+            if (lidLI >= 0 || blend != null)
             {
                 float blink = 0f;
                 if (dieT < 0f && dt > 0f)
@@ -610,18 +675,29 @@ namespace TheLastCounty
                 float rest = scared ? 0f : 0.12f + Mathf.Max(0f, -gaze.y) * 0.025f;
                 float want = dieT >= 0f ? Mathf.Lerp(rest, 0.72f, Mathf.Clamp01(dieT * 2f)) : Mathf.Max(Mathf.Clamp01(rest), Mathf.Clamp01(blink));
                 lid = blink > 0f ? want : Mathf.Lerp(lid, want, dt > 0f ? 1f - Mathf.Exp(-dt * 12f) : 1f);
-                pose[lidLI] = Quaternion.Euler(body.def.lidCloseL * lid, 0f, 0f);
-                pose[lidRI] = Quaternion.Euler(body.def.lidCloseR * lid, 0f, 0f);
+                if (lidOverride >= 0f) lid = lidOverride;
+                if (lidLI >= 0)
+                {
+                    pose[lidLI] = Quaternion.Euler(body.def.lidCloseL * lid, 0f, 0f);
+                    pose[lidRI] = Quaternion.Euler(body.def.lidCloseR * lid, 0f, 0f);
+                }
+                if (blend != null) blend.lid = lid;
             }
-            if (browLI >= 0)
+            if (browLI >= 0 || blend != null)
             {
                 float emph = wTalk * Mathf.Max(0f, Mathf.Sin(talkPhase * 0.31f)) * Mathf.Max(0f, Mathf.Sin(talkPhase * 0.11f + seed));
                 float wantB = dieT >= 0f ? 0f : Mathf.Clamp(browBias + emph * 0.9f + (scared ? 0.8f : 0f) + (lookTarget != null ? lookWeight * 0.15f : 0f), -1f, 1f);
                 brow = Mathf.Lerp(brow, wantB, dt > 0f ? 1f - Mathf.Exp(-dt * 8f) : 1f);
-                pose[browLI] = pose[browRI] = Quaternion.identity;
+                if (browLI >= 0) pose[browLI] = pose[browRI] = Quaternion.identity;
             }
 
-            if (face != null)
+            if (blend != null)
+            {
+                blend.mood = scared ? Mood.Afraid : mood; blend.moodAmount = scared ? 0.85f : moodAmount;
+                blend.lipLevel = LipActive ? lipLevel : -1f; blend.lipShape = lipShape; blend.brow = brow;
+                blend.Evaluate(dt, talking || LipActive, dieT >= 0f);
+            }
+            else if (face != null)
             {
                 face.mood = scared ? Mood.Afraid : mood; face.moodAmount = scared ? 0.85f : moodAmount;
                 face.lipLevel = LipActive ? lipLevel : -1f; face.lipShape = lipShape;
@@ -691,7 +767,8 @@ namespace TheLastCounty
                 }
                 else if (talking) { talkPhase += dt * 9f; open = Mathf.Max(0f, Mathf.Sin(talkPhase) * Mathf.Sin(talkPhase * 0.37f + 1f)) * 9f; lipSmooth = 0f; }
                 else lipSmooth = 0f;
-                bones[jawI].localRotation = Quaternion.Euler(open, 0, 0) * (face != null ? face.jawExtra : Quaternion.identity);
+                // blendshape faces open the mouth with the visemes and JawOpen; the jaw bone only follows a little
+                bones[jawI].localRotation = blend != null ? Quaternion.Euler(open * 0.3f, 0, 0) : Quaternion.Euler(open, 0, 0) * (face != null ? face.jawExtra : Quaternion.identity);
             }
         }
 

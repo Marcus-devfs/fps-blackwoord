@@ -6,7 +6,7 @@ namespace TheLastCounty.EditorTools
     /// <summary>Import settings for the converted Poly Haven textures (Resources/PH/Tex).</summary>
     public class PHTextureImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 7;
+        public override uint GetVersion() => 8;
 
         static readonly string[] Leads = { "harper_d", "ruth_d", "hank_d", "reyes_d", "crane_d", "walter_d", "lyle_d", "earl_d", "june_d", "amos_d", "vernon_d", "otis_d", "wade_d", "bud_d", "voss_d", "okafor_d", "mercer_d", "rosa_d" };
 
@@ -25,7 +25,7 @@ namespace TheLastCounty.EditorTools
             ti.anisoLevel = 4;
             ti.textureCompression = TextureImporterCompression.Compressed;
             // full-resolution skin only for the main cast (faces seen up close in dialogue); everyone else 1024 to save memory on M1
-            bool lead = System.Array.IndexOf(Leads, n) >= 0;
+            bool lead = System.Array.IndexOf(Leads, n) >= 0 || n.StartsWith("rb_harper_") || n.StartsWith("rb_ruth_");   // Rocketbox cast: lead faces and hands 2048
             ti.maxTextureSize = chars && lead ? 2048 : 1024;
             if (chars) { ti.wrapMode = n.StartsWith("fab_") || n.StartsWith("hair") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp; ti.anisoLevel = 2; }
             if (n.EndsWith("_n"))
@@ -51,6 +51,12 @@ namespace TheLastCounty.EditorTools
                     ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.alphaIsTransparency = true;
                     ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = 0.42f;
                     ti.wrapMode = TextureWrapMode.Clamp; ti.maxTextureSize = 512;
+                }
+                if (chars && n.StartsWith("rb_") && n.EndsWith("_opacity_d"))
+                {
+                    // Rocketbox hair / lash sheet: alpha-tested like the MakeHuman cards
+                    ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.alphaIsTransparency = true;
+                    ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = 0.42f; ti.maxTextureSize = 1024;
                 }
                 if (chars && n.StartsWith("hp_"))
                 {
