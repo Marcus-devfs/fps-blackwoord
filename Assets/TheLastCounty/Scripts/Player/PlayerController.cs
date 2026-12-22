@@ -35,6 +35,8 @@ namespace TheLastCounty
         public float stamina = 1f;
         public bool IsDead => health <= 0f;
         public bool InputEnabled = true;
+        /// <summary>With InputEnabled off: the mouse still turns the head (fishing).</summary>
+        public bool LookOnly;
         /// <summary>Living County 2.0: riding the horse (higher eye, faster, lighter on stamina). 0/1 on foot.</summary>
         public float MountLift; public float MountSpeed = 1f; public bool Mounted;
         /// <summary>Etapa 2: the horse's own motor (stick, sprint, dt) -> horizontal velocity; null = the old scaled walk.</summary>
@@ -179,7 +181,7 @@ namespace TheLastCounty
             bool canAct = InputEnabled && !IsDead && !GameInput.BlockGameplay;
 
             // ---------------- look
-            if (canAct)
+            if (canAct || (LookOnly && !IsDead && !GameInput.BlockGameplay))
             {
                 Vector2 look = GameInput.LookDelta * (IsAiming ? 0.6f : 1f);
                 yaw += look.x;

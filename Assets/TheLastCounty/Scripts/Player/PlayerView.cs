@@ -94,6 +94,11 @@ namespace TheLastCounty
         /// <summary>Smoke test: the hold Harper's third-person body uses now (null in first person or unarmed).</summary>
         public EnemyGunHold Hold => hold != null && hold.enabled ? hold : null;
 
+        /// <summary>Something else in the right hand of the body (the fishing rod, by its handle).</summary>
+        public static Transform HandProp;
+        /// <summary>The body's chest bone, and the body itself (its axes).</summary>
+        public static Transform BodyChest(out Transform b) { b = I != null && I.body != null ? I.body.transform : null; return b != null ? I.body.chest : null; }
+
         // third person, no gun drawn: the torch Harper holds at chest height, along the beam
         Transform torch, torchLens;
         void HoldTorch(bool on)
@@ -103,9 +108,9 @@ namespace TheLastCounty
                 torch = new GameObject("LanternaNaMao").transform; torch.SetParent(transform, false); HandLight.Mesh(torch);
                 torchLens = torch.NewChild("Lens"); torchLens.localPosition = new Vector3(0f, 0f, 0.1f);
             }
-            if (torch == null) return;
+            if (torch == null) { anim.holdR = HandProp; return; }
             if (torch.gameObject.activeSelf != on) torch.gameObject.SetActive(on);
-            anim.holdR = on ? torch : null;
+            anim.holdR = HandProp != null ? HandProp : on ? torch : null;
             if (!on) return;
             var b = body.transform; Vector3 at = body.chest.position + b.forward * 0.36f + b.right * 0.2f - b.up * 0.06f, to = p.FlashAim - at;
             Vector3 dir = to.sqrMagnitude > 0.5f ? to.normalized : p.cam.transform.forward; if (Vector3.Angle(b.forward, dir) > 80f) dir = Vector3.RotateTowards(b.forward, dir, 80f * Mathf.Deg2Rad, 0f);
@@ -247,7 +252,7 @@ namespace TheLastCounty
                 body.transform.localPosition = new Vector3(0f, p.Mounted && hm == null ? p.MountLift : 0f, p.Mounted && hm == null ? -0.1f : 0f);
                 FaceMovement(armed);
                 if (hm != null) body.transform.SetPositionAndRotation(hm.Model.position, hm.Model.rotation);
-                HoldTorch(Third && !armed && p.FlashlightOn && !p.InVehicle && !p.IsDead);
+                HoldTorch(HandProp == null && Third && !armed && p.FlashlightOn && !p.InVehicle && !p.IsDead);
                 if (fpAnim != null)
                 {
                     fpAnim.crouched = anim.crouched; fpAnim.aiming = anim.aiming; fpAnim.crouchWalk = anim.crouchWalk; fpAnim.crouchDepth = 0.4f;

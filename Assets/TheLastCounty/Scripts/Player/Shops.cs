@@ -67,7 +67,7 @@ namespace TheLastCounty
                 : who != null ? "<i>" + who + ":</i> \"" + (LawDirector.Grateful(pl) ? "Investigador! Aqui você é sempre bem-vindo, depois do que fez por nós." : pl.greeting) + "\"\n\n" : "";
             return "<b>Saldo:</b> " + Economy.Fmt(Economy.Money) + "\n" +
                    "<b>" + Needs.StatusText() + "</b>   ·   Na bolsa: " + Needs.BagText() + "\n\n" + line +
-                   "<size=19><color=#9a9284>" + (pl.AlwaysOpen ? "Aberto 24 horas." : "Aberto das " + pl.HoursText + ".") + " A comida vai para a bolsa; G para comer." + (pl.buys != null ? " Compra carne de caça, couros e peles." : "") + "</color></size>";
+                   "<size=19><color=#9a9284>" + (pl.AlwaysOpen ? "Aberto 24 horas." : "Aberto das " + pl.HoursText + ".") + " A comida vai para a bolsa; G para comer." + (pl.buys != null ? (pl.buys.Length > Food.FishIds.Length ? " Compra carne de caça, couros, peles e peixe." : " Compra peixe fresco.") : "") + "</color></size>";
         }
 
         /// <summary>What the counter window lists: the menu, and (Living County 2.0) holding up the cashier.</summary>
@@ -91,7 +91,7 @@ namespace TheLastCounty
                 bool room = Needs.Count(food.id) < food.max;
                 l.Add(new ShopEntry
                 {
-                    label = food.name + " (+" + food.satiety + ")  —  " + Economy.Fmt(food.price) + (room ? "" : "  (bolsa cheia)"),
+                    label = food.name + (food.edible ? " (+" + food.satiety + ")" : Needs.Count(food.id) > 0 && food.max > 1 ? "  (tem " + Needs.Count(food.id) + ")" : "") + "  —  " + Economy.Fmt(food.price) + (room ? "" : "  (bolsa cheia)"),
                     enabled = room && Economy.Money >= food.price,
                     buy = () => Buy(food),
                 });
@@ -114,7 +114,7 @@ namespace TheLastCounty
         {
             if (f == null || f.sell <= 0 || !Needs.Remove(f.id, n)) return false;
             Economy.Earn(f.sell * n, "venda: " + (n == 1 ? f.name.ToLowerInvariant() : n + " " + f.plural));
-            GameEvents.Add("caca_vendas", n);
+            GameEvents.Add(System.Array.IndexOf(Food.FishIds, f.id) >= 0 ? "pesca_vendas" : "caca_vendas", n);
             AudioManager.UI(SoundBank.I?.UIClick, 0.6f);
             SaveSystem.RequestAutosave();
             return true;

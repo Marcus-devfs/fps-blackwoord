@@ -127,7 +127,34 @@ namespace TheLastCounty
             string F(string n) => Path.Combine(dir, "mundo_" + n + ".png"); bool shots = !string.IsNullOrEmpty(dir);
             yield return TorchLab(P, F, shots);
             yield return HorseLab(P, F, shots);
+            yield return FishingLab(P, F, shots);
             labCam.tag = "MainCamera"; labCam.enabled = true; P.cam.enabled = false;
+        }
+
+        /// <summary>Every fishing place has water in front; then a whole session is played by the rules (cast, bite, fight, catch).</summary>
+        static IEnumerator FishingLab(PlayerController P, Func<string, string> F, bool shots)
+        {
+            var D = FishingDirector.I; if (D == null || D.Spots.Count < 8 || !FishModel.Ready) { Debug.LogError("TLC_SMOKE world: pesca incompleta: " + (D == null ? "sem diretor" : D.Spots.Count + " pesqueiros")); yield break; }
+            foreach (var s in D.Spots) { Vector3 f = Quaternion.Euler(0f, s.yaw, 0f) * Vector3.forward; bool ok = false; for (float d = 2.5f; d < 7f; d += 0.5f) if (FishingDirector.WaterAt(LC.V2(s.stand + f * d), out _, out _)) ok = true; Debug.Log("TLC_SMOKE world pesqueiro " + s.name + " " + s.stand.ToString("F0") + " água=" + ok); if (!ok) Debug.LogError("TLC_SMOKE world: pesqueiro sem água: " + s.name); }
+            bool third = PlayerView.Third; DayNight.I?.SetHour(18.2f); if (Needs.Count(FishingDirector.RodId) == 0) Needs.Add(FishingDirector.RodId); Needs.Add(FishingDirector.BaitIds[0], 6);
+            var spots = new List<FishingDirector.Spot> { D.Spots[0], D.Spots.Find(x => x.kind == WaterKind.River) ?? D.Spots[1], D.Spots.Find(x => x.kind == WaterKind.Creek) ?? D.Spots[2] }; int n = 0;
+            foreach (var s in spots)
+            {
+                bool tp = n == 1; if (PlayerView.Third != tp) PlayerView.I.Toggle(); P.Teleport(s.stand + Vector3.up * 0.1f, s.yaw); yield return GameWait(1.5f);
+                if (n == 0) { labCam.fieldOfView = 60f; }
+                int had = D.Caught; FishingDirector.AutoPlay = true; if (!D.Begin(s, 0)) { Debug.LogError("TLC_SMOKE world: não deu para pescar em " + s.name); continue; }
+                bool wait = false, fight = false; float end = Time.realtimeSinceStartup + 150f;
+                while (D.Caught == had && FishingDirector.Active && Time.realtimeSinceStartup < end)
+                {
+                    if (D.State == FishingDirector.St.Wait && !wait) { wait = true; yield return GameWait(0.8f); if (shots) Capture(F("70_pesca_espera_" + n)); }
+                    if (D.State == FishingDirector.St.Fight && !fight) { fight = true; yield return GameWait(1.2f); if (shots) Capture(F("71_pesca_briga_" + n)); }
+                    yield return null;
+                }
+                if (D.Caught == had) Debug.LogError("TLC_SMOKE world: ninguém fisgado em " + s.name + " estado=" + D.State);
+                else { yield return GameWait(1.5f); if (shots) Capture(F("72_pesca_peixe_" + n)); Debug.Log("TLC_SMOKE world pesca " + s.name + ": " + D.LastFish.name + " " + D.LastKg.ToString("F2") + " kg"); yield return GameWait(3f); if (Needs.Count(D.LastFish.food.id) == 0) Debug.LogError("TLC_SMOKE world: peixe não foi para a bolsa"); }
+                D.Release(); if (!P.InputEnabled) Debug.LogError("TLC_SMOKE world: controle preso depois da pesca"); n++;
+            }
+            FishingDirector.AutoPlay = false; if (PlayerView.Third != third) PlayerView.I.Toggle();
         }
 
         /// <summary>The mare at rest, then ridden at every gait along the valley road: real speed, gait and a side view of each.</summary>

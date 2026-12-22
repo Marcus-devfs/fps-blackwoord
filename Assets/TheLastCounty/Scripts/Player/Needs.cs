@@ -37,7 +37,19 @@ namespace TheLastCounty
         public static readonly FoodDef WolfMeat = new FoodDef { id = "carne_lobo", name = "Carne de lobo", plural = "porções de carne de lobo", desc = "Escura e dura. Ninguém por aqui gosta, mas enche a barriga.", satiety = 16, max = 4, sell = 7 };
         public static readonly FoodDef DeerHide = new FoodDef { id = "couro_cervo", name = "Couro de cervo", plural = "couros de cervo", desc = "Enrolado e amarrado com barbante. O Mercado Lane e o Mercadinho Cedro compram.", edible = false, max = 4, sell = 30 };
         public static readonly FoodDef WolfPelt = new FoodDef { id = "pele_lobo", name = "Pele de lobo", plural = "peles de lobo", desc = "Pelo cinzento e grosso. Vale mais que o couro de cervo.", edible = false, max = 4, sell = 42 };
-        public static readonly FoodDef[] All = { Sandwich, Pie, Coffee, PeachPie, Meatloaf, Burger, Apple, Bread, Beans, Jerky, Chips, Bar, Wrapped, Venison, WolfMeat, DeerHide, WolfPelt };
+        // Etapa 2: fishing. The catch is eaten (cleaned and roasted, like the venison) or sold; rod and bait only ride in the bag.
+        public static readonly FoodDef Bluegill = new FoodDef { id = "peixe_sol", name = "Peixe-sol", plural = "peixes-sol", desc = "Pequeno e colorido. Dois ou três fazem uma frigideira.", satiety = 12, max = 8, sell = 4 };
+        public static readonly FoodDef Perch = new FoodDef { id = "perca", name = "Perca-amarela", plural = "percas-amarelas", desc = "Carne branca e firme. A preferida das sextas-feiras.", satiety = 18, max = 8, sell = 6 };
+        public static readonly FoodDef Bass = new FoodDef { id = "robalo", name = "Achigã", plural = "achigãs", desc = "O black bass, orgulho de todo pescador do condado.", satiety = 32, max = 5, sell = 14 };
+        public static readonly FoodDef Trout = new FoodDef { id = "truta", name = "Truta arco-íris", plural = "trutas arco-íris", desc = "Da água fria. Só precisa de fogo, sal e paciência.", satiety = 30, max = 6, sell = 13 };
+        public static readonly FoodDef Catfish = new FoodDef { id = "bagre", name = "Bagre-do-canal", plural = "bagres-do-canal", desc = "Feio, pesado e delicioso empanado em fubá.", satiety = 45, max = 4, sell = 17 };
+        public static readonly FoodDef Pike = new FoodDef { id = "lucio", name = "Lúcio", plural = "lúcios", desc = "Comprido, cheio de dentes. O peixe que quebra linhas.", satiety = 48, max = 3, sell = 26 };
+        public static readonly FoodDef Rod = new FoodDef { id = "vara_pesca", name = "Vara de pesca", plural = "varas de pesca", desc = "Molinete, linha e anzol. Há pesqueiros no lago, na lagoa, no rio Ash e nos riachos.", price = 38, edible = false, max = 1 };
+        public static readonly FoodDef Worm = new FoodDef { id = "minhoca", name = "Minhoca", plural = "minhocas", desc = "Isca para quase tudo. Também dá para achar na beira d'água.", price = 1, edible = false, max = 30 };
+        public static readonly FoodDef CornBait = new FoodDef { id = "milho_isca", name = "Milho para isca", plural = "grãos de milho", desc = "Peixe-sol e bagre gostam.", price = 1, edible = false, max = 30 };
+        public static readonly FoodDef Lure = new FoodDef { id = "isca_artificial", name = "Isca artificial", plural = "iscas artificiais", desc = "Colher de metal com três garras. Para achigã, truta e lúcio; recolha devagar.", price = 7, edible = false, max = 5 };
+        public static readonly FoodDef[] All = { Sandwich, Pie, Coffee, PeachPie, Meatloaf, Burger, Apple, Bread, Beans, Jerky, Chips, Bar, Wrapped, Venison, WolfMeat, DeerHide, WolfPelt, Bluegill, Perch, Bass, Trout, Catfish, Pike, Rod, Worm, CornBait, Lure };
+        public static readonly string[] FishIds = { Bluegill.id, Perch.id, Bass.id, Trout.id, Catfish.id, Pike.id };
         public static FoodDef Get(string id) { foreach (var f in All) if (f.id == id) return f; return null; }
     }
 

@@ -26,7 +26,7 @@ namespace TheLastCounty
             Places.Add(new PlaceDef
             {
                 id = Encruzilhada, displayName = "Lanchonete Encruzilhada", poi = "diner", kind = PlaceKind.Diner, region = Region.Valley, opens = 6f, closes = 15f,
-                menu = new[] { Food.Sandwich.id, Food.Pie.id, Food.Coffee.id }, greeting = "Pra viagem ou pra agora? Leva que eu embrulho.",
+                menu = new[] { Food.Sandwich.id, Food.Pie.id, Food.Coffee.id }, buys = new[] { Food.Bluegill.id, Food.Perch.id, Food.Bass.id, Food.Trout.id, Food.Catfish.id, Food.Pike.id }, greeting = "Pra viagem ou pra agora? Leva que eu embrulho.",
             });
             Places.Add(new PlaceDef
             {
@@ -37,7 +37,7 @@ namespace TheLastCounty
             Places.Add(new PlaceDef
             {
                 id = Mercadinho, displayName = "Mercadinho Cedro", poi = "loja", kind = PlaceKind.Shop, region = Region.Valley, opens = 8f, closes = 20f,
-                menu = new[] { Food.Apple.id, Food.Beans.id, Food.Jerky.id, Food.Bar.id }, buys = new[] { Food.Venison.id, Food.DeerHide.id, Food.WolfPelt.id }, greeting = "Fiado não, investigador. Mas o feijão em lata é o mais barato do vale.",
+                menu = new[] { Food.Apple.id, Food.Beans.id, Food.Jerky.id, Food.Bar.id, Food.Rod.id, Food.Worm.id, Food.CornBait.id, Food.Lure.id }, buys = new[] { Food.Venison.id, Food.DeerHide.id, Food.WolfPelt.id, Food.Bluegill.id, Food.Perch.id, Food.Bass.id, Food.Trout.id, Food.Catfish.id, Food.Pike.id }, greeting = "Fiado não, investigador. Mas o feijão em lata é o mais barato do vale.",
             });
             Places.Add(new PlaceDef { id = "fundos_mercadinho", displayName = "Casa nos fundos (Mercadinho Cedro)", poi = "loja", kind = PlaceKind.Home, region = Region.Valley, cluster = "loja" });
             Places.Add(new PlaceDef { id = Oficina, displayName = "Oficina Rural do Dutch", poi = "oficina", kind = PlaceKind.Garage, region = Region.Valley, opens = 7f, closes = 18f });
@@ -57,7 +57,7 @@ namespace TheLastCounty
             Places.Add(new PlaceDef
             {
                 id = MercadoLane, displayName = "Mercado Lane", kind = PlaceKind.Shop, region = Region.Ashford, opens = 7f, closes = 20f, protectedStaff = new[] { "Peggy Lane" },
-                menu = new[] { Food.Apple.id, Food.Bread.id, Food.Beans.id, Food.Jerky.id }, buys = new[] { Food.Venison.id, Food.WolfMeat.id, Food.DeerHide.id, Food.WolfPelt.id }, greeting = "Pão de ontem sai pela metade. O de hoje, só depois das dez.",
+                menu = new[] { Food.Apple.id, Food.Bread.id, Food.Beans.id, Food.Jerky.id, Food.Rod.id, Food.Worm.id, Food.CornBait.id, Food.Lure.id }, buys = new[] { Food.Venison.id, Food.WolfMeat.id, Food.DeerHide.id, Food.WolfPelt.id, Food.Bluegill.id, Food.Perch.id, Food.Bass.id, Food.Trout.id, Food.Catfish.id, Food.Pike.id }, greeting = "Pão de ontem sai pela metade. O de hoje, só depois das dez.",
             });
             Places.Add(new PlaceDef
             {

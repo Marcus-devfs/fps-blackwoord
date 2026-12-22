@@ -73,6 +73,7 @@ namespace TheLastCounty
             gameObject.AddComponent<LawDirector>();
             gameObject.AddComponent<PartnerDirector>();
             gameObject.AddComponent<HorseDirector>();
+            gameObject.AddComponent<FishingDirector>();
             Debug.Log("[Condado Vivo] diretor pronto: " + pickups.Count + " picapes, " + sedans.Count + " carros");
         }
 
