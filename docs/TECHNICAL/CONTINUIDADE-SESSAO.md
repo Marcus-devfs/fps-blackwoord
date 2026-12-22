@@ -1019,3 +1019,30 @@ Pacote sandbox opcional; a campanha, os saves v3/v4 e o formato do save não mud
 - **Status da entrega (commit 7e62a5f):**
   - Passou: laboratório Linux (`cast=true`) do commit 12bbfcf, com erros=0, 75/75 personagens, carros `shelled=74 old=0`, câmeras do veículo e 1ª pessoa agachada sem o corpo na frente; build Unity macOS ARM64 do 7e62a5f (artefato `TheLastCounty-unsigned`).
   - Não verificado em captura: o agachamento final (7e62a5f), a câmera próxima do veículo e a lanterna à noite (as miniaturas do log vieram cortadas), e a sirene (só se ouve no jogo).
+
+## Etapa 2 — Mundo visual e mundo vivo (22/12/2026)
+
+Branch `feature/visual-assets-overhaul`. Orçamento zero: tudo é CC0, CC BY, MIT ou próprio (créditos em `ASSET_CREDITS.md`). Missões, falas, vozes, elenco Rocketbox, formato do save (versão 4) e posições de portas e provas não mudaram.
+
+### Fase A — mundo visual
+- **Materiais** (`World/WM.cs`, `Resources/World/Tex`): paredes, telhados, pisos, asfalto, calçada e terreno com PBR do Poly Haven. Gerar de novo: `Tools/world/make_world_textures.py`.
+- **Construções** (`BuildingBuilder` em `World/Architecture.cs`): estilos por cidade. Blackwood é tábua envelhecida, Ashford é tijolo comercial, o vale é fazenda. **Interiores** mobiliados pelos modelos `Resources/PH`.
+- **Árvores de folha larga** (`World/Vegetation.cs`, `Tools/vegetation/make_trees.py`): carvalho, bordo e bétula com três níveis de detalhe.
+- **Luz**: noite menos fechada, lâmpadas e janelas quentes.
+
+### Lanterna
+- `Player/FlashBeam.cs` + `Resources/Shaders/TLC_Glow.shader`: feixe visível da ponta da lanterna até o ponto da mira. O cookie era lido como sRGB e apagava a luz; agora é linear.
+
+### Fase B — cavalo
+- `Life/HorseMotion.cs` move o "Bay Horse" (vinish.dev, CC BY 4.0): uma fase contínua para passo, trote, galope e disparada, cascos no chão por IK, inclinação nas curvas, sela e rédeas próprias. O Quaternius antigo (`horse.bytes`) é só reserva. Preço, posse, assobio e save iguais.
+
+### Fase C — mundo vivo
+- **Pesca** (`Life/Fishing.cs`, `Life/FishingRod.cs`): pesqueiros no lago, lagoa, rio e riachos; seis espécies com horário e isca; lançar, esperar, fisgar e brigar. A vara é vendida nos mercados, que também compram o peixe.
+- **Fazendas** (`Life/FarmLife.cs`): vacas nos pastos Miller e Dawson; galinhas e galo em quatro terreiros (milho atrai, ovos uma vez por dia); corvos que levantam voo com passos ou tiros. Matar animal de fazenda custa reputação. Nada vai para o save.
+- **Atividades** (`Life/WorkMotion.cs`, `Life/Activities.cs`): ferramentas na mão com IK (`HumanAnimator.holdR/holdL`) e cenas diárias com horário. Só existem a menos de 85 m, no máximo 12 pessoas, e somem com missão por perto. Moradores com rotina ganham gesto de trabalho ou de cliente sem mudar a rotina.
+- **Ocorrências de rua** (`StreetIncidents` em `Life/Activities.cs`): discussão, furto com perseguição, mal-estar, carteira perdida, vaca na rua, homem mexendo em carro. Uma por vez, com minutos de intervalo, só depois da primeira missão.
+- **Estrada** (`World/RoadEvents.cs`): vaca na pista, pneu furado, discussão, carga caída, abordagem policial. Os tipos novos ficam **no fim** do enum.
+- **Itens novos** (`Player/Needs.cs`): peixes, vara, iscas e ovo. Os ids vão para o save: não renomear.
+
+### Laboratório
+- `Core/SmokeTestWorld.cs`, com `Linux preview` e `world=true`: capturas `mundo_01…87` e linhas `TLC_SMOKE world`.

@@ -5,7 +5,7 @@
   python3 make_trees.py preview <Resources/World> <out.jpg>
 
 Trees/<name>.bytes uses the container of Tools/polyhaven/convert.py (TLCM); its parts are lod0, lod1 and lod2 and its
-submeshes 0 = bark, 1 = leaves. The game reads them in Scripts/World/BroadleafTrees.cs.
+submeshes 0 = bark, 1 = leaves. The game reads them in Scripts/World/Vegetation.cs.
 """
 import sys, os, struct, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'polyhaven'))

@@ -1,5 +1,7 @@
 # Visual World Overhaul — diagnóstico e proposta (Etapa 2)
 
+> **Situação:** a Etapa 2 foi executada em 22/12/2026 só com recursos gratuitos, sem comprar nada desta lista. O que entrou no jogo está em `CONTINUIDADE-SESSAO.md` (seção "Etapa 2 — Mundo visual e mundo vivo") e em `ASSET_CREDITS.md`.
+
 Data: 2026-12-22. Este documento é só pesquisa e proposta: **nada foi comprado, assinado ou baixado de loja paga**. Preços e compatibilidades vêm das páginas públicas das lojas consultadas nesta data. Antes de qualquer compra, é preciso conferir a página ao vivo: preço, tabela de compatibilidade com a Unity 6000.0 + URP e licença. A decisão de comprar é sua.
 
 ## 1. Onde o mundo está hoje
