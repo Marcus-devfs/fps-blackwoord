@@ -41,12 +41,12 @@ namespace TheLastCounty
             if (homes < 2) LivingFail("só " + homes + " casas à venda montadas");
 
             // ---- the horse model
-            var hm = FaunaModel.Get("horse");
+            var hm = FaunaModel.Get("horse2");
             if (hm == null) LivingFail("modelo do cavalo não carregou");
             else
             {
                 Debug.Log("TLC_SMOKE living horse bones=" + hm.boneNames.Length + " clips=" + string.Join(",", new List<string>(hm.clips.Keys)));
-                foreach (var c in new[] { "idle", "walk", "run" }) if (!hm.clips.ContainsKey(c)) LivingFail("cavalo sem clipe " + c);
+                foreach (var c in new[] { "idle", "walk", "trot", "gallop", "graze", "rear" }) if (!hm.clips.ContainsKey(c)) LivingFail("cavalo sem clipe " + c);
             }
 
             // ---- scenes on Route 9, between the towns

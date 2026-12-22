@@ -452,6 +452,10 @@ namespace TheLastCounty
         public float crouchDepth = 0.4f;
         /// <summary>-1 plays the walk/run cycle backwards (backing away while aiming); eased, so the feet never snap.</summary>
         public float locoSign = 1f;
+        /// <summary>Riding: seat, legs and hands follow this horse's saddle. rideT 0..1 plays getting on (and, backwards, off).</summary>
+        public HorseMotion ride; public float rideT = 1f; public bool rideHands = true; public float rideBack;
+        /// <summary>The right hand holds this (third-person torch): arm solved to it after everything else.</summary>
+        public Transform holdR;
         float locoS = 1f;
         public Transform lookTarget; public float lookWeight;
         public float leanForward;                        // extra spine bend (creatures)
@@ -736,6 +740,13 @@ namespace TheLastCounty
             bones[rootI].localPosition = body.restPos[rootI] + ro * body.hipHeight;
             if (wCrouch > 0.001f && dieT < 0f && thighLI >= 0 && shinLI >= 0 && footLI >= 0 && thighRI >= 0 && shinRI >= 0 && footRI >= 0) Crouch(bones);
 
+            if (ride != null && dieT < 0f && thighLI >= 0 && footLI >= 0) Ride(bones);
+            if (holdR != null && dieT < 0f && body.armR != null && body.foreR != null && body.handR != null)
+            {
+                Leg(body.armR, body.foreR, body.handR, holdR.position - holdR.forward * 0.05f, -transform.up - transform.forward * 0.35f + transform.right * 0.45f);
+                body.handR.rotation = Quaternion.FromToRotation(body.handR.position - body.foreR.position, holdR.forward) * body.handR.rotation;
+            }
+
             // look-at on neck + head (after the pose so it is relative to the animated body)
             if (lookTarget != null && lookWeight > 0.01f && headI >= 0 && dieT < 0f)
             {
@@ -811,6 +822,28 @@ namespace TheLastCounty
             Leg(bones[thighLI], bones[shinLI], fl, tl, transform.forward - transform.right * 0.25f);
             Leg(bones[thighRI], bones[shinRI], fr, tr, transform.forward + transform.right * 0.25f);
             fl.rotation = ql; fr.rotation = qr;
+        }
+
+        /// <summary>In the saddle: hips on the seat, boots in the stirrups with the knees along the flaps, hands on the reins.
+        /// Getting on: left boot to the stirrup, the hips rise beside the horse, the right leg swings over the croup.</summary>
+        void Ride(Transform[] bones)
+        {
+            var h = ride.Model; Vector3 up = h.up, fwd = h.forward, right = h.right; float t = Mathf.Clamp01(rideT);
+            Vector3 seat = ride.Saddle(HorseMotion.Seat) + up * 0.1f - fwd * rideBack, beside = h.TransformPoint(new Vector3(-0.78f, body.hipHeight, -0.05f)), top = h.TransformPoint(new Vector3(-0.42f, 1.72f, -0.1f));
+            float a = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.12f, 0.6f, t)), b = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 0.95f, t));
+            bones[rootI].position = Vector3.Lerp(Vector3.Lerp(beside, top, a), seat, b);
+            // a rider's back: upright, a little forward at speed
+            float lean = Mathf.Clamp(ride.speed * 1.1f, 0f, 14f) * t; if (spineLowI >= 0) bones[spineLowI].rotation = Quaternion.AngleAxis(lean, right) * bones[spineLowI].rotation; if (neckI >= 0) bones[neckI].rotation = Quaternion.AngleAxis(-lean * 0.8f, right) * bones[neckI].rotation;
+            Vector3 sl = ride.Saddle(HorseMotion.StirrupL) + up * 0.075f - fwd * 0.05f, sr = ride.Saddle(HorseMotion.StirrupR) + up * 0.075f - fwd * 0.05f;
+            Vector3 gl = h.TransformPoint(new Vector3(-0.7f, 0.09f, 0f)), gr = h.TransformPoint(new Vector3(-0.86f, 0.09f, -0.1f)), over = h.TransformPoint(new Vector3(-0.05f, 1.95f, -0.75f));
+            float fl = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.2f, t)), r1 = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.22f, 0.66f, t)), r2 = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.62f, 1f, t));
+            Leg(bones[thighLI], bones[shinLI], bones[footLI], Vector3.Lerp(gl, sl, fl), fwd * 0.9f - right * 0.55f + up * 0.35f);
+            Leg(bones[thighRI], bones[shinRI], bones[footRI], Vector3.Lerp(Vector3.Lerp(gr, over, r1), sr, r2), fwd * 0.9f + right * 0.55f + up * 0.35f);
+            if (rideHands && body.armL != null && body.foreL != null && body.handL != null && body.armR != null && body.foreR != null && body.handR != null)
+            {
+                Vector3 back = -fwd - up * 0.9f;
+                Leg(body.armL, body.foreL, body.handL, ride.Saddle(HorseMotion.HandL), back - right * 0.5f); Leg(body.armR, body.foreR, body.handR, ride.Saddle(HorseMotion.HandR), back + right * 0.5f);
+            }
         }
 
         static void Leg(Transform thigh, Transform shin, Transform foot, Vector3 target, Vector3 pole)

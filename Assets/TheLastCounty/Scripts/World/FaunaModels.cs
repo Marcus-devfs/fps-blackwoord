@@ -130,10 +130,16 @@ namespace TheLastCounty
             // _OCCLUSIONMAP): a material with them off needs a shader variant the build strips, and the animal then
             // renders untextured white. Same recipe as PH: a flat normal map and a tiny mask (R metal 0, G occlusion 1,
             // A smoothness) instead of the template's white map (which made the whole animal metal).
-            if (m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", Texture2D.normalTexture); m.SetFloat("_BumpScale", 1f); }
+            var nrm = string.IsNullOrEmpty(tex) ? null : Resources.Load<Texture2D>("Fauna/" + tex + "_n");
+            if (m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", nrm != null ? nrm : Texture2D.normalTexture); m.SetFloat("_BumpScale", 1f); }
             m.EnableKeyword("_NORMALMAP");
             m.SetTexture("_MetallicGlossMap", Mask(smooth > 0.6f ? 0.7f : 0.15f));
             m.SetTexture("_OcclusionMap", Mask(smooth > 0.6f ? 0.7f : 0.15f));
+            if (tex.StartsWith("horse2"))
+            {
+                m.SetTexture("_MetallicGlossMap", Mask(smooth)); m.SetTexture("_OcclusionMap", Mask(smooth));
+                if (m.HasProperty("_Cull")) m.SetFloat("_Cull", tex == "horse2_coat" ? 2f : 0f);   // locks of hair and tack are sheets
+            }
             m.SetFloat("_Smoothness", 0.85f);
             m.SetFloat("_OcclusionStrength", 1f);
             m.SetFloat("_Metallic", 0f);
@@ -181,7 +187,7 @@ namespace TheLastCounty
             smr.localBounds = b2;
             smr.shadowCastingMode = ShadowCastingMode.On;
             smr.skinnedMotionVectors = false;
-            smr.quality = SkinQuality.Bone2;
+            smr.quality = id == "horse2" ? SkinQuality.Bone4 : SkinQuality.Bone2;
             var rig = go.AddComponent<FaunaRig>();
             rig.Init(this, bones, smr);
             return rig;
@@ -228,6 +234,8 @@ namespace TheLastCounty
         public FaunaModel model; public Transform[] bones; public SkinnedMeshRenderer skin;
         FaunaClip cur, prev; float tCur, tPrev, fade = 1f, fadeLen = 0.25f;
         public float speed = 1f;
+        /// <summary>Another component writes the bones (HorseMotion): the clips of this one stay off.</summary>
+        public bool external;
         public string Current => cur != null ? cur.name : "";
         public float CurrentTime => tCur;
         public bool Finished => cur != null && !cur.loop && tCur >= cur.Length;
@@ -253,7 +261,7 @@ namespace TheLastCounty
 
         void LateUpdate()
         {
-            if (cur == null) return;
+            if (cur == null || external) return;
             float dt = Time.deltaTime * speed;
             tCur += dt; tPrev += dt; fade = Mathf.Min(1f, fade + dt / fadeLen);
             accum += Time.deltaTime;

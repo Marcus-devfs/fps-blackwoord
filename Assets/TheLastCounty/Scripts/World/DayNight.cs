@@ -87,7 +87,7 @@ namespace TheLastCounty
         {
             // hemisphere dome around the camera; occluded by nearby geometry, fades at the horizon
             var tex = ProceduralTextures.Stars(7);
-            starMat = Mats.ParticleAdditive(tex, Color.white);
+            starMat = Mats.Glow(tex, Color.white, true);   // pinned to the far plane: hills cover the stars
             starMat.renderQueue = 2990;
             var mesh = new Mesh { name = "stardome" };
             int lon = 32, lat = 10;
@@ -128,7 +128,7 @@ namespace TheLastCounty
             starDome = go.transform;
             starDome.localScale = Vector3.one * 70f;
 
-            moonMat = Mats.ParticleAdditive(ProceduralTextures.Moon(), Color.white);
+            moonMat = Mats.Glow(ProceduralTextures.Moon(), Color.white, true);
             moonMat.renderQueue = 2991;
             var mgo = new GameObject("Moon");
             mgo.transform.SetParent(transform, false);
@@ -224,19 +224,19 @@ namespace TheLastCounty
                 sun.color = new Color(0.55f, 0.66f, 0.95f);
                 // moonlight: dimmer than before so lamps, headlights and the flashlight carry the night
                 // a touch brighter than before so the road reads at night (still dark: headlights and lamps lead)
-                sun.intensity = Mathf.Lerp(0.05f, 0.31f, Mathf.Clamp01((-alt - 2f) / 8f)) * MoonPhase01 * Mathf.Lerp(1f, 0.45f, cloud);
+                sun.intensity = Mathf.Lerp(0.05f, 0.42f, Mathf.Clamp01((-alt - 2f) / 8f)) * MoonPhase01 * Mathf.Lerp(1f, 0.45f, cloud);
                 sun.shadowStrength = Mathf.Lerp(0.8f, 0.3f, cloud);
             }
 
             // blue hour: a cool, luminous transition between sunset and full night
             float blue = Mathf.Clamp01(1f - Mathf.Abs(alt + 6f) / 5f);
-            Color amb = G(alt, new Color(0.185f, 0.21f, 0.29f), new Color(0.5f, 0.42f, 0.44f), new Color(0.7f, 0.78f, 0.88f));
+            Color amb = G(alt, new Color(0.24f, 0.275f, 0.37f), new Color(0.5f, 0.42f, 0.44f), new Color(0.7f, 0.78f, 0.88f));
             amb = Color.Lerp(amb, new Color(0.3f, 0.36f, 0.52f), blue * 0.5f);
             Color grey = new Color(0.52f, 0.55f, 0.58f) * Mathf.Clamp01(0.2f + (alt + 6f) / 20f);
             RenderSettings.ambientSkyColor = Color.Lerp(amb, grey, cloud * 0.6f);
-            RenderSettings.ambientEquatorColor = Color.Lerp(G(alt, new Color(0.105f, 0.115f, 0.14f), new Color(0.42f, 0.3f, 0.24f), new Color(0.58f, 0.57f, 0.52f)), grey * 0.85f, cloud * 0.6f);
-            RenderSettings.ambientGroundColor = G(alt, new Color(0.055f, 0.055f, 0.065f), new Color(0.17f, 0.13f, 0.1f), new Color(0.34f, 0.31f, 0.25f));
-            Color fogC = G(alt, new Color(0.025f, 0.03f, 0.042f), new Color(0.45f, 0.32f, 0.26f), new Color(0.63f, 0.7f, 0.76f));
+            RenderSettings.ambientEquatorColor = Color.Lerp(G(alt, new Color(0.15f, 0.168f, 0.215f), new Color(0.42f, 0.3f, 0.24f), new Color(0.58f, 0.57f, 0.52f)), grey * 0.85f, cloud * 0.6f);
+            RenderSettings.ambientGroundColor = G(alt, new Color(0.085f, 0.088f, 0.105f), new Color(0.17f, 0.13f, 0.1f), new Color(0.34f, 0.31f, 0.25f));
+            Color fogC = G(alt, new Color(0.034f, 0.042f, 0.062f), new Color(0.45f, 0.32f, 0.26f), new Color(0.63f, 0.7f, 0.76f));
             fogC = Color.Lerp(fogC, new Color(0.1f, 0.13f, 0.2f), blue * 0.6f);
             RenderSettings.fogColor = Color.Lerp(fogC, grey * 1.1f, Mathf.Max(cloud * 0.5f, fogBoost * 0.7f));
             RenderSettings.fogDensity = G(alt, 0.0052f, 0.0034f, 0.0013f) * (1f + cloud * 0.6f + fogBoost * 4.5f);

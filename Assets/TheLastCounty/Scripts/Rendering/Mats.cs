@@ -209,6 +209,16 @@ namespace TheLastCounty
             return m;
         }
 
+        static Shader glow;
+        /// <summary>Additive, fogless (Resources/Shaders/TLC_Glow): beams and halos; sky = stars and moon behind everything.</summary>
+        public static Material Glow(Texture2D tex, Color c, bool sky = false)
+        {
+            if (glow == null) glow = Resources.Load<Shader>("Shaders/TLC_Glow");
+            if (glow == null || !glow.isSupported) return ParticleAdditive(tex, c);
+            var m = new Material(glow) { mainTexture = tex }; m.SetColor("_BaseColor", c); m.SetFloat("_Sky", sky ? 1f : 0f);
+            return m;
+        }
+
         public static Material ParticleAlpha(Texture2D tex, Color c)
         {
             Load();

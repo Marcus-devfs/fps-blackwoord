@@ -16,6 +16,8 @@ namespace TheLastCounty
         public static bool BlockGameplay;
         /// <summary>Smoke test: overrides the movement keys.</summary>
         public static Vector2? DebugMove;
+        /// <summary>Lab: holds Shift.</summary>
+        public static bool DebugSprint;
 
 #if ENABLE_INPUT_SYSTEM
         static bool K(Key k) { var kb = Keyboard.current; return kb != null && kb[k].isPressed; }
@@ -46,7 +48,7 @@ namespace TheLastCounty
             }
         }
 
-        public static bool SprintHeld => K(Key.LeftShift) || K(Key.RightShift);
+        public static bool SprintHeld => DebugSprint || K(Key.LeftShift) || K(Key.RightShift);
         public static bool CrouchPressed => KD(Key.LeftCtrl) || KD(Key.C) || KD(Key.RightCtrl);
         public static bool CrouchHeld => K(Key.LeftCtrl) || K(Key.C) || K(Key.RightCtrl);
         public static bool JumpPressed => KD(Key.Space);
@@ -110,7 +112,7 @@ namespace TheLastCounty
             }
         }
 
-        public static bool SprintHeld => K(KeyCode.LeftShift) || K(KeyCode.RightShift);
+        public static bool SprintHeld => DebugSprint || K(KeyCode.LeftShift) || K(KeyCode.RightShift);
         public static bool CrouchPressed => KD(KeyCode.LeftControl) || KD(KeyCode.C) || KD(KeyCode.RightControl);
         public static bool CrouchHeld => K(KeyCode.LeftControl) || K(KeyCode.C) || K(KeyCode.RightControl);
         public static bool JumpPressed => KD(KeyCode.Space);

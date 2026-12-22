@@ -475,6 +475,7 @@ namespace TheLastCounty
             if (owner != null && owner.viewCam != null) owner.viewCam.fieldOfView = viewFovBase;
             gameObject.SetActive(false);
         }
+        public Transform MountLight => mountLight;
         public void SetMountedLight(bool on) { if (mountLight != null && mountLight.gameObject.activeSelf != on) mountLight.gameObject.SetActive(on); }
 
         public void RefillOnRespawn() { if (Mag < MagSize) Mag = MagSize; Reloading = false; slideLocked = false; mag.localPosition = Vector3.zero; mag.gameObject.SetActive(true); }

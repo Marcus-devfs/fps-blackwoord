@@ -292,6 +292,7 @@ namespace TheLastCounty
 
         public void Holster() { if (gameObject.activeSelf) { holstering = true; Reloading = false; } }
         public void HolsterInstant() { holstering = false; Reloading = false; aimT = 0f; gameObject.SetActive(false); if (owner != null && owner.viewCam != null) owner.viewCam.fieldOfView = ViewFovBase; }
+        public Transform MountLight => mountLight;
         public void SetMountedLight(bool on) { if (mountLight != null && mountLight.gameObject.activeSelf != on) mountLight.gameObject.SetActive(on); }
         public void RefillOnRespawn() { if (Mag < MagSize) Mag = MagSize; Reloading = false; cycleT = 0f; }
 

@@ -94,6 +94,31 @@ namespace TheLastCounty
         /// <summary>Smoke test: the hold Harper's third-person body uses now (null in first person or unarmed).</summary>
         public EnemyGunHold Hold => hold != null && hold.enabled ? hold : null;
 
+        // third person, no gun drawn: the torch Harper holds at chest height, along the beam
+        Transform torch, torchLens;
+        void HoldTorch(bool on)
+        {
+            if (on && torch == null && body.chest != null)
+            {
+                torch = new GameObject("LanternaNaMao").transform; torch.SetParent(transform, false); HandLight.Mesh(torch);
+                torchLens = torch.NewChild("Lens"); torchLens.localPosition = new Vector3(0f, 0f, 0.1f);
+            }
+            if (torch == null) return;
+            if (torch.gameObject.activeSelf != on) torch.gameObject.SetActive(on);
+            anim.holdR = on ? torch : null;
+            if (!on) return;
+            var b = body.transform; Vector3 at = body.chest.position + b.forward * 0.36f + b.right * 0.2f - b.up * 0.06f, to = p.FlashAim - at;
+            Vector3 dir = to.sqrMagnitude > 0.5f ? to.normalized : p.cam.transform.forward; if (Vector3.Angle(b.forward, dir) > 80f) dir = Vector3.RotateTowards(b.forward, dir, 80f * Mathf.Deg2Rad, 0f);
+            torch.SetPositionAndRotation(at, Quaternion.LookRotation(dir));
+        }
+
+        /// <summary>Third person: the lens of the torch in Harper's hand.</summary>
+        public static bool TorchLens(out Vector3 at)
+        {
+            at = Vector3.zero; if (!Third || I == null || I.torch == null || !I.torch.gameObject.activeInHierarchy) return false;
+            at = I.torchLens.position; return true;
+        }
+
         void SetHold(NpcGun kind)
         {
             if (hold != null && hold.kind == kind && hold.enabled) return;
@@ -139,7 +164,7 @@ namespace TheLastCounty
                     r.enabled = !p.InVehicle;
                     r.shadowCastingMode = show ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly;   // first person: only the shadow
                 }
-            if (fpR != null) foreach (var r in fpR) if (r != null) r.enabled = !show && !p.InVehicle && !p.Mounted;
+            if (fpR != null) foreach (var r in fpR) if (r != null) r.enabled = !show && !p.InVehicle;
             if (p.viewCam != null) p.viewCam.enabled = !show;
             if (!show && p.cam != null) p.cam.transform.localPosition = Vector3.zero;
         }
@@ -199,7 +224,9 @@ namespace TheLastCounty
             if (anim != null)
             {
                 // the saddle keeps the old kneel pose; crouching on foot is the squat built on the walk cycle
-                anim.crouched = p.Mounted;
+                var hm = p.Mounted && HorseDirector.I != null ? HorseDirector.I.Motion : null;
+                anim.crouched = p.Mounted && hm == null;
+                anim.ride = hm; anim.rideT = HorseDirector.MountT; anim.rideHands = hold == null || !hold.enabled; if (hm != null) anim.speedOverride = 0f; else anim.speedOverride = -1f;
                 anim.crouchWalk = p.IsCrouching && !p.Mounted;
                 anim.crouchDepth = 0.3f;
                 var w = p.Weapons != null ? p.Weapons.Current : null;
@@ -217,12 +244,15 @@ namespace TheLastCounty
                     else if (rl && !hold.Reloading) hold.PlayerReload(hold.kind == NpcGun.Shotgun ? 1.1f : 1.2f);   // shells one at a time
                     wasReloading = rl;
                 }
-                body.transform.localPosition = new Vector3(0f, p.Mounted ? p.MountLift : 0f, p.Mounted ? -0.1f : 0f);
+                body.transform.localPosition = new Vector3(0f, p.Mounted && hm == null ? p.MountLift : 0f, p.Mounted && hm == null ? -0.1f : 0f);
                 FaceMovement(armed);
+                if (hm != null) body.transform.SetPositionAndRotation(hm.Model.position, hm.Model.rotation);
+                HoldTorch(Third && !armed && p.FlashlightOn && !p.InVehicle && !p.IsDead);
                 if (fpAnim != null)
                 {
                     fpAnim.crouched = anim.crouched; fpAnim.aiming = anim.aiming; fpAnim.crouchWalk = anim.crouchWalk; fpAnim.crouchDepth = 0.4f;
-                    FitFirstPersonBody();
+                    fpAnim.ride = hm; fpAnim.rideT = HorseDirector.MountT; fpAnim.rideHands = false; fpAnim.rideBack = 0.16f; fpAnim.speedOverride = anim.speedOverride;
+                    if (hm != null) fpBody.transform.SetPositionAndRotation(hm.Model.position, hm.Model.rotation); else { fpBody.transform.localRotation = Quaternion.identity; FitFirstPersonBody(); }
                     if (p.Mounted != lastMounted) { lastMounted = p.Mounted; Apply(); }
                 }
             }
@@ -230,6 +260,7 @@ namespace TheLastCounty
             // over the shoulder, closer when aiming, pulled in by whatever stands behind
             bool aimNow = p.IsAiming;
             Vector3 want = aimNow ? ShoulderAim : p.IsSprinting ? ShoulderSprint : p.IsCrouching ? ShoulderCrouch : Shoulder;
+            if (p.Mounted) want = aimNow ? new Vector3(0.7f, 0.15f, -2.1f) : new Vector3(0.28f, 0.42f, p.IsSprinting ? -5.1f : -4.3f);
             // the offset itself eases between states (it used to jump when aiming started or stopped)
             if (!camInit) { camOff = want; camInit = true; }
             camOff = Vector3.Lerp(camOff, want, 1f - Mathf.Exp(-Time.unscaledDeltaTime * (aimNow ? 12f : 6f)));

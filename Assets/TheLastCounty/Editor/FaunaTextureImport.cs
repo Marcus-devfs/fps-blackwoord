@@ -10,24 +10,25 @@ namespace TheLastCounty.EditorTools
     /// </summary>
     public class FaunaTextureImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
 
         void OnPreprocessTexture()
         {
             string ap = assetPath.Replace('\\', '/');
             if (!ap.Contains("/Resources/Fauna/")) return;
             var ti = (TextureImporter)assetImporter;
-            ti.textureType = TextureImporterType.Default;
+            bool normal = System.IO.Path.GetFileNameWithoutExtension(ap).EndsWith("_n"), horse = ap.Contains("/horse2_");
+            ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             ti.textureShape = TextureImporterShape.Texture2D;
-            ti.sRGBTexture = true;
+            ti.sRGBTexture = !normal;
             ti.alphaSource = TextureImporterAlphaSource.None;
             ti.alphaIsTransparency = false;
             ti.npotScale = TextureImporterNPOTScale.ToNearest;
             ti.mipmapEnabled = true;
             ti.isReadable = false;
-            ti.wrapMode = TextureWrapMode.Clamp;
+            ti.wrapMode = horse && !ap.Contains("coat") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             ti.anisoLevel = 2;
-            ti.maxTextureSize = 1024;
+            ti.maxTextureSize = horse ? 2048 : 1024;
             ti.textureCompression = TextureImporterCompression.Compressed;
         }
     }

@@ -120,6 +120,66 @@ namespace TheLastCounty
             Debug.Log("TLC_SMOKE world ok buildings=" + BuildingBuilder.Built.Count);
         }
 
-        static IEnumerator WorldLabSystems(string dir) { yield break; }
+        /// <summary>Everything seen through the player's own cameras: torch at night, first and third person.</summary>
+        static IEnumerator WorldLabSystems(string dir)
+        {
+            var P = PlayerController.I; labCam.enabled = false; labCam.tag = "Untagged"; P.cam.enabled = true;
+            string F(string n) => Path.Combine(dir, "mundo_" + n + ".png"); bool shots = !string.IsNullOrEmpty(dir);
+            yield return TorchLab(P, F, shots);
+            yield return HorseLab(P, F, shots);
+            labCam.tag = "MainCamera"; labCam.enabled = true; P.cam.enabled = false;
+        }
+
+        /// <summary>The mare at rest, then ridden at every gait along the valley road: real speed, gait and a side view of each.</summary>
+        static IEnumerator HorseLab(PlayerController P, Func<string, string> F, bool shots)
+        {
+            var H = HorseDirector.I; DayNight.I?.SetHour(10.5f); bool third = PlayerView.Third;
+            for (int i = 0; i < 60 && (H == null || H.Rig == null); i++) { yield return null; H = HorseDirector.I; }
+            if (H == null || H.Rig == null || H.Motion == null) { Debug.LogError("TLC_SMOKE world: cavalo novo ausente"); yield break; }
+            var t = H.Rig.transform; labCam.fieldOfView = 40f;
+            void Side(string n, float ang, float dist, float up, float ty) { Vector3 c = t.position + Quaternion.Euler(0f, t.eulerAngles.y + ang, 0f) * Vector3.forward * dist; c.y = Mathf.Max(WorldMap.GroundHeight(c.x, c.z), t.position.y - 0.5f) + up; labCam.transform.position = c; labCam.transform.rotation = Quaternion.LookRotation(t.position + Vector3.up * ty - c); if (shots) Render(labCam, F(n)); }
+            Vector3 by = t.position + t.right * -4f; P.Teleport(WorldMap.Ground(new Vector2(by.x, by.z)) + Vector3.up * 0.1f, t.eulerAngles.y + 90f); yield return GameWait(2f);
+            Side("60_cavalo_parado", 70f, 5.4f, 1.5f, 1.15f); Side("61_cavalo_rosto", 24f, 3.1f, 1.8f, 1.6f);
+            // an open stretch: north of the farm, on the grass
+            if (!PlayerView.Third) PlayerView.I.Toggle();
+            H.Mount(); yield return GameWait(0.5f); Side("62_montando", -110f, 5f, 1.6f, 1.3f); yield return GameWait(1.2f);
+            if (!P.Mounted || HorseDirector.MountT < 1f) Debug.LogError("TLC_SMOKE world: montaria não completou t=" + HorseDirector.MountT);
+            if (!TestStretch(out Vector2 open, out Vector2 dir)) { Debug.LogError("TLC_SMOKE world: sem trecho de estrada"); yield break; }
+            H.Face(Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg); P.Teleport(WorldMap.Ground(open) + Vector3.up * 0.1f, Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg); yield return GameWait(0.6f);
+            Side("63_montada", 65f, 5.6f, 1.6f, 1.35f);
+            foreach (var g in new (string n, bool walk, bool sprint, float secs, float min, float max, int gait)[] { ("passo", true, false, 3f, 1f, 2f, 1), ("trote", false, false, 1.3f, 2.4f, 6f, 2), ("galope", false, false, 3f, 6f, 9f, 3), ("disparada", false, true, 3f, 10f, 14.5f, 3) })
+            {
+                H.WalkPace = g.walk; GameInput.DebugSprint = g.sprint; GameInput.DebugMove = new Vector2(0f, 1f); yield return GameWait(g.secs);
+                float v = H.Motion.speed; Debug.Log("TLC_SMOKE world cavalo " + g.n + " v=" + v.ToString("F1") + " m/s andadura=" + H.Motion.Gait);
+                if (v < g.min || v > g.max) Debug.LogError("TLC_SMOKE world: " + g.n + " com velocidade " + v.ToString("F1"));
+                Side("64_" + g.n, 82f, 6.2f, 1.3f, 1.15f);
+            }
+            if (shots) Capture(F("65_montada_terceira_pessoa"));
+            GameInput.DebugMove = new Vector2(1f, 1f); yield return GameWait(0.8f); Side("66_curva", 30f, 6f, 1.6f, 1.2f);
+            GameInput.DebugMove = new Vector2(0f, 1f); PlayerView.I.Toggle(); yield return GameWait(0.8f); P.SetPitch(12f); yield return GameWait(0.3f); if (shots) Capture(F("67_montada_primeira_pessoa")); P.SetPitch(0f);
+            GameInput.DebugSprint = false; GameInput.DebugMove = new Vector2(0f, -1f); yield return GameWait(2.4f); GameInput.DebugMove = Vector2.zero; yield return GameWait(1f);
+            Debug.Log("TLC_SMOKE world cavalo freada v=" + H.Motion.speed.ToString("F1"));
+            PlayerView.I.Toggle(); H.Motion.Rear(); yield return GameWait(1.1f); Side("68_empinando", 75f, 7f, 1.4f, 1.6f); yield return GameWait(2f);
+            H.Dismount(); yield return GameWait(1.6f); if (P.Mounted) Debug.LogError("TLC_SMOKE world: não desmontou"); Side("69_desmontada", -60f, 6f, 1.6f, 1.2f);
+            GameInput.DebugMove = null; if (PlayerView.Third != third) PlayerView.I.Toggle(); yield return GameWait(0.3f);
+        }
+
+        static IEnumerator TorchLab(PlayerController P, Func<string, string> F, bool shots)
+        {
+            DayNight.I?.SetHour(22.5f); bool third = PlayerView.Third; P.Weapons?.HolsterNow();
+            var spots = new (string n, Vector2 at, float yaw, float pitch)[] { ("campo", new Vector2(-60f, 205f), 10f, 4f), ("rua", new Vector2(-52f, 0f), 90f, 5f), ("floresta", new Vector2(-75f, 235f), -20f, 0f) };
+            foreach (var s in spots)
+            {
+                P.Teleport(WorldMap.Ground(s.at) + Vector3.up * 0.1f, s.yaw); P.SetPitch(s.pitch);
+                if (P.FlashlightOn) P.ToggleFlashlight(); yield return Wait(1f);
+                if (shots) Capture(F("50_lanterna_" + s.n + "_apagada"));
+                P.ToggleFlashlight(); yield return Wait(1.2f);
+                if (FlashBeam.Length <= 0.5f) Debug.LogError("TLC_SMOKE world: lanterna sem feixe em " + s.n); else Debug.Log("TLC_SMOKE world lanterna " + s.n + " feixe=" + FlashBeam.Length.ToString("F1") + " intensidade=" + P.flashlight.intensity.ToString("F0"));
+                if (shots) Capture(F("51_lanterna_" + s.n));
+            }
+            P.Weapons?.Equip(0); yield return Wait(1.6f); if (shots) Capture(F("52_lanterna_pistola")); P.Weapons?.HolsterNow(); yield return Wait(0.3f);
+            if (!PlayerView.Third) PlayerView.I.Toggle(); yield return Wait(1.4f); if (shots) Capture(F("53_lanterna_terceira_pessoa"));
+            if (PlayerView.Third != third) PlayerView.I.Toggle(); if (P.FlashlightOn) P.ToggleFlashlight(); P.SetPitch(0f); yield return Wait(0.3f);
+        }
     }
 }

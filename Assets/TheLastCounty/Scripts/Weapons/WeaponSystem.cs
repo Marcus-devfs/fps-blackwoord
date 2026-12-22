@@ -21,6 +21,8 @@ namespace TheLastCounty
         void Holster();
         void HolsterInstant();
         void SetMountedLight(bool on);
+        /// <summary>The lamp under the barrel (its lens looks along +Z).</summary>
+        Transform MountLight { get; }
         void RefillOnRespawn();
         GameObject Go { get; }
     }
@@ -141,6 +143,10 @@ namespace TheLastCounty
             }
         }
 
+        /// <summary>First person: the lens the light comes out of now (torch in hand or lamp under the gun), or null.</summary>
+        public Transform LightLens => current >= 0 ? (slots[current].MountLight != null && slots[current].MountLight.gameObject.activeInHierarchy ? slots[current].MountLight : null)
+                                                  : (handLight != null && handLight.gameObject.activeInHierarchy ? handLight.Lens : null);
+
         public void Equip(int slot)
         {
             if (!owned[slot]) return;
@@ -188,6 +194,7 @@ namespace TheLastCounty
     {
         PlayerController owner;
         Transform torch;
+        public Transform Lens { get; private set; }
         FpsArms arms;
         float showT; bool want;
         readonly Vector3 restPos = new Vector3(0.17f, -0.16f, 0.36f);
@@ -196,19 +203,7 @@ namespace TheLastCounty
         {
             owner = p;
             torch = transform.NewChild("Torch");
-            var body = Mats.Lit(new Color(0.1f, 0.1f, 0.11f), null, 1f, 0.35f, 0.3f);
-            var chrome = WM.Chrome ?? Mats.Lit(new Color(0.8f, 0.8f, 0.82f), null, 1f, 0.85f, 0.9f);
-            var lens = Mats.Emissive(new Color(1f, 0.97f, 0.88f), new Color(2.2f, 2f, 1.6f));
-            var mb = new MeshBuilder();
-            var q = Quaternion.Euler(90, 0, 0);    // cylinders along +Z (beam direction)
-            mb.Cylinder(body, new Vector3(0, 0, -0.12f), 0.17f, 0.0165f, 0.0165f, 14, true, q);       // barrel with batteries
-            mb.Cylinder(chrome, new Vector3(0, 0, 0.05f), 0.045f, 0.018f, 0.029f, 14, true, q);       // reflector head
-            mb.Cylinder(lens, new Vector3(0, 0, 0.095f), 0.004f, 0.027f, 0.027f, 14, true, q);
-            mb.Cylinder(chrome, new Vector3(0, 0, -0.125f), 0.012f, 0.017f, 0.017f, 14, true, q);     // tail cap
-            mb.Box(chrome, new Vector3(0, 0.0175f, -0.01f), new Vector3(0.008f, 0.006f, 0.02f));          // switch
-            var go = new GameObject("TorchMesh"); go.transform.SetParent(torch, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mb.Build("torch");
-            go.AddComponent<MeshRenderer>().sharedMaterials = mb.Materials.ToArray();
+            Mesh(torch); Lens = torch.NewChild("Lens"); Lens.localPosition = new Vector3(0f, 0f, 0.1f);
             arms = FpsArms.Create(transform, torch, Layers.Viewmodel);
             if (arms != null)
             {
@@ -221,6 +216,27 @@ namespace TheLastCounty
             gameObject.SetLayerRecursive(Layers.Viewmodel);
             foreach (var r in GetComponentsInChildren<Renderer>()) { r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; }
             gameObject.SetActive(false);
+        }
+
+        /// <summary>An aluminium police torch along +Z: knurled barrel, stepped reflector head with a crenellated bezel, lit lens.</summary>
+        public static GameObject Mesh(Transform parent)
+        {
+            var body = Mats.Lit(new Color(0.045f, 0.045f, 0.05f), null, 1f, 0.5f, 0.55f); var grip = Mats.Lit(new Color(0.03f, 0.03f, 0.032f), null, 1f, 0.22f, 0.1f);
+            var steel = Mats.Lit(new Color(0.42f, 0.42f, 0.44f), null, 1f, 0.62f, 0.85f); var lens = Mats.Emissive(new Color(1f, 0.97f, 0.88f), new Color(6f, 5.5f, 4.6f));
+            var mb = new MeshBuilder(); var q = Quaternion.Euler(90, 0, 0); const int S = 32;
+            mb.Cylinder(body, new Vector3(0, 0, -0.12f), 0.15f, 0.0158f, 0.0158f, S, true, q);
+            for (int i = 0; i < 9; i++) mb.Cylinder(grip, new Vector3(0, 0, -0.108f + i * 0.0115f), 0.0075f, 0.0167f, 0.0167f, S, true, q);   // rubber rings of the grip
+            mb.Cylinder(body, new Vector3(0, 0, 0.03f), 0.022f, 0.0165f, 0.0245f, S, true, q);
+            mb.Cylinder(body, new Vector3(0, 0, 0.052f), 0.036f, 0.0245f, 0.0265f, S, true, q);
+            for (int i = 0; i < 3; i++) mb.Cylinder(grip, new Vector3(0, 0, 0.056f + i * 0.008f), 0.0035f, 0.0268f, 0.0268f, S, true, q);        // cooling fins
+            mb.Cylinder(steel, new Vector3(0, 0, 0.088f), 0.008f, 0.0275f, 0.0275f, S, true, q);
+            mb.Cylinder(lens, new Vector3(0, 0, 0.0955f), 0.002f, 0.0235f, 0.0235f, S, true, q);
+            mb.Cylinder(steel, new Vector3(0, 0, -0.127f), 0.009f, 0.0165f, 0.0165f, S, true, q);
+            mb.Cylinder(grip, new Vector3(0, 0.0158f, 0.012f), 0.0028f, 0.0062f, 0.0056f, 16, true);                                            // rubber switch
+            var go = new GameObject("TorchMesh"); go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mb.Build("torch");
+            go.AddComponent<MeshRenderer>().sharedMaterials = mb.Materials.ToArray();
+            return go;
         }
 
         public void Show(bool on)
