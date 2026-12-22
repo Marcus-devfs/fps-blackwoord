@@ -21,6 +21,10 @@ on:
         description: 'Reaproveitar o .app de uma execução anterior (ID do run). Vazio = compilar com a Unity de novo.'
         required: false
         default: ''
+      testar_no_mac:
+        description: 'Também abrir e testar o jogo num Mac do GitHub (depende de haver máquina livre)'
+        type: boolean
+        default: false
   push:
     branches: [main, master, 'claude/**']
     paths-ignore: ['**.md']
@@ -111,11 +115,10 @@ jobs:
           path: TheLastCounty-unsigned.tar.gz
           retention-days: 7
 
-      # Plano B: os runners macOS às vezes não têm vaga e a etapa seguinte nem começa. Aqui o app já sai assinado (ad-hoc)
-      # e compactado no próprio Ubuntu, com rcodesign (MPL 2.0), sem passar pelo teste automático no Mac.
+      # Este é o download para jogar: o app sai assinado (ad-hoc) e compactado no próprio Ubuntu, com rcodesign (MPL 2.0).
+      # O teste automático num Mac do GitHub é opcional (testar_no_mac): esses runners às vezes não têm vaga.
       - name: Assinar no Linux (ad-hoc) e compactar
         id: linuxsign
-        continue-on-error: true
         run: |
           set -euo pipefail
           curl -fsSL -o /tmp/rc.tgz "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-x86_64-unknown-linux-musl.tar.gz"
@@ -130,9 +133,8 @@ jobs:
           ls -la "$ZIP_NAME"; sha256sum "$ZIP_NAME"
 
       - uses: actions/upload-artifact@v4
-        if: steps.linuxsign.outcome == 'success'
         with:
-          name: TheLastCounty-Mac-ARM64-assinado-no-linux
+          name: TheLastCounty-Mac-ARM64
           path: ${{ env.ZIP_NAME }}
           retention-days: 30
           compression-level: 0
@@ -140,7 +142,7 @@ jobs:
   package:
     name: Assinar, testar e compactar (macOS Apple Silicon)
     needs: build
-    if: ${{ !cancelled() && (needs.build.result == 'success' || (needs.build.result == 'skipped' && inputs.build_run_id != '')) }}
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.testar_no_mac || inputs.build_run_id != '') && (needs.build.result == 'success' || (needs.build.result == 'skipped' && inputs.build_run_id != '')) }}
     runs-on: macos-latest
     timeout-minutes: 75
     steps:
