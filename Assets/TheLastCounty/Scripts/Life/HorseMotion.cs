@@ -62,7 +62,7 @@ namespace TheLastCounty
 
         /// <summary>World position of a point given in the horse's rest pose, carried by the saddle.</summary>
         public Vector3 Saddle(Vector3 rest) => rig.bones[spine].TransformPoint(rest - m.restPos[spine]);
-        public static readonly Vector3 Seat = new Vector3(0f, 1.70f, -0.09f), StirrupL = new Vector3(-0.335f, 0.70f, -0.02f), StirrupR = new Vector3(0.335f, 0.70f, -0.02f), HandL = new Vector3(-0.075f, 1.96f, 0.19f), HandR = new Vector3(0.075f, 1.96f, 0.19f);
+        public static readonly Vector3 Seat = new Vector3(0f, 1.70f, -0.09f), StirrupL = new Vector3(-0.335f, 0.92f, -0.02f), StirrupR = new Vector3(0.335f, 0.92f, -0.02f), HandL = new Vector3(-0.07f, 1.89f, 0.2f), HandR = new Vector3(0.07f, 1.89f, 0.2f);
 
         void LateUpdate()
         {

@@ -155,9 +155,9 @@ g = grid(G, np.stack(np.meshgrid(np.linspace(0, 8, 40), [0, .6]), -1)); L.append
 # fenders and stirrup leathers, stirrups
 S_ = []; stir = {}
 for e in (1, -1):
-    ys = np.linspace(1.42, 0.80, 9); x = np.array([cast([0, y, -0.02], np.array([[e, 0., 0]]))[0] for y in ys]); x = np.maximum.accumulate(x) + 0.034; w_ = np.array([.055, .07, .085, .09, .085, .07, .05, .03, .025]); F_ = np.stack([np.stack([e * x, ys, -0.02 + s * w_], 1) for s in (-1, -.5, 0, .5, 1)], 1); F_[:, 2, 0] += e * 0.006
+    ys = np.linspace(1.42, 0.80, 9); x = np.array([cast([0, y, -0.02], np.array([[e, 0., 0]]))[0] for y in ys]); x = np.maximum.accumulate(x) + 0.034; w_ = np.array([.055, .07, .085, .09, .085, .07, .05, .03, .025]); F_ = np.stack([np.stack([e * x, ys, -0.02 + s * w_], 1) for s in (-1, -.5, 0, .5, 1)], 1); F_[:, 2, 0] += e * 0.006; F_[:, :, 1] = 1.42 - (1.42 - F_[:, :, 1]) * (.40 / .62)   # leathers cut to the length of Harper's legs
     g = orient(grid(F_, np.stack(np.meshgrid(np.linspace(0, .7, 5), np.linspace(0, 2.4, 9)), -1)), lambda c: np.tile([e, 0, 0], (len(c), 1))); L.append(g); L.append([g[0] - [e * .008, 0, 0], -g[1], g[2], g[3][:, ::-1]])
-    c = np.array([e * x[-1], 0.72, -0.02]); a_ = np.linspace(-2.45, 2.45, 17) ; S_.append(tube(np.stack([0 * a_ + c[0], c[1] + np.cos(a_) * .085, c[2] + np.sin(a_) * .066], 1), 0.012, 8, up=(1, 0, 0))); S_.append(tube([c + [0, -.066, -.052], c + [0, -.066, .052]], 0.034, 10, flat=.28, up=(0, 1, 0))); stir[e] = c + [0, -.055, 0]
+    c = np.array([e * x[-1], 0.94, -0.02]); a_ = np.linspace(-2.45, 2.45, 17) ; S_.append(tube(np.stack([0 * a_ + c[0], c[1] + np.cos(a_) * .085, c[2] + np.sin(a_) * .066], 1), 0.012, 8, up=(1, 0, 0))); S_.append(tube([c + [0, -.066, -.052], c + [0, -.066, .052]], 0.034, 10, flat=.28, up=(0, 1, 0))); stir[e] = c + [0, -.055, 0]
 LW = [rigid(g) if i != n_s else bindw(g[0]) for i, g in enumerate(L)]; merge(S_, 'horse2_leather', (0.62, 0.5, 0.42), .4, np.concatenate([rigid(g) for g in S_])); print('stirrups', stir)
 # bridle: rings round the head, cheek straps, bit and reins
 hb = np.array([0, 2.038 - .0, 1.137]); ax = unit(np.array([0, -0.62, 0.78])); upv = np.cross(ax, [1, 0, 0]); upv *= np.sign(upv[1])
