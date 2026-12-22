@@ -50,7 +50,7 @@ jobs:
           docker-images: false
           swap-storage: false
 
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: Library
           key: Library-TLC-StandaloneLinux64-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
@@ -71,6 +71,14 @@ jobs:
           customParameters: -tlcOutput build/linux/TheLastCounty.x86_64
           versioning: None
           allowDirtyBuild: true
+
+      # saved right after the build, so a failing lab does not throw away the compiled shaders and imported assets
+      - name: Guardar a pasta Library
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: Library
+          key: Library-TLC-StandaloneLinux64-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
 
       - name: Executar com Mesa (software) e capturar telas
         run: |
