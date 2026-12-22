@@ -54,8 +54,8 @@ Shader "TheLastCounty/Glow"
                 half4 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor * i.col;
                 // thin haze drifting through the beam
                 float3 p = i.wp; float t = _Time.y;
-                float h = sin(p.x * 3.1 + t * 0.7 + sin(p.y * 4.3 - t * 0.5) * 1.3) * sin(p.z * 2.7 - t * 0.45 + sin(p.x * 2.1) * 1.1) + 0.5 * sin(p.y * 9.0 + p.x * 6.0 + t * 0.9) * sin(p.z * 7.3 + t * 0.6);
-                c.a *= saturate(1.0 + _Haze * h * 0.55);
+                float h = sin(p.x * 0.9 + t * 0.35 + sin(p.y * 1.3 - t * 0.25) * 1.1) * sin(p.z * 0.8 - t * 0.22 + sin(p.x * 0.6) * 1.1);
+                c.a *= saturate(1.0 + _Haze * h);
                 return c;
             }
             ENDHLSL

@@ -480,7 +480,7 @@ namespace TheLastCounty
 
         void Update()
         {
-            if (cam == null) cam = Camera.main;
+            if (cam == null || !cam.isActiveAndEnabled) cam = Camera.main;
             if (cam == null) return;
             Vector3 cp = cam.transform.position;
             GeometryUtility.CalculateFrustumPlanes(cam, planes);

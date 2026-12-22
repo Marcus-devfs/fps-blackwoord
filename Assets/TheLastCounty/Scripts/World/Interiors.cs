@@ -202,13 +202,80 @@ namespace TheLastCounty
             var k = new Kit("Decor", src.root, src.root.position, src.root.eulerAngles.y);
             var set = Sets[kind];
             float area = s.w * s.d;
-            int want = kind == Kind.Church ? 6 : kind == Kind.Empty ? 5 : Mathf.Clamp(Mathf.RoundToInt(area / 9f), 5, 18);
+            int want = kind == Kind.Church ? 6 : kind == Kind.Empty ? 5 : Mathf.Clamp(Mathf.RoundToInt(area / 5.5f), 6, 30);
             int start = rng.Range(0, 3), made = 0;
-            for (int i = 0; i < set.Length * 2 && made < want; i++)
+            for (int i = 0; i < set.Length * 3 && made < want; i++)
                 if (TryItem(k, s, set[(i + start) % set.Length], rng, kind)) { made++; Physics.SyncTransforms(); }
             if (kind != Kind.Empty && kind != Kind.Barn) DressTops(k, s, src, rng, kind);
             k.Finish(false);
+            Physics.SyncTransforms();
+            made += Islands(s, src, rng, kind);
             placed += made;
+        }
+
+        /// <summary>
+        /// Furniture in the middle of big rooms (a sitting group on its rug, more bar tables, shop gondolas): only where there is
+        /// free floor with a walkable strip all around, clear of the doors. Built before the navigation mesh, so people walk round it.
+        /// </summary>
+        static int Islands(BuildingSpec s, Kit src, Rng rng, Kind kind)
+        {
+            Vector2 size; int max;
+            switch (kind)
+            {
+                case Kind.House: size = new Vector2(2.7f, 2f); max = 2; break;
+                case Kind.Office: size = new Vector2(2.7f, 2f); max = 2; break;
+                case Kind.Bar: case Kind.Diner: size = new Vector2(1.1f, 2.4f); max = 5; break;
+                case Kind.Store: size = new Vector2(2.4f, 0.8f); max = 3; break;
+                case Kind.Motel: size = new Vector2(0.9f, 0.9f); max = 4; break;
+                case Kind.Garage: size = new Vector2(1.4f, 1.2f); max = 2; break;
+                default: return 0;
+            }
+            int made = 0;
+            for (int t = 0; t < 90 && made < max; t++)
+            {
+                float rot = kind == Kind.Store || kind == Kind.Bar || kind == Kind.Diner || kind == Kind.Motel ? 0f : rng.Range(0, 4) * 90f;
+                bool turn = Mathf.Abs(Mathf.Sin(rot * Mathf.Deg2Rad)) > 0.5f; float hx = (turn ? size.y : size.x) * 0.5f, hz = (turn ? size.x : size.y) * 0.5f, m = kind == Kind.Motel ? 0.55f : 0.95f;
+                float lx = s.w * 0.5f - hx - m - 0.15f, lz = s.d * 0.5f - hz - m - 0.15f; if (lx <= 0f || lz <= 0f) return made;
+                Vector3 c = new Vector3(rng.Range(-lx, lx), 0f, rng.Range(-lz, lz));
+                bool door = false;
+                void Doors(List<Opening> ops, Vector3 along, Vector3 wall) { foreach (var o in ops) if ((o.door || o.bottom < 0.05f) && Vector3.Distance(along * o.center + wall, c) < Mathf.Max(hx, hz) + 1.5f) door = true; }
+                Doors(s.front, Vector3.right, Vector3.back * s.d * 0.5f); Doors(s.back, Vector3.left, Vector3.forward * s.d * 0.5f); Doors(s.left, Vector3.back, Vector3.left * s.w * 0.5f); Doors(s.right, Vector3.forward, Vector3.right * s.w * 0.5f);
+                if (door || !Free(src.root, c + Vector3.up * 0.95f, new Vector3(hx + m, 0.8f, hz + m), Quaternion.identity)) continue;
+                var k = new Kit("Ilha", src.root, src.root.TransformPoint(c), src.root.eulerAngles.y + rot);
+                Island(k, kind, rng, s);
+                if (kind == Kind.Bar || kind == Kind.Diner) DressTops(k, s, k, rng, kind);
+                k.Finish(false);
+                IslandGuard.Attach(k.root.gameObject, new Vector3(size.x * 0.5f, 0.7f, size.y * 0.5f));
+                Physics.SyncTransforms(); made++;
+            }
+            return made;
+        }
+
+        static void Island(Kit k, Kind kind, Rng rng, BuildingSpec s)
+        {
+            switch (kind)
+            {
+                case Kind.House: case Kind.Office:
+                {
+                    Props.Rug(k, Vector3.zero, 0f, new Vector2(2.7f, 1.9f), rng.Chance(0.5f) ? WM.FabricRed : WM.Fabric);
+                    string seat = kind == Kind.Office && PH.Has("armchairmod") ? "armchairmod" : "greenchair";
+                    PH.Spawn(seat, k.root, new Vector3(-0.92f, 0.01f, rng.Range(-0.1f, 0.1f)), 90f + rng.Range(-12f, 12f), 1f, null, true);
+                    PH.Spawn(seat, k.root, new Vector3(0.92f, 0.01f, rng.Range(-0.1f, 0.1f)), 270f + rng.Range(-12f, 12f), 1f, null, true);
+                    if (PH.Has("sidetable"))
+                    {
+                        PH.Spawn("sidetable", k.root, new Vector3(0f, 0.01f, 0.15f), 0f, 1f, null, true);
+                        if (rng.Chance(0.5f)) PH.Spawn("vase", k.root, new Vector3(0f, 0.56f, 0.15f), 0f, 0.8f, null, false); else PH.Spawn("plant2", k.root, new Vector3(0f, 0.56f, 0.15f), 0f, 1.1f, null, false);
+                    }
+                    return;
+                }
+                case Kind.Bar: case Kind.Diner:
+                    Props.Table(k, Vector3.zero, 0f, 1f, 1f); Props.Chair(k, new Vector3(0f, 0f, -0.82f), 180f + rng.Range(-14f, 14f)); Props.Chair(k, new Vector3(0f, 0f, 0.82f), rng.Range(-14f, 14f)); return;
+                case Kind.Store: Props.Shelf(k, Vector3.zero, 0f, false, 2.4f, rng.Range(60, 90)); return;
+                case Kind.Motel:
+                    Props.Rug(k, Vector3.zero, 0f, new Vector2(1.3f, 0.9f), rng.Chance(0.5f) ? WM.FabricRed : WM.Fabric); PH.Spawn("greenchair", k.root, new Vector3(0f, 0.01f, 0f), rng.Range(150f, 210f), 1f, null, true); return;
+                case Kind.Garage:
+                    if (rng.Chance(0.5f) && PH.Has("toolcart")) PH.Spawn("toolcart", k.root, Vector3.zero, rng.Range(-20f, 20f), 1f, null, true); else Props.Crate(k, Vector3.zero, rng.Range(-15f, 15f), 0.8f); return;
+            }
         }
 
         static bool TryItem(Kit k, BuildingSpec s, Item it, Rng rng, Kind kind)
@@ -266,7 +333,7 @@ namespace TheLastCounty
                         Vector3 p0 = o + q * new Vector3(Mathf.Cos(a) * 0.47f, Mathf.Sin(a) * 0.23f, 0), p1 = o + q * new Vector3(Mathf.Cos(b) * 0.47f, Mathf.Sin(b) * 0.23f, 0);
                         k.mb.Box(m, (p0 + p1) * 0.5f, new Vector3(0.016f, 0.016f, Vector3.Distance(p0, p1) + 0.008f), Quaternion.LookRotation(p1 - p0, q * Vector3.forward));
                     }
-                    var t = Props.SignText(k.root, k.World(o), k.root.rotation * q * Quaternion.Euler(0, 180f, 0), rng.Pick(new[] { "HARLAN\nLAGER", "CERVEJA\nGELADA", "RIO ASH\nPILSEN" }), 0.7f, 0.34f, 40, m == WM.Neon ? new Color(1f, 0.6f, 0.3f) : new Color(1f, 0.3f, 0.3f), null, true);
+                    var t = Props.SignText(k.root, k.World(o), k.root.rotation * q * Quaternion.Euler(0, 180f, 0), rng.Pick(new[] { "HARLAN\nLAGER", "CERVEJA\nGELADA", "RIO ASH\nPILSEN" }), 0.96f, 0.5f, 17, m == WM.Neon ? new Color(1f, 0.6f, 0.3f) : new Color(1f, 0.3f, 0.3f), null, true);
                     return;
                 }
                 case "#side":
@@ -394,6 +461,30 @@ namespace TheLastCounty
         }
 
         static Vector3 TopPoint(Props.Top t, Quaternion q, float x, float z) { var v = t.p + q * new Vector3(x, 0, z); v.y = t.y; return v; }
+    }
+
+    /// <summary>People, mission objects and finds always win over added furniture: a group that shares its place with one is put away.</summary>
+    public class IslandGuard : MonoBehaviour
+    {
+        static readonly Collider[] hits = new Collider[24];
+        Vector3 half; float next; int checks;
+
+        public static void Attach(GameObject go, Vector3 half) { var g = go.AddComponent<IslandGuard>(); g.half = half; g.next = 1f + Mathf.Abs(go.transform.position.x % 1f); }
+
+        void Update()
+        {
+            if (Time.time < next) return; next = Time.time + 1.2f;
+            var p = PlayerController.I; if (p == null) return;
+            if ((p.transform.position - transform.position).sqrMagnitude > 70f * 70f) { checks = 0; return; }
+            if (checks > 8) return; checks++;      // people keep off it from then on: the navigation mesh goes round it
+            int n = Physics.OverlapBoxNonAlloc(transform.position + Vector3.up * 0.75f, half, hits, transform.rotation, ~0, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < n; i++)
+            {
+                var t = hits[i].transform; if (t.IsChildOf(transform) || t.IsChildOf(p.transform)) continue;
+                if (t.GetComponentInParent<NpcCharacter>() == null && t.GetComponentInParent<Interactable>() == null) continue;
+                Debug.Log("[Interiores] ilha recolhida em " + transform.position + " por " + hits[i].name); gameObject.SetActive(false); return;
+            }
+        }
     }
 
     /// <summary>Stops drawing what is inside a building when the camera is far from it (walls hide it anyway).</summary>

@@ -138,11 +138,11 @@ namespace TheLastCounty
                         float lz = nz == 1 ? 0f : Mathf.Lerp(-d * 0.25f, d * 0.25f, iz);
                         var lgo = new GameObject("RoomLight");
                         lgo.transform.SetParent(k.root, false);
-                        lgo.transform.localPosition = new Vector3(lx, h - 0.4f, lz);
+                        lgo.transform.localPosition = new Vector3(lx, h - 0.95f, lz);
                         var l = lgo.AddComponent<Light>();
                         l.type = LightType.Point;
-                        l.range = Mathf.Max(w / nx, d / nz) * 1.25f + 2f;
-                        l.intensity = s.lightIntensity * 3.4f * (nx * nz > 1 ? 0.8f : 1f);   // inverse-square falloff (URP)
+                        l.range = Mathf.Max(w / nx, d / nz) * 1.6f + 4f;
+                        l.intensity = Mathf.Max(1.9f, s.lightIntensity) * 4.6f * (nx * nz > 1 ? 0.85f : 1f);   // inverse-square falloff (URP)
                         l.color = s.lightColor;
                         l.shadows = LightShadows.None;
                         if (s.flicker) lgo.AddComponent<LightFlicker>();

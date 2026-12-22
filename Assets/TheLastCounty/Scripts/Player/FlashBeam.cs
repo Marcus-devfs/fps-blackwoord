@@ -11,7 +11,7 @@ namespace TheLastCounty
     [DefaultExecutionOrder(200)]
     public class FlashBeam : MonoBehaviour
     {
-        const int Seg = 14;
+        const int Seg = 30;
         PlayerController p; Mesh mesh; MeshRenderer mr; Material mat; Transform halo; MeshRenderer haloR; Material haloMat;
         readonly Vector3[] v = new Vector3[(Seg + 1) * 4]; readonly Color[] col = new Color[(Seg + 1) * 4];
         float amount;
@@ -26,15 +26,15 @@ namespace TheLastCounty
 
         void Build()
         {
-            // across: a bright thread in the middle and a soft skirt, nothing at the edges
+            // across: how much lit air the eye looks through — thickest in the middle, thinning to nothing at the rim of the cone
             const int N = 128; var t = new Texture2D(N, 2, TextureFormat.RGBA32, false, true) { wrapMode = TextureWrapMode.Clamp, name = "beam" };
             for (int x = 0; x < N; x++)
             {
-                float u = Mathf.Abs((x + 0.5f) / N * 2f - 1f), a = (0.45f * Mathf.Exp(-u * u / 0.03f) + 0.55f * Mathf.Exp(-u * u / 0.17f)) * (1f - Mathf.SmoothStep(0.7f, 1f, u));
+                float u = Mathf.Abs((x + 0.5f) / N * 2f - 1f), a = Mathf.Exp(-u * u / 0.2f) * Mathf.Pow(1f - u * u, 1.5f);
                 var c = new Color(1f, 1f, 1f, a); t.SetPixel(x, 0, c); t.SetPixel(x, 1, c);
             }
             t.Apply(false, true);
-            mat = Mats.Glow(t, Color.white); mat.SetFloat("_Haze", 0.35f); mat.renderQueue = 3010;
+            mat = Mats.Glow(t, Color.white); mat.SetFloat("_Haze", 0.12f); mat.renderQueue = 3010;
             mesh = new Mesh { name = "beam" }; mesh.MarkDynamic();
             var uv = new Vector2[v.Length]; var tri = new int[Seg * 12]; int k = 0;
             for (int i = 0; i <= Seg; i++) for (int s = 0; s < 2; s++) { int b = i * 4 + s * 2; uv[b] = new Vector2(0f, 0.5f); uv[b + 1] = new Vector2(1f, 0.5f); }
@@ -85,21 +85,25 @@ namespace TheLastCounty
             Vector3 b = p.FlashAim, d = b - a; float L = d.magnitude; if (L < 0.2f) { mr.enabled = false; L = 0.2f; }
             if (L > 55f) { b = a + d * (55f / L); L = 55f; }
             Length = L; d = (b - a) / L; Vector3 eye = p.cam.transform.position;
+            Vector3 side = Vector3.Cross(d, a + d * Mathf.Min(L * 0.5f, 3f) - eye); side = side.sqrMagnitude > 1e-6f ? side.normalized : p.cam.transform.right;
+            // a cone as wide as the lamp's own throw: it leaves the lens as narrow as the glass and opens to the pool of light
+            // around the crosshair. Two layers: the bright core and the soft skirt around it.
             for (int i = 0; i <= Seg; i++)
             {
-                float u = i / (float)Seg, s = L * u * u * (0.35f + 0.65f * u) , end = L > 54f ? 1f - Mathf.SmoothStep(0.55f, 1f, u) : 1f - 0.7f * Mathf.SmoothStep(0.85f, 1f, u);
-                Vector3 c = a + d * s, side = Vector3.Cross(d, c - eye); side = side.sqrMagnitude > 1e-9f ? side.normalized : p.cam.transform.right;
-                float fall = 1f / (1f + s * 0.11f);
+                float u = i / (float)Seg, s = L * u * u * (0.35f + 0.65f * u), end = L > 54f ? 1f - Mathf.SmoothStep(0.4f, 1f, u) : 1f - Mathf.SmoothStep(0.6f, 1f, u);
+                // the ribbon turns to the eye, but keeps one side for the whole beam: turned point by point it wavered like a crack
+                Vector3 c = a + d * s;
+                float open = s * Mathf.Lerp(1f, 0.55f, Mathf.Clamp01(s / 40f)), fall = 1f / (1f + s * 0.19f) * Mathf.Lerp(0.2f, 1f, Mathf.Clamp01(s / 0.14f));
                 for (int k = 0; k < 2; k++)
                 {
-                    float r = k == 0 ? 0.034f + s * 0.034f : 0.05f + s * 0.095f;
+                    float r = k == 0 ? 0.036f + open * 0.075f : 0.044f + open * 0.17f;
                     int j = i * 4 + k * 2; v[j] = c - side * r; v[j + 1] = c + side * r;
-                    var cc = new Color(1f, 0.94f, 0.82f, (k == 0 ? 0.34f : 0.12f) * amount * fall * end); col[j] = cc; col[j + 1] = cc;
+                    var cc = new Color(1f, 0.95f, 0.84f, (k == 0 ? 0.17f : 0.12f) * amount * fall * end); col[j] = cc; col[j + 1] = cc;
                 }
             }
             mesh.vertices = v; mesh.colors = col; mesh.RecalculateBounds();
-            halo.position = a; halo.rotation = Quaternion.LookRotation(a - eye); halo.localScale = Vector3.one * (PlayerView.Third ? 0.34f : 0.26f);
-            haloMat.SetColor("_BaseColor", new Color(1.6f, 1.45f, 1.2f, 0.75f * amount));
+            halo.position = a; halo.rotation = Quaternion.LookRotation(a - eye); halo.localScale = Vector3.one * (PlayerView.Third ? 0.3f : 0.2f);
+            haloMat.SetColor("_BaseColor", new Color(1.6f, 1.45f, 1.2f, 0.55f * amount));
         }
     }
 }

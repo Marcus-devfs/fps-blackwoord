@@ -281,7 +281,7 @@ namespace TheLastCounty
                 var s = Spec("Bar Cervo Negro", WorldMap.Bar, 180f, 16f, 12f, 3.8f, WM.SidingRed, WM.WallpaperRed, WM.FloorDark, WM.MetalRoof, RoofType.Flat);
                 s.front.Add(Opening.Door(-3f)); s.front.Add(Opening.Window(2f, 2.2f)); s.front.Add(Opening.Window(5.6f, 2.2f));
                 s.right.Add(Opening.Window(0f, 1.4f)); s.back.Add(Opening.Door(5f));
-                s.lightColor = new Color(1f, 0.72f, 0.45f); s.lightIntensity = 2.6f;
+                s.lightColor = new Color(1f, 0.76f, 0.5f); s.lightIntensity = 3.4f;
                 var k = BuildingBuilder.Build(s, parent, doors);
                 Props.Counter(k, new Vector3(-3f, 0, 3f), 0f, 7f, WM.WoodLight, WM.Wood);
                 for (int i = 0; i < 6; i++) Props.BarStool(k, new Vector3(-6f + i * 1.15f, 0, 2.2f));

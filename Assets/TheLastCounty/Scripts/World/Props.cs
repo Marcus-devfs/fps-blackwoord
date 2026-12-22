@@ -450,7 +450,7 @@ namespace TheLastCounty
                 rl.transform.SetParent(k.root, false);
                 rl.transform.localPosition = new Vector3(0, 3.3f * ls, 0);
                 var pl = rl.AddComponent<Light>();
-                pl.type = LightType.Point; pl.range = 24f; pl.intensity = 48f; pl.color = new Color(1f, 0.78f, 0.52f);
+                pl.type = LightType.Point; pl.range = 27f; pl.intensity = 82f; pl.color = new Color(1f, 0.78f, 0.52f);
                 pl.shadows = LightShadows.None;
                 if (broken) rl.AddComponent<LightFlicker>().strength = 0.9f;
                 NightLights.Add(pl); NightEmissives.Add(rb.GetComponent<Renderer>());
@@ -485,7 +485,7 @@ namespace TheLastCounty
             lgo.transform.localPosition = new Vector3(0, 5.95f, 1.68f);
             lgo.transform.localRotation = Quaternion.Euler(90, 0, 0);
             var l = lgo.AddComponent<Light>();
-            l.type = LightType.Spot; l.spotAngle = 140f; l.innerSpotAngle = 60f; l.range = 26f; l.intensity = 105f; l.color = new Color(1f, 0.77f, 0.5f);
+            l.type = LightType.Spot; l.spotAngle = 140f; l.innerSpotAngle = 60f; l.range = 30f; l.intensity = 270f; l.color = new Color(1f, 0.77f, 0.5f);
             l.shadows = LightShadows.None;
             if (broken) lgo.AddComponent<LightFlicker>().strength = 0.9f;
             NightLights.Add(l); NightEmissives.Add(bulb.GetComponent<Renderer>());

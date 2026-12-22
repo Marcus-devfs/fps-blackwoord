@@ -41,7 +41,8 @@ namespace TheLastCounty
             layers[LForest] = new TerrainLayer { diffuseTexture = ProceduralTextures.TerrainForest(13), tileSize = new Vector2(6, 6), smoothness = 0.05f };
             layers[LRock] = new TerrainLayer { diffuseTexture = ProceduralTextures.TerrainRock(14), tileSize = new Vector2(12, 12), smoothness = 0.15f };
             // Etapa 2: photographed CC0 ground (base colour + normal + mask); the procedural paint stays as the fallback
-            Real(layers[LGrass], "t_grass", 4.6f, 0.9f); Real(layers[LDirt], "t_dirt", 3.4f, 1.1f); Real(layers[LForest], "t_forest", 3.8f, 1f); Real(layers[LRock], "t_rock", 9f, 1.5f);
+            // (rock is only seen from afar, on the mountains: a wide tile, broken up below, keeps the pattern from showing)
+            Real(layers[LGrass], "t_grass", 7.5f, 0.8f); Real(layers[LDirt], "t_dirt", 5.2f, 1f); Real(layers[LForest], "t_forest", 5.6f, 0.9f); Real(layers[LRock], "t_rock", 31f, 1.6f);
             td.terrainLayers = layers;
             td.alphamapResolution = AlphaRes;
 
@@ -162,6 +163,13 @@ namespace TheLastCounty
             grass = Mathf.Max(0f, 1f - forest - dirt - rock);
             if (dirt > 0.5f) { forest *= 0.3f; }
             if (rock > 0.5f) { forest *= 0.2f; grass *= 0.2f; dirt *= 0.3f; }
+            // the mountains: bands of scree and dry grass on the gentler parts, so the rock never reads as one repeated picture
+            if (rock > 0.2f)
+            {
+                float a = Noise.Fbm(x * 0.021f + 40f, z * 0.021f, 4) * 0.5f + 0.5f, b = Noise.Fbm(x * 0.0075f, z * 0.0075f + 70f, 3) * 0.5f + 0.5f, soft = 1f - Ext.SmoothStep01(0.9f, 1.7f, slope);
+                dirt += rock * Ext.SmoothStep01(0.46f, 0.62f, a) * (0.35f + 0.45f * soft);
+                grass += rock * Ext.SmoothStep01(0.48f, 0.66f, b) * 0.7f * soft;
+            }
         }
 
         /// <summary>Returns the dominant surface at a world position (for footsteps/grass).</summary>

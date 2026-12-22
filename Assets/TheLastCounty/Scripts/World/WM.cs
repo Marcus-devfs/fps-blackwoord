@@ -130,8 +130,8 @@ namespace TheLastCounty
             P(ref Concrete, "concrete", "concrete", C(1f, 0.98f, 0.94f), 0.4f, 0.8f);
             P(ref ConcreteDark, "concrete_dark", "concrete_old", C(0.95f, 0.94f, 0.92f), 0.4f, 0.8f);
             P(ref Asphalt, "asphalt", "asphalt", C(1f, 1f, 1f), 0.22f, 0.7f);
-            P(ref Sidewalk, "sidewalk", "sidewalk", C(1f, 0.98f, 0.94f), 0.45f, 0.7f, 1f, Concrete);
-            P(ref Curb, "curb", "concrete", C(1.02f, 1f, 0.97f), 0.5f, 0.7f, 1f, Concrete);
+            P(ref Sidewalk, "sidewalk", "sidewalk", C(0.68f, 0.665f, 0.64f), 0.45f, 0.7f, 1f, Concrete);
+            P(ref Curb, "curb", "concrete", C(0.74f, 0.725f, 0.7f), 0.5f, 0.7f, 1f, Concrete);
             P(ref Shingles, "shingles", "shingles", C(0.62f, 0.61f, 0.6f), 0.5f);
             P(ref ShinglesRed, "shingles_red", "shingles", C(0.72f, 0.42f, 0.34f), 0.5f);
             P(ref ShinglesBrown, "shingles_brown", "shingles", C(0.7f, 0.56f, 0.45f), 0.5f, 1f, 1f, Shingles);
@@ -141,7 +141,7 @@ namespace TheLastCounty
             P(ref MetalRoofRed, "metal_roof_red", "metal_roof", C(0.6f, 0.26f, 0.2f), 0.6f, 0.8f, 1f, MetalRoof);
             P(ref RustMetal, "rust_metal", "metal_worn", C(1f, 0.86f, 0.76f), 0.6f, 0.8f);
             P(ref Floor, "floor", "floor", C(1f, 0.96f, 0.9f), 0.62f, 1f);
-            P(ref FloorDark, "floor_dark", "floor_dark", C(1.05f, 0.95f, 0.85f), 0.55f, 1f);
+            P(ref FloorDark, "floor_dark", "floor_dark", C(1.9f, 1.72f, 1.5f), 0.55f, 1f);
             P(ref FloorLight, "floor_light", "floor_light", C(1f, 0.97f, 0.92f), 0.5f, 1f, 1f, Floor);
             P(ref FloorWorn, "floor_worn", "floor_worn", C(1f, 0.95f, 0.88f), 0.6f, 1f, 1f, Floor);
             P(ref Plaster, "plaster", "plaster", C(0.98f, 0.94f, 0.85f), 0.45f, 0.7f, 0.6f);
@@ -150,7 +150,7 @@ namespace TheLastCounty
             P(ref PaintWhite, "paint_white", "plaster", C(1.05f, 1.04f, 1f), 0.45f, 0.8f, 0.4f);
             P(ref PaintBlue, "paint_blue", "plaster", C(0.74f, 0.85f, 0.95f), 0.45f, 0.8f, 0.4f);
             P(ref Wallpaper, "wallpaper", "wall_floral", C(1f, 0.98f, 0.93f), 1f, 0.7f);
-            P(ref WallpaperRed, "wallpaper_red", "wall_red", C(1f, 1f, 1f), 1f, 0.7f);
+            P(ref WallpaperRed, "wallpaper_red", "wall_red", C(1.4f, 1.3f, 1.2f), 1f, 0.7f);
             P(ref WallpaperGreen, "wallpaper_green", "wall_green", C(1f, 1f, 1f), 1f, 0.7f, 1f, Wallpaper);
             P(ref Vinyl, "vinyl", "tile_check", C(1.05f, 1.03f, 0.98f), 0.83f, 1f, 0.6f);
             P(ref VinylWarm, "vinyl_warm", "tile_beige", C(1.05f, 0.98f, 0.88f), 0.8f, 1f, 0.8f);
@@ -184,7 +184,7 @@ namespace TheLastCounty
             AwningBlue = Mats.Register("awning_blue", Mats.Lit(Color.white, Stripes(C(0.16f, 0.26f, 0.42f), C(0.92f, 0.89f, 0.8f)), 1.6f, 0.1f));
             // painted trim: a whisper of the plaster relief instead of a flat plastic white
             P(ref Trim, "trim", "plaster", C(1.08f, 1.06f, 1.01f), 1.3f, 1f, 0.35f);
-            Water = Mats.Register("water", Mats.WaterSurface(new Color(0.05f, 0.1f, 0.1f, 0.88f), 0.9f));
+            Water = Mats.Register("water", Mats.WaterSurface(new Color(0.035f, 0.075f, 0.075f, 0.9f), 0.86f));
         }
 
         static Texture2D Stripes(Color a, Color b)

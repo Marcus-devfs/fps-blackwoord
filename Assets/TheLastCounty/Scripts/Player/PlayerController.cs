@@ -66,9 +66,9 @@ namespace TheLastCounty
         float trauma; float hurtCooldown, healT, healAmount;
         float noiseTimer, indoorTimer;
         bool grounded, wasGrounded;
-        Light flashBounce;
+        Light flashBounce, flashSpill;
         /// <summary>Full power of the torch (a modern police light), reached when the beam runs far; near surfaces get less.</summary>
-        public const float FlashlightIntensity = 900f;
+        public const float FlashlightIntensity = 3200f, FlashSpillIntensity = 520f;
         /// <summary>The point in the world the beam ends at (under the crosshair) and its power 0..1 with flicker.</summary>
         public Vector3 FlashAim { get; private set; }
         public float FlashPower { get; private set; }
@@ -133,13 +133,21 @@ namespace TheLastCounty
             var fgo = new GameObject("Flashlight");
             fgo.transform.SetParent(go.transform, false);
             var fl = fgo.AddComponent<Light>();
-            fl.type = LightType.Spot; fl.range = 120f; fl.spotAngle = 74f; fl.innerSpotAngle = 66f;   // the cookie shapes the beam
+            // two lamps in one head, as a real torch: the reflector's tight throw to the crosshair, and the wide spill that lights
+            // the ground, the trees and the walls all around it (a cookie ate the spill: only the far hot spot was left)
+            fl.type = LightType.Spot; fl.range = 140f; fl.spotAngle = 42f; fl.innerSpotAngle = 5f;
             fl.intensity = 0f; fl.color = new Color(1f, 0.93f, 0.8f);
             fl.shadows = LightShadows.Soft; fl.shadowStrength = 0.85f;
             fl.shadowNearPlane = 0.3f;
-            fl.cookie = FlashCookie();
             fl.enabled = false;
             p.flashlight = fl;
+            var sgo = new GameObject("FlashSpill");
+            sgo.transform.SetParent(fgo.transform, false);
+            var sl = sgo.AddComponent<Light>();
+            sl.type = LightType.Spot; sl.range = 70f; sl.spotAngle = 112f; sl.innerSpotAngle = 20f;
+            sl.intensity = 0f; sl.color = new Color(1f, 0.92f, 0.79f);
+            sl.shadows = LightShadows.Hard; sl.shadowStrength = 0.8f; sl.shadowNearPlane = 0.3f; sl.enabled = false;
+            p.flashSpill = sl;
             // bounce: light reflected back from whatever the beam hits (keeps walls/hands from looking pasted on)
             var bgo = new GameObject("FlashBounce");
             bgo.transform.SetParent(go.transform, false);
@@ -352,7 +360,7 @@ namespace TheLastCounty
             // (in third person the camera is behind Harper: the lamp stays at his eyes, not at the camera)
             Vector3 eyeAt = PlayerView.Third && head != null ? head.position : cam.transform.position;
             Vector3 origin = eyeAt + cam.transform.right * 0.12f - cam.transform.up * 0.1f;
-            if (!flashlight.enabled) { t.position = origin + t.forward * 0.7f; FlashPower = 0f; if (flashBounce != null) flashBounce.enabled = false; return; }
+            if (!flashlight.enabled) { t.position = origin + t.forward * 0.7f; FlashPower = 0f; if (flashSpill != null) flashSpill.enabled = false; if (flashBounce != null) flashBounce.enabled = false; return; }
             // the beam ends exactly under the crosshair: aim from the lamp at the point the view rests on
             Vector3 vf = flashRot * Vector3.forward, from = cam.transform.position + vf * PlayerView.EyeOffset(cam.transform);
             float hitD = 60f; if (Physics.Raycast(from, vf, out var near, 60f, Layers.ShootMask, QueryTriggerInteraction.Ignore)) hitD = near.distance;
@@ -361,23 +369,24 @@ namespace TheLastCounty
             float ahead = Mathf.Clamp(hitD - 0.15f, 0.05f, 0.7f);
             if (Physics.Raycast(origin, dir, out var nose, 0.85f, Layers.ShootMask, QueryTriggerInteraction.Ignore)) ahead = Mathf.Clamp(nose.distance - 0.15f, 0.05f, 0.7f);
             t.position = origin + dir * ahead;
-            // how far the lit scene lies, on average: a post in the middle of the view does not dim a whole field
-            float avg = Mathf.Min(hitD, 25f) * 2f;
+            // The eye adapts, the lamp does not: at full power a wall at two metres would be a white disc. Each ray asks for the
+            // power that lights its surface well, given distance and slant (a road seen at a low angle needs far more than a wall).
+            float throwP = FlashNeed(from, flashRot * Vector3.forward, 1.7f, FlashlightIntensity) * 0.5f, spillP = 0f, least = FlashSpillIntensity;
+            for (int i = 0; i < 2; i++) throwP += 0.25f * FlashNeed(from, flashRot * Quaternion.Euler(0f, i == 0 ? -4f : 4f, 0f) * Vector3.forward, 1.7f, FlashlightIntensity);
             for (int i = 0; i < 4; i++)
             {
-                Vector3 rd = flashRot * Quaternion.Euler(i < 2 ? (i == 0 ? -4f : 7f) : 0f, i < 2 ? 0f : (i == 2 ? -11f : 11f), 0f) * Vector3.forward;
-                avg += Physics.Raycast(from, rd, out var h, 25f, Layers.ShootMask, QueryTriggerInteraction.Ignore) ? h.distance : 25f;
+                float need = FlashNeed(from, flashRot * Quaternion.Euler(i < 2 ? (i == 0 ? -6f : 12f) : 3f, i < 2 ? 0f : (i == 2 ? -17f : 17f), 0f) * Vector3.forward, 0.6f, FlashSpillIntensity);
+                spillP += need * 0.25f; least = Mathf.Min(least, need);
             }
-            avg /= 6f;
+            spillP = Mathf.Lerp(spillP, least, 0.55f);
             float flick = 1f;
             // flickers when creatures are near
             if (EnemyBase.NearestCreatureDistance(transform.position) < 18f && Random.value < 0.08f) flick = Random.Range(0.1f, 0.6f);
-            // light falls with the square of the distance: at full power a wall at two metres would be a white disc, so the
-            // power follows the scene (as the eye does): soft up close, the whole 900 from ~18 m
-            float want = Mathf.Min(FlashlightIntensity, 9f + 2.7f * avg * avg);
-            flashPowerI = Mathf.Lerp(flashPowerI, want, 1f - Mathf.Exp(-Time.deltaTime * 7f));
+            float follow = 1f - Mathf.Exp(-Time.deltaTime * 7f);
+            flashPowerI = Mathf.Lerp(flashPowerI, throwP, follow); flashSpillI = Mathf.Lerp(flashSpillI, spillP, follow);
             FlashPower = Mathf.Lerp(FlashPower, flick, 1f - Mathf.Exp(-Time.deltaTime * 22f));
             flashlight.intensity = flashPowerI * FlashPower;
+            if (flashSpill != null) { flashSpill.enabled = true; flashSpill.intensity = flashSpillI * FlashPower; }
             if (flashBounce != null)
             {
                 // light thrown back by whatever the beam hits; in the open, by the ground and grass a few steps ahead
@@ -389,34 +398,14 @@ namespace TheLastCounty
                 flashBounce.range = Mathf.Lerp(12f, 6f, k);
             }
         }
-        float flashPowerI = 60f;
+        float flashPowerI = 60f, flashSpillI = 40f;
 
-        static Texture2D flashCookie;
-        /// <summary>
-        /// A real torch's pattern instead of a flat disc: a warm hot spot, a faint brighter ring where the reflector
-        /// focuses, a wide dim spill and a soft rim, with a little unevenness (dust on the lens).
-        /// </summary>
-        static Texture2D FlashCookie()
+        /// <summary>Lamp power that gives <paramref name="light"/> on whatever the ray meets (inverse square, slanted surfaces need more).</summary>
+        static float FlashNeed(Vector3 from, Vector3 dir, float light, float max)
         {
-            if (flashCookie != null) return flashCookie;
-            const int N = 256;
-            // linear: read as sRGB, the wide spill came out four to eight times darker and only the far hot spot was left
-            var t = new Texture2D(N, N, TextureFormat.RGBA32, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "FlashCookie" };
-            var px = new Color32[N * N];
-            for (int y = 0; y < N; y++)
-                for (int x = 0; x < N; x++)
-                {
-                    float u = (x + 0.5f) / N * 2f - 1f, v = (y + 0.5f) / N * 2f - 1f, r = Mathf.Sqrt(u * u + v * v);
-                    float hot = Mathf.Exp(-r * r / 0.028f);
-                    float ring = 0.05f * Mathf.Exp(-(r - 0.3f) * (r - 0.3f) / 0.004f);
-                    float spill = 0.17f * (1f - Mathf.SmoothStep(0.2f, 0.98f, r));
-                    float dust = 1f + 0.05f * (Mathf.PerlinNoise(x * 0.045f, y * 0.045f) - 0.5f);
-                    float a = Mathf.Clamp01((0.8f * hot + ring + spill) * dust) * (1f - Mathf.SmoothStep(0.9f, 1f, r));
-                    byte b = (byte)(a * 255f);
-                    px[y * N + x] = new Color32(b, b, b, b);
-                }
-            t.SetPixels32(px); t.Apply(false, true);
-            return flashCookie = t;
+            if (!Physics.Raycast(from, dir, out var h, 60f, Layers.ShootMask, QueryTriggerInteraction.Ignore)) return max;
+            float d = Mathf.Max(0.5f, h.distance - 0.5f), cos = Mathf.Max(0.14f, -Vector3.Dot(h.normal, dir));
+            return Mathf.Min(max, light * d * d / cos + 1.5f);
         }
 
         void UseMedkit()

@@ -151,7 +151,7 @@ namespace TheLastCounty
             if (tWater == null || n == null) return Transparent(c, smooth);
             var m = new Material(tWater);
             SetColor(m, c);
-            m.SetTexture("_BumpMap", n); m.SetTextureScale("_BaseMap", new Vector2(0.11f, 0.11f)); m.SetFloat("_BumpScale", 0.55f);
+            m.SetTexture("_BumpMap", n); m.SetTextureScale("_BaseMap", new Vector2(0.06f, 0.06f)); m.SetFloat("_BumpScale", 0.13f);   // calm pond: stronger ripples turned the whole sheet into white foam
             m.EnableKeyword("_NORMALMAP");
             m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", 0f);
             return m;

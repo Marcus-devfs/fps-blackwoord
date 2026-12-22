@@ -160,7 +160,15 @@ namespace TheLastCounty
                         // Deck must face up. Quad's normal is Cross(d-a, b-a); (r0,l0,l1,r1) pointed that
                         // cross down, so the ribbon was backface-culled and the terrain paint showed through.
                         // (l0,r0,r1,l1) is Cross(forward, right) = +Y. Vertices stay on the same surface.
-                        mb.Quad(WM.Asphalt, l0, r0, r1, l1, new Vector2(r.width, d0), new Vector2(0, d0), new Vector2(0, d1), new Vector2(r.width, d1));
+                        // Four strips across: one flat quad let the ground come through where a flattened lot crowns the road.
+                        const int Strips = 4; Vector3 pl0 = l0, pl1 = l1;
+                        for (int q = 1; q <= Strips; q++)
+                        {
+                            float x = r.width * q / Strips, ux0 = r.width * (1f - (q - 1f) / Strips), ux1 = r.width - x;
+                            Vector3 n0 = GL(p0 + perp * (hw - x)), n1 = GL(p1 + perp * (hw - x));
+                            mb.Quad(WM.Asphalt, pl0, n0, n1, pl1, new Vector2(ux0, d0), new Vector2(ux1, d0), new Vector2(ux1, d1), new Vector2(ux0, d1));
+                            pl0 = n0; pl1 = n1;
+                        }
                         // edges (shoulder skirt so the ribbon never floats)
                         mb.Quad(WM.Asphalt, l0 + Vector3.down * 0.4f, l1 + Vector3.down * 0.4f, l1, l0, new Vector2(d0, 0), new Vector2(d1, 0), new Vector2(d1, 0.4f), new Vector2(d0, 0.4f));
                         mb.Quad(WM.Asphalt, r1 + Vector3.down * 0.4f, r0 + Vector3.down * 0.4f, r0, r1, new Vector2(d1, 0), new Vector2(d0, 0), new Vector2(d0, 0.4f), new Vector2(d1, 0.4f));

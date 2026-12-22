@@ -95,8 +95,8 @@ namespace TheLastCounty
             yield return Outside(dir, "22_motel", WorldMap.Motel, 17f, 0.4f, 0.8f);
             yield return Outside(dir, "23_posto", WorldMap.GasStation, 15f, -0.7f, 1.6f);
             yield return Shot(dir, "24_lago", G(WorldMap.Lake.x - 2f, WorldMap.Lake.y - 52f, 2.2f), new Vector3(WorldMap.Lake.x, WorldMap.LakeWaterLevel, WorldMap.Lake.y), 8f);
-            yield return Shot(dir, "25_floresta", G(-60f, 210f), G(-85f, 260f, 4f), 12f);
-            yield return Shot(dir, "26_estrada", G(330f, 8f), G(400f, 12f, 2f), 13f);
+            yield return Shot(dir, "25_floresta", G(-75f, 235f), G(-95f, 290f, 4f), 12f);
+            yield return Shot(dir, "26_estrada", G(300f, 21f), G(360f, 24f, 2f), 13f);
             var vale = new List<Vector2>(); foreach (var b in BuildingBuilder.Built) if (b.Key.pos.y < -450f && !b.Key.Abandoned) vale.Add(b.Key.pos);
             for (int i = 0; i < Mathf.Min(4, vale.Count); i++) yield return Outside(dir, "27_vale_" + i, vale[i * vale.Count / 4], 10f + i * 2f, i % 2 == 0 ? 0.6f : -0.6f);
 

@@ -163,7 +163,7 @@ LW = [rigid(g) if i != n_s else bindw(g[0]) for i, g in enumerate(L)]; merge(S_,
 hb = np.array([0, 2.038 - .0, 1.137]); ax = unit(np.array([0, -0.62, 0.78])); upv = np.cross(ax, [1, 0, 0]); upv *= np.sign(upv[1])
 def ring(t, tilt, width, rng_=(0, 360), n=32, off=0.007, cdn=0.0):
     a_ = ax * np.cos(tilt) + upv * np.sin(tilt); u_ = np.cross(a_, [1, 0, 0]); u_ *= np.sign(u_[1]); c = hb + ax * t + upv * cdn; th = np.radians(np.linspace(*rng_, n)); d = np.sin(th)[:, None] * np.array([1., 0, 0]) + np.cos(th)[:, None] * u_; rows = []
-    for s in (-.5, .5): o = c + a_ * s * width; rows.append(o + d * (cast(o, d) + off)[:, None])
+    for s in (-.5, .5): o = c + a_ * s * width; r_ = cast(o, d); md = np.median(r_[r_ > 0]); r_ = np.interp(np.arange(n), np.flatnonzero((r_ > 0) & (r_ < md * 1.7)), r_[(r_ > 0) & (r_ < md * 1.7)]); rows.append(o + d * (r_ + off)[:, None])   # rays that miss the head and meet the chest are bridged
     return orient(grid(np.array(rows), np.stack(np.meshgrid(np.linspace(0, 3, n), [0, .2]), -1)), lambda q_: q_ - c), rows
 R1, nose = ring(0.27, 0, 0.022); R2, crown = ring(-0.015, 1.15, 0.022, cdn=-.02); R3, brow = ring(0.075, 0.25, 0.02, (-88, 88), 20, cdn=0.0); L += [R1, R2, R3]; LW += [onhead(g) for g in (R1, R2, R3)]
 bits = {}
