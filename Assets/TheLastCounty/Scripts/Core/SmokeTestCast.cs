@@ -284,7 +284,57 @@ namespace TheLastCounty
                 }
             }
             if (hub != null) { hub.Equip(0); yield return Wait(0.3f); }
+            // crouched in third person: pistol at low ready, standing still, then crouch-walking (the squat on the walk cycle)
+            if (pb != null)
+            {
+                P.SetCrouch(true); yield return Wait(1.4f);
+                if (shots) Capture(F("37_harper_3p_agachado"));
+                var c4 = TempCam(pb.transform.position + pb.transform.right * 2.4f + pb.transform.forward * 0.6f + Vector3.up * 0.9f, pb.transform.position + Vector3.up * 0.7f);
+                c4.fieldOfView = 42f;
+                if (shots) Render(c4, F("38_harper_3p_agachado_lado"));
+                var an = PlayerView.I.Anim; an.speedOverride = 1.3f; yield return Wait(0.9f);
+                if (shots) Render(c4, F("39_harper_3p_agachado_andando"));
+                an.speedOverride = -1f; Destroy(c4.gameObject);
+                var hipB = pb.B("root"); var headB = pb.B("head");
+                Debug.Log("TLC_SMOKE cast harper crouch hip=" + (hipB != null ? (hipB.position.y - pb.transform.position.y).ToString("0.00") : "?") + " head=" + (headB != null ? (headB.position.y - pb.transform.position.y).ToString("0.00") : "?"));
+                P.SetCrouch(false); yield return Wait(0.8f);
+            }
             PlayerView.I?.Toggle();      // back to first person
+            // crouched in first person: nothing of the body in front of the eyes, the knees and boots when looking down
+            P.SetCrouch(true); yield return Wait(1.4f);
+            if (shots) Capture(F("40_harper_1p_agachado_frente"));
+            P.SetPitch(60f); yield return Wait(0.8f);
+            if (shots) Capture(F("41_harper_1p_agachado_olhando_baixo"));
+            P.SetPitch(0f); P.SetCrouch(false); yield return Wait(0.6f);
+            // the truck's three cameras
+            var truck = Vehicle.PlayerTruck;
+            if (truck != null && truck.CanEnter(P))
+            {
+                truck.Enter(P); yield return Wait(1.5f);
+                string[] camName = { "dentro", "distante", "proxima" };
+                foreach (int m in new[] { 1, 2, 0 })
+                {
+                    truck.SetCameraMode(m); yield return Wait(1.3f);
+                    if (shots) Capture(F("42_veiculo_camera_" + camName[m]));
+                }
+                Debug.Log("TLC_SMOKE cast vehicle cameras ok mode=" + truck.CameraMode);
+                truck.SetCameraMode(1); truck.Exit(); yield return Wait(0.8f);
+            }
+            else Debug.LogWarning("TLC_SMOKE cast: caminhonete indisponível para as câmeras");
+
+            // ---------------------------------------------------------------- 4b. every car of the county has the pack's look
+            {
+                int oldCars = 0, shelled = 0; var sb = new System.Text.StringBuilder();
+                foreach (var t in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                {
+                    if (t.name != "Car" && t.name != "Pickup" && t.name != "PoliceCar") continue;
+                    if (t.parent != null && t.parent.name == "ExternalCarTemplates") continue;
+                    if (t.Find("ExternalShell") != null) { shelled++; continue; }
+                    oldCars++; if (oldCars <= 12) sb.Append(" " + t.name + "@" + (t.parent != null ? t.parent.name : "-") + t.position.ToString("0"));
+                }
+                Debug.Log("TLC_SMOKE cast vehicles shelled=" + shelled + " old=" + oldCars + sb);
+                if (oldCars > 0) Debug.LogError("TLC_SMOKE cast: ainda há carros com o modelo antigo:" + sb);
+            }
 
             // ---------------------------------------------------------------- 5. the world's own people
             DayNight.I?.SetHour(10f);

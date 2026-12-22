@@ -35,7 +35,7 @@ wade          Adults/Male_Adult_04                   1024      -     -
 cody          Adults/Male_Adult_16                   1024      -     -
 # ---- capítulo 3 (Ashford e o vale)
 voss          Professions/Business_Male_03           1024      -     -
-mercer        Professions/Security_Male_01           1024      -     -
+mercer        Professions/Police_Male_07             1024      -     -
 ortega        Professions/Police_Male_06             1024      -     -
 okafor        Professions/Business_Female_01         1024      -     -
 ellen         Adults/Female_Adult_13                 1024      -     -
@@ -60,7 +60,7 @@ vale_grocer   Adults/Female_Adult_14                 1024      -     grey
 # ---- moradores e figurantes que repetem um rosto (outra roupa, outra cor)
 reed          Professions/Business_Male_06           1024      -     -
 doyle         Professions/Construction_Male_08       1024      -     drop=helmet
-brandt        Professions/Construction_Male_01       1024      -     drop=helmet+tools
+brandt        Professions/Construction_Male_01       1024      -     drop=helmet+tools+opacity,val=0.7
 sal           Professions/Business_Male_07           1024      -     hue=30,val=0.8
 paul          Adults/Male_Adult_16                   1024      -     hue=-30
 ash_butcher   Adults/Male_Adult_20                   1024      -     hue=40
@@ -75,8 +75,8 @@ ash_postman   Adults/Male_Adult_01                   1024      -     hue=40
 vale_clerk    Adults/Male_Adult_18                   1024      -     -
 vale_mechanic Professions/Construction_Male_02       1024      -     drop=helmet
 # ---- inimigos
-guard0        Adults/Male_Adult_18                   1024      -     hue=-40,val=0.75
-guard1        Professions/Delivery_Male_01           1024      -     hue=-40,val=0.8
+guard0        Professions/Security_Male_01           1024      -     val=0.8
+guard1        Professions/Police_Male_04             1024      -     cap=0.55:0.6:1:0.985:202226
 gunner        Adults/Male_Adult_20                   1024      -     hue=-40,val=0.8
 thug1         Adults/Male_Adult_04                   1024      -     hue=-40,val=0.8
 thug2         Adults/Male_Adult_02                   1024      -     hue=40,val=0.85

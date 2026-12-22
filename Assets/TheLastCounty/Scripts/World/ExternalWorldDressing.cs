@@ -14,6 +14,9 @@ namespace TheLastCounty
     /// the blocky parked cars in Blackwood, at the Petro 9 and in the Hale yard. The drivable
     /// truck is dressed separately. Remove the call in WorldBuilder.Build to take the dressing back out.
     /// </summary>
+    /// <summary>Which car of the pack a procedural car should become (model name part, paint file), when it matters to the story.</summary>
+    public class CarLook : MonoBehaviour { public string model; public string paint; }
+
     public static class ExternalWorldDressing
     {
         public const string RootName = "ExternalDressing";
@@ -176,8 +179,10 @@ namespace TheLastCounty
         }
 
         /// <summary>
-        /// Replaces the blocky parked cars in Blackwood, at the gas station and in the Hale yard.
-        /// Leaves the four cars already placed above, the drivable truck, Ashford, the forest truck and the Parrish car.
+        /// Replaces every blocky parked car of the county with a car of the pack: Blackwood, the gas stations, the farms,
+        /// Ashford, the valley, the roadside, the hideouts and the story cars (the Parrish station wagon becomes the pack's
+        /// wagon, painted white as the story says, see <see cref="CarLook"/>). Only the look changes: colliders, clues and
+        /// positions stay the procedural car's. The drivable truck is dressed separately.
         /// </summary>
         static void DressProcedural(Transform world, StringBuilder report)
         {
@@ -187,7 +192,7 @@ namespace TheLastCounty
             foreach (var t in world.GetComponentsInChildren<Transform>(true))
             {
                 if (t.name != "Car" && t.name != "Pickup" && t.name != "PoliceCar") continue;
-                if (!Under(t, "Town") && !Under(t, "GasStation") && !Under(t, "Farm")) continue;
+                if (Under(t, "ExternalCarTemplates")) continue;
                 if (Shell(t, templates, ref cars, report)) swapped++;
             }
             Gone(holder);
@@ -289,7 +294,8 @@ namespace TheLastCounty
         static bool Shell(Transform t, List<GameObject> templates, ref int cars, StringBuilder report)
         {
             if (t.Find("ExternalShell") != null) return false;
-            string want = t.name == "Pickup" ? "pickup" : t.name == "PoliceCar" ? "suv" : null;
+            var look = t.GetComponent<CarLook>();
+            string want = look != null && !string.IsNullOrEmpty(look.model) ? look.model : t.name == "Pickup" ? "pickup" : t.name == "PoliceCar" ? "suv" : null;
             GameObject src = null;
             if (want != null)
             {
@@ -316,7 +322,7 @@ namespace TheLastCounty
             shell.transform.localRotation = src.transform.rotation;   // the template's world turn, now relative to the car
             shell.transform.localPosition = Vector3.zero;
             shell.transform.localScale = src.transform.localScale;   // the template's front is +Z, the car's front too
-            Paint(shell, PaintFile(t.name == "PoliceCar" ? "suv" : src.name));
+            Paint(shell, look != null && !string.IsNullOrEmpty(look.paint) ? look.paint : PaintFile(t.name == "PoliceCar" ? "suv" : src.name));
             var b = BoundsOf(shell);
             if (Mathf.Max(b.size.x, b.size.y, b.size.z) < 1f || b.size.y > 4.2f || Mathf.Max(b.size.x, b.size.z) > 9f)
             {

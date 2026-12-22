@@ -52,6 +52,7 @@ namespace TheLastCounty
             {
                 var pc = Props.Car(parent, WorldMap.Ground(WorldMap.ParrishCar, 0f), 92.6f, WM.CarWhite, false, false, false);
                 Refs.parrishCar = pc.transform.position;   // seated on its tyres
+                var look = pc.AddComponent<CarLook>(); look.model = "wagon"; look.paint = "WagonWhite.png";   // "a perua branca"
                 var k = Props.Standalone("ParrishLuggage", parent, WorldMap.ParrishCar + new Vector2(-3.4f, 1.8f), 20f);
                 Props.Crate(k, new Vector3(0, 0, 0), 12f, 0.5f);
                 k.Finish();

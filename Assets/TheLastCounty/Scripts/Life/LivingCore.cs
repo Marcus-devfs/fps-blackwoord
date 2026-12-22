@@ -450,6 +450,18 @@ namespace TheLastCounty
                 else { Step(transform.position + to / d * Mathf.Min(d, speed * dt), to / d, dt); movingNow = true; }
             }
             if (engine != null) engine.volume = Mathf.MoveTowards(engine.volume, movingNow ? 0.55f : 0.12f, dt);
+            // stopped (on a shoulder, a lot, a verge): settle once on all four wheels
+            if (!movingNow && !seated) { seated = true; Seat(); }
+            if (movingNow) seated = false;
+        }
+
+        bool seated;
+        void Seat()
+        {
+            Props.CarSize(name, out float hl, out float ht);
+            float yaw = transform.eulerAngles.y;
+            Props.CarPose(transform.position, yaw, hl, ht, transform, out float y, out var rot);
+            transform.SetPositionAndRotation(new Vector3(transform.position.x, y, transform.position.z), rot);
         }
 
         void Step(Vector3 np, Vector3 dir, float dt)

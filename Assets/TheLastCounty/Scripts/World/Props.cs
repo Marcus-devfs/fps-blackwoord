@@ -532,6 +532,38 @@ namespace TheLastCounty
         /// slopes. The caller's offset from the terrain (pos.y - terrain) is kept (e.g. a wreck half sunk in mud);
         /// sinkFR lowers the front-right corner (a flat tyre).
         /// </summary>
+        /// <summary>
+        /// Where a car standing at <paramref name="at"/> rests: the real surface under each of its four wheels (terrain,
+        /// road ribbon or sidewalk colliders, by raycast; the car's own colliders ignored) gives its height, pitch and roll.
+        /// Used for cars moved after they were built (road events, living traffic stopping on a shoulder), which used to
+        /// take only the height under their centre and stood with one side over the grass of a sloping shoulder.
+        /// </summary>
+        public static void CarPose(Vector3 at, float yaw, float halfLen, float halfTrack, Transform self, out float y, out Quaternion rot)
+        {
+            float g0 = WorldMap.GroundHeight(at.x, at.z);
+            float r0 = WorldMap.RoadSurface(at.x, at.z);
+            float refY = !float.IsNaN(r0) && Mathf.Abs(r0 - g0) < 2f ? Mathf.Max(g0, r0) : g0;
+            var q = Quaternion.Euler(0f, yaw, 0f);
+            float H(float x, float z)
+            {
+                var p = at + q * new Vector3(x, 0f, z);
+                float g = WorldMap.GroundHeight(p.x, p.z);
+                return Ext.StandHeight(new Vector3(p.x, g, p.z), Mathf.Max(g, refY) + 0.25f, self);
+            }
+            float fl = H(-halfTrack, halfLen), fr = H(halfTrack, halfLen), rl = H(-halfTrack, -halfLen), rr = H(halfTrack, -halfLen);
+            float pitch = Mathf.Clamp(-Mathf.Atan2((fl + fr - rl - rr) * 0.5f, 2f * halfLen) * Mathf.Rad2Deg, -14f, 14f);
+            float roll = Mathf.Clamp(Mathf.Atan2((fr + rr - fl - rl) * 0.5f, 2f * halfTrack) * Mathf.Rad2Deg, -14f, 14f);
+            y = (fl + fr + rl + rr) * 0.25f;
+            rot = q * Quaternion.Euler(pitch, 0f, roll);
+        }
+
+        /// <summary>Axle half-distance and half-track of a procedural car by its object name (Car, Pickup, PoliceCar).</summary>
+        public static void CarSize(string name, out float halfLen, out float halfTrack)
+        {
+            bool pickup = name == "Pickup";
+            halfLen = pickup ? 1.61f : 1.48f; halfTrack = pickup ? 0.8f : 0.78f;
+        }
+
         static void SeatOnWheels(Transform root, Vector3 pos, float yRot, CarBody.Spec s, float sinkFR)
         {
             Physics.SyncTransforms();

@@ -6,6 +6,8 @@ ops (comma list, from rb_cast.txt), so one Rocketbox face can serve two minor ch
     grey      hair, brows and lashes (the _opacity texture) turned grey-white: an older version of the same person.
     hue=N     clothes turned N degrees round the colour wheel (skin, and greys/blacks/whites, are left alone).
     val=N     clothes made N times as bright (0.8 = darker).
+    cap=x0:y0:x1:y1:RRGGBB   a rectangle of the head texture (UV 0-1, top-left origin) recoloured, keeping its shading:
+              the red beret of Police_Male_04 turned into a plain dark cap for a private security guard.
 
 ash_guard (Police_Male_01): the foreign flag and police crest on the sleeves become a plain county-sheriff shoulder patch
     (khaki shield, gold border and star; no text, no real agency).
@@ -145,3 +147,18 @@ if 'hue' in OPS or 'val' in OPS:
         a = a * (1 - w[..., None]) + out * w[..., None]
         Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), 'RGB').save(p, quality=92, optimize=True, subsampling=0)
         print('costume %s: %s hue %+g val %g (%.0f%% of texels)' % (gid, part, dh, kv, 100 * cloth.mean()))
+
+if 'cap' in OPS:
+    x0, y0, x1, y1, col = OPS['cap'].split(':')
+    p = os.path.join(tex_dir, 'rb_%s_head_d.jpg' % gid)
+    im = Image.open(p).convert('RGB'); W, H = im.size
+    a = np.asarray(im).astype(np.float64) / 255.0
+    bx = (int(float(x0) * W), int(float(y0) * H), int(float(x1) * W), int(float(y1) * H))
+    reg = a[bx[1]:bx[3], bx[0]:bx[2]]
+    lum = reg @ np.array([0.3, 0.59, 0.11]); m = lum[lum > 0.03].mean() if (lum > 0.03).any() else 1.0
+    c = np.array([int(col[i:i + 2], 16) for i in (0, 2, 4)]) / 255.0
+    rec = np.clip(c[None, None, :] * (lum / m)[..., None], 0, 1)
+    keep = (lum <= 0.03)[..., None]                     # the black gutter between UV islands stays black
+    a[bx[1]:bx[3], bx[0]:bx[2]] = np.where(keep, reg, rec)
+    Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), 'RGB').save(p, quality=92, optimize=True, subsampling=0)
+    print('costume %s: cap recoloured #%s' % (gid, col))

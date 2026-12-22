@@ -111,6 +111,19 @@ jobs:
           gh release create $tag TheLastCounty-Linux-Screenshots.zip --title "Capturas de referência (Linux, renderização por software) - $tag" --notes "Commit ${GITHUB_SHA::7}" --prerelease --target "$GITHUB_SHA"
 
       # O laboratório do elenco também é um teste: reprova se algum corpo novo não carregou ou o jogo registrou erro.
+      # Miniaturas das capturas no próprio log (JPEG pequeno em base64, entre marcadores), para quem só consegue ler o log
+      # da execução e não baixar o artefato. Não altera o artefato nem o resultado.
+      - name: Miniaturas das capturas no log
+        if: always() && (inputs.cast || inputs.enemies || inputs.hands)
+        run: |
+          command -v convert >/dev/null || { echo "sem ImageMagick"; exit 0; }
+          for f in shots/*.png; do
+            [ -f "$f" ] || continue
+            n=$(basename "$f" .png)
+            convert "$f" -resize 760x760\> -quality 72 "/tmp/$n.jpg" 2>/dev/null || continue
+            echo "TLC_IMG_BEGIN $n"; base64 -w 0 "/tmp/$n.jpg"; echo; echo "TLC_IMG_END $n"
+          done
+
       - name: Resultado do laboratório do elenco
         if: always() && inputs.cast
         run: |

@@ -359,6 +359,18 @@ namespace TheLastCounty
             // always on the road surface: far cars (skip 10) used to keep the straight line between two loop points,
             // up to ~0.6 m above or into a hilly road (one height lookup every 10 frames is cheap)
             pos.y = WorldMap.RoadSurface(pos.x, pos.z) + 0.1f;
+            // near and (almost) stopped, e.g. pulled onto a shoulder or a lot: the four wheels on the real ground (terrain or
+            // asphalt by raycast), with roll. Off the asphalt the road-height function sits above a sloping verge, and the car
+            // used to hang over the grass with one side in the air.
+            if (skip == 1 && c.cur < 1.5f)
+            {
+                float hl = Mathf.Clamp(c.length * 0.31f, 1.3f, 4.5f), ht = c.truck ? 1.0f : 0.8f;
+                Props.CarPose(pos, c.yaw, hl, ht, c.go.transform, out float gy, out var grot);
+                pos.y = gy;
+                c.go.transform.position = pos;
+                c.go.transform.rotation = Quaternion.Slerp(c.go.transform.rotation, grot, dt * 4f);
+                return;
+            }
             c.go.transform.position = pos;
             float pitch = skip == 1 ? Pitch(pos, c.yaw, c.length) : 0f;
             c.go.transform.rotation = skip == 1 ? Quaternion.Slerp(c.go.transform.rotation, Quaternion.Euler(pitch, c.yaw, 0f), dt * 3f) : Quaternion.Euler(pitch, c.yaw, 0f);

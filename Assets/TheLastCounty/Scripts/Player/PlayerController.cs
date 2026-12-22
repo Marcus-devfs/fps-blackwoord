@@ -38,6 +38,8 @@ namespace TheLastCounty
         /// <summary>Living County 2.0: riding the horse (higher eye, faster, lighter on stamina). 0/1 on foot.</summary>
         public float MountLift; public float MountSpeed = 1f; public bool Mounted;
         public bool IsCrouching { get; private set; }
+        /// <summary>Tests and captures: crouch or stand up as the crouch key would.</summary>
+        public void SetCrouch(bool on) { if (!Mounted) IsCrouching = on; }
         public bool IsSprinting { get; private set; }
         public bool IsAiming => Weapons != null && Weapons.Current != null && Weapons.Current.Aiming;
         public bool IsIndoors { get; private set; }
@@ -230,6 +232,7 @@ namespace TheLastCounty
                 bobT += dt * hs * (IsSprinting ? 1.45f : 1.8f);
             }
             float bobAmt = cc.isGrounded ? Mathf.Clamp01(hs / walkSpeed) * (IsSprinting ? 0.055f : 0.03f) * (IsAiming ? 0.3f : 1f) : 0f;
+            if (PlayerView.Third) bobAmt *= 0.12f;   // the third-person camera follows the body; the head bob and roll are first-person only
             landDip = Mathf.MoveTowards(landDip, 0f, dt * 0.5f);
             Vector3 bob = new Vector3(Mathf.Cos(bobT) * bobAmt * 0.5f, Mathf.Abs(Mathf.Sin(bobT)) * bobAmt - landDip, 0f);
 
@@ -248,7 +251,9 @@ namespace TheLastCounty
             Vector3 shake = new Vector3(Noise.Perlin(Time.time * 25f, 1f) - 0.5f, Noise.Perlin(Time.time * 25f, 2f) - 0.5f, Noise.Perlin(Time.time * 25f, 3f) - 0.5f) * sh * 6f;
             camRig.localPosition = bob;
             camRig.localRotation = Quaternion.Euler(shake.x + bob.y * 20f, shake.y, shake.z + Mathf.Cos(bobT) * bobAmt * 15f);
-            float targetFov = (baseFov + (IsSprinting ? 6f : 0f) - (IsAiming ? 20f : 0f)) * (1f - ExtraZoom);
+            // third person: the camera already moves in over the shoulder when aiming, so the zoom is a light one
+            bool tp = PlayerView.Third && !InVehicle;
+            float targetFov = (baseFov + (IsSprinting ? (tp ? 4f : 6f) : 0f) - (IsAiming ? (tp ? 9f : 20f) : 0f)) * (1f - ExtraZoom * (tp ? 0.45f : 1f));
             cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, targetFov, dt * 10f);
 
             // ---------------- actions

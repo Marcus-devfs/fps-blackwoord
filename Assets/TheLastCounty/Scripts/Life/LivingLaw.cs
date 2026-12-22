@@ -58,7 +58,7 @@ namespace TheLastCounty
             NpcCharacter.Hurt -= OnNpcHurt; NpcCharacter.Hurt += OnNpcHurt;
             NpcCharacter.Threatened -= OnThreat; NpcCharacter.Threatened += OnThreat;
             policeCar = Props.Car(root, new Vector3(0f, -300f, -1250f), 0f, WM.Black, true, false, false, false);
-            if (policeCar != null) policeCar.SetActive(false);
+            if (policeCar != null) { try { ExternalWorldDressing.DressTraffic(policeCar.transform); } catch (System.Exception e) { Debug.LogWarning("[Lei] viatura: " + e.Message); } policeCar.SetActive(false); }
             SetupBreakIns();
             SetupFightRing();
         }
@@ -469,22 +469,41 @@ namespace TheLastCounty
             st = St.Driving; t = 150f;
             if (sirenClip == null) sirenClip = MakeSiren();
             siren = car.GetComponent<AudioSource>() ?? car.AddComponent<AudioSource>();
-            siren.clip = sirenClip; siren.loop = true; siren.spatialBlend = 1f; siren.maxDistance = 260f; siren.rolloffMode = AudioRolloffMode.Linear; siren.volume = 0.55f;
+            // a real siren is loud up close and falls off with distance (logarithmic), it is not a flat wall of sound over 260 m;
+            // it sounds only while the car is answering or chasing, and is switched off once the officers are on the scene (the lights stay)
+            siren.clip = sirenClip; siren.loop = true; siren.spatialBlend = 1f; siren.rolloffMode = AudioRolloffMode.Logarithmic;
+            siren.minDistance = 7f; siren.maxDistance = 220f; siren.dopplerLevel = 0.6f; siren.spread = 40f; siren.volume = 0f;
             if (forPlayer) siren.Play();
         }
 
+        const float SirenVolume = 0.2f;   // was 0.55 with a linear fall-off: far too loud
+
         static AudioClip MakeSiren()
         {
-            int rate = 22050, n = rate * 2;
-            var data = new float[n]; float ph = 0f;
+            // wail: a rounded tone (fundamental + soft odd harmonics, low-passed) instead of a raw square wave, which was harsh
+            int rate = 22050, n = rate * 4;
+            var data = new float[n]; float ph = 0f, lp = 0f;
             for (int i = 0; i < n; i++)
             {
                 float tt = i / (float)rate;
-                float f = 650f + 350f * (0.5f + 0.5f * Mathf.Sin(tt * Mathf.PI * 2f * 0.5f));
+                float f = 620f + 520f * (0.5f - 0.5f * Mathf.Cos(tt * Mathf.PI * 2f * 0.25f));
                 ph += f / rate;
-                data[i] = 0.35f * Mathf.Sign(Mathf.Sin(ph * Mathf.PI * 2f)) * 0.5f + 0.15f * Mathf.Sin(ph * Mathf.PI * 4f);
+                float w = ph * Mathf.PI * 2f;
+                float v = Mathf.Sin(w) + 0.22f * Mathf.Sin(3f * w) + 0.08f * Mathf.Sin(5f * w);
+                lp += (v - lp) * 0.35f;
+                data[i] = lp;
             }
-            return Synth.Clip("siren", data, rate);
+            return Synth.Clip("siren", data, rate, 0.6f);
+        }
+
+        void SirenTick(float dt)
+        {
+            if (siren == null) return;
+            bool on = st == St.Chase || ((st == St.Driving || st == St.Search) && forPlayer && LC.Flat(car.transform.position, LC.PPos) > 25f);
+            float target = on ? SirenVolume : 0f;
+            siren.volume = Mathf.MoveTowards(siren.volume, target, dt * (on ? 0.25f : 0.12f));
+            if (on && !siren.isPlaying) siren.Play();
+            else if (!on && siren.isPlaying && siren.volume <= 0.001f) siren.Stop();
         }
 
         public void Retarget(Vector3 at, bool player) { target = at; forPlayer |= player; if (player && siren != null && !siren.isPlaying) siren.Play(); if (st == St.Leaving || st == St.Search) { st = St.Search; t = 60f; foreach (var m in men) m?.WalkTo(at, null, true); } }
@@ -524,6 +543,7 @@ namespace TheLastCounty
         {
             var law = LawDirector.I; var p = LC.P;
             t -= dt; talkCool -= dt;
+            SirenTick(dt);
             bool sees = SeesPlayer();
             if (sees && law.Identified) law.Seen();
             switch (st)

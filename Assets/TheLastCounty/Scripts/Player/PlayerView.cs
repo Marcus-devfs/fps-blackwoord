@@ -28,7 +28,11 @@ namespace TheLastCounty
         readonly Dictionary<NpcGun, EnemyGunHold> holds = new Dictionary<NpcGun, EnemyGunHold>();
         EnemyGunHold hold; Transform aimPoint;
         float lastShot = -10f; bool wasReloading;
-        static readonly Vector3 Shoulder = new Vector3(0.42f, 0.18f, -2.35f), ShoulderAim = new Vector3(0.48f, 0.1f, -1.25f);
+        // over the right shoulder: a little further out and higher than before, closer and tighter when aiming,
+        // pulled back a touch when sprinting; lower when crouched (the pivot already drops with the eyes)
+        static readonly Vector3 Shoulder = new Vector3(0.5f, 0.16f, -2.6f), ShoulderAim = new Vector3(0.58f, 0.07f, -1.45f),
+                                ShoulderSprint = new Vector3(0.42f, 0.2f, -2.95f), ShoulderCrouch = new Vector3(0.52f, 0.22f, -2.2f);
+        Vector3 camOff; float bodyYaw; bool camInit;
         const int CamMask = ~((1 << Layers.Player) | (1 << Layers.Viewmodel) | (1 << 2));
 
         public static void Attach(PlayerController pc)
@@ -141,6 +145,52 @@ namespace TheLastCounty
         }
 
         bool lastVeh, lastMounted;
+
+        /// <summary>Third person: Harper turns toward where he walks (moving left, right or back turns the whole body, as in
+        /// open-world games) instead of sliding sideways with a forward walk. Aiming or just after a shot he faces the crosshair:
+        /// side steps turn the legs up to 45 degrees (the gun hold twists the torso back onto the target) and backing away
+        /// plays the walk backwards. First person and the saddle keep the body straight.</summary>
+        void FaceMovement(bool armed)
+        {
+            Vector3 v = p.Velocity; v.y = 0f;
+            Vector3 local = transform.InverseTransformDirection(v);
+            float sp = local.magnitude;
+            bool facing = hold != null && hold.aim || (armed && hold == null && p.IsAiming);
+            float want = 0f, sign = 1f;
+            if (Third && !p.Mounted && !p.InVehicle && sp > 0.6f)
+            {
+                float ang = Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg;
+                if (!facing) want = ang;
+                else if (Mathf.Abs(ang) > 115f) { sign = -1f; want = Mathf.Clamp(Mathf.DeltaAngle(180f, ang), -35f, 35f); }
+                else want = Mathf.Clamp(ang, -45f, 45f);
+            }
+            else if (Third && bodyYaw != 0f && sp <= 0.6f && !facing)
+                want = bodyYaw;   // stopped: stay facing where he was walking (turning in place only when he aims)
+            float rate = facing ? 720f : (sp > 3.5f ? 420f : 540f);
+            bodyYaw = Mathf.MoveTowardsAngle(bodyYaw, want, rate * Time.deltaTime);
+            if (Mathf.Abs(Mathf.DeltaAngle(bodyYaw, want)) > 1f) bodyYaw = Mathf.LerpAngle(bodyYaw, want, 1f - Mathf.Exp(-Time.deltaTime * 10f));
+            if (!Third || p.Mounted || p.InVehicle) bodyYaw = 0f;
+            body.transform.localRotation = Quaternion.Euler(0f, bodyYaw, 0f);
+            anim.locoSign = sign;
+        }
+        Transform fpHead; Vector3 fpOff;
+
+        /// <summary>First person: the headless body is kept behind and below the eyes, measured from where its neck really is
+        /// (the squat, the walk bob and the lean move it), so looking ahead never shows the chest or shoulders in front of the
+        /// camera, and looking down still shows the torso, knees and boots.</summary>
+        void FitFirstPersonBody()
+        {
+            if (fpHead == null) fpHead = fpBody.B("head");
+            if (fpHead == null || p.head == null) { fpBody.transform.localPosition = new Vector3(0f, 0f, p.IsCrouching ? -0.32f : -0.2f); return; }
+            Vector3 neck = transform.InverseTransformPoint(fpHead.position) - fpBody.transform.localPosition;   // neck relative to the body origin
+            float eye = p.head.localPosition.y;
+            float back = p.IsCrouching ? 0.3f : 0.22f;
+            Vector3 want = new Vector3(0f, Mathf.Min(0f, eye + 0.1f - neck.y), -back - neck.z);
+            want.y = Mathf.Max(want.y, -0.18f);
+            if (fpOff == Vector3.zero) fpOff = want;
+            fpOff = Vector3.Lerp(fpOff, want, 1f - Mathf.Exp(-Time.deltaTime * 14f));
+            fpBody.transform.localPosition = fpOff;
+        }
         void LateUpdate()
         {
             if (p == null) return;
@@ -148,7 +198,10 @@ namespace TheLastCounty
             if (p.InVehicle != lastVeh) { lastVeh = p.InVehicle; Apply(); }
             if (anim != null)
             {
-                anim.crouched = p.IsCrouching || p.Mounted;
+                // the saddle keeps the old kneel pose; crouching on foot is the squat built on the walk cycle
+                anim.crouched = p.Mounted;
+                anim.crouchWalk = p.IsCrouching && !p.Mounted;
+                anim.crouchDepth = 0.44f;
                 var w = p.Weapons != null ? p.Weapons.Current : null;
                 bool armed = w != null && !w.Holstered;
                 bool held = armed && Third && !p.InVehicle;
@@ -165,20 +218,23 @@ namespace TheLastCounty
                     wasReloading = rl;
                 }
                 body.transform.localPosition = new Vector3(0f, p.Mounted ? p.MountLift : 0f, p.Mounted ? -0.1f : 0f);
+                FaceMovement(armed);
                 if (fpAnim != null)
                 {
-                    fpAnim.crouched = anim.crouched; fpAnim.aiming = anim.aiming;
-                    // a little behind the eyes, so the chest is in front of the camera when looking down, never around it
-                    fpBody.transform.localPosition = new Vector3(0f, 0f, p.IsCrouching ? -0.32f : -0.2f);
+                    fpAnim.crouched = anim.crouched; fpAnim.aiming = anim.aiming; fpAnim.crouchWalk = anim.crouchWalk; fpAnim.crouchDepth = 0.48f;
+                    FitFirstPersonBody();
                     if (p.Mounted != lastMounted) { lastMounted = p.Mounted; Apply(); }
                 }
             }
-            if (!Third || p.InVehicle || p.cam == null) { dist = 0f; return; }
+            if (!Third || p.InVehicle || p.cam == null) { dist = 0f; camInit = false; return; }
             // over the shoulder, closer when aiming, pulled in by whatever stands behind
             bool aimNow = p.IsAiming;
-            Vector3 want = aimNow ? ShoulderAim : Shoulder;
+            Vector3 want = aimNow ? ShoulderAim : p.IsSprinting ? ShoulderSprint : p.IsCrouching ? ShoulderCrouch : Shoulder;
+            // the offset itself eases between states (it used to jump when aiming started or stopped)
+            if (!camInit) { camOff = want; camInit = true; }
+            camOff = Vector3.Lerp(camOff, want, 1f - Mathf.Exp(-Time.unscaledDeltaTime * (aimNow ? 12f : 6f)));
             var head = p.head;
-            Vector3 dir = head.TransformDirection(want);
+            Vector3 dir = head.TransformDirection(camOff);
             float len = dir.magnitude;
             float allowed = len;
             if (Physics.SphereCast(head.position, 0.22f, dir / len, out var hit, len, CamMask, QueryTriggerInteraction.Ignore))

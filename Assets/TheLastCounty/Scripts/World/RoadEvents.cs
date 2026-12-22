@@ -618,7 +618,15 @@ namespace TheLastCounty
             foreach (var c in pool) if (c != null && !c.activeSelf) { g = c; break; }
             if (g == null) return null;
             float y = WorldMap.GroundHeight(at.x, at.y) + sink;
-            g.transform.SetPositionAndRotation(new Vector3(at.x, y, at.y), Quaternion.Euler(0f, yaw, 0f));
+            var rot = Quaternion.Euler(0f, yaw, 0f);
+            if (g.name == "Car" || g.name == "Pickup" || g.name == "PoliceCar")
+            {
+                // on its four wheels: the shoulder slopes, and half the car may stand on the raised asphalt
+                Props.CarSize(g.name, out float hl, out float ht);
+                Props.CarPose(new Vector3(at.x, y, at.y), yaw, hl, ht, g.transform, out float cy, out rot);
+                y = cy + sink;
+            }
+            g.transform.SetPositionAndRotation(new Vector3(at.x, y, at.y), rot);
             g.SetActive(true);
             inst.borrowed.Add(g);
             return g;

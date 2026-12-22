@@ -133,7 +133,7 @@ namespace TheLastCounty
         void SpawnTire(Ev e)
         {
             var car = Props.Car(transform, WorldMap.Ground(e.pos + new Vector2(0f, -3.2f), 0f), 92f, WM.CarWhite);
-            if (car != null) e.objs.Add(car);
+            if (car != null) { ExternalWorldDressing.DressTraffic(car.transform); e.objs.Add(car); }
             var n = Npc(e, e.pos + new Vector2(2.6f, -0.5f), 200f, "Walt Simmons (vendedor)");
             n.baseMood = Mood.Sad; n.baseMoodAmount = 0.4f;
             n.SetLines(() => GameEvents.Has("ev_tire_done")

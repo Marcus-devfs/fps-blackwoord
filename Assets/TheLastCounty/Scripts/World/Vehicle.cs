@@ -36,6 +36,9 @@ namespace TheLastCounty
         Vector3 camLocalPos; Quaternion camLocalRot;
         float enterT, exitT = -10f, steer, throttleSm, rpm01, flipT, camYaw, camPitch, camIdleT, crashCd, startT;
         bool firstPerson, lightsOn, playerWantsLights;
+        // camera modes, V cycles: far chase (the default) -> close chase -> inside the cab -> far chase
+        int camMode = 1;   // 0 inside, 1 far, 2 close
+        float fpBlend, camDistSm = -1f, camHeightSm = -1f; int lastExtMode = 1;
         Vector3 camPos; bool camInit;
         bool flashWasOn;
 
@@ -232,6 +235,9 @@ namespace TheLastCounty
         // ------------------------------------------------------------------ enter / exit
 
         public bool CanEnter(PlayerController p) => driver == null && p != null && !p.IsDead;
+        /// <summary>Tests and captures: 0 inside the cab, 1 far chase, 2 close chase (V cycles them while driving).</summary>
+        public void SetCameraMode(int mode) { camMode = Mathf.Clamp(mode, 0, 2); firstPerson = camMode == 0; camYaw = 0f; camPitch = firstPerson ? 4f : camMode == 2 ? 7f : 12f; }
+        public int CameraMode => camMode;
 
         public void Enter(PlayerController p)
         {
@@ -243,7 +249,8 @@ namespace TheLastCounty
             p.cc.enabled = false;
             p.InVehicleRef = this;
             camLocalPos = p.cam.transform.localPosition; camLocalRot = p.cam.transform.localRotation;
-            camYaw = 0f; camPitch = 12f; camInit = false;
+            camYaw = 0f; camPitch = firstPerson ? 4f : camMode == 2 ? 7f : 12f; camInit = false;
+            fpBlend = firstPerson ? 1f : 0f; camDistSm = camHeightSm = -1f;
             enterT = Time.time; startT = 0.9f;
             SetKinematic(false); rb.WakeUp();
             AudioManager.At(SoundBank.I?.CarDoorOpen, transform.position, 0.7f, 0.05f, 2f, 30f);
@@ -446,8 +453,11 @@ namespace TheLastCounty
             else if (lightsOn != heads[0].enabled) SetLights(lightsOn);
             if (GameInput.MeleePressed)
             {
-                firstPerson = !firstPerson;
+                camMode = camMode == 1 ? 2 : camMode == 2 ? 0 : 1;
+                firstPerson = camMode == 0;
                 if (firstPerson) { camYaw = 0f; camPitch = 4f; }
+                else camPitch = camMode == 2 ? 7f : 12f;
+                UIManager.I?.Notify(camMode == 0 ? "Câmera: dentro do veículo (V alterna)" : camMode == 1 ? "Câmera: externa distante (V alterna)" : "Câmera: externa próxima (V alterna)");
             }
             if (GameInput.SleepPressed)
             {
@@ -573,22 +583,37 @@ namespace TheLastCounty
             camYaw += look.x; camPitch = Mathf.Clamp(camPitch - look.y, firstPerson ? -40f : -10f, firstPerson ? 40f : 45f);
             if (look.sqrMagnitude > 0.01f) camIdleT = 0f; else camIdleT += dt;
             var cam = p.cam.transform;
+            // 0..1 toward the cab view; eased so the change of mode is a short move (over the roof), not a cut
+            fpBlend = Mathf.MoveTowards(fpBlend, firstPerson ? 1f : 0f, dt / 0.35f);
+            float fb = Mathf.SmoothStep(0f, 1f, fpBlend);
+            Vector3 eye = transform.TransformPoint(new Vector3(-0.40f, 1.58f, 0.42f));
+            Quaternion eyeRot;
             if (firstPerson)
             {
                 camYaw = Mathf.Clamp(camYaw, -110f, 110f);
                 if (camIdleT > 2.5f) { camYaw = Mathf.Lerp(camYaw, 0f, dt * 2f); camPitch = Mathf.Lerp(camPitch, 4f, dt * 2f); }
-                Vector3 eye = transform.TransformPoint(new Vector3(-0.40f, 1.58f, 0.42f));
-                cam.SetPositionAndRotation(eye, transform.rotation * Quaternion.Euler(camPitch, camYaw, 0));
-                p.cam.fieldOfView = Mathf.Lerp(p.cam.fieldOfView, 72f, dt * 4f);
-                camInit = false;
             }
             else
             {
-                if (camIdleT > 2f) { camYaw = Mathf.LerpAngle(camYaw, 0f, dt * 1.5f); camPitch = Mathf.Lerp(camPitch, 12f, dt * 1.5f); }
+                float restPitch = camMode == 2 ? 7f : 12f;
+                if (camIdleT > 2f) { camYaw = Mathf.LerpAngle(camYaw, 0f, dt * 1.5f); camPitch = Mathf.Lerp(camPitch, restPitch, dt * 1.5f); }
+            }
+            eyeRot = transform.rotation * Quaternion.Euler(camPitch, camYaw, 0);
+            // chase cameras: far (as before) and close behind the tailgate, lower, the truck big in the frame and the road ahead
+            if (camMode != 0) lastExtMode = camMode;
+            bool close = lastExtMode == 2;   // in the cab the outside view kept for the blend is the last one used
+            float wantDist = close ? 4.5f + Mathf.Clamp01(SpeedKmh / 100f) * 0.9f : 7.2f + Mathf.Clamp01(SpeedKmh / 100f) * 1.5f;
+            float wantHeight = close ? 1.45f : 1.7f;
+            if (camDistSm < 0f) { camDistSm = wantDist; camHeightSm = wantHeight; }
+            camDistSm = Mathf.Lerp(camDistSm, wantDist, 1f - Mathf.Exp(-dt * 4f));
+            camHeightSm = Mathf.Lerp(camHeightSm, wantHeight, 1f - Mathf.Exp(-dt * 4f));
+            Vector3 extPos = camPos; Quaternion extRot = cam.rotation;
+            if (fb < 0.999f)
+            {
                 float flatYaw = transform.eulerAngles.y + camYaw;
-                Quaternion orbit = Quaternion.Euler(camPitch, flatYaw, 0);
-                Vector3 pivot = transform.position + Vector3.up * 1.7f;
-                float dist = 7.2f + Mathf.Clamp01(SpeedKmh / 100f) * 1.5f;
+                Quaternion orbit = Quaternion.Euler(firstPerson ? 12f : camPitch, flatYaw, 0);
+                Vector3 pivot = transform.position + Vector3.up * camHeightSm;
+                float dist = camDistSm;
                 Vector3 want = pivot - orbit * Vector3.forward * dist;
                 Vector3 dirC = (want - pivot).normalized; float best = dist;
                 foreach (var h in Physics.SphereCastAll(pivot, 0.3f, dirC, dist, Layers.ShootMask, QueryTriggerInteraction.Ignore))
@@ -596,9 +621,20 @@ namespace TheLastCounty
                 if (best < dist) want = pivot + dirC * Mathf.Max(1.5f, best - 0.2f);
                 camPos = camInit ? Vector3.Lerp(camPos, want, 1f - Mathf.Exp(-dt * 10f)) : want;
                 camInit = true;
-                cam.SetPositionAndRotation(camPos, Quaternion.LookRotation(pivot + transform.forward * 1.5f - camPos));
-                p.cam.fieldOfView = Mathf.Lerp(p.cam.fieldOfView, 64f + Mathf.Clamp01(SpeedKmh / 110f) * 8f, dt * 3f);
+                extPos = camPos;
+                extRot = Quaternion.LookRotation(pivot + transform.forward * (close ? 3f : 1.5f) - camPos);
             }
+            else camInit = false;
+            if (fb <= 0.001f) cam.SetPositionAndRotation(extPos, extRot);
+            else if (fb >= 0.999f) cam.SetPositionAndRotation(eye, eyeRot);
+            else
+            {
+                // over the roof between the two, never through the cab
+                Vector3 pos = Vector3.Lerp(extPos, eye, fb) + transform.up * Mathf.Sin(fb * Mathf.PI) * 1.1f;
+                cam.SetPositionAndRotation(pos, Quaternion.Slerp(extRot, eyeRot, fb));
+            }
+            float extFov = (close ? 66f : 64f) + Mathf.Clamp01(SpeedKmh / 110f) * (close ? 10f : 8f);
+            p.cam.fieldOfView = Mathf.Lerp(p.cam.fieldOfView, Mathf.Lerp(extFov, 72f, fb), dt * 4f);
 
             float idleV = 0.55f * (1f - Mathf.Clamp01(Mathf.Abs(throttleSm)) * 0.6f), loadV = 0.15f + Mathf.Abs(throttleSm) * 0.6f;
             if (EngineDead) { idleV = 0f; loadV = 0f; }

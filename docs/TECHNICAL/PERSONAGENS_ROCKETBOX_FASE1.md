@@ -150,7 +150,7 @@ O usuário aprovou a Fase 1 ("pode implementar em todos"). Todos os **75 persona
 | `wade` | `Male_Adult_04` |  |
 | `cody` | `Male_Adult_16` |  |
 | `voss` | `Business_Male_03` |  |
-| `mercer` | `Security_Male_01` |  |
+| `mercer` | `Police_Male_07` |  |
 | `ortega` | `Police_Male_06` |  |
 | `okafor` | `Business_Female_01` |  |
 | `ellen` | `Female_Adult_13` |  |
@@ -174,7 +174,7 @@ O usuário aprovou a Fase 1 ("pode implementar em todos"). Todos os **75 persona
 | `vale_grocer` | `Female_Adult_14` | grey |
 | `reed` | `Business_Male_06` |  |
 | `doyle` | `Construction_Male_08` | drop=helmet |
-| `brandt` | `Construction_Male_01` | drop=helmet+tools |
+| `brandt` | `Construction_Male_01` | drop=helmet+tools+opacity,val=0.7 |
 | `sal` | `Business_Male_07` | hue=30,val=0.8 |
 | `paul` | `Male_Adult_16` | hue=-30 |
 | `ash_butcher` | `Male_Adult_20` | hue=40 |
@@ -188,8 +188,8 @@ O usuário aprovou a Fase 1 ("pode implementar em todos"). Todos os **75 persona
 | `ash_postman` | `Male_Adult_01` | hue=40 |
 | `vale_clerk` | `Male_Adult_18` |  |
 | `vale_mechanic` | `Construction_Male_02` | drop=helmet |
-| `guard0` | `Male_Adult_18` | hue=-40,val=0.75 |
-| `guard1` | `Delivery_Male_01` | hue=-40,val=0.8 |
+| `guard0` | `Security_Male_01` | val=0.8 |
+| `guard1` | `Police_Male_04` | cap=0.55:0.6:1:0.985:202226 |
 | `gunner` | `Male_Adult_20` | hue=-40,val=0.8 |
 | `thug1` | `Male_Adult_04` | hue=-40,val=0.8 |
 | `thug2` | `Male_Adult_02` | hue=40,val=0.85 |

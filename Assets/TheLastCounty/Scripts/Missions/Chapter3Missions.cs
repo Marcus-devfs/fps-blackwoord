@@ -1055,7 +1055,7 @@ namespace TheLastCounty
             if (chaseCar != null) Destroy(chaseCar);
             chaseCar = Props.Car(transform, WorldMap.Ground(ChasePath[0], 0f), 90f, WM.Black, false, false, false, false);
             chaseIdx = 1;
-            if (chaseCar != null) foreach (var c in chaseCar.GetComponentsInChildren<Collider>()) c.enabled = false;
+            if (chaseCar != null) { ExternalWorldDressing.DressTraffic(chaseCar.transform); foreach (var c in chaseCar.GetComponentsInChildren<Collider>()) c.enabled = false; }
         }
 
         void ChaseUpdate()

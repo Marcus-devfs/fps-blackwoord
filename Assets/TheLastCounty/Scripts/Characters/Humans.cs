@@ -445,13 +445,22 @@ namespace TheLastCounty
         public float speedOverride = -1f;
         public float stepInPlace;                        // >0: feet step (walk blend) while turning on the spot
         public bool talking, aiming, crouched, scared;
+        /// <summary>Harper's crouch: a low squat built on the live idle/walk cycle (hips lowered, feet kept where the cycle puts them
+        /// by leg IK, knees forward, back leaning in), so crouch-walking keeps real steps. <see cref="crouched"/> is the static kneel.</summary>
+        public bool crouchWalk;
+        /// <summary>How deep the crouch squat is, as a share of the hip height.</summary>
+        public float crouchDepth = 0.4f;
+        /// <summary>-1 plays the walk/run cycle backwards (backing away while aiming); eased, so the feet never snap.</summary>
+        public float locoSign = 1f;
+        float locoS = 1f;
         public Transform lookTarget; public float lookWeight;
         public float leanForward;                        // extra spine bend (creatures)
         public float headTwitch;                         // 0..1 erratic head motion (possessed)
 
         HumanClip idle, walk, run, talk, aim, attack, die, kneel, scaredClip;
         float tIdle, tWalk, tRun, tTalk, tAim, tKneel, tScared, attackT = -1f, attackLen = 1f, dieT = -1f;
-        float wTalk, wAim, wKneel, wScared, wAttack, wDie;
+        float wTalk, wAim, wKneel, wScared, wAttack, wDie, wCrouch;
+        int thighLI = -1, shinLI = -1, footLI = -1, thighRI = -1, shinRI = -1, footRI = -1, spineLowI = -1;
         float speed; Vector3 lastPos; bool hasLast;
         float hurtT; Vector3 hurtAxis = Vector3.right;
         Quaternion[] pose, tmp; Vector3 rootOff;
@@ -512,6 +521,8 @@ namespace TheLastCounty
             if (browLI >= n || browRI >= n) browLI = browRI = -1;
             blinkClock = UnityEngine.Random.Range(0.5f, 4f);
             jawI = body.Index("jaw"); headI = body.Index("head"); neckI = body.Index("neck01"); spineI = sp; chestI = body.Index("spine01");
+            thighLI = body.Index("upperleg01.L"); shinLI = body.Index("lowerleg01.L"); footLI = body.Index("foot.L");
+            thighRI = body.Index("upperleg01.R"); shinRI = body.Index("lowerleg01.R"); footRI = body.Index("foot.R"); spineLowI = body.Index("spine05");
             tIdle = UnityEngine.Random.value * 10f; tTalk = UnityEngine.Random.value * 10f; tWalk = UnityEngine.Random.value;
             if (body.def.shapes != null && body.def.shapes.Length > 0 && body.smr != null) blend = new BlendFace(body);
             else { var fd = new FaceDriver(body); if (fd.Valid) face = fd; }
@@ -591,7 +602,8 @@ namespace TheLastCounty
             {
                 float nw = tWalk / walk.Length;
                 float rate = Mathf.Lerp(rateW / walk.Length, rateR / run.Length, wRun);
-                nw += dt * rate;
+                locoS = Mathf.MoveTowards(locoS, locoSign < 0f ? -1f : 1f, dt * 4f);
+                nw += dt * rate * locoS;
                 tWalk = nw * walk.Length; tRun = nw * run.Length;
             }
 
@@ -600,6 +612,7 @@ namespace TheLastCounty
             wTalk = Mathf.Lerp(wTalk, talking && speed < 0.3f ? 1f : 0f, k);
             wAim = Mathf.Lerp(wAim, aiming ? 1f : 0f, 1f - Mathf.Exp(-dt * 10f));
             wKneel = Mathf.Lerp(wKneel, crouched ? 1f : 0f, k);
+            wCrouch = Mathf.Lerp(wCrouch, crouchWalk && !crouched ? 1f : 0f, 1f - Mathf.Exp(-dt * 7f));
             wScared = Mathf.Lerp(wScared, scared && !crouched ? 1f : 0f, k);
             wAttack = Mathf.Lerp(wAttack, attackT > 0f ? 1f : 0f, 1f - Mathf.Exp(-dt * 14f));
             if (dieT >= 0f) { dieT += dt; wDie = Mathf.Clamp01(dieT / 0.15f); }
@@ -703,6 +716,14 @@ namespace TheLastCounty
                 face.lipLevel = LipActive ? lipLevel : -1f; face.lipShape = lipShape;
                 face.Evaluate(pose, dt, talking || LipActive, dieT >= 0f);
             }
+            // crouch: the back leans into the squat (more when moving), the neck takes it back so the eyes stay on the horizon
+            if (wCrouch > 0.001f && dieT < 0f)
+            {
+                float lean = (9f + 6f * wWalk) * wCrouch;
+                if (spineLowI >= 0) pose[spineLowI] = Quaternion.Euler(lean * 0.6f, 0, 0) * pose[spineLowI];
+                if (spineI >= 0) pose[spineI] = Quaternion.Euler(lean * 0.5f, 0, 0) * pose[spineI];
+                if (neckI >= 0) pose[neckI] = Quaternion.Euler(-lean * 0.8f, 0, 0) * pose[neckI];
+            }
             // apply
             var bones = body.bones;
             for (int i = 0; i < n; i++) bones[i].localRotation = pose[i];
@@ -713,6 +734,7 @@ namespace TheLastCounty
                 bones[browRI].localPosition = body.restPos[browRI] + lift;
             }
             bones[rootI].localPosition = body.restPos[rootI] + ro * body.hipHeight;
+            if (wCrouch > 0.001f && dieT < 0f && thighLI >= 0 && shinLI >= 0 && footLI >= 0 && thighRI >= 0 && shinRI >= 0 && footRI >= 0) Crouch(bones);
 
             // look-at on neck + head (after the pose so it is relative to the animated body)
             if (lookTarget != null && lookWeight > 0.01f && headI >= 0 && dieT < 0f)
@@ -770,6 +792,42 @@ namespace TheLastCounty
                 // blendshape faces open the mouth with the visemes and JawOpen; the jaw bone only follows a little
                 bones[jawI].localRotation = blend != null ? Quaternion.Euler(open * 0.3f, 0, 0) : Quaternion.Euler(open, 0, 0) * (face != null ? face.jawExtra : Quaternion.identity);
             }
+        }
+
+        /// <summary>Lowers the hips and bends both legs (two-bone IK) so each foot stays where the idle/walk cycle put it:
+        /// knees pointing forward and a little out, feet flat as the clip had them.</summary>
+        void Crouch(Transform[] bones)
+        {
+            float sc = Mathf.Abs(transform.lossyScale.y);
+            float drop = crouchDepth * body.hipHeight * sc * wCrouch;
+            Transform fl = bones[footLI], fr = bones[footRI];
+            Vector3 tl = fl.position, tr = fr.position;
+            Quaternion ql = fl.rotation, qr = fr.rotation;
+            // a slightly wider stance and the feet a touch behind the hips: weight over the balls of the feet
+            Vector3 side = transform.right * (0.035f * sc * wCrouch), back = -transform.forward * (0.05f * sc * wCrouch);
+            tl += -side + back; tr += side + back;
+            bones[rootI].position += Vector3.down * drop + transform.forward * (0.06f * sc * wCrouch);
+            Leg(bones[thighLI], bones[shinLI], fl, tl, transform.forward - transform.right * 0.25f);
+            Leg(bones[thighRI], bones[shinRI], fr, tr, transform.forward + transform.right * 0.25f);
+            fl.rotation = ql; fr.rotation = qr;
+        }
+
+        static void Leg(Transform thigh, Transform shin, Transform foot, Vector3 target, Vector3 pole)
+        {
+            Vector3 s = thigh.position, kp = shin.position;
+            float a = (kp - s).magnitude, b = (foot.position - kp).magnitude;
+            if (a < 1e-4f || b < 1e-4f) return;
+            Vector3 toT = target - s;
+            float d = Mathf.Clamp(toT.magnitude, Mathf.Abs(a - b) + 0.01f, a + b - 0.003f);
+            Vector3 dir = toT.normalized;
+            float x = (a * a - b * b + d * d) / (2f * d);
+            float h = Mathf.Sqrt(Mathf.Max(0f, a * a - x * x));
+            Vector3 pn = Vector3.ProjectOnPlane(pole, dir);
+            if (pn.sqrMagnitude < 1e-5f) return;
+            Vector3 knee = s + dir * x + pn.normalized * h;
+            thigh.rotation = Quaternion.FromToRotation(shin.position - s, knee - s) * thigh.rotation;
+            Vector3 reach = s + dir * d;
+            shin.rotation = Quaternion.FromToRotation(foot.position - shin.position, reach - shin.position) * shin.rotation;
         }
 
         void Sample(HumanClip c, float t, Quaternion[] dst, ref Vector3 rootOff, float w, bool[] mask, bool overwrite)
