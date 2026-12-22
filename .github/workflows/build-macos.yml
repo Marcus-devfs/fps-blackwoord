@@ -111,6 +111,32 @@ jobs:
           path: TheLastCounty-unsigned.tar.gz
           retention-days: 7
 
+      # Plano B: os runners macOS às vezes não têm vaga e a etapa seguinte nem começa. Aqui o app já sai assinado (ad-hoc)
+      # e compactado no próprio Ubuntu, com rcodesign (MPL 2.0), sem passar pelo teste automático no Mac.
+      - name: Assinar no Linux (ad-hoc) e compactar
+        id: linuxsign
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/rc.tgz "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-x86_64-unknown-linux-musl.tar.gz"
+          echo "dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002  /tmp/rc.tgz" | sha256sum -c -
+          mkdir -p /tmp/rc && tar -xzf /tmp/rc.tgz -C /tmp/rc --strip-components=1
+          mkdir -p signed && tar -xzf TheLastCounty-unsigned.tar.gz -C signed
+          chmod +x "signed/$APP_NAME/Contents/MacOS/"*
+          file "signed/$APP_NAME/Contents/MacOS/"* | tee /tmp/arch.txt; grep -q arm64 /tmp/arch.txt
+          /tmp/rc/rcodesign sign "signed/$APP_NAME" 2>&1 | tail -5
+          test -f "signed/$APP_NAME/Contents/_CodeSignature/CodeResources"
+          (cd signed && zip -qry "../$ZIP_NAME" "$APP_NAME")
+          ls -la "$ZIP_NAME"; sha256sum "$ZIP_NAME"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.linuxsign.outcome == 'success'
+        with:
+          name: TheLastCounty-Mac-ARM64-assinado-no-linux
+          path: ${{ env.ZIP_NAME }}
+          retention-days: 30
+          compression-level: 0
+
   package:
     name: Assinar, testar e compactar (macOS Apple Silicon)
     needs: build
