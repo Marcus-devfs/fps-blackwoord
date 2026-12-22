@@ -150,7 +150,7 @@ namespace TheLastCounty
             P(ref PaintWhite, "paint_white", "plaster", C(1.05f, 1.04f, 1f), 0.45f, 0.8f, 0.4f);
             P(ref PaintBlue, "paint_blue", "plaster", C(0.74f, 0.85f, 0.95f), 0.45f, 0.8f, 0.4f);
             P(ref Wallpaper, "wallpaper", "wall_floral", C(1f, 0.98f, 0.93f), 1f, 0.7f);
-            P(ref WallpaperRed, "wallpaper_red", "wall_red", C(1.4f, 1.3f, 1.2f), 1f, 0.7f);
+            P(ref WallpaperRed, "wallpaper_red", "wall_red", C(1.08f, 1.12f, 1.1f), 1f, 0.7f);
             P(ref WallpaperGreen, "wallpaper_green", "wall_green", C(1f, 1f, 1f), 1f, 0.7f, 1f, Wallpaper);
             P(ref Vinyl, "vinyl", "tile_check", C(1.05f, 1.03f, 0.98f), 0.83f, 1f, 0.6f);
             P(ref VinylWarm, "vinyl_warm", "tile_beige", C(1.05f, 0.98f, 0.88f), 0.8f, 1f, 0.8f);

@@ -68,7 +68,7 @@ namespace TheLastCounty
         bool grounded, wasGrounded;
         Light flashBounce, flashSpill;
         /// <summary>Full power of the torch (a modern police light), reached when the beam runs far; near surfaces get less.</summary>
-        public const float FlashlightIntensity = 3200f, FlashSpillIntensity = 520f;
+        public const float FlashlightIntensity = 5200f, FlashSpillIntensity = 520f;
         /// <summary>The point in the world the beam ends at (under the crosshair) and its power 0..1 with flicker.</summary>
         public Vector3 FlashAim { get; private set; }
         public float FlashPower { get; private set; }
@@ -135,7 +135,7 @@ namespace TheLastCounty
             var fl = fgo.AddComponent<Light>();
             // two lamps in one head, as a real torch: the reflector's tight throw to the crosshair, and the wide spill that lights
             // the ground, the trees and the walls all around it (a cookie ate the spill: only the far hot spot was left)
-            fl.type = LightType.Spot; fl.range = 140f; fl.spotAngle = 42f; fl.innerSpotAngle = 5f;
+            fl.type = LightType.Spot; fl.range = 140f; fl.spotAngle = 38f; fl.innerSpotAngle = 5f;
             fl.intensity = 0f; fl.color = new Color(1f, 0.93f, 0.8f);
             fl.shadows = LightShadows.Soft; fl.shadowStrength = 0.85f;
             fl.shadowNearPlane = 0.3f;
@@ -371,8 +371,8 @@ namespace TheLastCounty
             t.position = origin + dir * ahead;
             // The eye adapts, the lamp does not: at full power a wall at two metres would be a white disc. Each ray asks for the
             // power that lights its surface well, given distance and slant (a road seen at a low angle needs far more than a wall).
-            float throwP = FlashNeed(from, flashRot * Vector3.forward, 1.7f, FlashlightIntensity) * 0.5f, spillP = 0f, least = FlashSpillIntensity;
-            for (int i = 0; i < 2; i++) throwP += 0.25f * FlashNeed(from, flashRot * Quaternion.Euler(0f, i == 0 ? -4f : 4f, 0f) * Vector3.forward, 1.7f, FlashlightIntensity);
+            float throwP = FlashNeed(from, flashRot * Vector3.forward, 1.35f, FlashlightIntensity) * 0.5f, spillP = 0f, least = FlashSpillIntensity;
+            for (int i = 0; i < 2; i++) throwP += 0.25f * FlashNeed(from, flashRot * Quaternion.Euler(0f, i == 0 ? -4f : 4f, 0f) * Vector3.forward, 1.35f, FlashlightIntensity);
             for (int i = 0; i < 4; i++)
             {
                 float need = FlashNeed(from, flashRot * Quaternion.Euler(i < 2 ? (i == 0 ? -6f : 12f) : 3f, i < 2 ? 0f : (i == 2 ? -17f : 17f), 0f) * Vector3.forward, 0.6f, FlashSpillIntensity);

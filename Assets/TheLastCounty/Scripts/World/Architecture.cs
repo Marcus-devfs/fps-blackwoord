@@ -130,12 +130,13 @@ namespace TheLastCounty
                 int count = s.lightCount > 0 ? s.lightCount : Mathf.Clamp(Mathf.RoundToInt(w * d / 45f), 1, 4);
                 int nx = count >= 2 && w >= d ? 2 : 1, nz = Mathf.Max(1, Mathf.CeilToInt(count / (float)nx));
                 if (count >= 2 && d > w) { nz = 2; nx = Mathf.Max(1, Mathf.CeilToInt(count / 2f)); }
+                if (s.name != null && s.name.StartsWith("Quartos")) { nx = count; nz = 1; }   // one lamp per motel room, not inside the partitions
                 Material bulbMat = s.fluorescent ? Mats.Emissive(new Color(0.95f, 0.95f, 0.92f), s.lightColor * 2.2f) : Mats.Emissive(Color.white, s.lightColor * 2.6f);
                 for (int ix = 0; ix < nx; ix++)
                     for (int iz = 0; iz < nz; iz++)
                     {
-                        float lx = nx == 1 ? 0f : Mathf.Lerp(-w * 0.25f, w * 0.25f, ix);
-                        float lz = nz == 1 ? 0f : Mathf.Lerp(-d * 0.25f, d * 0.25f, iz);
+                        float lx = w * ((ix + 0.5f) / nx - 0.5f);
+                        float lz = d * ((iz + 0.5f) / nz - 0.5f);
                         var lgo = new GameObject("RoomLight");
                         lgo.transform.SetParent(k.root, false);
                         lgo.transform.localPosition = new Vector3(lx, h - 0.95f, lz);

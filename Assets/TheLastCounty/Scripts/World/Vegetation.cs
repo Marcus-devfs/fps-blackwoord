@@ -458,10 +458,11 @@ namespace TheLastCounty
             {
                 float x = (key.x + rng.Value) * GrassCell, z = (key.y + rng.Value) * GrassCell;
                 var p = new Vector2(x, z);
-                if (WorldMap.NearestRoad(p, out _) < 0.6f) continue;
+                float roadD = WorldMap.NearestRoad(p, out _); if (roadD < 0.6f) continue;
                 // lawns: around buildings the grass is short and only grows where the ground itself is bare terrain
                 bool lawn = Blocked(x, z);
-                if (lawn && (!Physics.Raycast(WorldMap.Ground(p) + Vector3.up * 2.5f, Vector3.down, out var under, 5f, ~0, QueryTriggerInteraction.Ignore) || !(under.collider is TerrainCollider))) continue;
+                if ((lawn || roadD < 6f) && (   // (sidewalks too: no grass through the slabs)
+                    !Physics.Raycast(WorldMap.Ground(p) + Vector3.up * 2.5f, Vector3.down, out var under, 5f, ~0, QueryTriggerInteraction.Ignore) || !(under.collider is TerrainCollider))) continue;
                 if (Vector2.Distance(p, WorldMap.Lake) < 40f) continue;
                 if (WorldMap.DistanceToRiver(p, out _) < 10f) continue;
                 float y = WorldMap.GroundHeight(x, z);

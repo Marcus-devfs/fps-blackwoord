@@ -285,10 +285,10 @@ namespace TheLastCounty
                 if (shots) Capture(F("50_lanterna_" + s.n + "_apagada"));
                 P.ToggleFlashlight(); yield return Wait(1.2f);
                 if (FlashBeam.Length <= 0.5f) Debug.LogError("TLC_SMOKE world: lanterna sem feixe em " + s.n); else Debug.Log("TLC_SMOKE world lanterna " + s.n + " feixe=" + FlashBeam.Length.ToString("F1") + " intensidade=" + P.flashlight.intensity.ToString("F0"));
-                if (shots) Capture(F("51_lanterna_" + s.n));
+                for (int i = 0; i < 12; i++) yield return null; FlashBeam.Refresh(); if (shots) Capture(F("51_lanterna_" + s.n));
             }
-            P.Weapons?.Equip(0); yield return Wait(1.6f); if (shots) Capture(F("52_lanterna_pistola")); P.Weapons?.HolsterNow(); yield return Wait(0.3f);
-            if (!PlayerView.Third) PlayerView.I.Toggle(); yield return Wait(1.4f); if (shots) Capture(F("53_lanterna_terceira_pessoa"));
+            P.Weapons?.Equip(0); yield return Wait(1.6f); for (int i = 0; i < 12; i++) yield return null; FlashBeam.Refresh(); if (shots) Capture(F("52_lanterna_pistola")); P.Weapons?.HolsterNow(); yield return Wait(0.3f);
+            if (!PlayerView.Third) PlayerView.I.Toggle(); yield return Wait(1.4f); for (int i = 0; i < 12; i++) yield return null; FlashBeam.Refresh(); if (shots) Capture(F("53_lanterna_terceira_pessoa"));
             if (PlayerView.Third != third) PlayerView.I.Toggle(); if (P.FlashlightOn) P.ToggleFlashlight(); P.SetPitch(0f); yield return Wait(0.3f);
         }
     }

@@ -14,14 +14,16 @@ namespace TheLastCounty
         const int Seg = 30;
         PlayerController p; Mesh mesh; MeshRenderer mr; Material mat; Transform halo; MeshRenderer haloR; Material haloMat;
         readonly Vector3[] v = new Vector3[(Seg + 1) * 4]; readonly Color[] col = new Color[(Seg + 1) * 4];
-        float amount;
+        float amount; static FlashBeam I;
+        /// <summary>Lab: redraws the beam from where the lamp is now (photographs are taken between Update and LateUpdate).</summary>
+        public static void Refresh() { if (I != null) I.LateUpdate(); }
         /// <summary>Lab: length of the beam drawn in the last frame (0 = none).</summary>
         public static float Length { get; private set; }
 
         public static void Attach(PlayerController pc)
         {
             var go = new GameObject("FlashBeam"); go.transform.SetParent(pc.transform.parent, false);
-            var b = go.AddComponent<FlashBeam>(); b.p = pc; b.Build();
+            var b = go.AddComponent<FlashBeam>(); b.p = pc; b.Build(); I = b;
         }
 
         void Build()
@@ -98,7 +100,7 @@ namespace TheLastCounty
                 {
                     float r = k == 0 ? 0.036f + open * 0.075f : 0.044f + open * 0.17f;
                     int j = i * 4 + k * 2; v[j] = c - side * r; v[j + 1] = c + side * r;
-                    var cc = new Color(1f, 0.95f, 0.84f, (k == 0 ? 0.17f : 0.12f) * amount * fall * end); col[j] = cc; col[j + 1] = cc;
+                    var cc = new Color(1f, 0.95f, 0.84f, (k == 0 ? 0.3f : 0.2f) * amount * fall * end); col[j] = cc; col[j + 1] = cc;
                 }
             }
             mesh.vertices = v; mesh.colors = col; mesh.RecalculateBounds();
