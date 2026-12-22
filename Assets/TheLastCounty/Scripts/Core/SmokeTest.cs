@@ -76,6 +76,7 @@ namespace TheLastCounty
             AudioCheck();
             CastCheck();
             if (CastLabMode) { yield return CastLab(shots); Finish("complete"); yield break; }
+            if (WorldLabMode) { yield return WorldLab(shots); Finish("complete"); yield break; }
             if (HandsLabMode) { yield return HandsLab(shots); Finish("complete"); yield break; }
             if (EnemyLabMode) { yield return EnemyLab(shots); Finish("complete"); yield break; }
             if (!string.IsNullOrEmpty(shots)) yield return Tour(shots);

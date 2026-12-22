@@ -85,6 +85,16 @@ namespace TheLastCounty
             return l;
         }
 
+        /// <summary>Meshes of a TLCM container outside the PH set (e.g. World/Trees/oak_a), by part name. Null when missing.</summary>
+        public static Dictionary<string, Mesh> ReadContainer(string resource)
+        {
+            var ta = Resources.Load<TextAsset>(resource); if (ta == null) return null;
+            var l = new Loaded { def = new AssetDef { name = ta.name } };
+            try { Parse(ta.bytes, l); } catch (Exception e) { Debug.LogError("[PH] " + resource + ": " + e.Message); return null; }
+            finally { Resources.UnloadAsset(ta); }
+            return l.meshes;
+        }
+
         static void Parse(byte[] bytes, Loaded l)
         {
             using (var br = new BinaryReader(new MemoryStream(bytes)))

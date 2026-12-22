@@ -10,11 +10,11 @@ namespace TheLastCounty
     /// </summary>
     public static class Mats
     {
-        static Material tLit, tLitNormal, tEmissive, tCutout, tTransparent, tUnlit, tPartAdd, tPartAlpha, tSkybox, tTerrain;
+        static Material tPbr, tPbrCut, tWater, tLit, tLitNormal, tEmissive, tCutout, tTransparent, tUnlit, tPartAdd, tPartAlpha, tSkybox, tTerrain;
         static bool loaded;
         static readonly Dictionary<string, Material> named = new Dictionary<string, Material>();
 
-        public static void Reset() { named.Clear(); loaded = false; }
+        public static void Reset() { named.Clear(); worldTex.Clear(); loaded = false; }
 
         static void Load()
         {
@@ -30,6 +30,9 @@ namespace TheLastCounty
             tPartAlpha = Resources.Load<Material>("Generated/Mat_ParticleAlpha");
             tSkybox = Resources.Load<Material>("Generated/Mat_Skybox");
             tTerrain = Resources.Load<Material>("Generated/Mat_Terrain");
+            tPbr = Resources.Load<Material>("Generated/Mat_PBR");
+            tPbrCut = Resources.Load<Material>("Generated/Mat_PBRCutout");
+            tWater = Resources.Load<Material>("Generated/Mat_Water");
 
             Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             if (tLit == null) tLit = new Material(lit);
@@ -76,6 +79,81 @@ namespace TheLastCounty
             if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", smooth);
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metal);
             m.enableInstancing = true;
+            return m;
+        }
+
+        // ------------------------------------------------------------------ world texture set (Etapa 2)
+
+        static readonly Dictionary<string, Texture2D> worldTex = new Dictionary<string, Texture2D>();
+        static Texture2D flatMask;
+
+        /// <summary>Texture of the world set (Resources/World/Tex), e.g. WorldTex("brick", 'd'). Null when missing.</summary>
+        public static Texture2D WorldTex(string key, char map)
+        {
+            string id = "World/Tex/w_" + key + "_" + map;
+            if (!worldTex.TryGetValue(id, out var t)) { t = Resources.Load<Texture2D>(id); worldTex[id] = t; }
+            return t;
+        }
+
+        /// <summary>
+        /// PBR material from the world set: base colour x tint, normal and mask (R metal, G occlusion, A smoothness).
+        /// tile = repeats per metre; smooth scales the mask's smoothness. Returns null when the texture is missing,
+        /// so callers can keep the old procedural material.
+        /// </summary>
+        public static Material Pbr(string key, Color tint, float tile, float smooth = 1f, float bump = 1f)
+        {
+            Load();
+            var d = WorldTex(key, 'd');
+            if (d == null) return null;
+            var m = new Material(tPbr != null ? tPbr : tLitNormal);
+            SetColor(m, tint);
+            SetTex(m, d, tile);
+            if (m.HasProperty("_BumpMap"))
+            {
+                var n = WorldTex(key, 'n');
+                m.SetTexture("_BumpMap", n != null ? n : Texture2D.normalTexture);
+                m.SetFloat("_BumpScale", bump);
+                m.EnableKeyword("_NORMALMAP");
+            }
+            if (tPbr != null)
+            {
+                var k = WorldTex(key, 'm');
+                if (k == null)
+                {
+                    if (flatMask == null)
+                    {
+                        flatMask = new Texture2D(2, 2, TextureFormat.RGBA32, false, true) { name = "flat_mask" };
+                        var px = new Color(0f, 1f, 0f, 0.25f); flatMask.SetPixels(new[] { px, px, px, px }); flatMask.Apply(false, true);
+                    }
+                    k = flatMask;
+                }
+                m.SetTexture("_MetallicGlossMap", k); m.SetTexture("_OcclusionMap", k);
+                m.SetFloat("_OcclusionStrength", 1f); m.SetFloat("_Metallic", 0f); m.SetFloat("_Smoothness", smooth);
+                m.EnableKeyword("_METALLICSPECGLOSSMAP"); m.EnableKeyword("_OCCLUSIONMAP");
+            }
+            else if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.15f * smooth);
+            m.enableInstancing = true;
+            return m;
+        }
+
+        /// <summary>Alpha-tested foliage / decal with the PBR keyword set (smoothness kept low, two-sided).</summary>
+        public static Material PbrCutout(Texture2D tex, Color tint, float cutoff = 0.4f)
+        {
+            var m = Cutout(tex, tint, cutoff, 0.12f);
+            return m;
+        }
+
+        /// <summary>Transparent surface with a scrolling ripple normal map (lake, river, creeks, ponds).</summary>
+        public static Material WaterSurface(Color c, float smooth)
+        {
+            Load();
+            var n = WorldTex("water", 'n');
+            if (tWater == null || n == null) return Transparent(c, smooth);
+            var m = new Material(tWater);
+            SetColor(m, c);
+            m.SetTexture("_BumpMap", n); m.SetTextureScale("_BaseMap", new Vector2(0.11f, 0.11f)); m.SetFloat("_BumpScale", 0.55f);
+            m.EnableKeyword("_NORMALMAP");
+            m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", 0f);
             return m;
         }
 

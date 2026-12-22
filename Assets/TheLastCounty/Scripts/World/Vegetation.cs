@@ -36,11 +36,20 @@ namespace TheLastCounty
         const float GrassCell = 16f, GrassDist = 70f;
 
         public readonly List<Rect> NoVegetation = new List<Rect>();
+        /// <summary>Every building raised so far (yards, hedges and shade trees are laid out around them).</summary>
+        public readonly List<BuildingSpec> Buildings = new List<BuildingSpec>();
+        public void RegisterBuilding(BuildingSpec s) { Buildings.Add(s); }
 
         // meshes/materials
-        Mesh[] pineMeshes, firMeshes, oakMeshes, deadMesh, bushMesh, rockMeshes, fernMeshes; Mesh grassMesh, fernMesh, cornMesh;
+        Mesh[] flowers; Mesh[] pineMeshes, firMeshes, oakMeshes, deadMesh, bushMesh, rockMeshes, fernMeshes; Mesh grassMesh, fernMesh, cornMesh;
         Material bark, pine, leaves, leavesAutumn, rockMat, grassMat, fernMat, cornMat, deadBark, needles;
         float rockScale = 1f;
+        // broadleaf trees generated offline (Tools/vegetation/make_trees.py): three levels of detail, shared leaf atlas
+        class Broad { public Mesh[] lod = new Mesh[3]; }
+        Broad[] broad; Material[] leafGreen, leafLight, leafAutumn;
+        static readonly string[] BroadNames = { "oak_a", "oak_b", "maple_a", "maple_b", "birch_a", "young_a" };
+        /// <summary>Leaf atlas (four clusters) shared by trees and hedges.</summary>
+        public Material LeafMaterial => leafGreen != null ? leafGreen[1] : leaves;
         /// <summary>Cell-centre distance where the card-built firs give way to the cheap cone pines.</summary>
         const float TreeLod = 165f;
         Transform colliderRoot;
@@ -77,11 +86,42 @@ namespace TheLastCounty
             var phRocks = PHParts("rock"); if (phRocks != null) { rockMeshes = phRocks; rockScale = 0.72f; }
             bushMesh = PHParts("shrub") ?? bushMesh;
             fernMeshes = PHParts("fern");
+            flowers = PHParts("periwinkle") ?? flowers;
+            LoadBroadleaf();
             fernMesh = CardMesh(1.2f, 0.7f, 4);
             cornMesh = CardMesh(1.1f, 2.1f, 2);
         }
 
         // ------------------------------------------------------------------ meshes
+
+        void LoadBroadleaf()
+        {
+            var atlas = Resources.Load<Texture2D>("World/Tex/leaf_oak_d"); if (atlas == null) return;
+            var list = new List<Broad>();
+            foreach (var n in BroadNames)
+            {
+                var ms = PH.ReadContainer("World/Trees/" + n); if (ms == null) return;
+                var b = new Broad();
+                for (int i = 0; i < 3; i++) if (!ms.TryGetValue("lod" + i, out b.lod[i])) return;
+                list.Add(b);
+            }
+            Material[] M(Color c) => new[] { WM.Bark != null ? WM.Bark : bark, Mats.PbrCutout(atlas, c, 0.36f) };
+            leafGreen = M(new Color(0.95f, 1f, 0.86f)); leafLight = M(new Color(1.12f, 1.14f, 0.8f)); leafAutumn = M(new Color(1.75f, 0.98f, 0.5f));
+            broad = list.ToArray();
+        }
+
+        /// <summary>Plants one broadleaf tree. kind picks the species; far copies use lighter meshes.</summary>
+        public void PlantBroadleaf(Vector3 pos, int kind, float scale, float yaw, bool autumn)
+        {
+            if (broad == null) { AddInstance(oakMeshes[kind % 2], Matrix4x4.TRS(pos, Quaternion.Euler(0, yaw, 0), Vector3.one * scale), pos, true, 380f); AddCollider(pos + Vector3.up * 2f, 0.4f * scale, 5f); return; }
+            int sp = kind % 10; var b = broad[sp < 2 ? 0 : sp < 4 ? 1 : sp < 6 ? 2 : sp < 7 ? 3 : sp < 9 ? 4 : 5];
+            var mats = autumn ? leafAutumn : kind % 3 == 0 ? leafLight : leafGreen; var trs = Matrix4x4.TRS(pos, Quaternion.Euler(0, yaw, 0), Vector3.one * scale);
+            AddInstance(b.lod[0], trs, pos, true, BroadNear - CellSize, 0f, mats);
+            AddInstance(b.lod[1], trs, pos, true, BroadFar - CellSize, BroadNear, mats);
+            AddInstance(b.lod[2], trs, pos, true, 380f, BroadFar, mats);
+            AddCollider(pos + Vector3.up * 2f, (b == broad[0] ? 0.5f : 0.34f) * scale, 5f);
+        }
+        const float BroadNear = 74f, BroadFar = 150f;
 
         Mesh PineMesh(int seed, float height)
         {
@@ -250,14 +290,14 @@ namespace TheLastCounty
             return c;
         }
 
-        void AddInstance(Mesh mesh, Matrix4x4 m, Vector3 pos, bool shadows = true, float maxDist = 330f, float minDist = 0f)
+        void AddInstance(Mesh mesh, Matrix4x4 m, Vector3 pos, bool shadows = true, float maxDist = 330f, float minDist = 0f, Material[] mats = null)
         {
             var cell = CellFor(cells, pos, CellSize);
             var mr = mesh.subMeshCount;
             for (int s = 0; s < mr; s++)
             {
                 // material is encoded by submesh order the mesh was built with
-                Material mat = MaterialFor(mesh, s);
+                Material mat = mats != null ? mats[Mathf.Min(s, mats.Length - 1)] : MaterialFor(mesh, s);
                 cell.Get(mesh, s, mat, shadows, maxDist, minDist).list.Add(m);
             }
         }
@@ -361,6 +401,13 @@ namespace TheLastCounty
             else m = k < 0.45f ? rng.Pick(oakMeshes) : (k < 0.8f ? rng.Pick(pineMeshes) : rng.Pick(deadMesh));
             var rot = Quaternion.Euler(rng.Range(-3f, 3f), rng.Range(0f, 360f), rng.Range(-3f, 3f));
             var trs = Matrix4x4.TRS(pos, rot, Vector3.one * scale);
+            if (broad != null && System.Array.IndexOf(oakMeshes, m) >= 0)
+            {
+                // species, tint and turn from the position, so the rest of the woods keeps its layout
+                int h = Mathf.Abs((int)(pos.x * 13.7f) * 7 + (int)(pos.z * 9.1f) * 3);
+                PlantBroadleaf(pos + Vector3.down * 0.05f, h, scale * 0.92f, rot.eulerAngles.y, h % 11 == 0);
+                return;
+            }
             int pi = firMeshes != null ? System.Array.IndexOf(pineMeshes, m) : -1;
             if (pi >= 0)
             {
@@ -406,20 +453,23 @@ namespace TheLastCounty
         {
             var cell = new Cell { key = key, center = new Vector3((key.x + 0.5f) * GrassCell, 0, (key.y + 0.5f) * GrassCell) };
             var rng = new Rng(key.x * 73856093 ^ key.y * 19349663);
-            int count = 160;
+            int count = GraphicsQuality.Level == GraphicsQuality.High ? 340 : GraphicsQuality.Level == GraphicsQuality.Performance ? 150 : 250;
             for (int i = 0; i < count; i++)
             {
                 float x = (key.x + rng.Value) * GrassCell, z = (key.y + rng.Value) * GrassCell;
-                if (Blocked(x, z)) continue;
                 var p = new Vector2(x, z);
                 if (WorldMap.NearestRoad(p, out _) < 0.6f) continue;
+                // lawns: around buildings the grass is short and only grows where the ground itself is bare terrain
+                bool lawn = Blocked(x, z);
+                if (lawn && (!Physics.Raycast(WorldMap.Ground(p) + Vector3.up * 2.5f, Vector3.down, out var under, 5f, ~0, QueryTriggerInteraction.Ignore) || !(under.collider is TerrainCollider))) continue;
                 if (Vector2.Distance(p, WorldMap.Lake) < 40f) continue;
                 if (WorldMap.DistanceToRiver(p, out _) < 10f) continue;
                 float y = WorldMap.GroundHeight(x, z);
                 var pos = new Vector3(x, y, z);
                 TerrainBuilder.SurfaceAt(pos, out float gw);
                 if (rng.Value > gw * 1.1f) continue;
-                var m = Matrix4x4.TRS(pos, Quaternion.Euler(0, rng.Range(0f, 360f), 0), new Vector3(1f, rng.Range(0.6f, 1.4f), 1f) * rng.Range(0.8f, 1.3f));
+                var m = Matrix4x4.TRS(pos, Quaternion.Euler(0, rng.Range(0f, 360f), 0), new Vector3(1f, rng.Range(0.6f, 1.4f) * (lawn ? 0.42f : 1f), 1f) * rng.Range(0.8f, 1.3f) * (lawn ? 0.8f : 1f));
+                if (flowers != null && rng.Value < (lawn ? 0.012f : 0.03f)) { var fm = flowers[rng.Range(0, flowers.Length)]; cell.Get(fm, 0, MaterialFor(fm, 0), false, 42f).list.Add(Matrix4x4.TRS(pos, Quaternion.Euler(0, rng.Range(0f, 360f), 0), Vector3.one * rng.Range(1f, 1.7f))); }
                 cell.Get(grassMesh, 0, grassMat, false, GrassDist).list.Add(m);
             }
             Finalize(cell, GrassCell);

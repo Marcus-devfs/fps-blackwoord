@@ -70,6 +70,7 @@ namespace TheLastCounty
             progress(0.02f, "Gerando materiais...");
             yield return null;
             WM.Init();
+            BuildingBuilder.Built.Clear(); Props.Tops.Clear();
             progress(0.15f, "Esculpindo o terreno...");
             yield return null;
             var veg = new GameObject("Vegetation").AddComponent<Vegetation>();
@@ -113,6 +114,8 @@ namespace TheLastCounty
             try { LcHomes.Build(root); } catch (System.Exception e) { Debug.LogError("[Casas] falhou: " + e); }
             try { PoolGame.Setup(Refs.bar); } catch (System.Exception e) { Debug.LogError("[Sinuca] falhou: " + e); }
             ExternalWorldDressing.Reserve(veg);
+            try { Yards.Build(root); } catch (System.Exception e) { Debug.LogError("[Quintais] falhou: " + e); }
+            root.gameObject.AddComponent<WaterRipples>();
             veg.Populate(2024);
             progress(0.8f, "Mobiliando o condado...");
             yield return null;
@@ -120,6 +123,8 @@ namespace TheLastCounty
             catch (System.Exception e) { Debug.LogError("[Dressing] falhou: " + e); }
             try { ExternalWorldDressing.Place(root); }
             catch (System.Exception e) { Debug.LogError("[External] falhou: " + e); }
+            try { InteriorDresser.Run(root); }
+            catch (System.Exception e) { Debug.LogError("[Interiores] falhou: " + e); }
             progress(0.85f, "Calculando caminhos (IA)...");
             yield return null;
             if (!SkipNavMesh) yield return BuildNavMesh();

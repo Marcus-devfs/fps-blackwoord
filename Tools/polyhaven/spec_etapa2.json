@@ -1,0 +1,760 @@
+{
+"sofa2": [
+"sofa_02",
+[],
+5000,
+512,
+false
+],
+"sofa3": [
+"sofa_03",
+[],
+7000,
+1024,
+false
+],
+"coffeetable": [
+"CoffeeTable_01",
+[],
+5000,
+512,
+false
+],
+"coffeetable2": [
+"modern_coffee_table_01",
+[],
+3000,
+512,
+false
+],
+"greenchair": [
+"GreenChair_01",
+[],
+5000,
+512,
+false
+],
+"woodtable": [
+"painted_wooden_table",
+[],
+5000,
+512,
+false
+],
+"woodchair": [
+"painted_wooden_chair_01",
+[],
+5000,
+512,
+false
+],
+"dresser2": [
+"painted_wooden_cabinet_02",
+[],
+5000,
+512,
+false
+],
+"nightstand2": [
+"painted_wooden_nightstand",
+[],
+5000,
+512,
+false
+],
+"woodshelf": [
+"painted_wooden_shelves",
+[],
+5000,
+512,
+false
+],
+"sideboard": [
+"modern_wooden_cabinet",
+[],
+7000,
+1024,
+false
+],
+"hutch": [
+"vintage_cabinet_01",
+[],
+14000,
+1024,
+false
+],
+"display": [
+"wooden_display_shelves_01",
+[],
+5000,
+512,
+false
+],
+"sidetable": [
+"side_table_01",
+[],
+2000,
+512,
+false
+],
+"stove": [
+"electric_stove",
+[],
+8000,
+512,
+false
+],
+"microwave": [
+"vintage_microwave",
+[],
+4000,
+512,
+false
+],
+"kettle": [
+"vintage_electric_kettle",
+[],
+3000,
+512,
+false
+],
+"brasspot": [
+"brass_pot_01",
+[],
+2500,
+512,
+false
+],
+"enamelpot": [
+"pot_enamel_01",
+[],
+3000,
+512,
+false
+],
+"teapot": [
+"tea_set_01",
+[
+[
+"a",
+"_teapot_01$"
+],
+[
+"b",
+"_cup_small_01$"
+],
+[
+"c",
+"_plate_large_square_01$"
+]
+],
+2500,
+512,
+false
+],
+"bowl": [
+"wooden_bowl_01",
+[],
+1500,
+512,
+false
+],
+"cuttingboard": [
+"wooden_cutting_board",
+[],
+800,
+512,
+false
+],
+"bananas": [
+"bananas",
+[
+[
+"main",
+"bananas_bunch"
+]
+],
+3000,
+512,
+false
+],
+"apple": [
+"food_apple_01",
+[],
+700,
+256,
+false
+],
+"foodcan": [
+"russian_food_cans_01",
+[
+[
+"a",
+"salt"
+],
+[
+"b",
+"cond"
+],
+[
+"c",
+"fish"
+]
+],
+700,
+512,
+false
+],
+"longlife": [
+"long_life_food",
+[
+[
+"a",
+"milk"
+],
+[
+"b",
+"tomatoes"
+],
+[
+"c",
+"beans"
+],
+[
+"d",
+"sardines"
+]
+],
+900,
+512,
+false
+],
+"frame1": [
+"fancy_picture_frame_01",
+[],
+5000,
+512,
+false
+],
+"frame2": [
+"hanging_picture_frame_01",
+[],
+2000,
+512,
+false
+],
+"frame3": [
+"hanging_picture_frame_02",
+[],
+2500,
+512,
+false
+],
+"photo": [
+"standing_picture_frame_01",
+[],
+1000,
+256,
+false
+],
+"mirror": [
+"ornate_mirror_01",
+[],
+4000,
+512,
+false
+],
+"plant1": [
+"potted_plant_02",
+[
+[
+"main",
+"(_pot|_leaves)$"
+]
+],
+9000,
+512,
+false
+],
+"plant2": [
+"potted_plant_04",
+[],
+4000,
+512,
+false
+],
+"planter1": [
+"planter_box_01",
+[],
+3000,
+512,
+false
+],
+"planter2": [
+"planter_box_02",
+[],
+3500,
+512,
+false
+],
+"vase": [
+"ceramic_vase_01",
+[],
+2000,
+512,
+false
+],
+"books": [
+"book_encyclopedia_set_01",
+[],
+6000,
+512,
+false
+],
+"ceilinglamp": [
+"modern_ceiling_lamp_01",
+[],
+3500,
+512,
+false
+],
+"pendant": [
+"hanging_industrial_lamp",
+[],
+4000,
+512,
+false
+],
+"walllamp": [
+"industrial_wall_lamp",
+[],
+3000,
+512,
+false
+],
+"securitylight": [
+"security_light",
+[],
+3000,
+512,
+false
+],
+"aircon": [
+"exterior_aircon_unit",
+[
+[
+"a",
+"unit$"
+],
+[
+"b",
+"rusted$"
+]
+],
+5000,
+512,
+false
+],
+"hose": [
+"garden_hose_wall_mounted_01",
+[],
+5000,
+512,
+false
+],
+"gnome": [
+"garden_gnome",
+[],
+4000,
+512,
+false
+],
+"dartboard": [
+"dartboard",
+[],
+2500,
+512,
+false
+],
+"boombox": [
+"boombox",
+[],
+5000,
+512,
+false
+],
+"tv2": [
+"television_02",
+[],
+5000,
+512,
+false
+],
+"fishhat": [
+"fishermans_hat",
+[],
+3000,
+512,
+false
+],
+"lifejacket": [
+"life_jacket",
+[],
+4000,
+512,
+false
+],
+"lifebuoy": [
+"lifebuoy",
+[],
+3500,
+512,
+false
+],
+"stool": [
+"wooden_stool_01",
+[],
+2500,
+512,
+false
+],
+"stoolmetal": [
+"metal_stool_01",
+[],
+3000,
+512,
+false
+],
+"trashbag": [
+"trashbag",
+[],
+2500,
+512,
+false
+],
+"winebarrel": [
+"wine_barrel_01",
+[],
+4000,
+512,
+false
+],
+"compost": [
+"compost_bags",
+[
+[
+"a",
+"leaning"
+],
+[
+"b",
+"_floor$"
+],
+[
+"c",
+"standing"
+]
+],
+2500,
+512,
+false
+],
+"spade": [
+"rusted_spade_01",
+[],
+2000,
+512,
+false
+],
+"vice": [
+"bench_vice_01",
+[],
+5000,
+512,
+false
+],
+"drillpress": [
+"drill_press_01",
+[],
+8000,
+512,
+false
+],
+"suitcase": [
+"vintage_suitcase",
+[
+[
+"a",
+"suitcase_01_"
+]
+],
+4000,
+512,
+false
+],
+"grandclock": [
+"vintage_grandfather_clock_01",
+[],
+7000,
+512,
+false
+],
+"wallphone": [
+"vintage_telephone_wall_clock",
+[],
+4000,
+512,
+false
+],
+"mantelclock": [
+"mantel_clock_01",
+[],
+3500,
+512,
+false
+],
+"toolbox": [
+"metal_toolbox",
+[],
+5000,
+512,
+false
+],
+"pcrate1": [
+"plastic_crate_01",
+[],
+4000,
+512,
+false
+],
+"pcrate2": [
+"plastic_crate_02",
+[],
+4000,
+512,
+false
+],
+"broom": [
+"wooden_broom",
+[],
+4000,
+512,
+false
+],
+"cleaner1": [
+"cleaner_tin_01",
+[],
+800,
+256,
+false
+],
+"cleaner2": [
+"multi_cleaner_bottle",
+[],
+1200,
+256,
+false
+],
+"cleaner3": [
+"all_purpose_cleaner",
+[],
+1200,
+256,
+false
+],
+"medbox": [
+"medical_box",
+[],
+3000,
+512,
+false
+],
+"plasticchair": [
+"plastic_monobloc_chair_01",
+[],
+3400,
+512,
+false
+],
+"patio": [
+"outdoor_table_chair_set_01",
+[
+[
+"table",
+"_table$"
+],
+[
+"chair",
+"_chair_01$"
+]
+],
+3000,
+512,
+false
+],
+"pillow": [
+"throw_pillows_01",
+[
+[
+"a",
+"pillow01"
+],
+[
+"b",
+"pillow02"
+]
+],
+1200,
+512,
+false
+],
+"manhole": [
+"water_manhole_cover",
+[],
+2000,
+512,
+false
+],
+"wetfloor": [
+"WetFloorSign_01",
+[],
+5000,
+512,
+false
+],
+"barrelstove": [
+"barrel_stove",
+[],
+4000,
+512,
+false
+],
+"extinguisher": [
+"korean_fire_extinguisher_01",
+[],
+4000,
+512,
+false
+],
+"boots": [
+"rubber_boots",
+[
+[
+"main",
+"rubber_boots_[lr]$"
+]
+],
+3500,
+512,
+false
+],
+"chess": [
+"chess_set",
+[],
+9000,
+512,
+false
+],
+"jug": [
+"jug_01",
+[],
+1500,
+512,
+false
+],
+"cement": [
+"cement_bag",
+[],
+5000,
+512,
+false
+],
+"shrub3": [
+"shrub_03",
+[
+[
+"a",
+"_a$"
+],
+[
+"b",
+"_b$"
+],
+[
+"c",
+"_c$"
+],
+[
+"d",
+"_d$"
+]
+],
+9999,
+512,
+false
+],
+"weed": [
+"weed_plant_02",
+[
+[
+"a",
+"_a_"
+],
+[
+"b",
+"_b_"
+],
+[
+"c",
+"_c_"
+]
+],
+9999,
+512,
+false
+],
+"gazania": [
+"flower_gazania",
+[
+[
+"a",
+"_d_LOD0"
+],
+[
+"b",
+"_h_LOD0"
+],
+[
+"c",
+"_g_LOD0"
+],
+[
+"d",
+"_f_LOD0"
+]
+],
+2000,
+512,
+false
+],
+"periwinkle": [
+"periwinkle_plant",
+[
+[
+"a",
+"_04_"
+],
+[
+"b",
+"_05_"
+],
+[
+"c",
+"_03_"
+]
+],
+2500,
+512,
+false
+]
+}

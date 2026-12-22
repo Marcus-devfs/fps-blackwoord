@@ -21,6 +21,19 @@ namespace TheLastCounty
 
         public static void Load() => Apply(PlayerPrefs.GetInt("gfx", Balanced));
 
+        /// <summary>Contact shadows (SSAO renderer feature) are skipped on the lightest setting.</summary>
+        static void SetAmbientOcclusion(bool on)
+        {
+            try
+            {
+                var urp = GraphicsSettings.currentRenderPipeline; if (urp == null) return;
+                var f = urp.GetType().GetField("m_RendererDataList", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                if (!(f?.GetValue(urp) is ScriptableRendererData[] list)) return;
+                foreach (var rd in list) if (rd != null) foreach (var feat in rd.rendererFeatures) if (feat != null && feat.name == "SSAO") feat.SetActive(on);
+            }
+            catch (System.Exception e) { Debug.LogWarning("[Gráficos] oclusão de ambiente: " + e.Message); }
+        }
+
         public static void Cycle()
         {
             Apply((Level + 2) % 3);   // Equilibrado → Desempenho → Alto → Equilibrado ...
@@ -50,6 +63,7 @@ namespace TheLastCounty
                 }
             }
             catch (System.Exception e) { Debug.LogWarning("[Gráficos] não foi possível aplicar a qualidade: " + e.Message); }
+            SetAmbientOcclusion(Level != Performance);
             QualitySettings.lodBias = Level == Performance ? 0.7f : 1f;
             Debug.Log("[Gráficos] qualidade " + Names[Level] + " escala=" + scale + " sombras=" + shadow + "m/" + cascades + " tela=" + Screen.width + "x" + Screen.height);
         }

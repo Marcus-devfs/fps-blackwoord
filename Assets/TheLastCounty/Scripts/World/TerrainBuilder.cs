@@ -40,6 +40,8 @@ namespace TheLastCounty
             layers[LDirt] = new TerrainLayer { diffuseTexture = ProceduralTextures.TerrainDirt(12), tileSize = new Vector2(5, 5), smoothness = 0.1f };
             layers[LForest] = new TerrainLayer { diffuseTexture = ProceduralTextures.TerrainForest(13), tileSize = new Vector2(6, 6), smoothness = 0.05f };
             layers[LRock] = new TerrainLayer { diffuseTexture = ProceduralTextures.TerrainRock(14), tileSize = new Vector2(12, 12), smoothness = 0.15f };
+            // Etapa 2: photographed CC0 ground (base colour + normal + mask); the procedural paint stays as the fallback
+            Real(layers[LGrass], "t_grass", 4.6f, 0.9f); Real(layers[LDirt], "t_dirt", 3.4f, 1.1f); Real(layers[LForest], "t_forest", 3.8f, 1f); Real(layers[LRock], "t_rock", 9f, 1.5f);
             td.terrainLayers = layers;
             td.alphamapResolution = AlphaRes;
 
@@ -70,7 +72,12 @@ namespace TheLastCounty
             go.transform.position = new Vector3(WorldMap.MinX, 0f, WorldMap.MinZ);
             var t = go.GetComponent<Terrain>();
             var mat = Mats.TerrainTemplate();
-            if (mat != null) t.materialTemplate = mat;
+            if (mat != null)
+            {
+                if (layers[LGrass].normalMapTexture != null) { mat.EnableKeyword("_NORMALMAP"); mat.EnableKeyword("_MASKMAP"); }
+                else { mat.DisableKeyword("_NORMALMAP"); mat.DisableKeyword("_MASKMAP"); }
+                t.materialTemplate = mat;
+            }
             t.drawInstanced = false;
             t.heightmapPixelError = 3f;
             t.basemapDistance = 2000f;
@@ -79,6 +86,15 @@ namespace TheLastCounty
             t.detailObjectDistance = 0f;
             Terrain = t;
             return t;
+        }
+
+        static void Real(TerrainLayer l, string key, float size, float bump)
+        {
+            var d = Mats.WorldTex(key, 'd'); var n = Mats.WorldTex(key, 'n'); var m = Mats.WorldTex(key, 'm');
+            if (d == null || n == null || m == null) return;
+            l.diffuseTexture = d; l.normalMapTexture = n; l.normalScale = bump; l.maskMapTexture = m;
+            l.maskMapRemapMin = Vector4.zero; l.maskMapRemapMax = new Vector4(0f, 1f, 1f, 0.6f);
+            l.tileSize = new Vector2(size, size);
         }
 
         static void ComputeSplat(float x, float z, out float grass, out float dirt, out float forest, out float rock)

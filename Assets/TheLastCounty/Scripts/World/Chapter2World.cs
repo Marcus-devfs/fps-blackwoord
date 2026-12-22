@@ -39,7 +39,7 @@ namespace TheLastCounty
                     if (i < 3) rk.Box(WM.Wallpaper, new Vector3(x + 2.25f, 1.45f, 0f), new Vector3(0.12f, 2.9f, 6.3f));   // partitions
                     Props.Bed(rk, new Vector3(x + 0.6f, 0, 1.7f), 0f, i == 3);
                     Props.Table(rk, new Vector3(x - 1.4f, 0, 2.3f), 0f, 0.7f, 0.5f);
-                    Props.SignText(parent, rk.World(new Vector3(x - 0.9f, 2.45f, -3.32f)), rk.root.rotation, (i + 1).ToString(), 0.4f, 0.3f, 40, new Color(0.9f, 0.85f, 0.7f), null);
+                    Props.SignText(parent, rk.World(new Vector3(x - 0.9f, 2.62f, -3.41f)), rk.root.rotation, (i + 1).ToString(), 0.4f, 0.3f, 40, new Color(0.9f, 0.85f, 0.7f), null);
                 }
                 rk.Finish();
                 Refs.motelRooms = rk.root;

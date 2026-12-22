@@ -17,7 +17,7 @@ namespace TheLastCounty
         {
             var s = Spec(name, pos, rot, 10f, 9f, 2.9f, outer, inner, WM.Floor, roof, RoofType.Gable);
             s.front.Add(Opening.Door(0f)); s.front.Add(Opening.Window(-3f)); s.front.Add(Opening.Window(3f));
-            s.left.Add(Opening.Window(-1.5f)); s.right.Add(Opening.Window(1.5f)); s.back.Add(Opening.Door(2.5f)); s.back.Add(Opening.Window(-2.5f));
+            HouseSideWindows(s); s.back.Add(Opening.Door(2.5f)); s.back.Add(Opening.Window(-2.5f));
             s.porch = true; s.lightIntensity = 2f;
             var k = BuildingBuilder.Build(s, parent, doors);
             HouseInterior(k, s, seed, false);
@@ -33,7 +33,7 @@ namespace TheLastCounty
 
         void BuildAshExpansion(Transform parent, List<DoorInteractable> doors)
         {
-            var sidings = new[] { WM.SidingYellow, WM.SidingWhite, WM.SidingGreen, WM.SidingBlue, WM.SidingGrey, WM.SidingWhite, WM.SidingYellow, WM.SidingBlue };
+            var sidings = new[] { WM.SidingCream, WM.SidingWhite, WM.SidingSage, WM.SidingBlue, WM.BrickRed, WM.SidingWhite, WM.SidingSlate, WM.SidingYellow };
             int n = 0;
 
             // ---------------- Maple Street: south of Main Street, from the railway street to a turning circle by the garage
@@ -132,7 +132,7 @@ namespace TheLastCounty
                     if (i < 4) Partition(rk, WM.Wallpaper, new Vector3(x + 2.3f, 0f, -3.35f), new Vector3(x + 2.3f, 0f, 3.35f), 2.9f);
                     Props.Bed(rk, new Vector3(x + 0.7f, 0, 1.9f), 0f, i == 2);
                     Props.Table(rk, new Vector3(x - 1.4f, 0, 2.6f), 0f, 0.7f, 0.5f);
-                    Props.SignText(parent, rk.World(new Vector3(x - 0.9f, 2.45f, -3.62f)), rk.root.rotation, (i + 1).ToString(), 0.4f, 0.3f, 40, new Color(0.9f, 0.85f, 0.7f), null);
+                    Props.SignText(parent, rk.World(new Vector3(x - 0.9f, 2.62f, -3.66f)), rk.root.rotation, (i + 1).ToString(), 0.4f, 0.3f, 40, new Color(0.9f, 0.85f, 0.7f), null);
                 }
                 rk.Finish();
                 Track(rk, r);

@@ -10,7 +10,11 @@ namespace TheLastCounty
             Stone, Metal, Chrome, Brass, Fabric, FabricRed, Leather, Mattress, Hay, Paper, Glass, LampOn, Neon, NeonRed, Tail, Headlight, LightBarRed, LightBarBlue,
             CarRed, CarBlue, CarWhite, CarPolice, Tire, Black, White, Bone, Blood, Ritual, Water, Sign, Ground, LineYellow, LineWhite, Rope, Fur, Book, BookRed, BookGreen,
             Porcelain, Fridge, Wood, WoodLight, Grass, Candle,
-            Vinyl, VinylWarm, CeilingTile, PaintCream, PaintWhite, PaintBlue, Panel, Beige, Corkboard;
+            Vinyl, VinylWarm, CeilingTile, PaintCream, PaintWhite, PaintBlue, Panel, Beige, Corkboard,
+            // Etapa 2
+            SidingCream, SidingSage, SidingSlate, BrickRed, BrickPainted, BoardWhite, Sidewalk, Curb, ShinglesBrown, ShinglesGreen, MetalRoofGreen, MetalRoofRed, TileWhite, TileCheck, TileBeige,
+            FloorLight, FloorWorn, WallpaperGreen, RugRed, RugBlue, RugGreen, Pictures, Curtain, CurtainRed, CurtainBlue, DoorRed, DoorGreen, DoorBlue, DoorWhite, Gutter, WindowDark,
+            AwningRed, AwningGreen, AwningBlue, Bark, Hedge, Mulch, WoodDark, LampShade;
 
         public static void Init()
         {
@@ -93,7 +97,103 @@ namespace TheLastCounty
             BookGreen = Mats.Register("book_green", Mats.Lit(new Color(0.12f, 0.25f, 0.14f), null, 1f, 0.2f));
             Candle = Mats.Register("candle", Mats.Emissive(new Color(0.95f, 0.9f, 0.75f), new Color(0.6f, 0.45f, 0.2f)));
             Ground = Mats.Register("ground", Mats.Lit(Color.white, ProceduralTextures.TerrainDirt(38), 0.2f, 0.05f));
+            Upgrade();
             BuildingBuilder.Glass = Glass;
+        }
+
+        static Color C(float r, float g, float b) => new Color(r, g, b);
+
+        /// <summary>Real PBR texture set (Etapa 2). Every entry keeps its procedural predecessor when a texture is missing.</summary>
+        static void Upgrade()
+        {
+            void P(ref Material slot, string name, string tex, Color tint, float tile, float smooth = 1f, float bump = 1f, Material fallback = null)
+            {
+                var m = Mats.Pbr(tex, tint, tile, smooth, bump);
+                if (m != null) slot = Mats.Register(name, m);
+                else if (slot == null) slot = fallback ?? Trim;
+            }
+            const float sd = 0.4167f;   // 16 boards of 15 cm per repeat
+            P(ref SidingWhite, "siding_white", "siding", C(1f, 0.985f, 0.94f), sd);
+            P(ref SidingBlue, "siding_blue", "siding", C(0.56f, 0.69f, 0.78f), sd);
+            P(ref SidingYellow, "siding_yellow", "siding", C(0.97f, 0.85f, 0.56f), sd);
+            P(ref SidingGrey, "siding_grey", "siding", C(0.66f, 0.65f, 0.62f), sd);
+            P(ref SidingGreen, "siding_green", "siding", C(0.5f, 0.62f, 0.5f), sd);
+            P(ref SidingRed, "siding_red", "siding", C(0.62f, 0.2f, 0.16f), sd);
+            P(ref SidingCream, "siding_cream", "siding", C(0.98f, 0.92f, 0.78f), sd, 1f, 1f, SidingWhite);
+            P(ref SidingSage, "siding_sage", "siding", C(0.7f, 0.76f, 0.64f), sd, 1f, 1f, SidingGreen);
+            P(ref SidingSlate, "siding_slate", "siding", C(0.42f, 0.48f, 0.55f), sd, 1f, 1f, SidingBlue);
+            P(ref BarnRed, "barn_red", "boards", C(0.62f, 0.17f, 0.12f), 0.42f, 0.7f, 1.4f);
+            P(ref BoardWhite, "board_white", "boards", C(1f, 0.98f, 0.93f), 0.42f, 0.8f, 1.2f, SidingWhite);
+            P(ref Brick, "brick", "brick_orange", C(1f, 0.9f, 0.86f), 0.5f, 0.8f, 1.1f);
+            P(ref BrickRed, "brick_red", "brick", C(1f, 1f, 1f), 0.95f, 0.8f, 1.1f, Brick);
+            P(ref BrickPainted, "brick_painted", "brick_painted", C(0.96f, 0.93f, 0.86f), 0.55f, 0.9f, 1.1f, Brick);
+            P(ref Concrete, "concrete", "concrete", C(1f, 0.98f, 0.94f), 0.4f, 0.8f);
+            P(ref ConcreteDark, "concrete_dark", "concrete_old", C(0.95f, 0.94f, 0.92f), 0.4f, 0.8f);
+            P(ref Asphalt, "asphalt", "asphalt", C(1f, 1f, 1f), 0.22f, 0.7f);
+            P(ref Sidewalk, "sidewalk", "sidewalk", C(1f, 0.98f, 0.94f), 0.45f, 0.7f, 1f, Concrete);
+            P(ref Curb, "curb", "concrete", C(1.02f, 1f, 0.97f), 0.5f, 0.7f, 1f, Concrete);
+            P(ref Shingles, "shingles", "shingles", C(0.62f, 0.61f, 0.6f), 0.5f);
+            P(ref ShinglesRed, "shingles_red", "shingles", C(0.72f, 0.42f, 0.34f), 0.5f);
+            P(ref ShinglesBrown, "shingles_brown", "shingles", C(0.7f, 0.56f, 0.45f), 0.5f, 1f, 1f, Shingles);
+            P(ref ShinglesGreen, "shingles_green", "shingles", C(0.45f, 0.55f, 0.47f), 0.5f, 1f, 1f, Shingles);
+            P(ref MetalRoof, "metal_roof", "metal_roof", C(0.95f, 0.97f, 1f), 0.6f, 0.85f);
+            P(ref MetalRoofGreen, "metal_roof_green", "metal_roof", C(0.38f, 0.52f, 0.43f), 0.6f, 0.8f, 1f, MetalRoof);
+            P(ref MetalRoofRed, "metal_roof_red", "metal_roof", C(0.6f, 0.26f, 0.2f), 0.6f, 0.8f, 1f, MetalRoof);
+            P(ref RustMetal, "rust_metal", "metal_worn", C(1f, 0.86f, 0.76f), 0.6f, 0.8f);
+            P(ref Floor, "floor", "floor", C(1f, 0.96f, 0.9f), 0.62f, 1f);
+            P(ref FloorDark, "floor_dark", "floor_dark", C(1.05f, 0.95f, 0.85f), 0.55f, 1f);
+            P(ref FloorLight, "floor_light", "floor_light", C(1f, 0.97f, 0.92f), 0.5f, 1f, 1f, Floor);
+            P(ref FloorWorn, "floor_worn", "floor_worn", C(1f, 0.95f, 0.88f), 0.6f, 1f, 1f, Floor);
+            P(ref Plaster, "plaster", "plaster", C(0.98f, 0.94f, 0.85f), 0.45f, 0.7f, 0.6f);
+            P(ref PlasterGreen, "plaster_green", "plaster", C(0.7f, 0.8f, 0.7f), 0.45f, 0.7f, 0.6f);
+            P(ref PaintCream, "paint_cream", "plaster", C(1f, 0.95f, 0.82f), 0.45f, 0.8f, 0.4f);
+            P(ref PaintWhite, "paint_white", "plaster", C(1.05f, 1.04f, 1f), 0.45f, 0.8f, 0.4f);
+            P(ref PaintBlue, "paint_blue", "plaster", C(0.74f, 0.85f, 0.95f), 0.45f, 0.8f, 0.4f);
+            P(ref Wallpaper, "wallpaper", "wall_floral", C(1f, 0.98f, 0.93f), 1f, 0.7f);
+            P(ref WallpaperRed, "wallpaper_red", "wall_red", C(1f, 1f, 1f), 1f, 0.7f);
+            P(ref WallpaperGreen, "wallpaper_green", "wall_green", C(1f, 1f, 1f), 1f, 0.7f, 1f, Wallpaper);
+            P(ref Vinyl, "vinyl", "tile_check", C(1.05f, 1.03f, 0.98f), 0.83f, 1f, 0.6f);
+            P(ref VinylWarm, "vinyl_warm", "tile_beige", C(1.05f, 0.98f, 0.88f), 0.8f, 1f, 0.8f);
+            P(ref TileWhite, "tile_white", "tile_white", C(1f, 1f, 0.98f), 0.8f, 1f, 1f, PaintWhite);
+            P(ref TileCheck, "tile_check", "tile_check", C(1f, 1f, 1f), 0.83f, 1f, 1f, Vinyl);
+            P(ref TileBeige, "tile_beige", "tile_beige", C(1f, 1f, 1f), 0.8f, 1f, 1f, VinylWarm);
+            P(ref Wood, "wood", "wood_light", C(0.66f, 0.47f, 0.32f), 0.9f, 1f);
+            P(ref WoodLight, "wood_light", "wood_light", C(1f, 0.88f, 0.7f), 0.9f, 1f);
+            P(ref WoodDark, "wood_dark", "wood_dark", C(1f, 1f, 1f), 0.8f, 1f, 1f, Wood);
+            P(ref Panel, "wood_panel", "floor", C(0.95f, 0.8f, 0.66f), 0.7f, 1f);
+            P(ref Plank, "plank", "plank", C(1.1f, 1.04f, 0.96f), 0.62f, 0.8f, 1.2f);
+            P(ref Log, "log", "bark", C(0.95f, 0.86f, 0.76f), 0.7f, 0.6f, 1.4f);
+            P(ref Bark, "bark", "bark", C(1f, 0.95f, 0.88f), 0.5f, 0.6f, 1.4f, Log);
+            P(ref Stone, "stone", "stone", C(0.92f, 0.94f, 0.96f), 0.5f, 0.8f, 1.3f);
+            P(ref Leather, "leather", "leather", C(0.72f, 0.42f, 0.3f), 1.2f, 1f, 0.8f);
+            P(ref Ground, "ground", "t_dirt", C(1f, 1f, 1f), 0.4f, 0.5f);
+            P(ref Mulch, "mulch", "t_forest", C(0.72f, 0.56f, 0.44f), 0.9f, 0.5f, 1.4f, Ground);
+            P(ref RugRed, "rug_red", "rug_red", Color.white, 1f, 0.3f, 1f, FabricRed);
+            P(ref RugBlue, "rug_blue", "rug_blue", Color.white, 1f, 0.3f, 1f, Fabric);
+            P(ref RugGreen, "rug_green", "rug_green", Color.white, 1f, 0.3f, 1f, Fabric);
+            P(ref Pictures, "pictures", "pictures", Color.white, 1f, 1f, 1f, Paper);
+            Material Flat(string name, Color c, float sm, float metal = 0f) => Mats.Register(name, Mats.Lit(c, null, 1f, sm, metal));
+            LampShade = Mats.Register("lamp_shade", Mats.Emissive(C(0.95f, 0.86f, 0.68f), new Color(1.1f, 0.78f, 0.42f)));
+            Hedge = Mats.Pbr("t_grass", C(0.5f, 0.62f, 0.42f), 1.2f, 0.3f, 1.6f) ?? Mats.Lit(C(0.12f, 0.2f, 0.08f), null, 1f, 0.05f);
+            Curtain = Flat("curtain", C(0.88f, 0.85f, 0.77f), 0.05f); CurtainRed = Flat("curtain_red", C(0.52f, 0.2f, 0.17f), 0.05f); CurtainBlue = Flat("curtain_blue", C(0.36f, 0.46f, 0.56f), 0.05f);
+            DoorRed = Flat("door_red", C(0.45f, 0.11f, 0.09f), 0.45f); DoorGreen = Flat("door_green", C(0.13f, 0.25f, 0.18f), 0.45f);
+            DoorBlue = Flat("door_blue", C(0.16f, 0.26f, 0.38f), 0.45f); DoorWhite = Flat("door_white", C(0.86f, 0.85f, 0.81f), 0.4f);
+            Gutter = Flat("gutter", C(0.8f, 0.8f, 0.77f), 0.5f, 0.1f); WindowDark = Flat("window_dark", C(0.05f, 0.06f, 0.07f), 0.92f);
+            AwningRed = Mats.Register("awning_red", Mats.Lit(Color.white, Stripes(C(0.6f, 0.13f, 0.11f), C(0.92f, 0.89f, 0.8f)), 1.6f, 0.1f));
+            AwningGreen = Mats.Register("awning_green", Mats.Lit(Color.white, Stripes(C(0.13f, 0.3f, 0.2f), C(0.92f, 0.89f, 0.8f)), 1.6f, 0.1f));
+            AwningBlue = Mats.Register("awning_blue", Mats.Lit(Color.white, Stripes(C(0.16f, 0.26f, 0.42f), C(0.92f, 0.89f, 0.8f)), 1.6f, 0.1f));
+            // painted trim: a whisper of the plaster relief instead of a flat plastic white
+            P(ref Trim, "trim", "plaster", C(1.08f, 1.06f, 1.01f), 1.3f, 1f, 0.35f);
+            Water = Mats.Register("water", Mats.WaterSurface(new Color(0.05f, 0.1f, 0.1f, 0.88f), 0.9f));
+        }
+
+        static Texture2D Stripes(Color a, Color b)
+        {
+            var t = new Texture2D(64, 4, TextureFormat.RGBA32, true) { name = "stripes", wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
+            var px = new Color[64 * 4];
+            for (int i = 0; i < px.Length; i++) px[i] = (i % 64) < 32 ? a : b;
+            t.SetPixels(px); t.Apply(true, false);
+            return t;
         }
     }
 }

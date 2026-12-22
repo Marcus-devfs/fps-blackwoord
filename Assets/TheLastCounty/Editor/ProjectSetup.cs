@@ -137,6 +137,7 @@ namespace TheLastCounty.EditorTools
                     SetInt(rso, "m_DepthPrimingMode", 0);
                     rso.ApplyModifiedPropertiesWithoutUndo();
                     EnsurePostProcessData(rd);
+                    EnsureSSAO(rd);
                     EditorUtility.SetDirty(rd);
                 }
             }
@@ -209,6 +210,42 @@ namespace TheLastCounty.EditorTools
             catch (Exception e) { Debug.LogWarning("[The Last County] PostProcessData: " + e.Message); }
         }
 
+        /// <summary>
+        /// Contact shadows: adds URP's own Screen Space Ambient Occlusion feature to the renderer (half resolution, depth based).
+        /// The feature type is internal to URP, hence the reflection. The game keeps working without it.
+        /// </summary>
+        static void EnsureSSAO(ScriptableRendererData rd)
+        {
+            try
+            {
+                var t = typeof(UniversalRenderPipelineAsset).Assembly.GetType("UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion");
+                if (t == null) { Debug.LogWarning("[The Last County] SSAO: tipo não encontrado"); return; }
+                var feat = rd.rendererFeatures.FirstOrDefault(f => f != null && f.GetType() == t);
+                if (feat == null)
+                {
+                    feat = (ScriptableRendererFeature)ScriptableObject.CreateInstance(t);
+                    feat.name = "SSAO";
+                    AssetDatabase.AddObjectToAsset(feat, rd);
+                    AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feat, out string _, out long id);
+                    var rso = new SerializedObject(rd);
+                    var list = rso.FindProperty("m_RendererFeatures"); var map = rso.FindProperty("m_RendererFeatureMap");
+                    list.arraySize++; list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = feat;
+                    map.arraySize++; map.GetArrayElementAtIndex(map.arraySize - 1).longValue = id;
+                    rso.ApplyModifiedPropertiesWithoutUndo();
+                }
+                var so = new SerializedObject(feat);
+                void F(string n, float v) { var p = so.FindProperty("m_Settings." + n); if (p != null) p.floatValue = v; }
+                void I(string n, int v) { var p = so.FindProperty("m_Settings." + n); if (p != null) p.intValue = v; }
+                void B(string n, bool v) { var p = so.FindProperty("m_Settings." + n); if (p != null) p.boolValue = v; }
+                I("AOMethod", 0); B("Downsample", true); B("AfterOpaque", false); I("Source", 0); I("NormalSamples", 1);
+                F("Intensity", 1.6f); F("DirectLightingStrength", 0.18f); F("Radius", 0.38f); I("Samples", 1); I("BlurQuality", 1); F("Falloff", 90f);
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(feat);
+                Debug.Log("[The Last County] SSAO configurado");
+            }
+            catch (Exception e) { Debug.LogWarning("[The Last County] SSAO: " + e.Message); }
+        }
+
         static void SetInt(SerializedObject so, string prop, int v) { var p = so.FindProperty(prop); if (p != null) p.intValue = v; }
         static void SetBool(SerializedObject so, string prop, bool v) { var p = so.FindProperty(prop); if (p != null) p.boolValue = v; }
 
@@ -255,7 +292,9 @@ namespace TheLastCounty.EditorTools
                 Make("Mat_ParticleAdd", particles, m => { m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 2f); m.SetTexture("_BaseMap", Texture2D.whiteTexture); });
                 Make("Mat_ParticleAlpha", particles, m => { m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f); m.SetTexture("_BaseMap", Texture2D.whiteTexture); });
             }
-            if (terrain != null) Make("Mat_Terrain", terrain, m => { });
+            // Etapa 2: rippled water (transparent + normal map) and terrain layers with normal and mask maps
+            Make("Mat_Water", lit, m => { m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f); m.SetTexture("_BumpMap", Texture2D.normalTexture); m.EnableKeyword("_NORMALMAP"); });
+            if (terrain != null) Make("Mat_Terrain", terrain, m => { m.EnableKeyword("_NORMALMAP"); m.EnableKeyword("_MASKMAP"); });
             if (sky != null) Make("Mat_Skybox", sky, m => { m.SetFloat("_SunDisk", 2f); }, false);
         }
 

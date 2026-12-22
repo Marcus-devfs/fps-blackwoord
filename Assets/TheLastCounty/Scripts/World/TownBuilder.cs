@@ -32,6 +32,23 @@ namespace TheLastCounty
             Seg(0, dc - doorW * 0.5f, 0, h);
             Seg(dc + doorW * 0.5f, len, 0, h);
             Seg(dc - doorW * 0.5f, dc + doorW * 0.5f, 2.3f, h);
+            // casing around the doorway and lining through it
+            Vector3 dm = a + dir * dc, n = Vector3.Cross(dir, Vector3.up); var q = Quaternion.LookRotation(n, Vector3.up);
+            foreach (float e in new[] { -1f, 1f })
+            {
+                k.detail.Box(WM.Trim, dm + dir * (e * (doorW * 0.5f - 0.012f)) + Vector3.up * 1.15f, new Vector3(0.024f, 2.3f, 0.14f), q);
+                foreach (float f in new[] { -1f, 1f }) k.detail.Box(WM.Trim, dm + dir * (e * (doorW * 0.5f + 0.035f)) + n * (f * 0.068f) + Vector3.up * 1.17f, new Vector3(0.085f, 2.34f, 0.022f), q);
+            }
+            k.detail.Box(WM.Trim, dm + Vector3.up * 2.29f, new Vector3(doorW, 0.024f, 0.14f), q);
+            foreach (float f in new[] { -1f, 1f }) k.detail.Box(WM.Trim, dm + n * (f * 0.069f) + Vector3.up * 2.35f, new Vector3(doorW + 0.2f, 0.1f, 0.026f), q);
+        }
+
+        /// <summary>Side windows of a family house: one over the kitchen sink, one in the living room, two in the bedroom.</summary>
+        static void HouseSideWindows(BuildingSpec s)
+        {
+            float pz = s.d * 0.5f - 3.4f, bed = pz + 1.75f;
+            s.right.Add(Opening.Window(pz - 3f, 1.2f, 1.2f, 2.15f)); s.right.Add(Opening.Window(bed, 1.0f));
+            s.left.Add(Opening.Window(2.05f, 1.2f)); s.left.Add(Opening.Window(-bed, 1.0f, 1.25f, 2.15f));
         }
 
         void HouseInterior(Kit k, BuildingSpec s, int seed, bool abandoned)
@@ -42,8 +59,13 @@ namespace TheLastCounty
             float pz = d * 0.5f - 3.4f;
             Partition(k, s.inner, new Vector3(-w * 0.5f, 0, pz), new Vector3(w * 0.5f, 0, pz), s.h, 0.75f);
             Props.Bed(k, new Vector3(-w * 0.5f + 1.1f, 0, d * 0.5f - 1.3f), 0f, abandoned);
-            Props.Cabinet(k, new Vector3(-w * 0.5f + 2.6f, 0, d * 0.5f - 0.4f), 180f, 0.9f, 1.4f);
-            Props.Picture(k, new Vector3(-1f, 1.7f, d * 0.5f - 0.13f), 180f);
+            // the dresser stands clear of a back door (Ashford's houses have one there)
+            bool backDoor = s.back.Exists(o => o.door && Mathf.Abs(-o.center - (-w * 0.5f + 2.6f)) < 1.2f);
+            Props.Cabinet(k, new Vector3(backDoor ? 0.4f : -w * 0.5f + 2.6f, 0, d * 0.5f - 0.4f), 180f, 0.9f, 1.4f);
+            float px = backDoor ? 1.7f : -1f;
+            if (!s.back.Exists(o => Mathf.Abs(-o.center - px) < o.width * 0.5f + 0.5f)) Props.Picture(k, new Vector3(px, 1.7f, d * 0.5f - 0.13f), 180f);
+            Props.Rug(k, new Vector3(-w * 0.5f + 2.4f, 0, pz + 1.3f), 0f, new Vector2(1.7f, 1.1f), rng.Chance(0.5f) ? WM.FabricRed : WM.Fabric);
+            Props.Real(k.root, "nightstand", new Vector3(-w * 0.5f + 0.38f + 1.42f, 0, d * 0.5f - 0.36f), 180f, 0.8f);
             // living room (left front)
             Props.Sofa(k, new Vector3(-w * 0.5f + 0.6f, 0, -0.4f), 90f, rng.Chance(0.5f) ? WM.FabricRed : WM.Fabric);
             Props.Rug(k, new Vector3(-w * 0.25f, 0, -0.5f), 0f, new Vector2(2.2f, 1.6f), rng.Chance(0.5f) ? WM.FabricRed : WM.Fabric);
@@ -52,7 +74,10 @@ namespace TheLastCounty
             // kitchen (right)
             Props.Stove(k, new Vector3(w * 0.5f - 0.5f, 0, pz - 0.6f), -90f);
             Props.FridgeUnit(k, new Vector3(w * 0.5f - 0.5f, 0, pz - 1.6f), -90f);
-            Props.Counter(k, new Vector3(w * 0.5f - 0.45f, 0, pz - 3f), -90f, 1.6f);
+            Props.Counter(k, new Vector3(w * 0.5f - 0.45f, 0, pz - 3f), -90f, 1.6f, WM.TileWhite, WM.WoodLight);
+            Props.KitchenSink(k, new Vector3(w * 0.5f - 0.45f, 0, pz - 3f), -90f);
+            Props.RangeHood(k, new Vector3(w * 0.5f - 0.42f, 0, pz - 0.6f), -90f);
+            Props.WallCupboard(k, new Vector3(w * 0.5f - 0.42f, 0, pz - 1.6f), -90f, 0.9f, 1.82f, Mathf.Min(2.5f, s.h - 0.25f));
             Props.Table(k, new Vector3(w * 0.25f, 0, -0.6f), 0f, 1.2f, 0.8f);
             Props.Real(k.root, "fan", new Vector3(-w * 0.25f, s.h - 0.52f, -0.5f), rng.Range(0f, 90f), 1f, null, false);
             if (!abandoned)
@@ -99,7 +124,8 @@ namespace TheLastCounty
                         for (int sx = 0; sx <= 2; sx++) for (int sz = -1; sz <= 1; sz++)
                             top = Mathf.Max(top, WorldMap.Height(Mathf.Lerp(x, xe, sx * 0.5f), z + sz * 1.6f));
                         float y = top - sk.root.position.y + 0.14f;
-                        sk.Box(WM.Concrete, new Vector3(cx, y - 0.25f, z), new Vector3(xe - x - 0.02f, 0.5f, 3.2f));
+                        sk.Box(WM.Sidewalk, new Vector3(cx, y - 0.25f, z), new Vector3(xe - x - 0.004f, 0.5f, 3.2f));
+                        sk.mb.Box(WM.Curb, new Vector3(cx, y - 0.245f, z - side * 1.6f), new Vector3(xe - x - 0.004f, 0.51f, 0.2f));   // kerb stone
                     }
                 }
             }
@@ -194,8 +220,8 @@ namespace TheLastCounty
                 var s = Spec("Mercearia", new Vector2(-14f, 18f), 0f, 12f, 14f, 4f, WM.SidingBlue, WM.Wallpaper, WM.Floor, WM.MetalRoof, RoofType.Flat);
                 s.front.Add(Opening.Door(0f)); s.front.Add(Opening.Window(-3.6f, 2.4f, 0.8f, 2.8f)); s.front.Add(Opening.Window(3.6f, 2.4f, 0.8f, 2.8f));
                 s.porch = true; s.porchDepth = 2.2f;
+                s.parapet = 2.1f;   // false front, behind the sign
                 var k = BuildingBuilder.Build(s, parent, doors);
-                k.Box(WM.SidingBlue, new Vector3(0, 5.2f, -7f), new Vector3(12.3f, 2.2f, 0.25f), false); // false front
                 for (int i = 0; i < 3; i++) Props.Shelf(k, new Vector3(-4f + i * 4f, 0, 2.5f), 0f, true, 2.5f, 10 + i);
                 Props.Counter(k, new Vector3(3.5f, 0, -3f), 0f, 3f);
                 Props.Crate(k, new Vector3(-5f, 0, -5.5f), 15f); Props.Crate(k, new Vector3(-5.2f, 0.8f, -5.4f), 40f, 0.6f);
@@ -215,24 +241,24 @@ namespace TheLastCounty
                 s.lights = false;
                 var k = BuildingBuilder.Build(s, parent, doors);
                 k.Finish();
-                Props.SignText(parent, k.World(new Vector3(0, 3.05f, -5.25f)), k.root.rotation, "FERRAGENS — FECHADO", 6f, 0.7f, 36, new Color(0.15f, 0.12f, 0.1f), WM.Sign);
+                Props.SignText(parent, k.World(new Vector3(0, 2.8f, -5.25f)), k.root.rotation, "FERRAGENS — FECHADO", 6f, 0.7f, 36, new Color(0.15f, 0.12f, 0.1f), WM.Sign);
             }
 
             // ---------------- houses
             var houses = new[]
             {
                 (new Vector2(45f, 21f), 0f, WM.SidingWhite, WM.Wallpaper, 1, false, "Casa dos Miller"),
-                (new Vector2(70f, 21f), 0f, WM.SidingYellow, WM.Plaster, 2, false, "Casa"),
+                (new Vector2(70f, 21f), 0f, WM.SidingCream, WM.Plaster, 2, false, "Casa"),
                 (new Vector2(-18f, -20f), 180f, WM.SidingBlue, WM.WallpaperRed, 3, false, "Casa"),
                 (new Vector2(-45f, -21f), 180f, WM.SidingGrey, WM.Wallpaper, 4, true, "Casa à Venda"),
-                (new Vector2(66f, -22f), 180f, WM.SidingGreen, WM.Plaster, 5, false, "Casa"),
+                (new Vector2(66f, -22f), 180f, WM.SidingSage, WM.Plaster, 5, false, "Casa"),
                 (new Vector2(-70f, 22f), 0f, WM.SidingWhite, WM.PaintBlue, 6, false, "Casa"),
             };
             foreach (var h in houses)
             {
-                var s = Spec(h.Item7, h.Item1, h.Item2, 10f, 9f, 2.9f, h.Item3, h.Item4, WM.Floor, h.Item6 ? WM.Shingles : (h.Item5 % 2 == 0 ? WM.ShinglesRed : WM.Shingles), RoofType.Gable);
+                var s = Spec(h.Item7, h.Item1, h.Item2, 10f, 9f, 2.9f, h.Item3, h.Item4, WM.Floor, h.Item6 ? WM.Shingles : h.Item5 % 3 == 0 ? WM.ShinglesBrown : h.Item5 % 2 == 0 ? WM.ShinglesRed : WM.Shingles, RoofType.Gable);
                 s.front.Add(Opening.Door(0f)); s.front.Add(Opening.Window(-3f)); s.front.Add(Opening.Window(3f));
-                s.left.Add(Opening.Window(-1.5f)); s.right.Add(Opening.Window(1.5f)); s.back.Add(Opening.Window(2.5f)); s.back.Add(Opening.Window(-2.5f));
+                HouseSideWindows(s); s.back.Add(Opening.Window(-2.6f)); s.back.Add(Opening.Window(0.35f, 1f));
                 s.porch = true;
                 s.lights = !h.Item6; s.lightIntensity = 2f;
                 var k = BuildingBuilder.Build(s, parent, doors);
@@ -310,10 +336,22 @@ namespace TheLastCounty
                 k.Box(WM.Wood, new Vector3(0, 3.8f, 7.8f), new Vector3(1.3f, 0.18f, 0.1f), false);
                 for (int c = 0; c < 6; c++) k.mb.Cylinder(WM.Candle, new Vector3(-0.8f + c * 0.32f, 1f, 6.5f), 0.18f, 0.025f, 0.025f, 6, true);
                 // steeple
-                k.Box(WM.SidingWhite, new Vector3(0, 7.5f, -7f), new Vector3(2.4f, 4f, 2.4f), false);
-                k.mb.Cylinder(WM.Shingles, new Vector3(0, 9.5f, -7f), 4f, 1.9f, 0.05f, 4, true, Quaternion.Euler(0, 45, 0));
-                k.Box(WM.Metal, new Vector3(0, 14.2f, -7f), new Vector3(0.08f, 1.2f, 0.08f), false);
-                k.Box(WM.Metal, new Vector3(0, 14.4f, -7f), new Vector3(0.6f, 0.08f, 0.08f), false);
+                k.mb.Box(WM.SidingWhite, new Vector3(0, 8.4f, -6.9f), new Vector3(2.6f, 5f, 2.6f));
+                foreach (float ex in new[] { -1f, 1f }) foreach (float ez in new[] { -1f, 1f }) k.mb.Box(WM.Trim, new Vector3(ex * 1.27f, 8.4f, -6.9f + ez * 1.27f), new Vector3(0.18f, 5f, 0.18f));
+                k.mb.Box(WM.Trim, new Vector3(0, 10.95f, -6.9f), new Vector3(3.1f, 0.18f, 3.1f)); k.mb.Box(WM.Trim, new Vector3(0, 10.78f, -6.9f), new Vector3(2.85f, 0.2f, 2.85f));
+                for (int f = 0; f < 4; f++)
+                {
+                    // louvred belfry openings under a pointed hood
+                    var fq = Quaternion.Euler(0, f * 90f, 0); Vector3 fn = fq * Vector3.back, fr = fq * Vector3.right, fc = new Vector3(0, 9.5f, -6.9f) + fn * 1.31f;
+                    k.mb.Box(WM.WindowDark, fc, new Vector3(1.0f, 1.6f, 0.03f), fq);
+                    foreach (float e in new[] { -1f, 1f }) k.mb.Box(WM.Trim, fc + fr * (e * 0.55f), new Vector3(0.12f, 1.7f, 0.1f), fq);
+                    k.mb.Box(WM.Trim, fc - Vector3.up * 0.84f, new Vector3(1.35f, 0.1f, 0.16f), fq);
+                    foreach (float e in new[] { -1f, 1f }) k.mb.Box(WM.Trim, fc + Vector3.up * 0.98f + fr * (e * 0.32f), new Vector3(0.78f, 0.11f, 0.13f), fq * Quaternion.Euler(0, 0, -32f * e));
+                    for (int l = 0; l < 9; l++) k.detail.Box(WM.Trim, fc + fn * 0.03f + Vector3.up * (-0.7f + l * 0.17f), new Vector3(0.98f, 0.13f, 0.02f), fq * Quaternion.Euler(30f, 0, 0));
+                }
+                k.mb.Cylinder(WM.Shingles, new Vector3(0, 11.0f, -6.9f), 3.4f, 1.95f, 0.04f, 4, true, Quaternion.Euler(0, 45, 0));
+                k.Box(WM.Metal, new Vector3(0, 14.8f, -6.9f), new Vector3(0.08f, 1.2f, 0.08f), false);
+                k.Box(WM.Metal, new Vector3(0, 15.05f, -6.9f), new Vector3(0.6f, 0.08f, 0.08f), false);
                 k.Finish();
                 Props.Document(parent, k.World(new Vector3(0.4f, 1.02f, 6.4f)), 0f, "church_note");
                 Refs.church = k.root;

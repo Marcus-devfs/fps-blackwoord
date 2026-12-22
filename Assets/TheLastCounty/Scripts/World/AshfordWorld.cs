@@ -131,7 +131,8 @@ namespace TheLastCounty
                             for (int sx = 0; sx <= 2; sx++) for (int sz = -1; sz <= 1; sz++)
                                 top = Mathf.Max(top, WorldMap.Height(Mathf.Lerp(x, xe, sx * 0.5f), z + sz * 1.6f));
                             float y = top - sk.root.position.y + 0.14f;
-                            sk.Box(WM.Concrete, new Vector3(cx - 900f, y - 0.25f, z - 20f), new Vector3(xe - x - 0.02f, 0.5f, 3.2f));
+                            sk.Box(WM.Sidewalk, new Vector3(cx - 900f, y - 0.25f, z - 20f), new Vector3(xe - x - 0.004f, 0.5f, 3.2f));
+                            sk.mb.Box(WM.Curb, new Vector3(cx - 900f, y - 0.245f, z - 20f - side * 1.6f), new Vector3(xe - x - 0.004f, 0.51f, 0.2f));   // kerb stone
                         }
                 }
                 sk.Finish();
@@ -239,7 +240,8 @@ namespace TheLastCounty
             // Copper Kettle — bar & restaurant
             {
                 float d = 12f;
-                var s = Spec("Copper Kettle", new Vector2(872f, NorthZ(d)), 0f, 16f, d, 3.8f, WM.SidingGreen, WM.WallpaperRed, WM.FloorDark, WM.MetalRoof, RoofType.Flat);
+                var s = Spec("Copper Kettle", new Vector2(872f, NorthZ(d)), 0f, 16f, d, 3.8f, WM.BrickRed, WM.WallpaperRed, WM.FloorDark, WM.MetalRoof, RoofType.Flat);
+                s.upper = 3.4f; s.awning = WM.AwningRed;
                 s.front.Add(Opening.Door(-4f)); s.front.Add(Opening.Window(0f, 3.2f, 0.8f, 2.6f)); s.front.Add(Opening.Window(4.6f, 3.2f, 0.8f, 2.6f));
                 s.back.Add(Opening.Door(5.6f)); s.left.Add(Opening.Window(1f, 1.4f));
                 s.lightColor = new Color(1f, 0.78f, 0.52f); s.lightIntensity = 2.6f; s.lightCount = 3;
@@ -282,19 +284,19 @@ namespace TheLastCounty
                 Props.Cabinet(k, new Vector3(4.4f, 0, 3.8f), -90f, 1.1f, 1.8f, WM.Metal);
                 k.Finish();
                 Refs.ashHardware = k.root;
-                Props.SignText(parent, k.World(new Vector3(0, 3.1f, -5.25f)), k.root.rotation, "FERRAGENS TAN", 6f, 0.7f, 40, new Color(0.95f, 0.9f, 0.6f), WM.Sign);
+                Props.SignText(parent, k.World(new Vector3(0, 2.92f, -5.25f)), k.root.rotation, "FERRAGENS TAN", 6f, 0.7f, 40, new Color(0.95f, 0.9f, 0.6f), WM.Sign);
             }
 
             // Lane's market
             {
                 float d = 12f;
-                var s = Spec("Mercado Lane", new Vector2(909f, NorthZ(d)), 0f, 14f, d, 3.8f, WM.SidingWhite, WM.Plaster, WM.Vinyl, WM.MetalRoof, RoofType.Flat);
+                var s = Spec("Mercado Lane", new Vector2(909f, NorthZ(d)), 0f, 14f, d, 3.8f, WM.SidingCream, WM.Plaster, WM.TileBeige, WM.MetalRoof, RoofType.Flat);
                 s.front.Add(new Opening { center = 0f, width = 1.8f, top = 2.4f, door = true, doubleDoor = true });
                 s.front.Add(Opening.Window(-4.4f, 3.4f, 0.7f, 2.7f)); s.front.Add(Opening.Window(4.4f, 3.4f, 0.7f, 2.7f));
                 s.back.Add(Opening.Door(-5f)); s.fluorescent = true; s.lightCount = 3; s.lightColor = new Color(1f, 0.98f, 0.92f); s.lightIntensity = 2.4f;
                 s.floorSurface = Surface.Tile;
+                s.parapet = 1.8f; s.awning = WM.AwningGreen;
                 var k = BuildingBuilder.Build(s, parent, doors);
-                k.Box(WM.SidingWhite, new Vector3(0, 4.8f, -6f), new Vector3(14.3f, 2f, 0.25f), false);   // false front
                 for (int i = 0; i < 3; i++) Props.Shelf(k, new Vector3(-4.2f + i * 4.2f, 0, 1.6f), 0f, false, 3f, 40 + i);
                 Props.Shelf(k, new Vector3(-4.2f, 0, 4.6f), 180f, false, 3f, 44);
                 Props.Counter(k, new Vector3(4.6f, 0, -3.4f), 0f, 3f);
@@ -314,9 +316,8 @@ namespace TheLastCounty
                 s.front.Add(new Opening { center = 0f, width = 1.6f, top = 2.4f, door = true, doubleDoor = true });
                 s.front.Add(Opening.Window(-4.2f, 1.8f)); s.front.Add(Opening.Window(4.2f, 1.8f));
                 s.right.Add(Opening.Window(0f, 1.4f)); s.fluorescent = true; s.lightCount = 2;
+                s.upper = 3.3f; s.style = BuildingStyle.Office;   // offices upstairs, closed to the public
                 var k = BuildingBuilder.Build(s, parent, doors);
-                k.Box(WM.Brick, new Vector3(0, 5.4f, 0), new Vector3(14.2f, 3.4f, 11.2f), false);   // upper storey (offices, closed)
-                for (int i = -2; i <= 2; i++) k.Box(WM.Glass, new Vector3(i * 2.6f, 5.5f, -5.62f), new Vector3(1.4f, 1.6f, 0.04f), false);
                 Partition(k, WM.PaintCream, new Vector3(-7, 0, 1.2f), new Vector3(7, 0, 1.2f), s.h, 0.7f, 1.1f);
                 Props.Counter(k, new Vector3(0f, 0, -2.6f), 0f, 3.6f, WM.WoodLight, WM.Panel);
                 Props.Computer(k, new Vector3(0.6f, 1.06f, -2.45f), 180f); Props.Phone(k, new Vector3(-0.9f, 1.06f, -2.5f), 170f);
@@ -370,7 +371,7 @@ namespace TheLastCounty
             // Estrela Azul laundromat (Voss launders money through it)
             {
                 float d = 9f;
-                var s = Spec("Lavanderia Estrela Azul", new Vector2(872f, SouthZ(d)), 180f, 10f, d, 3.2f, WM.SidingWhite, WM.PaintBlue, WM.Vinyl, WM.MetalRoof, RoofType.Flat);
+                var s = Spec("Lavanderia Estrela Azul", new Vector2(872f, SouthZ(d)), 180f, 10f, d, 3.2f, WM.SidingSlate, WM.PaintBlue, WM.TileCheck, WM.MetalRoof, RoofType.Flat);
                 s.front.Add(Opening.Door(-3f)); s.front.Add(Opening.Window(1.6f, 3.6f, 0.7f, 2.5f));
                 s.fluorescent = true; s.lightColor = new Color(0.9f, 0.95f, 1f); s.floorSurface = Surface.Tile;
                 var k = BuildingBuilder.Build(s, parent, doors);
@@ -385,7 +386,8 @@ namespace TheLastCounty
             // Pharmacy
             {
                 float d = 10f;
-                var s = Spec("Farmácia Ashford", new Vector2(889f, SouthZ(d)), 180f, 10f, d, 3.2f, WM.SidingRed, WM.PaintWhite, WM.Vinyl, WM.Shingles, RoofType.Flat);
+                var s = Spec("Farmácia Ashford", new Vector2(889f, SouthZ(d)), 180f, 10f, d, 3.2f, WM.BrickPainted, WM.PaintWhite, WM.TileCheck, WM.Shingles, RoofType.Flat);
+                s.upper = 3.2f; s.awning = WM.AwningGreen;
                 s.front.Add(Opening.Door(2.6f)); s.front.Add(Opening.Window(-1.8f, 3.4f, 0.8f, 2.5f));
                 s.fluorescent = true; s.floorSurface = Surface.Tile;
                 var k = BuildingBuilder.Build(s, parent, doors);
@@ -399,7 +401,7 @@ namespace TheLastCounty
             // Cinema Rex (closed since the mill shut)
             {
                 float d = 12f;
-                var s = Spec("Cinema Rex", new Vector2(908f, SouthZ(d)), 180f, 14f, d, 5f, WM.Brick, WM.WallpaperRed, WM.FloorDark, WM.ConcreteDark, RoofType.Flat);
+                var s = Spec("Cinema Rex", new Vector2(908f, SouthZ(d)), 180f, 14f, d, 5f, WM.BrickRed, WM.WallpaperRed, WM.FloorDark, WM.ConcreteDark, RoofType.Flat);
                 s.front.Add(new Opening { center = 0f, width = 2f, top = 2.5f, door = true, doubleDoor = true, locked = true, lockedMsg = "Fechado com corrente. \"CINEMA REX — FECHADO PARA REFORMA\", diz um cartaz amarelado de 1987." });
                 s.lights = false;
                 var k = BuildingBuilder.Build(s, parent, doors);
@@ -412,7 +414,7 @@ namespace TheLastCounty
             // Courthouse and town hall (Judge Harlan Pike's office: warrants)
             {
                 float d = 12f;
-                var s = Spec("Fórum e Prefeitura", new Vector2(930f, SouthZ(d)), 180f, 16f, d, 4.2f, WM.Stone, WM.PaintCream, WM.FloorDark, WM.ShinglesRed, RoofType.Gable);
+                var s = Spec("Fórum e Prefeitura", new Vector2(930f, SouthZ(d)), 180f, 16f, d, 4.2f, WM.Stone, WM.PaintCream, WM.FloorDark, WM.Shingles, RoofType.Gable);
                 s.front.Add(new Opening { center = 0f, width = 2f, top = 2.7f, door = true, doubleDoor = true });
                 s.front.Add(Opening.Window(-4.8f, 1.4f, 1f, 3.2f)); s.front.Add(Opening.Window(4.8f, 1.4f, 1f, 3.2f));
                 s.porch = true; s.porchDepth = 2.2f; s.lightIntensity = 2f;
@@ -500,7 +502,7 @@ namespace TheLastCounty
         // ---------------- Elm Street houses (Thomas and Ellen Reed live on the east side)
         void BuildAshResidential(Transform parent, List<DoorInteractable> doors)
         {
-            var mats = new[] { WM.SidingWhite, WM.SidingYellow, WM.SidingBlue, WM.SidingGrey, WM.SidingGreen, WM.SidingWhite, WM.SidingBlue, WM.SidingYellow };
+            var mats = new[] { WM.SidingWhite, WM.SidingCream, WM.SidingBlue, WM.SidingSlate, WM.SidingSage, WM.BrickRed, WM.SidingWhite, WM.SidingYellow };
             float[] zs = { 50f, 74f, 98f, 122f };
             int idx = 0;
             for (int side = 0; side < 2; side++)
@@ -511,9 +513,9 @@ namespace TheLastCounty
                     Vector2 pos = new Vector2(east ? roadX + 14.5f : roadX - 14.5f, zs[i]);
                     bool reed = east && i == 2;
                     var s = Spec(reed ? "Casa dos Reed" : "Casa", pos, east ? 90f : -90f, 10f, 9f, 2.9f, mats[idx], idx % 2 == 0 ? WM.Wallpaper : WM.Plaster, WM.Floor,
-                        idx % 3 == 0 ? WM.ShinglesRed : WM.Shingles, RoofType.Gable);
+                        idx % 3 == 0 ? WM.ShinglesRed : idx % 3 == 1 ? WM.Shingles : WM.ShinglesBrown, RoofType.Gable);
                     s.front.Add(Opening.Door(0f)); s.front.Add(Opening.Window(-3f)); s.front.Add(Opening.Window(3f));
-                    s.left.Add(Opening.Window(-1.5f)); s.right.Add(Opening.Window(1.5f)); s.back.Add(Opening.Door(2.5f)); s.back.Add(Opening.Window(-2.5f));
+                    HouseSideWindows(s); s.back.Add(Opening.Door(2.5f)); s.back.Add(Opening.Window(-2.5f));
                     s.porch = true; s.lightIntensity = 2f;
                     var k = BuildingBuilder.Build(s, parent, doors);
                     HouseInterior(k, s, 300 + idx * 11, false);

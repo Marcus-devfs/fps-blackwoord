@@ -215,8 +215,8 @@ namespace TheLastCounty
             {
                 sun.transform.rotation = Quaternion.LookRotation(sunDir);
                 sun.color = G(Mathf.Max(alt, 0f), new Color(1f, 0.5f, 0.3f), new Color(1f, 0.55f, 0.32f), new Color(1f, 0.95f, 0.86f));
-                sun.intensity = (Mathf.Lerp(0.35f, 1.6f, Mathf.Clamp01(alt / 25f)) * dayW + 0.02f) * Mathf.Lerp(1f, 0.42f, cloud) * Mathf.Lerp(1f, 0.6f, fogBoost);   // golden hour keeps a real key light
-                sun.shadowStrength = Mathf.Lerp(0.9f, 0.4f, Mathf.Max(cloud, fogBoost));
+                sun.intensity = (Mathf.Lerp(0.5f, 2.15f, Mathf.Clamp01(alt / 25f)) * dayW + 0.02f) * Mathf.Lerp(1f, 0.42f, cloud) * Mathf.Lerp(1f, 0.6f, fogBoost);   // golden hour keeps a real key light
+                sun.shadowStrength = Mathf.Lerp(0.84f, 0.4f, Mathf.Max(cloud, fogBoost));
             }
             else
             {
@@ -230,13 +230,13 @@ namespace TheLastCounty
 
             // blue hour: a cool, luminous transition between sunset and full night
             float blue = Mathf.Clamp01(1f - Mathf.Abs(alt + 6f) / 5f);
-            Color amb = G(alt, new Color(0.155f, 0.175f, 0.245f), new Color(0.5f, 0.42f, 0.44f), new Color(0.58f, 0.66f, 0.76f));
+            Color amb = G(alt, new Color(0.185f, 0.21f, 0.29f), new Color(0.5f, 0.42f, 0.44f), new Color(0.7f, 0.78f, 0.88f));
             amb = Color.Lerp(amb, new Color(0.3f, 0.36f, 0.52f), blue * 0.5f);
             Color grey = new Color(0.52f, 0.55f, 0.58f) * Mathf.Clamp01(0.2f + (alt + 6f) / 20f);
             RenderSettings.ambientSkyColor = Color.Lerp(amb, grey, cloud * 0.6f);
-            RenderSettings.ambientEquatorColor = Color.Lerp(G(alt, new Color(0.105f, 0.115f, 0.14f), new Color(0.42f, 0.3f, 0.24f), new Color(0.42f, 0.42f, 0.38f)), grey * 0.85f, cloud * 0.6f);
-            RenderSettings.ambientGroundColor = G(alt, new Color(0.055f, 0.055f, 0.065f), new Color(0.17f, 0.13f, 0.1f), new Color(0.2f, 0.18f, 0.14f));
-            Color fogC = G(alt, new Color(0.025f, 0.03f, 0.042f), new Color(0.45f, 0.32f, 0.26f), new Color(0.58f, 0.63f, 0.66f));
+            RenderSettings.ambientEquatorColor = Color.Lerp(G(alt, new Color(0.105f, 0.115f, 0.14f), new Color(0.42f, 0.3f, 0.24f), new Color(0.58f, 0.57f, 0.52f)), grey * 0.85f, cloud * 0.6f);
+            RenderSettings.ambientGroundColor = G(alt, new Color(0.055f, 0.055f, 0.065f), new Color(0.17f, 0.13f, 0.1f), new Color(0.34f, 0.31f, 0.25f));
+            Color fogC = G(alt, new Color(0.025f, 0.03f, 0.042f), new Color(0.45f, 0.32f, 0.26f), new Color(0.63f, 0.7f, 0.76f));
             fogC = Color.Lerp(fogC, new Color(0.1f, 0.13f, 0.2f), blue * 0.6f);
             RenderSettings.fogColor = Color.Lerp(fogC, grey * 1.1f, Mathf.Max(cloud * 0.5f, fogBoost * 0.7f));
             RenderSettings.fogDensity = G(alt, 0.0052f, 0.0034f, 0.0013f) * (1f + cloud * 0.6f + fogBoost * 4.5f);
@@ -342,7 +342,7 @@ namespace TheLastCounty
             bloom.scatter.Override(0.65f);
             color = p.Add<ColorAdjustments>(true);
             color.postExposure.Override(0.15f);
-            color.contrast.Override(12f);
+            color.contrast.Override(8f);
             color.saturation.Override(-2f);
             vignette = p.Add<Vignette>(true);
             vignette.intensity.Override(0.22f);
@@ -369,8 +369,8 @@ namespace TheLastCounty
             float h = Mathf.Max(hurt, pulse * 0.6f);
             vignette.intensity.Override(Mathf.Lerp(0.22f, 0.32f, nightBlend) + h * 0.25f);
             vignette.color.Override(Color.Lerp(Color.black, new Color(0.45f, 0f, 0f), h));
-            color.saturation.Override(Mathf.Lerp(-2f, -14f, nightBlend) - lowHealth * 40f);
-            color.postExposure.Override(Mathf.Lerp(0.15f, 0.32f, nightBlend));
+            color.saturation.Override(Mathf.Lerp(7f, -8f, nightBlend) - lowHealth * 40f);
+            color.postExposure.Override(Mathf.Lerp(0.42f, 0.42f, nightBlend));
             color.colorFilter.Override(Color.Lerp(Color.white, new Color(0.82f, 0.9f, 1.05f), nightBlend));
             chroma.intensity.Override(0.06f + h * 0.5f);
             grain.intensity.Override(Mathf.Lerp(0.1f, 0.18f, nightBlend));

@@ -4,7 +4,7 @@ sys.path.insert(0,os.path.dirname(__file__))
 from gltf import G
 from PIL import Image
 import fast_simplification as fs
-RAW='/home/user/ext/ph_raw'; OUT=sys.argv[1]
+RAW=os.environ.get('PH_RAW','/home/user/ext/ph_raw'); OUT=sys.argv[1]   # argv[2] (optional): a spec .json with other models, e.g. spec_etapa2.json
 MD=os.path.join(OUT,'Meshes'); TD=os.path.join(OUT,'Tex'); os.makedirs(MD,exist_ok=True); os.makedirs(TD,exist_ok=True)
 # name: (asset, [parts: (partName, nodeRegex)], maxTrisPerPart, texRes, keepFrame)
 S=lambda a,res=512,mx=12000,parts=None,keep=False:(a,parts or [('main','.*')],mx,res,keep)
@@ -39,6 +39,7 @@ SPEC={
  'drawercab':S('drawer_cabinet',512,6000),
 'desklamp':S('desk_lamp_arm_01',512,5000),
 }
+if len(sys.argv)>2: SPEC={k:(v[0],[tuple(p) for p in v[1]] if v[1] else [('main','.*')],v[2],v[3],bool(v[4]) if len(v)>4 else False) for k,v in json.load(open(sys.argv[2])).items()}
 texdone={}
 def load(p): return Image.open(p) if p else None
 def mk_tex(g,mi,res):

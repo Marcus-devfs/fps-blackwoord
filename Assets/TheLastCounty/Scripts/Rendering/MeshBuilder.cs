@@ -70,6 +70,14 @@ namespace TheLastCounty
             }
         }
 
+        /// <summary>Single-sided triangle with explicit normal and UVs (the caller guarantees the winding).</summary>
+        public void TriangleUV(Material m, Vector3 a, Vector3 b, Vector3 c, Vector3 n, Vector2 uva, Vector2 uvb, Vector2 uvc)
+        {
+            int s = Mat(m);
+            int i0 = AddVertex(a, n, uva), i1 = AddVertex(b, n, uvb), i2 = AddVertex(c, n, uvc);
+            Tri(s, i0, i1, i2);
+        }
+
         /// <summary>Quad with UVs computed from its size in meters.</summary>
         public void QuadM(Material m, Vector3 a, Vector3 b, Vector3 c, Vector3 d, bool doubleSided = false, Vector2 uvOffset = default)
         {
