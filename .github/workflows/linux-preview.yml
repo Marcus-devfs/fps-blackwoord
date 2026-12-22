@@ -116,6 +116,7 @@ jobs:
       - name: Miniaturas das capturas no log
         if: always() && (inputs.cast || inputs.enemies || inputs.hands)
         run: |
+          command -v convert >/dev/null || { sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || { sudo apt-get update -qq >/dev/null 2>&1 && sudo apt-get install -y -qq imagemagick >/dev/null 2>&1; }; }
           command -v convert >/dev/null || { echo "sem ImageMagick"; exit 0; }
           for f in shots/*.png; do
             [ -f "$f" ] || continue

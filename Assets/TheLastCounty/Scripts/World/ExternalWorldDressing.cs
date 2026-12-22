@@ -294,6 +294,16 @@ namespace TheLastCounty
         static bool Shell(Transform t, List<GameObject> templates, ref int cars, StringBuilder report)
         {
             if (t.Find("ExternalShell") != null) return false;
+            // a car kept switched off (a reserve rider, the pooled patrol car, a road-event car) has empty renderer
+            // bounds, and its shell was dropped as "sem tamanho": switched on just while it is dressed
+            bool wasOff = !t.gameObject.activeSelf;
+            if (wasOff) t.gameObject.SetActive(true);
+            try { return ShellNow(t, templates, ref cars, report); }
+            finally { if (wasOff) t.gameObject.SetActive(false); }
+        }
+
+        static bool ShellNow(Transform t, List<GameObject> templates, ref int cars, StringBuilder report)
+        {
             var look = t.GetComponent<CarLook>();
             string want = look != null && !string.IsNullOrEmpty(look.model) ? look.model : t.name == "Pickup" ? "pickup" : t.name == "PoliceCar" ? "suv" : null;
             GameObject src = null;
