@@ -128,6 +128,9 @@ namespace TheLastCounty
             yield return TorchLab(P, F, shots);
             yield return HorseLab(P, F, shots);
             yield return FishingLab(P, F, shots);
+            yield return FarmLab(P, F, shots);
+            yield return ActivityLab(P, F, shots);
+            yield return IncidentLab(P, F, shots);
             labCam.tag = "MainCamera"; labCam.enabled = true; P.cam.enabled = false;
         }
 
@@ -155,6 +158,66 @@ namespace TheLastCounty
                 D.Release(); if (!P.InputEnabled) Debug.LogError("TLC_SMOKE world: controle preso depois da pesca"); n++;
             }
             FishingDirector.AutoPlay = false; if (PlayerView.Third != third) PlayerView.I.Toggle();
+        }
+
+        /// <summary>Photograph from a point around a subject, from the lab camera.</summary>
+        static void Around(string file, bool shots, Vector3 at, float yaw, float dist, float up, float ty, float fov = 45f)
+        {
+            if (!shots) return; Vector3 dir = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward, eye = at + Vector3.up * ty; for (int i = 0; i < 12; i++) { Vector3 d = Quaternion.Euler(0f, yaw + ((i + 1) / 2) * (i % 2 == 0 ? 28f : -28f), 0f) * Vector3.forward; if (!Physics.SphereCast(eye, 0.15f, d, out _, dist, LC.SightMask, QueryTriggerInteraction.Ignore)) { dir = d; break; } }
+            Vector3 c = at + dir * dist; c.y = Mathf.Max(WorldMap.GroundHeight(c.x, c.z), at.y - 0.4f) + up; labCam.fieldOfView = fov; labCam.transform.position = c; labCam.transform.rotation = Quaternion.LookRotation(eye - c); Render(labCam, file);
+        }
+
+        /// <summary>Etapa 2 fauna: the herd and the yard of a farm, hens that come for corn, a flock of crows put to flight.</summary>
+        static IEnumerator FarmLab(PlayerController P, Func<string, string> F, bool shots)
+        {
+            var D = FarmDirector.I; if (D == null) { Debug.LogError("TLC_SMOKE world: vida das fazendas ausente"); yield break; } FarmDirector.AllowInSmoke = true; DayNight.I?.SetHour(9f);
+            foreach (var id in new[] { "vacas_miller", "galinhas_dawson" })
+            {
+                var y = D.Yards.Find(q => q.id == id); if (y == null) { Debug.LogError("TLC_SMOKE world: sem " + id); continue; } bool cows = y.kind == CritterKind.Cow; P.Teleport(WorldMap.Ground(y.c + new Vector2(cows ? 20f : 10f, 3f)) + Vector3.up * 0.1f, 270f);
+                for (int i = 0; i < 40 && y.alive.Count < y.n; i++) yield return GameWait(0.5f); int n = y.alive.Count; Debug.Log("TLC_SMOKE world fazenda " + id + ": " + n + "/" + y.n); if (n < y.n - 1) { Debug.LogError("TLC_SMOKE world: " + id + " só com " + n + " de " + y.n); if (n == 0) continue; }
+                yield return GameWait(4f); foreach (var c in y.alive) { float dy = c.transform.position.y - WorldMap.GroundHeight(c.transform.position.x, c.transform.position.z); if (Mathf.Abs(dy) > 0.15f) Debug.LogError("TLC_SMOKE world: animal fora do chão " + dy); }
+                var a = y.alive[0]; if (cows) { Around(F("80_vacas_pasto"), shots, a.transform.position, a.transform.eulerAngles.y + 75f, 7.5f, 1.7f, 0.9f, 60f); Around(F("81_vaca_perto"), shots, a.transform.position, a.transform.eulerAngles.y + 40f, 3.8f, 1.5f, 0.95f); }
+                else { D.feed = a.transform.position; D.feedUntil = Time.time + 12f; yield return GameWait(4f); Around(F("82_galinhas"), shots, a.transform.position, 200f, 3.2f, 1.2f, 0.2f, 50f); }
+            }
+            if (!D.Flock(P.transform.position, 14f, 30f, 6, true)) Debug.LogError("TLC_SMOKE world: bando de corvos não pôde pousar");
+            else
+            {
+                yield return GameWait(1.5f); var c = D.Crows[0]; Around(F("83_corvos_chao"), shots, c.transform.position, 120f, 4f, 1.1f, 0.2f, 50f); c.TakeOff(P.transform.position); foreach (var o in D.Crows) if (!o.Flying) o.TakeOff(P.transform.position); yield return GameWait(0.9f); Around(F("84_corvos_voo"), shots, c.transform.position, 120f, 6f, -1.2f, 0f, 60f);
+                yield return GameWait(6f); int up = 0; foreach (var o in D.Crows) if (o != null && o.transform.position.y - WorldMap.GroundHeight(o.transform.position.x, o.transform.position.z) > 4f) up++; Debug.Log("TLC_SMOKE world corvos no ar: " + up + "/" + D.Crows.Count); if (up < D.Crows.Count / 2) Debug.LogError("TLC_SMOKE world: corvos não levantaram voo");
+            }
+            FarmDirector.AllowInSmoke = false;
+        }
+
+        /// <summary>Etapa 2 activities: each daily scene set up at its hour and photographed; then the residents at their work.</summary>
+        static IEnumerator ActivityLab(PlayerController P, Func<string, string> F, bool shots)
+        {
+            var D = ActivityDirector.I; if (D == null || D.Scenes.Count < 20) { Debug.LogError("TLC_SMOKE world: atividades ausentes"); yield break; } ActivityDirector.AllowInSmoke = true; int ok = 0, n = 0; var missing = new List<string>();
+            foreach (var s in D.Scenes)
+            {
+                DayNight.I?.SetHour((s.from + Mathf.Min(s.until, 23.8f)) * 0.5f); Vector2 off = s.face.HasValue ? (s.face.Value - s.at).normalized * 11f : new Vector2(9f, 5f); P.Teleport(WorldMap.Ground(s.at + off, 0.2f), 0f); for (int i = 0; i < 40 && !s.On && !s.bad; i++) yield return GameWait(0.25f);
+                if (!s.On) { missing.Add(s.id + (s.bad ? "(sem lugar)" : LC.CampaignBusy(P.transform.position, 14f) ? "(campanha)" : "(não apareceu)")); n++; continue; }
+                yield return GameWait(s.kind == WorkKind.Carry ? 3.2f : s.kind == WorkKind.Drink ? 1.4f : 2.6f); ok++; float dy = s.a.transform.position.y - WorldMap.GroundHeight(s.a.transform.position.x, s.a.transform.position.z); Debug.Log("TLC_SMOKE world atividade " + s.id + " " + s.kind + " em " + s.a.transform.position.ToString("F1") + " dy=" + dy.ToString("F2"));
+                Around(F("85_ativ_" + n.ToString("00") + "_" + s.id), shots, s.chat ? s.pos : s.a.transform.position, s.a.transform.eulerAngles.y + (s.chat ? 90f : 42f), 3.4f, 1.55f, 1.0f, 48f); n++; D.End(s);
+            }
+            Debug.Log("TLC_SMOKE world atividades montadas=" + ok + "/" + D.Scenes.Count + (missing.Count > 0 ? " faltam: " + string.Join(", ", missing) : "")); if (ok < D.Scenes.Count - 4) Debug.LogError("TLC_SMOKE world: só " + ok + " atividades montadas de " + D.Scenes.Count);
+            ActivityDirector.AllowInSmoke = false; DayNight.I?.SetHour(12.5f); yield return GameWait(2f); int busy = 0;
+            foreach (var id in new[] { "hector_ruiz", "carol_brennan", "roy_tanner" })
+            {
+                var a = LifeDirector.I?.ActorOf(id); if (a == null) continue; P.Teleport(WorldMap.Ground(LC.V2(a.npc.transform.position) + new Vector2(6f, 4f), 0.2f), 0f); yield return GameWait(4f); var m = a.npc.GetComponent<WorkMotion>(); Debug.Log("TLC_SMOKE world morador " + id + " " + a.st.activity + " " + (m != null ? m.kind.ToString() : "-")); if (m != null && m.kind != WorkKind.None) busy++; if (a.Visible) Around(F("86_morador_" + id), shots, a.npc.transform.position, a.npc.transform.eulerAngles.y + 40f, 3.4f, 1.55f, 1f, 48f);
+            }
+            Debug.Log("TLC_SMOKE world moradores ocupados=" + busy);
+        }
+
+        /// <summary>Etapa 2 street incidents: each kind staged in Blackwood, photographed and cleaned up.</summary>
+        static IEnumerator IncidentLab(PlayerController P, Func<string, string> F, bool shots)
+        {
+            var D = StreetIncidents.I; if (D == null) { Debug.LogError("TLC_SMOKE world: ocorrências de rua ausentes"); yield break; } int n = 0;
+            foreach (StreetIncidents.Kind k in Enum.GetValues(typeof(StreetIncidents.Kind)))
+            {
+                DayNight.I?.SetHour(k == StreetIncidents.Kind.MexendoEmCarro ? 21.5f : 14f); P.Teleport(WorldMap.Ground(new Vector2(0f, 0f), 0.2f), 90f); yield return GameWait(0.4f); if (D.Current != null) D.End(); if (!D.Stage(k)) { Debug.LogError("TLC_SMOKE world: ocorrência de rua não montada: " + k); continue; }
+                yield return GameWait(1.6f); var r = D.Current; if (r == null) { Debug.LogError("TLC_SMOKE world: ocorrência de rua sumiu: " + k); continue; } Vector3 at = r.a != null ? r.a.transform.position : r.cow != null ? r.cow.transform.position : r.pos; Around(F("87_rua_" + k), shots, at, r.a != null ? r.a.transform.eulerAngles.y + 50f : 160f, k == StreetIncidents.Kind.Carteira ? 1.6f : 5f, 1.6f, k == StreetIncidents.Kind.Carteira ? 0.05f : 1f, 52f); D.End(); n++; if (D.Current != null) Debug.LogError("TLC_SMOKE world: ocorrência de rua não terminou");
+            }
+            Debug.Log("TLC_SMOKE world ocorrências de rua=" + n);
         }
 
         /// <summary>The mare at rest, then ridden at every gait along the valley road: real speed, gait and a side view of each.</summary>

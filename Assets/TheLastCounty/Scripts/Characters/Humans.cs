@@ -456,6 +456,8 @@ namespace TheLastCounty
         public HorseMotion ride; public float rideT = 1f; public bool rideHands = true; public float rideBack;
         /// <summary>The right hand holds this (third-person torch): arm solved to it after everything else.</summary>
         public Transform holdR;
+        /// <summary>The same for the left hand; and how the elbows go when both hands work (1: out to the sides, 0: down).</summary>
+        public Transform holdL;
         float locoS = 1f;
         public Transform lookTarget; public float lookWeight;
         public float leanForward;                        // extra spine bend (creatures)
@@ -745,6 +747,12 @@ namespace TheLastCounty
             {
                 Leg(body.armR, body.foreR, body.handR, holdR.position - holdR.forward * 0.05f, -transform.up - transform.forward * 0.35f + transform.right * 0.45f);
                 body.handR.rotation = Quaternion.FromToRotation(body.handR.position - body.foreR.position, holdR.forward) * body.handR.rotation;
+            }
+
+            if (holdL != null && dieT < 0f && body.armL != null && body.foreL != null && body.handL != null)
+            {
+                Leg(body.armL, body.foreL, body.handL, holdL.position - holdL.forward * 0.05f, -transform.up - transform.forward * 0.35f - transform.right * 0.45f);
+                body.handL.rotation = Quaternion.FromToRotation(body.handL.position - body.foreL.position, holdL.forward) * body.handL.rotation;
             }
 
             // look-at on neck + head (after the pose so it is relative to the animated body)

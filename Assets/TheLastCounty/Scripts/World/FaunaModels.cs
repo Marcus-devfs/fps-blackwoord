@@ -187,7 +187,7 @@ namespace TheLastCounty
             smr.localBounds = b2;
             smr.shadowCastingMode = ShadowCastingMode.On;
             smr.skinnedMotionVectors = false;
-            smr.quality = id == "horse2" ? SkinQuality.Bone4 : SkinQuality.Bone2;
+            smr.quality = id == "horse2" || id == "cow" ? SkinQuality.Bone4 : SkinQuality.Bone2;
             var rig = go.AddComponent<FaunaRig>();
             rig.Init(this, bones, smr);
             return rig;

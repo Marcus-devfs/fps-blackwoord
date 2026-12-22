@@ -48,7 +48,8 @@ namespace TheLastCounty
         public static readonly FoodDef Worm = new FoodDef { id = "minhoca", name = "Minhoca", plural = "minhocas", desc = "Isca para quase tudo. Também dá para achar na beira d'água.", price = 1, edible = false, max = 30 };
         public static readonly FoodDef CornBait = new FoodDef { id = "milho_isca", name = "Milho para isca", plural = "grãos de milho", desc = "Peixe-sol e bagre gostam.", price = 1, edible = false, max = 30 };
         public static readonly FoodDef Lure = new FoodDef { id = "isca_artificial", name = "Isca artificial", plural = "iscas artificiais", desc = "Colher de metal com três garras. Para achigã, truta e lúcio; recolha devagar.", price = 7, edible = false, max = 5 };
-        public static readonly FoodDef[] All = { Sandwich, Pie, Coffee, PeachPie, Meatloaf, Burger, Apple, Bread, Beans, Jerky, Chips, Bar, Wrapped, Venison, WolfMeat, DeerHide, WolfPelt, Bluegill, Perch, Bass, Trout, Catfish, Pike, Rod, Worm, CornBait, Lure };
+        public static readonly FoodDef Egg = new FoodDef { id = "ovo", name = "Ovo caipira", plural = "ovos caipiras", desc = "Ainda morno. Os mercados e a lanchonete compram.", satiety = 6, max = 12, sell = 2 };
+        public static readonly FoodDef[] All = { Sandwich, Pie, Coffee, PeachPie, Meatloaf, Burger, Apple, Bread, Beans, Jerky, Chips, Bar, Wrapped, Venison, WolfMeat, DeerHide, WolfPelt, Bluegill, Perch, Bass, Trout, Catfish, Pike, Rod, Worm, CornBait, Lure, Egg };
         public static readonly string[] FishIds = { Bluegill.id, Perch.id, Bass.id, Trout.id, Catfish.id, Pike.id };
         public static FoodDef Get(string id) { foreach (var f in All) if (f.id == id) return f; return null; }
     }

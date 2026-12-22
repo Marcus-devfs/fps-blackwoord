@@ -67,7 +67,7 @@ namespace TheLastCounty
                 : who != null ? "<i>" + who + ":</i> \"" + (LawDirector.Grateful(pl) ? "Investigador! Aqui você é sempre bem-vindo, depois do que fez por nós." : pl.greeting) + "\"\n\n" : "";
             return "<b>Saldo:</b> " + Economy.Fmt(Economy.Money) + "\n" +
                    "<b>" + Needs.StatusText() + "</b>   ·   Na bolsa: " + Needs.BagText() + "\n\n" + line +
-                   "<size=19><color=#9a9284>" + (pl.AlwaysOpen ? "Aberto 24 horas." : "Aberto das " + pl.HoursText + ".") + " A comida vai para a bolsa; G para comer." + (pl.buys != null ? (pl.buys.Length > Food.FishIds.Length ? " Compra carne de caça, couros, peles e peixe." : " Compra peixe fresco.") : "") + "</color></size>";
+                   "<size=19><color=#9a9284>" + (pl.AlwaysOpen ? "Aberto 24 horas." : "Aberto das " + pl.HoursText + ".") + " A comida vai para a bolsa; G para comer." + (pl.buys != null ? (pl.buys.Length > Food.FishIds.Length + 1 ? " Compra carne de caça, couros, peles, peixe e ovos." : " Compra peixe fresco e ovos.") : "") + "</color></size>";
         }
 
         /// <summary>What the counter window lists: the menu, and (Living County 2.0) holding up the cashier.</summary>

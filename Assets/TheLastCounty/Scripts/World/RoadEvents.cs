@@ -7,7 +7,9 @@ namespace TheLastCounty
     /// <summary>Kinds of things that happen on the valley road.</summary>
     public enum RoadEventKind { CarroQuebrado, AcidenteLeve, MotoristaPedeAjuda, CaminhaoParado, VeiculoAbandonado, Caroneiro, AtividadeSuspeita, Patrulha, EventoFazenda,
         // Mundo Livre (appended: the old values keep their numbers)
-        Cacador, AcampamentoAbandonado, PessoaPrecisaAjuda, CervosNaPista }
+        Cacador, AcampamentoAbandonado, PessoaPrecisaAjuda, CervosNaPista,
+        // Etapa 2 (appended)
+        VacaNaPista, PneuFurado, Discussao, CargaCaida, AbordagemPolicial }
 
     /// <summary>
     /// One occurrence the road can stage. Fixed ones have their own place (<see cref="fixedS"/>) and come back whenever
@@ -38,9 +40,11 @@ namespace TheLastCounty
         public RoadEventDef def; public float s; public int side; public Vector3 pos; public float yaw;
         public readonly List<GameObject> objects = new List<GameObject>();
         public readonly List<GameObject> borrowed = new List<GameObject>();
-        public NpcCharacter npc; public bool interacted; public float age;
+        public NpcCharacter npc, npc2; public bool interacted; public float age;
         /// <summary>Kept on the road whatever the distance (tests staging it, or a side mission that owns it).</summary>
         public bool hold;
+        // Etapa 2
+        public Critter cow; public Vector3 leadTo; public int count;
         // Mundo Livre
         public string thought; public int variant; public bool resolved, populated;
         public readonly List<Animal> animals = new List<Animal>();
@@ -141,8 +145,46 @@ namespace TheLastCounty
             Add(new RoadEventDef { id = "abandonado_saque", kind = RoadEventKind.VeiculoAbandonado, weight = 0.6f, cooldown = 900f, spotPrompt = "Revirar o porta-luvas",
                 thoughts = new[] { "Um carro largado no mato, vidro de trás quebrado. O porta-luvas está fechado.", "Um sedã atolado no barro, chave ainda no contato. Ninguém por perto." },
                 onInteract = LootCar });
+            // Etapa 2: more of what happens on a county road
+            Add(new RoadEventDef { id = "vaca_pista", kind = RoadEventKind.VacaNaPista, weight = 1.1f, cooldown = 700f, dayOnly = true, spotPrompt = "Tocar a vaca para fora da pista",
+                thoughts = new[] { "Uma vaca parada no meio da pista, dona da estrada.", "Cerca caída em algum lugar: há uma vaca atravessada no asfalto." }, onInteract = HerdCow });
+            Add(new RoadEventDef { id = "pneu_furado", kind = RoadEventKind.PneuFurado, weight = 1.1f, cooldown = 600f, thought = "Pneu no chão e um macaco que ninguém sabe usar.",
+                lines = new[] { "O estepe está bom, mas a roda não solta de jeito nenhum.", "Se tiver força no braço, eu agradeço. Meu marido vai rir de mim até o Natal." } });
+            Add(new RoadEventDef { id = "discussao_estrada", kind = RoadEventKind.Discussao, weight = 0.9f, cooldown = 800f, dayOnly = true, thought = "Dois motoristas, dois carros encostados e nenhuma razão.",
+                lines = new[] { "Ele freou do nada! Do nada!", "Fala para ele que seta existe, investigador." } });
+            Add(new RoadEventDef { id = "carga_caida", kind = RoadEventKind.CargaCaida, weight = 0.9f, cooldown = 800f, thought = "Caixas espalhadas pela pista e uma van com a porta aberta.",
+                lines = new[] { "A trava da porta abriu na curva. Se alguém passar por cima, meu patrão desconta de mim.", "Já tirei metade. A outra metade está rindo de mim no asfalto." } });
+            Add(new RoadEventDef { id = "abordagem", kind = RoadEventKind.AbordagemPolicial, weight = 0.8f, cooldown = 700f, thought = "O delegado do vale parou um carro. O motorista gesticula mais do que explica.",
+                lines = new[] { "Farol queimado e documento vencido. Nada que precise de um investigador do estado.", "Se vir uma van sem placa, me avise. É a terceira reclamação desta semana." } });
             Add(new RoadEventDef { id = "cervos_pista", kind = RoadEventKind.CervosNaPista, weight = 0.9f, cooldown = 600f, fromHour = 16.5f, toHour = 9f,
                 thought = "Cervos na beira da pista. Devagar — um cervo atravessa sem olhar." });
+        }
+
+        void HerdCow(RoadEventInstance inst)
+        {
+            if (inst.resolved || inst.cow == null || inst.cow.Dead) return; inst.resolved = true; FarmSounds.Play(FarmSounds.Moo, inst.cow.transform.position, 0.9f, 1f, 130f); inst.cow.lead = inst.leadTo;
+            inst.cow.onLed = () => { Reputation.Change(2, "tirou uma vaca da pista"); Economy.Earn(15, "a fazenda agradece pela vaca"); GameEvents.Add("ocorrencias_ajudadas"); UIManager.I?.Thought("De volta ao capim. Alguém vai consertar essa cerca. Algum dia.", 4f); SaveSystem.RequestAutosave(); };
+        }
+
+        void ChangeTyre(RoadEventInstance inst, Transform spare, Vector3 on)
+        {
+            if (inst.resolved) return; Interact(inst);
+            LC.Choose("Pneu furado", "O macaco já está no lugar. Faltam quatro porcas enferrujadas e um pouco de paciência.", ("Trocar o pneu (meia hora)", () =>
+            {
+                inst.resolved = true; if (DayNight.I != null) DayNight.I.SetHour(Mathf.Repeat(DayNight.I.hour + 0.5f, 24f)); if (spare != null) spare.position = on; AudioManager.UI(SoundBank.I?.SlideClick, 0.6f); Reputation.Change(2, "trocou o pneu de Diane Kessler"); Economy.Earn(25, "Diane Kessler agradece"); GameEvents.Add("ocorrencias_ajudadas"); UIManager.I?.Thought("Porcas apertadas em cruz, como o meu pai ensinou. Pode seguir.", 4f); SaveSystem.RequestAutosave();
+            }), ("Emprestar só a força para soltar as porcas", () => { inst.resolved = true; Reputation.Change(1, "ajudou Diane Kessler com o pneu"); GameEvents.Add("ocorrencias_ajudadas"); }), ("Agora não", () => { }));
+        }
+
+        void Settle(RoadEventInstance inst)
+        {
+            if (inst.resolved) return; Interact(inst); void Done(int rep, string why, string t) { inst.resolved = true; Reputation.Change(rep, why); GameEvents.Add("ocorrencias_ajudadas"); UIManager.I?.Thought(t, 4f); foreach (var n in new[] { inst.npc, inst.npc2 }) if (n != null) { n.ambientTalk = false; n.baseMood = Mood.Neutral; } SaveSystem.RequestAutosave(); }
+            LC.Choose("Discussão na estrada", "Um freou, o outro buzinou, os dois pararam. Ninguém se machucou — ainda.", ("Mandar cada um para o seu carro", () => Done(2, "acalmou dois motoristas", "Resmungaram, mas foram. Às vezes o distintivo ainda serve para alguma coisa.")), ("Anotar as placas e esperar o silêncio", () => Done(1, "registrou uma discussão na estrada", "Nada como um bloquinho aberto para as pessoas se lembrarem das boas maneiras.")), ("Deixar que se entendam", () => { }));
+        }
+
+        void Crate(RoadEventInstance inst, GameObject g, GameObject spot)
+        {
+            Interact(inst); UnityEngine.Object.Destroy(g); UnityEngine.Object.Destroy(spot); AudioManager.UI(SoundBank.I?.Pickup, 0.5f); inst.count--; if (inst.count > 0) { UIManager.I?.Notify("Faltam " + inst.count + " caixas"); return; }
+            inst.resolved = true; Reputation.Change(2, "limpou a pista de uma carga caída"); Economy.Earn(20, "Arlo Finn agradece pela carga"); GameEvents.Add("ocorrencias_ajudadas"); UIManager.I?.Thought("Pista livre. Ele jurou que vai trocar a trava. Eles sempre juram.", 4f); SaveSystem.RequestAutosave();
         }
 
         string[] HunterLines(RoadEventInstance inst)
@@ -567,6 +609,32 @@ namespace TheLastCounty
                         inst.objects.Add(spot.gameObject);
                         break;
                     }
+                    case RoadEventKind.VacaNaPista:
+                    {
+                        Vector2 mid = p + right.normalized * 1.2f; inst.pos = WorldMap.Ground(mid); inst.leadTo = WorldMap.Ground(shoulder + outward * 17f);
+                        inst.cow = Critter.Create(root, CritterKind.Cow, inst.pos, travelYaw + 80f, new FarmDirector.Yard { id = "pista", kind = CritterKind.Cow, c = mid, r = 2.2f, owner = "Miller", spot = g => mid + g.InsideCircle(1.6f) }); if (inst.cow != null) inst.objects.Add(inst.cow.gameObject); break;
+                    }
+                    case RoadEventKind.PneuFurado:
+                    {
+                        var car = Borrow(carPool, inst, shoulder, travelYaw); Hazards(inst, car, false); Triangle(inst, shoulder - along * 14f); Person(inst, shoulder + outward * 2.5f - along * 1.2f, travelYaw - 60f, "Diane Kessler", "ash_f3");
+                        var mb = new MeshBuilder(); mb.Cylinder(WM.Black, new Vector3(0f, -0.1f, 0f), 0.2f, 0.32f, 0.32f, 24); mb.Cylinder(WM.Metal, new Vector3(0f, 0.095f, 0f), 0.012f, 0.17f, 0.17f, 20); var spare = mb.BuildObject("Estepe", root); Vector3 sp = WorldMap.Ground(shoulder + outward * 1.7f + along * 1.6f, 0.11f); spare.transform.position = sp; inst.objects.Add(spare);
+                        var sj = StorySpot.Create(root, WorldMap.Ground(shoulder + outward * 1.3f + along * 1.2f, 0.7f), "Trocar o pneu", 1.5f, () => !inst.resolved, () => ChangeTyre(inst, spare.transform, sp - Vector3.up * 5f)); inst.objects.Add(sj.gameObject); break;
+                    }
+                    case RoadEventKind.Discussao:
+                    {
+                        Borrow(carPool, inst, shoulder + along * 5f, travelYaw); Borrow(carPool, inst, shoulder - along * 4.5f, travelYaw + 4f); Vector2 q = shoulder + outward * 2.6f; Person(inst, q - along * 0.75f, travelYaw, "Glen Marsh", "ash_m1"); Second(inst, q + along * 0.75f, travelYaw + 180f, "Doug Fenner", "ash_m4");
+                        foreach (var n in new[] { inst.npc, inst.npc2 }) { n.baseMood = Mood.Angry; n.baseMoodAmount = 0.8f; n.ambientTalk = true; } var sj = StorySpot.Create(root, WorldMap.Ground(q, 1f), "Separar a discussão", 1.4f, () => !inst.resolved, () => Settle(inst)); inst.objects.Add(sj.gameObject); break;
+                    }
+                    case RoadEventKind.CargaCaida:
+                    {
+                        Borrow(truckPool, inst, shoulder + outward * 0.8f + along * 9f, travelYaw); Person(inst, shoulder + outward * 1.5f + along * 2f, travelYaw + 200f, "Arlo Finn", "vale_clerk2"); Triangle(inst, shoulder - along * 16f); inst.count = 4;
+                        for (int i = 0; i < 4; i++) { Vector2 q = p + right.normalized * rng.Range(-0.6f, 3.4f) - along * (i * 2.4f - 2f); var mb = new MeshBuilder(); mb.Box(WM.Plank, new Vector3(0f, 0.2f, 0f), new Vector3(0.55f, 0.4f, 0.42f)); var g = mb.BuildObject("CaixaCaida", root); g.transform.SetPositionAndRotation(WorldMap.Ground(q), Quaternion.Euler(0f, rng.Range(0f, 360f), 0f)); inst.objects.Add(g); StorySpot sj = null; sj = StorySpot.Create(root, WorldMap.Ground(q, 0.4f), "Tirar a caixa da pista", 1f, () => g != null, () => Crate(inst, g, sj.gameObject)); inst.objects.Add(sj.gameObject); }
+                        break;
+                    }
+                    case RoadEventKind.AbordagemPolicial:
+                    {
+                        Borrow(policePool, inst, shoulder - along * 6f, travelYaw); Borrow(carPool, inst, shoulder + along * 2f, travelYaw); Person(inst, shoulder + outward * 2.3f + along * 0.4f, travelYaw, "Agente Colby", "ash_guard"); Second(inst, shoulder + outward * 2.3f + along * 1.9f, travelYaw + 180f, "Vic Tremont", "ash_m2"); inst.npc.ambientTalk = true; inst.npc2.baseMood = Mood.Doubt; inst.npc2.baseMoodAmount = 0.6f; break;
+                    }
                     case RoadEventKind.CervosNaPista:
                         // the deer come when the player is close enough to see them (FaunaDirector takes them away)
                         break;
@@ -604,7 +672,8 @@ namespace TheLastCounty
         {
             foreach (var g in inst.borrowed) if (g != null) { g.SetActive(false); foreach (var b in g.GetComponentsInChildren<WorksBeacon>(true)) UnityEngine.Object.Destroy(b.gameObject); }
             foreach (var g in inst.objects) if (g != null) UnityEngine.Object.Destroy(g);
-            if (inst.npc != null) { inst.npc.gameObject.SetActive(false); npcPool.Add(inst.npc); inst.npc = null; }
+            if (inst.npc != null) { inst.npc.ambientTalk = false; inst.npc.baseMood = Mood.Neutral; inst.npc.gameObject.SetActive(false); npcPool.Add(inst.npc); inst.npc = null; }
+            if (inst.npc2 != null) { inst.npc2.ambientTalk = false; inst.npc2.gameObject.SetActive(false); npcPool.Add(inst.npc2); inst.npc2 = null; }
             inst.animals.Clear();   // the deer are the FaunaDirector's: they leave when the player is far
             Active.Remove(inst);
             Ended?.Invoke(inst);
@@ -657,6 +726,11 @@ namespace TheLastCounty
             k.mb.Cylinder(WM.Neon, Vector3.zero, 0.55f, 0.3f, 0.02f, 3, true);
             k.Finish(false);
             inst.objects.Add(k.root.gameObject);
+        }
+
+        void Second(RoadEventInstance inst, Vector2 at, float yaw, string name, string model)
+        {
+            var first = inst.npc; Person(inst, at, yaw, name, model); inst.npc2 = inst.npc; inst.npc = first; inst.npc2.baseMood = Mood.Neutral; var l = inst.def.lines; if (l != null && l.Length > 1 && inst.def.kind == RoadEventKind.Discussao) inst.npc2.SetLines(() => { Interact(inst); return new[] { new DialogueLine(name, l[1]) }; }); else inst.npc2.SetLines(() => new[] { new DialogueLine(name, "Era só um farol. Um farol!") });
         }
 
         void Person(RoadEventInstance inst, Vector2 at, float yaw, string name, string model)

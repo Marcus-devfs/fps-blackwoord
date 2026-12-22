@@ -190,6 +190,9 @@ namespace TheLastCounty
             moveTarget = pos; moving = true; onArrive = arrive;
         }
 
+        /// <summary>Stops where they are (no arrival callback).</summary>
+        public void Stopped() { moving = false; onArrive = null; homeYaw = targetYaw; }
+
         /// <summary>Picks a walking direction around furniture, walls and people (short sphere probes at hip height).</summary>
         Vector3 Steer(Vector3 want)
         {
