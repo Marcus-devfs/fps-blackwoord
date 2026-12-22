@@ -35,6 +35,8 @@ ap.add_argument('--accent', default='brazilian'); ap.add_argument('--model', def
 ap.add_argument('--limit', type=int, default=0); ap.add_argument('--budget', type=int, default=0)
 ap.add_argument('--workers', type=int, default=3); ap.add_argument('--dry-run', action='store_true')
 ap.add_argument('--force', action='store_true')
+ap.add_argument('--reserve', type=int, default=300, help='credits left untouched; the batch stops before going below')
+ap.add_argument('--priority', default='', help='file order for story lines, comma-separated name fragments (barks first)')
 A = ap.parse_args()
 
 
@@ -84,7 +86,7 @@ def jobs():
         if k not in seen: seen.add(k); out.append((t, p, kind, cat))
     for l in json.load(open(tmp, encoding='utf-8')):
         p = spk.get(l['speaker'] or '')
-        if p and (p, fnv(l['text'])) in ids: add(l['text'], p, l['kind'], '')
+        if p and (p, fnv(l['text'])) in ids: add(l['text'], p, l['kind'], 'file:' + l.get('file', ''))
     groups = {'civ': pal['civ_m'] + pal['civ_f'], 'crim': pal['crim'], 'police': pal['police'], 'harper': ['harper'], 'wes': ['wes']}
     for g, cat, t in barks:
         for p in groups[g]: add(t, p, 'bark', g + '/' + cat)
@@ -101,6 +103,7 @@ def api_text(t, tags=''):
     t = re.sub(r'\*[^*]*\*', '', t).replace('\n', ' ')
     for a, b in CAST.get('say', {}).items(): t = re.sub(r'\b%s\b' % re.escape(a), b, t)
     t = re.sub(r'\s+', ' ', t).strip()
+    if t.startswith('(') and t.endswith(')'): t = t[1:-1].strip()      # inner thought written in brackets on screen
     return (tags + ' ' + t).strip() if tags else t
 
 
@@ -108,7 +111,7 @@ def auto_tags(t, kind, cat):
     """A light direction for lines without a hand-written one (tags are English, as v3 expects)."""
     for k, v in CAST.get('direction', {}).items():
         if cat.startswith(k): return v
-    if kind == 'thought': return CAST['direction_default'].get('thought', '')
+    if kind == 'thought' or (t.startswith('(') and t.endswith(')')): return CAST['direction_default'].get('thought', '')
     if t.rstrip().endswith('!'): return CAST['direction_default'].get('exclaim', '')
     return ''
 
@@ -215,28 +218,70 @@ elif A.cmd in ('batch', 'apply'):
         for ln in open(ledger_p, encoding='utf-8').read().splitlines()[1:]:
             f = ln.split('\t'); ledger[(f[1], f[0])] = f
     if A.cmd == 'apply':
+        # the pilot takes and every batch clip marked ok replace the Kokoro clip of the same id; the rest stays Kokoro
+        src_of = {}
+        for i, e in enumerate(json.load(open(os.path.join(HERE, 'eleven_pilot.json'), encoding='utf-8')), 1):
+            f = os.path.join(OUT, 'pilot', '%02d_%s_%s_eleven.ogg' % (i, e['preset'], fnv(e['text'])))
+            if os.path.exists(f): src_of[(e['preset'], fnv(e['text']))] = f
+        for (p, k), row in ledger.items():
+            f = os.path.join(OUT, 'clips', p, k + '.ogg')
+            if row[3] == 'ok' and os.path.exists(f): src_of[(p, k)] = f
         n = 0
         for t, p, *_ in J:
-            src = os.path.join(OUT, 'clips', p, fnv(t) + '.ogg')
-            if os.path.exists(src) and ledger.get((p, fnv(t)), [''] * 4)[3] == 'ok':
-                os.makedirs(os.path.join(RES, p), exist_ok=True); shutil.copy(src, os.path.join(RES, p, fnv(t) + '.ogg')); n += 1
-        print('copiados para Resources/Voice:', n, 'de', len(J)); sys.exit(0)
-    todo = [j for j in J if A.force or ledger.get((j[1], fnv(j[0])), [''] * 4)[3] != 'ok']
+            f = src_of.get((p, fnv(t)))
+            if f: os.makedirs(os.path.join(RES, p), exist_ok=True); shutil.copy(f, os.path.join(RES, p, fnv(t) + '.ogg')); n += 1
+        print('ElevenLabs em Resources/Voice:', n, 'de', len(J))
+        # status list: which clip is final-quality and which is still the provisional Kokoro take
+        speaker = {}
+        for ln in open(os.path.join(RES, 'manifest.txt'), encoding='utf-8').read().splitlines():
+            f = ln.split('\t')
+            if f[0] == 'S': speaker.setdefault(f[2], []).append(f[1])
+        allJ = jobs(); el = [j for j in allJ if (j[1], fnv(j[0])) in src_of]
+        by = {}
+        for t, p, *_ in allJ: by.setdefault(p, [0, 0, 0])[0 if (p, fnv(t)) in src_of else 1] += 1; by[p][2] += len(t) if (p, fnv(t)) not in src_of else 0
+        with open(os.path.join(REPO, 'docs/TECHNICAL/VOICE_STATUS.md'), 'w', encoding='utf-8') as f:
+            f.write('# Estado da dublagem\n\nGerado por `Tools/voice/gen_eleven.py apply`. **ElevenLabs** = take definitivo de qualidade, '
+                    'gerado no **plano Free** (sem licença comercial; exige crédito ao ElevenLabs): precisa ser regerado num plano pago '
+                    'antes de qualquer uso comercial. **Kokoro** = provisório, a substituir. O id do arquivo é o mesmo nos dois casos.\n\n')
+            f.write('ElevenLabs: %d de %d clipes. Faltam %d.\n\n| voz | personagens | ElevenLabs | Kokoro (falta) | caracteres que faltam |\n|---|---|---|---|---|\n'
+                    % (len(el), len(allJ), len(allJ) - len(el)))
+            for p, (a_, b_, c_) in sorted(by.items(), key=lambda x: -x[1][0]):
+                f.write('| %s | %s | %d | %d | %d |\n' % (p, ', '.join(speaker.get(p, [])[:4]) or '(falas ambientes)', a_, b_, c_))
+            f.write('\n## Falas por clipe\n\n| voz | id | fonte | contexto | texto |\n|---|---|---|---|---|\n')
+            for t, p, kind, cat in allJ:
+                f.write('| %s | %s | %s | %s | %s |\n' % (p, fnv(t), 'ElevenLabs (Free)' if (p, fnv(t)) in src_of else 'Kokoro — substituir',
+                                                     cat[5:] if cat.startswith('file:') else cat or kind, t.replace('|', '/').replace('\n', ' ')))
+        sys.exit(0)
+    pilot = set()
+    for e in json.load(open(os.path.join(HERE, 'eleven_pilot.json'), encoding='utf-8')): pilot.add((e['preset'], fnv(e['text'])))
+    todo = [j for j in J if (j[1], fnv(j[0])) not in pilot and (A.force or ledger.get((j[1], fnv(j[0])), [''] * 4)[3] != 'ok')]
+    if A.priority:
+        order = [x for x in A.priority.split(',') if x]
+        def rank(j):
+            if j[2] == 'bark': return -1
+            f = j[3][5:] if j[3].startswith('file:') else ''
+            return next((i for i, o in enumerate(order) if o in f), len(order))
+        todo.sort(key=rank)          # stable: keeps the source order inside each block
     if A.limit: todo = todo[:A.limit]
     chars = sum(len(api_text(t, auto_tags(t, k, c))) for t, p, k, c in todo)
     print('falas:', len(J), '| a gerar:', len(todo), '| caracteres:', chars)
-    if A.budget and chars > A.budget: sys.exit('acima do orçamento (--budget %d); use --limit ou --presets' % A.budget)
+    if A.budget and chars > A.budget and not A.reserve: sys.exit('acima do orçamento (--budget %d); use --limit ou --presets' % A.budget)
     missing = sorted(set(p for _, p, *_ in todo if not CAST['voices'].get(p, {}).get('voice_id')))
     if missing: sys.exit('vozes sem voice_id: ' + ', '.join(missing))
     if A.dry_run: sys.exit(0)
-    if not A.force:
-        s = call('GET', '/v1/user/subscription')
-        left = s.get('character_limit', 0) - s.get('character_count', 0)
-        if chars > left: sys.exit('créditos insuficientes: faltam %d, restam %d' % (chars, left))
-    lock = threading.Lock(); done = [0, 0]
+    def credits_left():
+        s = call('GET', '/v1/user/subscription'); return s.get('character_limit', 0) - s.get('character_count', 0)
+    left0 = credits_left(); print('créditos restantes:', left0, '| reserva:', A.reserve)
+    lock = threading.Lock(); done = [0, 0]; budget = {'left': left0, 'since': 0, 'stopped': 0}
     def work(j):
         t, p, kind, cat = j; k = fnv(t); err, n, st = '', 0, 'ok'
         prev = ledger.get((p, k), [k, p, '0', '', '0', ''])
+        need = len(api_text(t, auto_tags(t, kind, cat)))
+        with lock:
+            # worst case one credit per character sent; re-read the real balance every 10 clips
+            if budget['since'] >= 10: budget['left'] = credits_left(); budget['since'] = 0
+            if budget['left'] - need < A.reserve: budget['stopped'] += 1; return
+            budget['left'] -= need; budget['since'] += 1
         try: n = synth(t, p, os.path.join(OUT, 'clips', p, k + '.ogg'), auto_tags(t, kind, cat))
         except Exception as e: st, err = 'falha', str(e).replace('\t', ' ').replace('\n', ' ')[:300]
         with lock:
@@ -251,4 +296,4 @@ elif A.cmd in ('batch', 'apply'):
     with open(ledger_p, 'w', encoding='utf-8') as f:
         f.write('key\tpreset\tchars\tstatus\ttentativas\terro\n')
         for row in ledger.values(): f.write('\t'.join(row) + '\n')
-    print('fim: ok', done[0], 'falhas', done[1], '| ledger', ledger_p)
+    print('fim: ok', done[0], 'falhas', done[1], '| parados pela reserva', budget['stopped'], '| créditos restantes', credits_left(), '| ledger', ledger_p)
