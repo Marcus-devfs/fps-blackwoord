@@ -982,3 +982,11 @@ Pacote sandbox opcional; a campanha, os saves v3/v4 e o formato do save não mud
 - Avaliação completa, com preços, licenças, desempenho e recomendação: `docs/TECHNICAL/PERSONAGENS_PIPELINE_AVALIACAO.md`.
 - Protótipo sem custo com **Microsoft Rocketbox (MIT)**: Harper = `Male_Adult_05`, Ruth = `Female_Adult_09`, morador = `Male_Adult_13`, posados com os clipes TLCA do jogo por `Tools/characters/rb_view.py` (Blender, só revisão). Imagens em `docs/TECHNICAL/img/personagens/`. Os assets Rocketbox não estão no repositório. Para baixá-los: `GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 --filter=blob:none --no-checkout https://github.com/microsoft/microsoft-rocketbox` e depois `git show HEAD:<caminho>` por arquivo.
 - Nada foi comprado nem integrado. A próxima etapa depende da decisão do usuário: integrar o Rocketbox (conversor FBX→TLCC com nomes de ossos MakeHuman + blendshapes de visema) e/ou testar o Character Creator 5 em período gratuito para o elenco principal.
+
+## Elenco Rocketbox — Fase 1 jogável (22/12/2026)
+
+- Aprovado pelo usuário: seis ids trocam de corpo pelo Rocketbox (MIT). Detalhes, mapeamento, onde encontrar cada um e limites: `docs/TECHNICAL/PERSONAGENS_ROCKETBOX_FASE1.md`.
+- Runtime: `CharacterModels.NewCast` (PlayerPrefs `tlc_cast_rb`, padrão 1; `-tlcClassicCast`/`-tlcRocketboxCast`) carrega `Resources/Characters/Meshes/rb_<id>.bytes` e cai no original em caso de falha. TLCC v2 = bloco `TLBS` de blendshapes depois das submalhas; v2 não monta o FaceRig. Rosto por `BlendFace` (FaceExpressions.cs).
+- Gerar ou refazer: `RB_REPO=<clone Rocketbox> Tools/characters/rb_build_cast.sh [ids]` (lista em `rb_cast.txt`). O clone fica fora do repositório.
+- Teste no jogo: `Linux preview` com `cast=true` (`-tlcCastLab`), capturas `cast_*.png` no artefato `linux-cast-shots`. Toda execução do smoke registra `TLC_SMOKE cast ...`.
+- Próximo passo, só depois da avaliação do usuário: distribuir os 115 avatares pelo restante do elenco, um id por vez e sempre com fallback.
