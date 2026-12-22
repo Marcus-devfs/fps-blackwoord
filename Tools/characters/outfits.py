@@ -147,3 +147,83 @@ SKIN.update({
     'vale_mechanic': ('old_caucasian_male', (0.74, 0.56, 0.46)), 'vale_clerk': ('middleage_african_male', (0.38, 0.27, 0.20)),
     'vale_clerk2': ('young_asian_male', (0.74, 0.58, 0.44)), 'vale_grocer': ('old_caucasian_female', (0.82, 0.66, 0.58)),
 })
+
+# ---- NPC Realism Overhaul: Harper is a man in his early forties (the voice cast and the story say so); the old
+# entry gave him a young woman's skin and a ponytail
+OUTFITS['harper'] = dict(clothes=[('male_casualsuit01', (KHAKI, OLIVE)), ('shoes03',)], hair='short02', hair_col=(0.16, 0.11, 0.07),
+                         brows='eyebrow005', brow_col=(0.14, 0.10, 0.07), beard=0.42, beard_col=(0.13, 0.09, 0.06))
+SKIN['harper'] = ('middleage_caucasian_male', (0.74, 0.56, 0.45))
+
+# ---- face and head shape: MakeHuman CC0 targets (shape.resolve names). Leads are sculpted by hand; everyone else
+# gets a stable, seeded mix so no two people in the county share a face (and the bodies that several characters
+# share stop looking like twins). Small values on purpose: these stack on bodies that already differ.
+FACE = {
+    'harper': {'head/head-rectangular': 0.45, 'chin/chin-prominent': 0.35, 'chin/chin-width': 0.30, 'cheek/*-cheek-bones': 0.35,
+               'cheek/*-cheek-volume': -0.25, 'nose/nose-hump': 0.35, 'nose/nose-scale-vert': 0.20, 'nose/nose-point-width': -0.15,
+               'mouth/mouth-lowerlip-volume': -0.15, 'mouth/mouth-upperlip-volume': -0.20, 'eyebrows/eyebrows-angle': -0.25,
+               'eyes/*-eye-bag': 0.40, 'head/head-age': 0.30, 'forehead/forehead-temple': -0.20, 'neck/neck-scale-horiz': 0.20},
+    'ruth':   {'head/head-oval': 0.40, 'cheek/*-cheek-bones': 0.30, 'chin/chin-height': 0.15, 'nose/nose-scale-vert': 0.15,
+               'nose/nose-greek': 0.25, 'nose/nose-point-width': 0.10, 'mouth/mouth-angles': -0.20, 'mouth/mouth-scale-horiz': -0.10,
+               'eyes/*-eye-bag': 0.35, 'head/head-age': 0.40, 'mouth/mouth-laugh-lines': 0.35, 'neck/neck-double': 0.10},
+}
+_SHAPES = ['head/head-oval', 'head/head-square', 'head/head-round', 'head/head-rectangular', 'head/head-triangular',
+           'head/head-diamond', 'head/head-invertedtriangular']
+_SLIDERS = ['nose/nose-hump', 'nose/nose-scale-horiz', 'nose/nose-scale-vert', 'nose/nose-point-width', 'nose/nose-flaring',
+            'nose/nose-curve', 'nose/nose-greek', 'nose/nose-nostrils-width', 'nose/nose-volume', 'nose/nose-point',
+            'chin/chin-prominent', 'chin/chin-width', 'chin/chin-height', 'chin/chin-bones', 'chin/chin-cleft',
+            'mouth/mouth-scale-horiz', 'mouth/mouth-lowerlip-volume', 'mouth/mouth-upperlip-volume', 'mouth/mouth-angles',
+            'mouth/mouth-cupidsbow', 'cheek/*-cheek-bones', 'cheek/*-cheek-volume', 'cheek/*-cheek-inner',
+            'ears/*-ear-scale', 'ears/*-ear-flap', 'ears/*-ear-lobe', 'eyebrows/eyebrows-angle', 'forehead/forehead-temple',
+            'forehead/forehead-scale-vert', 'head/head-fat', 'neck/neck-scale-horiz']
+
+def face_spec(cid):
+    """Hand-made face for the leads, otherwise a seeded one from the character id, the skin's sex and age."""
+    import hashlib, random
+    if cid in FACE: return FACE[cid]
+    skin = SKIN.get(cid, ('young_caucasian_male',))[0]
+    male = '_male' in skin; age = 'old' if skin.startswith('old') else 'mid' if skin.startswith('middle') else 'young'
+    rnd = random.Random(int(hashlib.md5(cid.encode()).hexdigest()[:8], 16))
+    s = {rnd.choice(_SHAPES): rnd.uniform(0.25, 0.6)}
+    for name in rnd.sample(_SLIDERS, 13):
+        s[name] = max(-0.6, min(0.6, rnd.gauss(0, 0.32)))
+    if male:
+        s['chin/chin-prominent'] = s.get('chin/chin-prominent', 0) + 0.15; s['chin/chin-width'] = s.get('chin/chin-width', 0) + 0.1
+    else:
+        s['chin/chin-width'] = s.get('chin/chin-width', 0) - 0.1; s['mouth/mouth-lowerlip-volume'] = s.get('mouth/mouth-lowerlip-volume', 0) + 0.1
+    s['head/head-age'] = {'young': -0.05, 'mid': 0.3, 'old': 0.65}[age] + rnd.uniform(-0.1, 0.1)
+    if age != 'young': s['eyes/*-eye-bag'] = 0.25 + (0.25 if age == 'old' else 0) + rnd.uniform(0, 0.15)
+    if age == 'old': s['neck/neck-double'] = rnd.uniform(0, 0.4); s['mouth/mouth-laugh-lines'] = rnd.uniform(0.2, 0.5)
+    return s
+
+# ---- body: anatomy per character (MakeHuman CC0 targets, same resolver). Macro deltas move a body from the average
+# towards more muscle / more weight; measure/torso/arms targets shape the silhouette. '_height' (m) and '_head' (scale)
+# fix the proportions: Harper was 1.91 m with a small head (8.3 heads tall, mannequin-like) and his eyes 15 cm above
+# the first-person camera (1.65 m).
+def _macro(sex, muscle=0.0, weight=0.0, age='young'):
+    base = 'macrodetails/universal-%s-%s-averagemuscle-averageweight' % (sex, age)
+    s = {}
+    if muscle: s['macrodetails/universal-%s-%s-%smuscle-averageweight' % (sex, age, 'max' if muscle > 0 else 'min')] = abs(muscle); s[base] = s.get(base, 0) - abs(muscle)
+    if weight: s['macrodetails/universal-%s-%s-averagemuscle-%sweight' % (sex, age, 'max' if weight > 0 else 'min')] = abs(weight); s[base] = s.get(base, 0) - abs(weight)
+    return s
+
+BODY = {
+    'harper': dict(_macro('male', muscle=0.35, weight=0.18), **{
+        '_height': 1.81, '_head': 1.10,
+        'measure/measure-shoulder-dist': 0.30, 'torso/torso-vshape': 0.25, 'torso/torso-muscle-pectoral': 0.30,
+        'torso/torso-muscle-dorsi': 0.30, 'torso/torso-scale-depth': 0.15, 'measure/measure-neck-circ': 0.40,
+        'armslegs/*-upperarm-muscle': 0.35, 'armslegs/*-lowerarm-muscle': 0.35, 'armslegs/*-upperarm-shoulder-muscle': 0.30,
+        'armslegs/*-hand-scale': 0.30, 'armslegs/*-hand-fingers-diameter': 0.30,
+        'armslegs/*-upperleg-muscle': 0.25, 'armslegs/*-lowerleg-muscle': 0.30, 'stomach/stomach-pregnant': 0.10,
+        'hip/hip-scale-horiz': -0.10, 'buttocks/buttocks-volume': 0.10}),
+    'ruth': dict(_macro('female', muscle=0.10, weight=0.25), **{
+        'stomach/stomach-pregnant': 0.10, 'hip/hip-scale-horiz': 0.12, 'buttocks/buttocks-volume': 0.15,
+        'measure/measure-shoulder-dist': 0.10, 'armslegs/*-upperarm-fat': 0.20, 'armslegs/*-hand-scale': 0.15,
+        'measure/measure-neck-circ': 0.15, 'torso/torso-scale-depth': 0.10}),
+    'hank': dict(_macro('male', muscle=0.20, weight=0.55), **{
+        'stomach/stomach-pregnant': 0.35, 'neck/neck-double': 0.30, 'torso/torso-scale-depth': 0.25,
+        'armslegs/*-upperarm-fat': 0.30, 'armslegs/*-lowerarm-fat': 0.20, 'measure/measure-neck-circ': 0.45,
+        'armslegs/*-hand-scale': 0.30, 'armslegs/*-hand-fingers-diameter': 0.40, 'measure/measure-shoulder-dist': 0.15}),
+}
+
+def body_spec(cid):
+    return BODY.get(cid, {})

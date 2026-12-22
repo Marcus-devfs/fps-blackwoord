@@ -10,16 +10,18 @@ Usage: python3 build_characters.py --mh MH --proxies HGW/data --orig ORIG [ids..
 import sys, os, json, argparse, numpy as np
 from PIL import Image, ImageFilter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import mhbase as M
+import mhbase as M, shape as SH, skin_maps as SM
 from outfits import OUTFITS, SKIN
 
-ap = argparse.ArgumentParser(); ap.add_argument('--mh'); ap.add_argument('--proxies'); ap.add_argument('--orig'); ap.add_argument('ids', nargs='*')
+ap = argparse.ArgumentParser(); ap.add_argument('--mh'); ap.add_argument('--proxies'); ap.add_argument('--orig'); ap.add_argument('--out', help='output Characters folder (default: the project)'); ap.add_argument('ids', nargs='*')
 A = ap.parse_args()
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../Assets/TheLastCounty/Resources/Characters'))
+ROOT = os.path.abspath(A.out or os.path.join(os.path.dirname(__file__), '../../Assets/TheLastCounty/Resources/Characters'))
+for _d in ('/Meshes', '/Tex', '/Face'): os.makedirs(ROOT + _d, exist_ok=True)
 MESH, TEX = ROOT + '/Meshes/', ROOT + '/Tex/'
 MHD = A.mh + '/makehuman/data/'
 baseV, baseUV, faces = M.load_base(MHD + '3dobjs/base.obj')
 skel = json.load(open(MHD + 'rigs/default.mhskel'))
+SH.init(A.mh)
 mhw = json.load(open(MHD + 'rigs/default_weights.mhw'))['weights']
 
 # ---------------- face rig: bones under the head, minus eyes/lids/tongue (lids come from the runtime FaceRig) ----------------
@@ -153,11 +155,31 @@ def inpaint(img, mask, it=40):
         img[fill] = acc[fill] / cnt[fill][:, None]; m = m & ~fill
     return img
 
+# ---------------- shared skin relief / gloss per MakeHuman skin (reference bodies keep it independent of build order)
+_SKN = {}
+def skin_maps(skin_name):
+    name = 'skn_' + skin_name
+    if name in _SKN or (os.path.exists(TEX + name + '_n.png') and not os.environ.get('TLC_SKN_REBUILD')): return name
+    male = '_male' in skin_name
+    age = 'old' if skin_name.startswith('old') else 'mid' if skin_name.startswith('middle') else 'young'
+    ref = M.read_tlcc(os.path.join(A.orig, 'hank.bytes' if male else 'ruth.bytes'))
+    alb = load_rgba(os.path.join(A.proxies, 'skins', skin_name + '.jpg'))[..., :3]
+    alb = np.asarray(Image.fromarray((alb * 255).astype(np.uint8)).resize((2048, 2048), Image.LANCZOS), dtype=np.float64) / 255
+    nrm, msk = SM.shared_maps(dict(P=ref['P'], UV=ref['UV'], tris=ref['subs'][0]['tris'], bones=ref['bones'], names=[b[0] for b in ref['bones']]),
+                              2048, age, male, alb)
+    Image.fromarray(nrm, 'RGB').save(TEX + name + '_n.png', optimize=True)
+    Image.fromarray(msk, 'RGBA').resize((1024, 1024), Image.LANCZOS).save(TEX + name + '_m.png', optimize=True)
+    print('  shared skin maps', name)
+    _SKN[name] = 1
+    return name
+
 # ---------------- per character ----------------
 def build(cid, units):
     spec = OUTFITS[cid]
     ch = M.read_tlcc(os.path.join(A.orig, spec.get('base', cid) + '.bytes'))
     f = M.Fitter(baseV, baseUV, faces, ch)
+    import outfits as OF
+    SH.apply(f, ch, baseV, skel, dict(spec.get('shape') or OF.face_spec(cid), **OF.body_spec(cid)))
     old_bones = [b[0] for b in ch['bones']]
     # skeleton: existing bones + MakeHuman face bones (heads from the rig's joint vertex groups, in character space)
     names = old_bones + FACE
@@ -185,6 +207,8 @@ def build(cid, units):
     headset = [idx[n] for n in FACE] + [idx['jaw'], idx['head']] + [idx[n] for n in ('eye.L', 'eye.R') if n in idx]
     region = Wmh[:, headset].sum(1) > 0.5 * np.maximum(Wmh.sum(1), 1e-9)
     region &= Wmh.sum(1) > 0
+    if os.environ.get('TLC_MHW'):
+        region = Wmh.sum(1) > 0      # experiment: MakeHuman's own weight painting over the whole body
     Wd[region] = Wmh[region] / Wmh[region].sum(1, keepdims=True)
     f.Wd = Wd
 
@@ -309,6 +333,21 @@ def build(cid, units):
         subs.append(dict(kind=k, tex=tname, ntex='', mtex='', col=tuple(np.array(col) / 0.62) + (1,), sm=0.32 if kind == 'hair' else 0.1, me=0.0, fl=1 | 8, em=(0, 0, 0), tris=T))
         if kind == 'hair': hair_mask_verts = Pp
 
+    # --- eyelashes (alpha strands, lids still rigged at runtime by kind 'lashes') and teeth with gums
+    for kind, name, k, col, fl, sz in (('eyelashes', spec.get('lashes', 'eyelashes01'), 'lashes', spec.get('lash_col', (0.05, 0.04, 0.035)), 1 | 8, 512),
+                                       ('teeth', 'teeth_base', 'teeth', (1, 1, 1), 0, 512)):
+        d, T, mp, Pp, Wv = add_proxy(kind, name, 0.0)
+        tname = 'hp_' + name + '_d'
+        if not os.path.exists(TEX + tname + '.png'):
+            im = Image.open(os.path.join(A.proxies, 'proxies', kind, name + '.webp')).convert('RGBA')
+            if kind == 'eyelashes':
+                a_ = np.asarray(im, dtype=np.float64)[..., 3] / 255
+                im = Image.fromarray((np.dstack([np.ones_like(a_)] * 3 + [a_]) * 255).astype(np.uint8), 'RGBA')
+            else:
+                im = im.convert('RGB')
+            im.resize((sz, sz), Image.LANCZOS).save(TEX + tname + '.png', optimize=True)
+        subs.append(dict(kind=k, tex=tname, ntex='', mtex='', col=tuple(col) + (1,), sm=0.2 if k == 'lashes' else 0.55, me=0.0, fl=fl, em=(0, 0, 0), tris=T))
+
     # --- body: hide covered faces, new skin texture (tone matched, scalp under the hair, beard/stubble)
     bt = body['tris']
     hv = np.array([(f.tl2base[v] in hide) if f.tl2base[v] >= 0 else False for v in range(len(P))])
@@ -329,34 +368,26 @@ def build(cid, units):
         # body verts close to (under) the hair -> scalp tint
         hd, hi = M.knn(hair_mask_verts, P[bv], 1)
         eye = np.array(bones[old_bones.index('eye.L')][2])
-        above = (P[bv, 1] > eye[1] + 0.04) | ((P[bv, 2] < eye[2] - 0.07) & (P[bv, 1] > eye[1] - 0.06))
-        sc = np.zeros(len(P)); sc[bv] = np.clip(1 - (hd[:, 0] - 0.008) / 0.012, 0, 1) * above
+        # soft hairline: fades in over ~2 cm above the brows instead of a hard painted edge
+        above = np.maximum(np.clip((P[bv, 1] - eye[1] - 0.035) / 0.025, 0, 1),
+                           np.clip((eye[2] - 0.06 - P[bv, 2]) / 0.03, 0, 1) * np.clip((P[bv, 1] - eye[1] + 0.07) / 0.03, 0, 1))
+        sc = np.zeros(len(P)); sc[bv] = np.clip(1 - (hd[:, 0] - 0.006) / 0.016, 0, 1) * above
         m = raster_uv(bt, UV, sc, 2048)
         m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(6)), dtype=np.float64)[..., None] / 255
         hc = np.array(spec['hair_col'])
-        skin = skin * (1 - 0.85 * m) + (skin * 0.35 + 0.65 * hc) * 0.85 * m
-    if spec.get('beard'):
-        amt = spec['beard']
-        z = P[:, 2]; y = P[:, 1]; x = P[:, 0]
-        mouth_y = h * 0.885
-        bm = np.zeros(len(P))
-        sel = (y > h * 0.85) & (y < h * 0.9) & (z > 0.02)
-        bm[sel] = np.clip((h * 0.9 - y[sel]) / (h * 0.012), 0, 1) * np.clip((z[sel] - 0.02) / 0.04, 0, 1)
-        bm[sel] *= np.clip((y[sel] - h * 0.85) / (h * 0.012), 0, 1)
-        lipz = (np.abs(y - mouth_y) < h * 0.006) & (np.abs(x) < 0.022) & (z > 0.07)
-        bm[lipz] = 0
-        m = raster_uv(bt, UV, bm, 2048)
-        noise = np.random.RandomState(7).rand(2048, 2048)
-        noise = np.asarray(Image.fromarray((noise * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7)), dtype=np.float64) / 255
-        m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5)), dtype=np.float64) / 255
-        m = (m * (0.55 + 0.9 * noise) * amt)[..., None]
-        bc = np.array(spec.get('beard_col', spec['hair_col']))
-        skin = skin * (1 - np.clip(m, 0, 0.9)) + bc * np.clip(m, 0, 0.9)
+        skin = skin * (1 - 0.8 * m) + (skin * 0.4 + 0.6 * hc) * 0.8 * m
+    skin_name = SKIN[cid][0]
+    male = '_male' in skin_name
+    age = 'old' if skin_name.startswith('old') else 'mid' if skin_name.startswith('middle') else 'young'
+    face = SM.Face(bones, [b[0] for b in bones])
+    skin = SM.albedo_pass(skin, face, P, UV, bt, 2048, male, age, spec.get('beard', 0.0),
+                          spec.get('beard_col', spec['hair_col']), sum(map(ord, cid)))
     save(skin, cid + '_d', rgb=True)
-    subs.insert(0, dict(body, tris=bt[keep], tex=cid + '_d'))
+    skn = skin_maps(skin_name)
+    subs.insert(0, dict(body, tris=bt[keep], tex=cid + '_d', ntex=skn + '_n', mtex=skn + '_m'))
     for s in ch['subs'][1:]:
         if s['kind'] == 'eyes': subs.append(dict(s, tex=spec.get('eyes', s['tex']), em=(0, 0, 0), fl=s['fl'] & ~2))
-        elif s['kind'] in ('teeth', 'lashes'): subs.append(s)
+        elif s['kind'] in ('teeth', 'lashes'): pass   # replaced by the MakeHuman proxies (alpha lashes, textured teeth and gums)
         elif s['kind'] == 'hat' and spec.get('keep_hat'):
             s2 = dict(s); subs.append(s2)
             # nudge the old hat out a little so the new hair stays inside it

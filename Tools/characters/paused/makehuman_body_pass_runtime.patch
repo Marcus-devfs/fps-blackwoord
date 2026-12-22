@@ -1,0 +1,33 @@
+diff --git a/Assets/TheLastCounty/Editor/PHTextureImport.cs b/Assets/TheLastCounty/Editor/PHTextureImport.cs
+index 35b57d7..899af85 100644
+--- a/Assets/TheLastCounty/Editor/PHTextureImport.cs
++++ b/Assets/TheLastCounty/Editor/PHTextureImport.cs
+@@ -31,13 +31,14 @@ namespace TheLastCounty.EditorTools
+             if (n.EndsWith("_n"))
+             {
+                 ti.textureType = TextureImporterType.NormalMap;
++                if (chars && n.StartsWith("skn_")) ti.maxTextureSize = 2048;   // shared face relief per skin (wrinkles, folds): few of them, seen up close
+             }
+             else if (n.EndsWith("_m"))
+             {
+                 ti.textureType = TextureImporterType.Default;
+                 ti.sRGBTexture = false;
+                 ti.alphaSource = TextureImporterAlphaSource.FromInput;
+-                ti.maxTextureSize = 512;
++                ti.maxTextureSize = chars && n.StartsWith("skn_") ? 1024 : 512;
+             }
+             else
+             {
+diff --git a/Assets/TheLastCounty/Scripts/Characters/Humans.cs b/Assets/TheLastCounty/Scripts/Characters/Humans.cs
+index b16c12f..fce37c1 100644
+--- a/Assets/TheLastCounty/Scripts/Characters/Humans.cs
++++ b/Assets/TheLastCounty/Scripts/Characters/Humans.cs
+@@ -127,7 +127,7 @@ namespace TheLastCounty
+             m.name = "Human_" + kind;
+             if (cut)
+             {
+-                m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", kind == "brows" ? 0.35f : 0.42f); m.EnableKeyword("_ALPHATEST_ON");
++                m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", kind == "brows" ? 0.35f : kind == "lashes" ? 0.3f : 0.42f); m.EnableKeyword("_ALPHATEST_ON");
+                 m.renderQueue = (int)RenderQueue.AlphaTest;
+             }
+             bool tile = (flags & 4) != 0;
