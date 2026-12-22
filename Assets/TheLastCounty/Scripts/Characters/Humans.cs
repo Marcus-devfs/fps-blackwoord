@@ -719,7 +719,7 @@ namespace TheLastCounty
             // crouch: the back leans into the squat (more when moving), the neck takes it back so the eyes stay on the horizon
             if (wCrouch > 0.001f && dieT < 0f)
             {
-                float lean = (9f + 6f * wWalk) * wCrouch;
+                float lean = (13f + 6f * wWalk) * wCrouch;   // the chest over the knees
                 if (spineLowI >= 0) pose[spineLowI] = Quaternion.Euler(lean * 0.6f, 0, 0) * pose[spineLowI];
                 if (spineI >= 0) pose[spineI] = Quaternion.Euler(lean * 0.5f, 0, 0) * pose[spineI];
                 if (neckI >= 0) pose[neckI] = Quaternion.Euler(-lean * 0.8f, 0, 0) * pose[neckI];
@@ -803,9 +803,10 @@ namespace TheLastCounty
             Transform fl = bones[footLI], fr = bones[footRI];
             Vector3 tl = fl.position, tr = fr.position;
             Quaternion ql = fl.rotation, qr = fr.rotation;
-            // a slightly wider stance and the feet a touch behind the hips: weight over the balls of the feet
-            Vector3 side = transform.right * (0.035f * sc * wCrouch), back = -transform.forward * (0.05f * sc * wCrouch);
-            tl += -side + back; tr += side + back;
+            // a tactical crouch, not a kneel: a slightly wider stance, the left foot a little ahead and the right one
+            // behind (the lab showed the hips sitting on the heels with both feet level and a deeper drop)
+            Vector3 side = transform.right * (0.05f * sc * wCrouch), fwd = transform.forward * (sc * wCrouch);
+            tl += -side + fwd * 0.08f; tr += side - fwd * 0.14f;
             bones[rootI].position += Vector3.down * drop + transform.forward * (0.06f * sc * wCrouch);
             Leg(bones[thighLI], bones[shinLI], fl, tl, transform.forward - transform.right * 0.25f);
             Leg(bones[thighRI], bones[shinRI], fr, tr, transform.forward + transform.right * 0.25f);

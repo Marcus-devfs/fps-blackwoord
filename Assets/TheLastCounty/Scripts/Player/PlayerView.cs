@@ -201,7 +201,7 @@ namespace TheLastCounty
                 // the saddle keeps the old kneel pose; crouching on foot is the squat built on the walk cycle
                 anim.crouched = p.Mounted;
                 anim.crouchWalk = p.IsCrouching && !p.Mounted;
-                anim.crouchDepth = 0.44f;
+                anim.crouchDepth = 0.3f;
                 var w = p.Weapons != null ? p.Weapons.Current : null;
                 bool armed = w != null && !w.Holstered;
                 bool held = armed && Third && !p.InVehicle;
@@ -221,7 +221,7 @@ namespace TheLastCounty
                 FaceMovement(armed);
                 if (fpAnim != null)
                 {
-                    fpAnim.crouched = anim.crouched; fpAnim.aiming = anim.aiming; fpAnim.crouchWalk = anim.crouchWalk; fpAnim.crouchDepth = 0.48f;
+                    fpAnim.crouched = anim.crouched; fpAnim.aiming = anim.aiming; fpAnim.crouchWalk = anim.crouchWalk; fpAnim.crouchDepth = 0.4f;
                     FitFirstPersonBody();
                     if (p.Mounted != lastMounted) { lastMounted = p.Mounted; Apply(); }
                 }

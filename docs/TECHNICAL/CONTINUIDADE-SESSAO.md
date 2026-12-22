@@ -1011,5 +1011,7 @@ Pacote sandbox opcional; a campanha, os saves v3/v4 e o formato do save não mud
 - **Terceira pessoa:** offsets de câmera suavizados (andar, mirar, correr, agachar); `FaceMovement` vira o corpo para onde anda ou, mirando, para a câmera, com passo lateral e andar de costas (`locoSign`).
 - **Veículo:** a tecla V alterna entre externa distante, externa próxima e dentro (`Vehicle.SetCameraMode` para testes).
 - **Carros:** `ExternalWorldDressing.DressProcedural` veste todos os `Car`/`Pickup`/`PoliceCar`. `CarLook` escolhe modelo e pintura (a perua dos Parrish). `Props.CarPose` assenta nas quatro rodas os carros movidos depois de criados (RoadEvents, RuralLife parado, LcMover). Física sem alteração.
-- **Laboratório** (`cast=true`): capturas 37–42 (agachado 3ª/1ª pessoa, câmeras do veículo), `TLC_SMOKE cast vehicles shelled= old=` (erro se sobrar carro antigo). O log da execução traz miniaturas `TLC_IMG_BEGIN/END` em base64.
+- **Lanterna** (`PlayerController.UpdateFlashlight`): o foco fica 0,7 m à frente, na linha da arma (antes iluminava o braço e a arma de perto e estourava em branco); padrão de feixe por cookie; menos intensa a menos de 7 m; na terceira pessoa sai dos olhos do Harper, não da câmera.
+- **Carros de reserva** desligados recebiam a carroceria e a descartavam (limites vazios): agora são ligados durante a troca (`ExternalWorldDressing.Shell`).
+- **Laboratório** (`cast=true`): capturas 37–43 (agachado 3ª/1ª pessoa, câmeras do veículo), `TLC_SMOKE cast vehicles shelled= old=` (erro se sobrar carro antigo). O log da execução traz miniaturas `TLC_IMG_BEGIN/END` em base64.
 - **Etapa 2:** só diagnóstico e proposta, em `docs/TECHNICAL/VISUAL_WORLD_OVERHAUL_ETAPA2.md`. Nada foi comprado.
