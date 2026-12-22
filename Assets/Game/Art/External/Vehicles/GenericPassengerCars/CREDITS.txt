@@ -17,3 +17,6 @@ The livery that was actually in the download was copied onto the missing filenam
 - wheel_1_Diffuse.png -> wheel_F_Diffuse.png (wheel F had no diffuse in the download)
 
 The gallery labels use the real file that was on disk (yellow hatchback, black SUV, and so on).
+
+Derivative (THE LAST COUNTY, 2026-12-22): textures/WagonWhite.png is WagonGrey.png recoloured to off-white
+for the Parrish family's white station wagon. Same licence (CC-BY 4.0), same attribution to Comrade1280.

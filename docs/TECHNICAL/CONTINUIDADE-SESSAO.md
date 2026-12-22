@@ -1001,3 +1001,15 @@ Pacote sandbox opcional; a campanha, os saves v3/v4 e o formato do save não mud
 - **Vozes:** só as 125 falas ElevenLabs ficam em `Resources/Voice`. As 1157 falas Kokoro (robóticas) foram movidas para `Tools/voice/kokoro_provisional/` (fora do build, para referência) por `gen_eleven.py apply`.
   - Uma fala sem take aparece só como legenda. As falas ambientes sorteiam apenas entre as que têm áudio.
   - As que faltam serão geradas no ElevenLabs quando os créditos do plano Free renovarem (status em `docs/TECHNICAL/VOICE_STATUS.md`).
+
+## Etapa 1 — polimento e correções (22/12/2026)
+
+- **Sirene** (`Life/LivingLaw.cs`, `SirenTick`): volume 0,2, queda logarítmica (7–220 m), toca só a caminho ou em perseguição, desliga na cena.
+- **Seguranças do Voss:** `guard0` = Security_Male_01, `guard1` = Police_Male_04 com a boina escurecida (op `cap=` de `rb_costume.py`); `mercer` = Police_Male_07; `brandt` sem a viseira (op `drop=`).
+- **Agachar** (`Characters/Humans.cs`): `crouchWalk` e `crouchDepth` agacham sobre o ciclo de parado e andar, com IK das pernas. `crouched` (clipe de ajoelhar) fica para o cavalo e para a cobertura dos NPCs.
+- **Primeira pessoa agachada** (`Player/PlayerView.cs`, `FitFirstPersonBody`): o corpo é posto atrás e abaixo dos olhos pela posição real do pescoço.
+- **Terceira pessoa:** offsets de câmera suavizados (andar, mirar, correr, agachar); `FaceMovement` vira o corpo para onde anda ou, mirando, para a câmera, com passo lateral e andar de costas (`locoSign`).
+- **Veículo:** a tecla V alterna entre externa distante, externa próxima e dentro (`Vehicle.SetCameraMode` para testes).
+- **Carros:** `ExternalWorldDressing.DressProcedural` veste todos os `Car`/`Pickup`/`PoliceCar`. `CarLook` escolhe modelo e pintura (a perua dos Parrish). `Props.CarPose` assenta nas quatro rodas os carros movidos depois de criados (RoadEvents, RuralLife parado, LcMover). Física sem alteração.
+- **Laboratório** (`cast=true`): capturas 37–42 (agachado 3ª/1ª pessoa, câmeras do veículo), `TLC_SMOKE cast vehicles shelled= old=` (erro se sobrar carro antigo). O log da execução traz miniaturas `TLC_IMG_BEGIN/END` em base64.
+- **Etapa 2:** só diagnóstico e proposta, em `docs/TECHNICAL/VISUAL_WORLD_OVERHAUL_ETAPA2.md`. Nada foi comprado.
