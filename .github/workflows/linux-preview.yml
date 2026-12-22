@@ -22,12 +22,16 @@ on:
         description: "Só o laboratório do mundo (ruas, construções, interiores, luz, cavalo, pesca)"
         type: boolean
         default: false
+      parts:
+        description: "Partes do laboratório do mundo, separadas por vírgula: blackwood, ashford, campo, interiores, lanterna, cavalo, pesca, fazenda, atividades, ocorrencias (vazio = todas)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
 
 concurrency:
-  group: linux-preview-${{ github.ref }}-${{ inputs.hands }}-${{ inputs.enemies }}-${{ inputs.cast }}-${{ inputs.world }}
+  group: linux-preview-${{ github.ref }}-${{ inputs.hands }}-${{ inputs.enemies }}-${{ inputs.cast }}-${{ inputs.world }}${{ inputs.parts }}
   cancel-in-progress: true
 
 jobs:
@@ -81,6 +85,8 @@ jobs:
           key: Library-TLC-StandaloneLinux64-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
 
       - name: Executar com Mesa (software) e capturar telas
+        env:
+          PARTS: ${{ inputs.parts }}
         run: |
           sudo chown -R "$(id -u)" build
           sudo apt-get update -qq
@@ -90,7 +96,7 @@ jobs:
           export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
           timeout 6300 xvfb-run -a -s "-screen 0 1600x900x24" \
             build/linux/TheLastCounty.x86_64 -force-glcore -screen-fullscreen 0 -screen-width 1600 -screen-height 900 \
-            -tlcSmokeTest ${{ inputs.hands && '-tlcHandsLab' || '' }} ${{ inputs.enemies && '-tlcEnemyLab' || '' }} ${{ inputs.cast && '-tlcCastLab' || '' }} ${{ inputs.world && '-tlcWorldLab' || '' }} -tlcShots "$PWD/shots" -tlcSmokeTimeout 6000 -logFile "$PWD/smoke-linux.log" || echo "saída: $?"
+            -tlcSmokeTest ${{ inputs.hands && '-tlcHandsLab' || '' }} ${{ inputs.enemies && '-tlcEnemyLab' || '' }} ${{ inputs.cast && '-tlcCastLab' || '' }} ${{ inputs.world && '-tlcWorldLab' || '' }} ${PARTS:+-tlcWorldParts "$PARTS"} -tlcShots "$PWD/shots" -tlcSmokeTimeout 6000 -logFile "$PWD/smoke-linux.log" || echo "saída: $?"
           grep "TLC_SMOKE" smoke-linux.log | grep -v "TLC_SMOKE near" | tail -40 || true
           echo "---- diagnóstico (veículos, viagem, expansão, luzes, saves)"
           grep -E "TLC_SMOKE (c3 travel|traffic (body|wheels|night|cars)|upd crash|upd push|expansion|lights|saves? |life |truck damage )" smoke-linux.log | cut -c1-400 || true

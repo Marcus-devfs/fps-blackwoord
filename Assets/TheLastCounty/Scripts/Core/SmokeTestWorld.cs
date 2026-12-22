@@ -18,6 +18,13 @@ namespace TheLastCounty
             get { foreach (var a in Environment.GetCommandLineArgs()) if (string.Equals(a, "-tlcWorldLab", StringComparison.OrdinalIgnoreCase)) return true; return false; }
         }
 
+        /// <summary>-tlcWorldParts "lanterna,interiores": only those parts of the lab (all of them without it).</summary>
+        static bool Part(string name)
+        {
+            var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-tlcWorldParts"); if (i < 0 || i + 1 >= a.Length || a[i + 1].Length == 0) return true;
+            foreach (var p in a[i + 1].Split(',')) if (string.Equals(p.Trim(), name, StringComparison.OrdinalIgnoreCase)) return true; return false;
+        }
+
         static Camera labCam;
 
         static IEnumerator Shot(string dir, string name, Vector3 pos, Vector3 look, float hour, float fov = 62f, float settle = 0.6f)
@@ -68,12 +75,14 @@ namespace TheLastCounty
             Vector3 G(float x, float z, float up = 1.7f) => WorldMap.Ground(new Vector2(x, z)) + Vector3.up * up;
 
             // ---- Blackwood
+            int hn = 0; Vector2 firstHouse = Vector2.zero;
+            if (Part("blackwood"))
+            {
             yield return Shot(dir, "01_blackwood_rua_manha", G(-58f, -1f), G(10f, 1f, 2.5f), 9.5f);
             yield return Shot(dir, "02_blackwood_leste", G(48f, 1f), G(-10f, 0f, 2.5f), 14f);
             yield return Outside(dir, "03_delegacia", WorldMap.Sheriff, 10f);
             yield return Outside(dir, "04_bar", WorldMap.Bar, 16.5f, -0.5f);
             yield return Outside(dir, "05_igreja", WorldMap.Church, 9f, 0.7f, 1.5f);
-            int hn = 0; Vector2 firstHouse = Vector2.zero;
             foreach (var b in BuildingBuilder.Built)
             {
                 if (hn >= 3 || BuildingBuilder.StyleOf(b.Key) != BuildingStyle.House || b.Key.pos.magnitude > 140f || b.Key.Abandoned) continue;
@@ -82,14 +91,21 @@ namespace TheLastCounty
             }
             yield return Shot(dir, "07_blackwood_entardecer", G(-58f, 2f), G(10f, -1f, 3f), 18.1f);
             yield return Shot(dir, "08_blackwood_noite", G(-50f, 2f), G(10f, -2f, 2f), 22f);
+            }
+            else foreach (var b in BuildingBuilder.Built) if (firstHouse == Vector2.zero && BuildingBuilder.StyleOf(b.Key) == BuildingStyle.House && b.Key.pos.magnitude <= 140f && !b.Key.Abandoned) firstHouse = b.Key.pos;
             // ---- Ashford
+            if (Part("ashford"))
+            {
             yield return Shot(dir, "10_ashford_rua", G(846f, 20.5f), G(930f, 22f, 3.5f), 11f);
             yield return Shot(dir, "11_ashford_leste", G(965f, 21f), G(890f, 22f, 4f), 15.5f);
             yield return Outside(dir, "12_mercado", WorldMap.AshMarket, 10f);
             yield return Outside(dir, "13_copper_kettle", WorldMap.AshDiner, 17.6f, -0.5f);
             yield return Shot(dir, "14_ashford_noite", G(850f, 21f), G(930f, 22f, 3f), 21.5f);
             yield return Outside(dir, "15_casa_ashford", WorldMap.ReedHouse, 13f);
+            }
             // ---- country
+            if (Part("campo"))
+            {
             yield return Outside(dir, "20_fazenda_casa", WorldMap.Farmhouse, 9.5f);
             yield return Outside(dir, "21_celeiro", WorldMap.Barn, 10.5f, 0.6f, 1.3f);
             yield return Outside(dir, "22_motel", WorldMap.Motel, 17f, 0.4f, 0.8f);
@@ -100,7 +116,10 @@ namespace TheLastCounty
             var vale = new List<Vector2>(); foreach (var b in BuildingBuilder.Built) if (b.Key.pos.y < -450f && !b.Key.Abandoned) vale.Add(b.Key.pos);
             for (int i = 0; i < Mathf.Min(4, vale.Count); i++) yield return Outside(dir, "27_vale_" + i, vale[i * vale.Count / 4], 10f + i * 2f, i % 2 == 0 ? 0.6f : -0.6f);
 
+            }
             // ---- interiors
+            if (Part("interiores"))
+            {
             if (firstHouse != Vector2.zero) { yield return Inside(dir, "30_int_casa_dia", firstHouse, 11f); yield return Inside(dir, "31_int_casa_noite", firstHouse, 21f, 1f, -1f); }
             yield return Inside(dir, "32_int_delegacia", WorldMap.Sheriff, 10f);
             yield return Inside(dir, "33_int_bar", WorldMap.Bar, 19f);
@@ -114,6 +133,7 @@ namespace TheLastCounty
             yield return Inside(dir, "41_int_oficina", WorldMap.AshGarage, 12f);
             yield return Inside(dir, "42_int_escritorio", WorldMap.VossOffice, 12f);
 
+            }
             yield return WorldLabSystems(dir);
             P.cam.enabled = true; if (labCam != null) Destroy(labCam.gameObject);
             Time.timeScale = ts;
@@ -125,12 +145,12 @@ namespace TheLastCounty
         {
             var P = PlayerController.I; labCam.enabled = false; labCam.tag = "Untagged"; P.cam.enabled = true;
             string F(string n) => Path.Combine(dir, "mundo_" + n + ".png"); bool shots = !string.IsNullOrEmpty(dir);
-            yield return TorchLab(P, F, shots);
-            yield return HorseLab(P, F, shots);
-            yield return FishingLab(P, F, shots);
-            yield return FarmLab(P, F, shots);
-            yield return ActivityLab(P, F, shots);
-            yield return IncidentLab(P, F, shots);
+            if (Part("lanterna")) yield return TorchLab(P, F, shots);
+            if (Part("cavalo")) yield return HorseLab(P, F, shots);
+            if (Part("pesca")) yield return FishingLab(P, F, shots);
+            if (Part("fazenda")) yield return FarmLab(P, F, shots);
+            if (Part("atividades")) yield return ActivityLab(P, F, shots);
+            if (Part("ocorrencias")) yield return IncidentLab(P, F, shots);
             labCam.tag = "MainCamera"; labCam.enabled = true; P.cam.enabled = false;
         }
 
