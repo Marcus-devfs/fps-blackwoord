@@ -321,6 +321,17 @@ namespace TheLastCounty
                 truck.SetCameraMode(1); truck.Exit(); yield return Wait(0.8f);
             }
             else Debug.LogWarning("TLC_SMOKE cast: caminhonete indisponível para as câmeras");
+            // night, flashlight on, pistol out: the beam, the lit ground and the hands (no white blotches on arm and gun)
+            {
+                float hourWas = DayNight.I != null ? DayNight.I.hour : 12f;
+                DayNight.I?.SetHour(23.5f);
+                if (hub != null) hub.Equip(0);
+                if (!P.FlashlightOn) P.ToggleFlashlight();
+                P.SetPitch(14f); yield return Wait(1.2f);
+                if (shots) Capture(F("43_noite_lanterna"));
+                P.SetPitch(0f); if (P.FlashlightOn) P.ToggleFlashlight();
+                DayNight.I?.SetHour(hourWas); yield return Wait(0.5f);
+            }
 
             // ---------------------------------------------------------------- 4b. every car of the county has the pack's look
             {
