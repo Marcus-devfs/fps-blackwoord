@@ -163,18 +163,18 @@ namespace TheLastCounty
             var spots = new List<FishingDirector.Spot> { D.Spots[0], D.Spots.Find(x => x.kind == WaterKind.River) ?? D.Spots[1], D.Spots.Find(x => x.kind == WaterKind.Creek) ?? D.Spots[2] }; int n = 0;
             foreach (var s in spots)
             {
-                bool tp = n == 1; if (PlayerView.Third != tp) PlayerView.I.Toggle(); P.Teleport(s.stand + Vector3.up * 0.1f, s.yaw); yield return GameWait(1.5f);
+                DayNight.I?.SetHour(n == 2 ? 9f : 17f); bool tp = n == 1; if (PlayerView.Third != tp) PlayerView.I.Toggle(); P.Teleport(s.stand + Vector3.up * 0.1f, s.yaw); yield return GameWait(1.5f);
                 if (n == 0) { labCam.fieldOfView = 60f; }
                 int had = D.Caught; FishingDirector.AutoPlay = true; if (!D.Begin(s, 0)) { Debug.LogError("TLC_SMOKE world: não deu para pescar em " + s.name); continue; }
                 bool wait = false, fight = false; float end = Time.realtimeSinceStartup + 150f;
                 while (D.Caught == had && FishingDirector.Active && Time.realtimeSinceStartup < end)
                 {
-                    if (D.State == FishingDirector.St.Wait && !wait) { wait = true; yield return GameWait(0.8f); if (shots) Capture(F("70_pesca_espera_" + n)); }
-                    if (D.State == FishingDirector.St.Fight && !fight) { fight = true; yield return GameWait(1.2f); if (shots) Capture(F("71_pesca_briga_" + n)); }
+                    if (D.State == FishingDirector.St.Wait && !wait) { wait = true; yield return GameWait(0.8f); DayNight.I?.SetHour(n == 2 ? 9f : 17f); yield return null; if (shots) Capture(F("70_pesca_espera_" + n)); }
+                    if (D.State == FishingDirector.St.Fight && !fight) { fight = true; yield return GameWait(1.2f); DayNight.I?.SetHour(n == 2 ? 9f : 17f); yield return null; if (shots) Capture(F("71_pesca_briga_" + n)); }
                     yield return null;
                 }
                 if (D.Caught == had) Debug.LogError("TLC_SMOKE world: ninguém fisgado em " + s.name + " estado=" + D.State);
-                else { yield return GameWait(1.5f); if (shots) Capture(F("72_pesca_peixe_" + n)); Debug.Log("TLC_SMOKE world pesca " + s.name + ": " + D.LastFish.name + " " + D.LastKg.ToString("F2") + " kg"); yield return GameWait(3f); if (Needs.Count(D.LastFish.food.id) == 0) Debug.LogError("TLC_SMOKE world: peixe não foi para a bolsa"); }
+                else { yield return GameWait(1.5f); DayNight.I?.SetHour(n == 2 ? 9f : 17f); yield return null; if (shots) Capture(F("72_pesca_peixe_" + n)); Debug.Log("TLC_SMOKE world pesca " + s.name + ": " + D.LastFish.name + " " + D.LastKg.ToString("F2") + " kg"); yield return GameWait(3f); if (Needs.Count(D.LastFish.food.id) == 0) Debug.LogError("TLC_SMOKE world: peixe não foi para a bolsa"); }
                 D.Release(); if (!P.InputEnabled) Debug.LogError("TLC_SMOKE world: controle preso depois da pesca"); n++;
             }
             FishingDirector.AutoPlay = false; if (PlayerView.Third != third) PlayerView.I.Toggle();
@@ -211,7 +211,7 @@ namespace TheLastCounty
         /// <summary>Etapa 2 activities: each daily scene set up at its hour and photographed; then the residents at their work.</summary>
         static IEnumerator ActivityLab(PlayerController P, Func<string, string> F, bool shots)
         {
-            var D = ActivityDirector.I; if (D == null || D.Scenes.Count < 20) { Debug.LogError("TLC_SMOKE world: atividades ausentes"); yield break; } ActivityDirector.AllowInSmoke = true; int ok = 0, n = 0; var missing = new List<string>();
+            var D = ActivityDirector.I; if (D == null || D.Scenes.Count < 20) { Debug.LogError("TLC_SMOKE world: atividades ausentes"); yield break; } ActivityDirector.AllowInSmoke = true; HumanAnimator.LabLive = true; int ok = 0, n = 0; var missing = new List<string>();
             foreach (var s in D.Scenes)
             {
                 DayNight.I?.SetHour((s.from + Mathf.Min(s.until, 23.8f)) * 0.5f); Vector2 off = s.face.HasValue ? (s.face.Value - s.at).normalized * 11f : new Vector2(9f, 5f); P.Teleport(WorldMap.Ground(s.at + off, 0.2f), 0f); for (int i = 0; i < 40 && !s.On && !s.bad; i++) yield return GameWait(0.25f);
@@ -225,19 +225,19 @@ namespace TheLastCounty
             {
                 var a = LifeDirector.I?.ActorOf(id); if (a == null) continue; P.Teleport(WorldMap.Ground(LC.V2(a.npc.transform.position) + new Vector2(6f, 4f), 0.2f), 0f); yield return GameWait(4f); var m = a.npc.GetComponent<WorkMotion>(); Debug.Log("TLC_SMOKE world morador " + id + " " + a.st.activity + " " + (m != null ? m.kind.ToString() : "-")); if (m != null && m.kind != WorkKind.None) busy++; if (a.Visible) Around(F("86_morador_" + id), shots, a.npc.transform.position, a.npc.transform.eulerAngles.y + 40f, 3.4f, 1.55f, 1f, 48f);
             }
-            Debug.Log("TLC_SMOKE world moradores ocupados=" + busy);
+            Debug.Log("TLC_SMOKE world moradores ocupados=" + busy); HumanAnimator.LabLive = false;
         }
 
         /// <summary>Etapa 2 street incidents: each kind staged in Blackwood, photographed and cleaned up.</summary>
         static IEnumerator IncidentLab(PlayerController P, Func<string, string> F, bool shots)
         {
-            var D = StreetIncidents.I; if (D == null) { Debug.LogError("TLC_SMOKE world: ocorrências de rua ausentes"); yield break; } int n = 0;
+            var D = StreetIncidents.I; if (D == null) { Debug.LogError("TLC_SMOKE world: ocorrências de rua ausentes"); yield break; } int n = 0; HumanAnimator.LabLive = true;
             foreach (StreetIncidents.Kind k in Enum.GetValues(typeof(StreetIncidents.Kind)))
             {
                 DayNight.I?.SetHour(k == StreetIncidents.Kind.MexendoEmCarro ? 21.5f : 14f); P.Teleport(WorldMap.Ground(new Vector2(0f, 0f), 0.2f), 90f); yield return GameWait(0.4f); if (D.Current != null) D.End(); if (!D.Stage(k)) { Debug.LogError("TLC_SMOKE world: ocorrência de rua não montada: " + k); continue; }
                 yield return GameWait(1.6f); var r = D.Current; if (r == null) { Debug.LogError("TLC_SMOKE world: ocorrência de rua sumiu: " + k); continue; } Vector3 at = r.a != null ? r.a.transform.position : r.cow != null ? r.cow.transform.position : r.pos; Around(F("87_rua_" + k), shots, at, r.a != null ? r.a.transform.eulerAngles.y + 50f : 160f, k == StreetIncidents.Kind.Carteira ? 1.6f : 5f, 1.6f, k == StreetIncidents.Kind.Carteira ? 0.05f : 1f, 52f); D.End(); n++; if (D.Current != null) Debug.LogError("TLC_SMOKE world: ocorrência de rua não terminou");
             }
-            Debug.Log("TLC_SMOKE world ocorrências de rua=" + n);
+            Debug.Log("TLC_SMOKE world ocorrências de rua=" + n); HumanAnimator.LabLive = false;
         }
 
         /// <summary>The mare at rest, then ridden at every gait along the valley road: real speed, gait and a side view of each.</summary>

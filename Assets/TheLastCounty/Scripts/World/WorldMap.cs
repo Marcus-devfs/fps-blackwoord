@@ -88,7 +88,7 @@ namespace TheLastCounty
             new Road("Acesso Posto", 7f, true, new Vector2(250, 17), new Vector2(262, 32)),
             new Road("Acesso Motel", 7f, true, new Vector2(118, 2), new Vector2(119, -14), new Vector2(120, -22)),
             new Road("Estrada Whitaker", 5f, false, new Vector2(198, 13), new Vector2(204, -50), new Vector2(210, -120), new Vector2(214, -176), new Vector2(214, -190)),
-            new Road("Trilha do Caçador", 3.8f, false, new Vector2(170, 168), new Vector2(196, 214), new Vector2(222, 256), new Vector2(236, 276)),
+            new Road("Trilha do Caçador", 3.8f, false, new Vector2(166, 140), new Vector2(196, 146), new Vector2(222, 170), new Vector2(231, 204), new Vector2(228, 240), new Vector2(236, 276)),
             new Road("Acesso Armazém", 5f, false, new Vector2(156, 60), new Vector2(146, 68), new Vector2(136, 72)),
             // ---- Ashford (chapter 3)
             new Road("Rua Elm", 7f, true, new Vector2(990, 20), new Vector2(990, 60), new Vector2(992, 100), new Vector2(992, 140)),
@@ -321,7 +321,8 @@ namespace TheLastCounty
         {
             float h = BaseHeight(x, z);
             var p = new Vector2(x, z);
-            // roads
+            // roads (none is banked up inside the lake: the trail used to cross it and bury the pier)
+            float dry = Ext.SmoothStep01(33f, 44f, Vector2.Distance(p, Lake));
             for (int ri = 0; ri < Roads.Count; ri++)
             {
                 var r = Roads[ri];
@@ -330,7 +331,7 @@ namespace TheLastCounty
                 float hw = r.width * 0.5f + 1f;
                 if (d < hw + 8f)
                 {
-                    float t = 1f - Ext.SmoothStep01(hw, hw + 8f, d);
+                    float t = (1f - Ext.SmoothStep01(hw, hw + 8f, d)) * dry;
                     h = Mathf.Lerp(h, SmoothHeight(np.x, np.y), t);
                 }
             }

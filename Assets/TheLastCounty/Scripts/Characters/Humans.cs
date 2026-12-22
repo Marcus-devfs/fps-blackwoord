@@ -583,12 +583,15 @@ namespace TheLastCounty
             var cam = Camera.main;
             float dist = cam != null ? (cam.transform.position - p).magnitude : 0f;
             int every = body.smr != null && !body.smr.isVisible ? 8 : (dist > 60f ? 4 : dist > 30f ? 2 : 1);
-            if (!posed) every = 1;
+            if (!posed || LabLive) every = 1;
             if (dieT >= 0f && dieT > 4f) every = Mathf.Max(every, 6);
             if (++frameSkip < every) return;
             frameSkip = 0; dt = accDt; accDt = 0f;
             Evaluate(dt);
         }
+
+        /// <summary>Lab only: people are posed every frame even with no camera on them (the photographs use a camera of their own).</summary>
+        public static bool LabLive;
 
         void Evaluate(float dt)
         {

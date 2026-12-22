@@ -93,7 +93,7 @@ namespace TheLastCounty
         bool Resolve(Scene s)
         {
             if (s.resolved) return true; if (LC.Flat(LC.PPos, new Vector3(s.at.x, 0f, s.at.y)) > ShowAt + 5f) return false;
-            Vector3? Free(Vector2 c) { for (int i = 0; i < 26; i++) { Vector2 q = c + (Vector2)(Quaternion.Euler(0, 0, i * 137.5f) * Vector2.right) * (0.42f * Mathf.Sqrt(i)); float y = Ext.StandHeight(WorldMap.Ground(q), WorldMap.GroundHeight(q.x, q.y) + 0.35f); if (y < WorldMap.GroundHeight(q.x, q.y) - 0.6f || y > WorldMap.GroundHeight(q.x, q.y) + 1f) continue; Vector3 w = new Vector3(q.x, y, q.y); if (!Physics.CheckCapsule(w + Vector3.up * 0.55f, w + Vector3.up * 1.5f, s.kind == WorkKind.Chop ? 0.55f : 0.36f, LC.SightMask, QueryTriggerInteraction.Ignore)) return w; } return null; }
+            Vector3? Free(Vector2 c) { bool soil = s.kind == WorkKind.Chop || s.kind == WorkKind.Fork || s.kind == WorkKind.Feed; for (int i = 0; i < (soil ? 110 : 26); i++) { Vector2 q = c + (Vector2)(Quaternion.Euler(0, 0, i * 137.5f) * Vector2.right) * (0.42f * Mathf.Sqrt(i)); float y = Ext.StandHeight(WorldMap.Ground(q), WorldMap.GroundHeight(q.x, q.y) + 0.35f); if (y < WorldMap.GroundHeight(q.x, q.y) - 0.6f || y > WorldMap.GroundHeight(q.x, q.y) + (soil ? 0.08f : 1f)) continue; Vector3 w = new Vector3(q.x, y, q.y); if (!Physics.CheckCapsule(w + Vector3.up * 0.55f, w + Vector3.up * 1.5f, s.kind == WorkKind.Chop ? 0.55f : 0.36f, LC.SightMask, QueryTriggerInteraction.Ignore)) return w; } return null; }
             var a = Free(s.at); if (!a.HasValue) { Debug.LogWarning("[Atividades] sem lugar livre para " + s.id); s.bad = true; return false; } s.pos = a.Value;
             if (s.to.HasValue) { var b = Free(s.to.Value); if (!b.HasValue) { s.bad = true; return false; } s.dest = b.Value; }
             s.yaw = s.face.HasValue ? LC.Yaw(s.face.Value - LC.V2(s.pos)) : s.to.HasValue ? LC.Yaw(LC.V2(s.dest - s.pos)) : rng.Range(0f, 360f); s.resolved = true; return true;
@@ -188,6 +188,18 @@ namespace TheLastCounty
             Street(out float x0, out float x1, out float zN, out float zS, out _); at = Vector3.zero; north = true; for (int i = 0; i < 30; i++) { north = rng.Range(0f, 1f) < 0.5f; Vector2 q = new Vector2(rng.Range(x0, x1), north ? zN : zS); Vector3 w = WorldMap.Ground(q); w.y = Ext.StandHeight(w, w.y + 0.3f); float d = LC.Flat(w, LC.PPos); if (d < minD || d > maxD || (hidden && i < 24 && LC.Visible(w, 60f))) continue; if (Physics.CheckCapsule(w + Vector3.up * 0.55f, w + Vector3.up * 1.5f, 0.4f, LC.SightMask, QueryTriggerInteraction.Ignore)) continue; at = w; return true; } return false;
         }
 
+        /// <summary>The door side of a car parked in this town, out of Harper's sight.</summary>
+        bool ByCar(out Vector3 at, out float yaw)
+        {
+            at = Vector3.zero; yaw = 0f; var cars = Props.ParkedCars; int n = cars.Count; if (n == 0) return false; int k0 = rng.Range(0, n);
+            for (int pass = 0; pass < 2; pass++) for (int i = 0; i < n; i++)
+            {
+                var c = cars[(k0 + i) % n]; if (c.name == "PlayerTruck") continue; float d = Vector2.Distance(c.c, LC.V2(LC.PPos)); if (d < 20f || d > 85f) continue; Vector3 right = Quaternion.Euler(0f, c.yaw, 0f) * Vector3.right, fwd = Quaternion.Euler(0f, c.yaw, 0f) * Vector3.forward;
+                foreach (float side in new[] { 1f, -1f }) { Vector3 w = new Vector3(c.c.x, 0f, c.c.y) + right * side * (c.halfW + 0.5f) + fwd * 0.2f; float g = WorldMap.GroundHeight(w.x, w.z); w.y = g; w.y = Ext.StandHeight(w, g + 0.3f); if (w.y > g + 0.4f || (pass == 0 && LC.Visible(w, 60f)) || Physics.CheckCapsule(w + Vector3.up * 0.55f, w + Vector3.up * 1.5f, 0.26f, LC.SightMask, QueryTriggerInteraction.Ignore)) continue; at = w; yaw = LC.Yaw(LC.V2(-right * side)); return true; }
+            }
+            return false;
+        }
+
         NpcCharacter Who(string n, string model, bool f, Vector3 at, float yaw, params string[] l) { var c = ActivityDirector.I.Person(n, model, f, at, yaw, l); WorkMotion.Set(c, WorkKind.None); c.baseMood = Mood.Neutral; c.baseMoodAmount = 0f; return c; }
         void Spot(Run r, Vector3 at, string prompt, float size, Func<bool> ok, Action act) { var s = StorySpot.Create(transform, at, prompt, size, ok, act); r.things.Add(s.gameObject); }
 
@@ -202,7 +214,7 @@ namespace TheLastCounty
                 case Kind.MalEstar: r.a = Who(ash ? "Harold Finney" : "Orson Tully", "ash_m0", false, at, north ? 180f : 0f, "Está tudo girando... já passa. Já passa."); r.a.SetCrouched(true); r.a.baseMood = Mood.Pain; r.a.baseMoodAmount = 0.7f; Spot(r, at + Vector3.up * 0.9f, "Ajudar", 1.5f, () => !r.done, () => Ill(r)); break;
                 case Kind.Carteira: { var mb = new MeshBuilder(); mb.Box(WM.Leather, new Vector3(0f, 0.012f, 0f), new Vector3(0.12f, 0.024f, 0.095f)); mb.Box(WM.Paper, new Vector3(0.012f, 0.014f, 0.01f), new Vector3(0.115f, 0.01f, 0.09f)); var g = mb.BuildObject("Carteira", transform); g.transform.SetPositionAndRotation(at + Vector3.up * 0.005f, Quaternion.Euler(0f, rng.Range(0f, 360f), 0f)); r.things.Add(g); Spot(r, at + Vector3.up * 0.15f, "Pegar a carteira", 0.8f, () => !r.done, () => Wallet(r)); break; }
                 case Kind.VacaNaRua: { Vector3 c = new Vector3(at.x, 0f, (zN + zS) * 0.5f); c = WorldMap.Ground(LC.V2(c)); r.pos = c; r.cow = Critter.Create(transform, CritterKind.Cow, c, rng.Range(0f, 360f), new FarmDirector.Yard { id = "rua", kind = CritterKind.Cow, c = LC.V2(c), r = 3f, owner = ash ? "Kowalski" : "Hale", spot = g => LC.V2(c) + g.InsideCircle(2.5f) }); if (r.cow == null) return false; var s = StorySpot.Create(r.cow.transform, c + Vector3.up * 1.1f, "Tocar a vaca para fora da rua", 2.2f, () => !r.done, () => Herd(r)); r.things.Add(s.gameObject); break; }
-                case Kind.MexendoEmCarro: r.a = Who("Homem de casaco escuro", "ash_traveler", false, at, north ? 180f : 0f, "Perdi a chave. Perdi a chave, só isso."); WorkMotion.Set(r.a, WorkKind.Wrench); Spot(r, at + Vector3.up, "\"Polícia! O que está fazendo?\"", 3.2f, () => !r.done, () => Prowler(r)); break;
+                case Kind.MexendoEmCarro: if (ByCar(out Vector3 door, out float dy)) { at = door; r.pos = at; } else dy = north ? 180f : 0f; r.a = Who("Homem de casaco escuro", "ash_traveler", false, at, dy, "Perdi a chave. Perdi a chave, só isso."); WorkMotion.Set(r.a, WorkKind.Wrench); Spot(r, at + Vector3.up, "\"Polícia! O que está fazendo?\"", 3.2f, () => !r.done, () => Prowler(r)); break;
             }
             last = k; Current = r; Started++; GameEvents.Add("rua_" + k); Debug.Log("[Rua] " + k + " em " + LC.AreaName(LC.AreaOf(at)) + " " + at.ToString("F0")); return true;
         }

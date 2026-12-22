@@ -22,6 +22,8 @@ namespace TheLastCounty
             public string id, owner; public CritterKind kind; public Vector2 c; public float r; public int n; public System.Func<Rng, Vector2> spot;
             public readonly List<Critter> alive = new List<Critter>(); public int lost, lostDay; public StorySpot use;
         }
+        /// <summary>Ground the hens have scratched short.</summary>
+        public bool Scratched(Vector2 p) { foreach (var y in Yards) if (y.kind == CritterKind.Hen && Vector2.Distance(p, y.c) < y.r) return true; return false; }
         public readonly List<Yard> Yards = new List<Yard>(); public readonly List<Critter> Crows = new List<Critter>(); public readonly Rng rng = new Rng(907);
         float tick = 2f, crowT = 12f; public Vector3 feed; public float feedUntil = -1f;
 

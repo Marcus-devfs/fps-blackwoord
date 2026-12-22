@@ -392,6 +392,15 @@ namespace TheLastCounty
             Debug.Log("[Vegetation] trees: " + trees + " cells: " + cells.Count);
         }
 
+        /// <summary>Lake, ponds and river: nothing with a trunk stands in the water or right at its edge.</summary>
+        static bool InWater(Vector3 pos)
+        {
+            var p = new Vector2(pos.x, pos.z);
+            if (Vector2.Distance(p, WorldMap.Lake) < 48f && pos.y < WorldMap.LakeWaterLevel + 0.5f) return true;
+            foreach (var pd in WorldMap.Ponds) if (Vector2.Distance(p, pd.c) < pd.r + 4f && pos.y < WorldMap.PondLevel(pd) + 0.4f) return true;
+            return WorldMap.DistanceToRiver(p, out _) < 24f && pos.y < WorldMap.RiverLevel(p) + 0.4f;
+        }
+
         void PlaceTree(Rng rng, Vector3 pos, float dens)
         {
             Mesh m; float scale = rng.Range(0.8f, 1.25f);
@@ -401,6 +410,7 @@ namespace TheLastCounty
             else m = k < 0.45f ? rng.Pick(oakMeshes) : (k < 0.8f ? rng.Pick(pineMeshes) : rng.Pick(deadMesh));
             var rot = Quaternion.Euler(rng.Range(-3f, 3f), rng.Range(0f, 360f), rng.Range(-3f, 3f));
             var trs = Matrix4x4.TRS(pos, rot, Vector3.one * scale);
+            if (InWater(pos)) return;   // (after the draws, so the rest of the woods keeps its layout)
             if (broad != null && System.Array.IndexOf(oakMeshes, m) >= 0)
             {
                 // species, tint and turn from the position, so the rest of the woods keeps its layout
@@ -469,6 +479,7 @@ namespace TheLastCounty
                 var pos = new Vector3(x, y, z);
                 TerrainBuilder.SurfaceAt(pos, out float gw);
                 if (rng.Value > gw * 1.1f) continue;
+                if (!lawn && FarmDirector.I != null && FarmDirector.I.Scratched(p)) { lawn = true; if (i % 3 != 0) continue; }
                 var m = Matrix4x4.TRS(pos, Quaternion.Euler(0, rng.Range(0f, 360f), 0), new Vector3(1f, rng.Range(0.6f, 1.4f) * (lawn ? 0.42f : 1f), 1f) * rng.Range(0.8f, 1.3f) * (lawn ? 0.8f : 1f));
                 if (flowers != null && rng.Value < (lawn ? 0.012f : 0.03f)) { var fm = flowers[rng.Range(0, flowers.Length)]; cell.Get(fm, 0, MaterialFor(fm, 0), false, 42f).list.Add(Matrix4x4.TRS(pos, Quaternion.Euler(0, rng.Range(0f, 360f), 0), Vector3.one * rng.Range(1f, 1.7f))); }
                 cell.Get(grassMesh, 0, grassMat, false, GrassDist).list.Add(m);

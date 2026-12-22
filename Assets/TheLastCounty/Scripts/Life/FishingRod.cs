@@ -107,10 +107,11 @@ namespace TheLastCounty
             transform.localScale = Vector3.one * size * Mathf.Lerp(0.15f, 1f, 1f - (1f - u) * (1f - u)); var c = mat.GetColor("_BaseColor"); c.a = a0 * (1f - u) * (1f - u); mat.SetColor("_BaseColor", c);
         }
 
+        static float Lit => DayNight.I != null ? 1f - DayNight.I.Night01 * 0.88f : 1f;   // the spray has no light of its own
         public static void Splash(Vector3 at, float power)
         {
             Ring(at, 0.8f + 1.6f * power, 1.4f + power, 0.6f); Ring(at, 0.4f + 0.8f * power, 1f, 0.6f);
-            FX.Smoke(at + Vector3.up * 0.06f, Vector3.up * (0.8f + 1.6f * power), 2 + Mathf.RoundToInt(power * 6f), new Color(0.86f, 0.92f, 0.95f, 0.35f), 0.14f + 0.22f * power);
+            FX.Smoke(at + Vector3.up * 0.06f, Vector3.up * (0.8f + 1.6f * power), 2 + Mathf.RoundToInt(power * 6f), new Color(0.86f * Lit, 0.92f * Lit, 0.95f * Lit, 0.35f), 0.14f + 0.22f * power);
             Init(); AudioManager.At(AudioManager.Pick(power > 0.35f ? splash : plop), at, Mathf.Lerp(0.35f, 0.9f, power), 0.1f, 2f, 45f);
         }
 

@@ -72,7 +72,7 @@ namespace TheLastCounty
         {
             if (h == null) return; float dt = Time.deltaTime; if (waveT > 0f) { waveT -= dt; if (waveT <= 0f) { kind = before; Build(); } } if (kind == WorkKind.None || tool == null) return;
             bool go = Allowed(); w = Mathf.MoveTowards(w, go ? 1f : 0f, dt * 3.5f); if (w <= 0.001f) { if (on) { Release(); tool.gameObject.SetActive(kind == WorkKind.Fork || kind == WorkKind.Sweep || kind == WorkKind.Chop ? false : false); } return; }
-            if (!on) { on = true; tool.gameObject.SetActive(true); h.holdR = gR; } if (rend != null && !rend.isVisible) return; t += dt; Move(dt);
+            if (!on) { on = true; tool.gameObject.SetActive(true); h.holdR = gR; w = Mathf.Max(w, 0.05f); Move(0f); } if (rend != null && !rend.isVisible && !HumanAnimator.LabLive) { if (w < 1f) { w = 1f; Move(0f); } return; } t += dt; Move(dt);
         }
 
         /// <summary>Tool from the top hand a towards the working end b (local to the person), turned about its axis.</summary>
