@@ -1,0 +1,182 @@
+[
+ {
+  "preset": "harper",
+  "text": "Ouvi o bastante. \"Comandante\"... Isso não é um bando qualquer.",
+  "tags": "[quietly, thinking aloud]",
+  "note": "Harper, pensamento investigativo"
+ },
+ {
+  "preset": "harper",
+  "text": "Passos no mato atrás de mim. Era uma armadilha!",
+  "tags": "[alarmed, under breath]",
+  "note": "Harper, pensamento tenso"
+ },
+ {
+  "preset": "harper",
+  "text": "Não é briga minha... Espero que não se arrependam disso.",
+  "tags": "[dry, resigned]",
+  "note": "Harper, ironia seca"
+ },
+ {
+  "preset": "harper",
+  "text": "(Ele disse que estava dormindo em casa... e mesmo assim viu o Walter?)",
+  "tags": "[suspicious, to himself]",
+  "note": "Harper, dúvida no interrogatório"
+ },
+ {
+  "preset": "harper",
+  "text": "Tô perdendo sangue. Preciso de um kit.",
+  "tags": "[breathless, in pain]",
+  "note": "Harper, ferido (fala ambiente)"
+ },
+ {
+  "preset": "harper",
+  "text": "Cidade pequena guarda segredo grande.",
+  "tags": "[wry]",
+  "note": "Harper, exploração"
+ },
+ {
+  "preset": "ruth",
+  "text": "Harper. Achei que a gente ia ter uma semana de paz... Um caminhoneiro achou uma perua branca abandonada no acostamento da Rota 9, lá no oeste.",
+  "tags": "[tired sigh]",
+  "note": "Ruth, abertura de missão"
+ },
+ {
+  "preset": "ruth",
+  "text": "Você trouxe o Tom de volta. Vivo. Eu... obrigada, Harper. O médico está com ele lá atrás.",
+  "tags": "[emotional, voice breaking]",
+  "note": "Ruth, emoção, alívio"
+ },
+ {
+  "preset": "ruth",
+  "text": "A gente, Harper? Eu sou xerife de Blackwood. Você é que é do estado. ...Mas eu levo o café.",
+  "tags": "[dry humor]",
+  "note": "Ruth, humor"
+ },
+ {
+  "preset": "eli",
+  "text": "...Tá. Tá bom! Eu cavei. Mas eu não matei ninguém, eu juro por Deus!",
+  "tags": "[panicked, on the verge of tears]",
+  "note": "Eli, confissão desesperada"
+ },
+ {
+  "preset": "eli",
+  "text": "O padre tinha marca de dedo no pescoço, investigador. Eu sei o que eu enterrei. Eu só... eu só tive medo do Lyle.",
+  "tags": "[trembling, quiet]",
+  "note": "Eli, culpa e medo"
+ },
+ {
+  "preset": "voss",
+  "text": "Fiquei sabendo que está procurando o Thomas. Eu também. O Thomas é como um filho para mim.",
+  "tags": "[smooth, falsely warm]",
+  "note": "Voss, cordialidade fria"
+ },
+ {
+  "preset": "voss",
+  "text": "O Brandt tem... iniciativas próprias.",
+  "tags": "[cold, measured]",
+  "note": "Voss, ameaça velada"
+ },
+ {
+  "preset": "okafor",
+  "text": "...Eu devia ter imaginado. Saia da minha frente, Harper.",
+  "tags": "[angry, controlled]",
+  "note": "Okafor, raiva contida"
+ },
+ {
+  "preset": "okafor",
+  "text": "Depósito 3, sangue que ninguém viu e um chefe de polícia que reboca carro de desaparecido às seis da manhã.",
+  "tags": "[brisk, sharp]",
+  "note": "Okafor, objetiva"
+ },
+ {
+  "preset": "crane",
+  "text": "Abaixe essa arma, filho. Se fosse um dos homens do Lyle, já teria atirado. Você é o investigador do estado.",
+  "tags": "[calm, slow]",
+  "note": "Crane, calma sob ameaça"
+ },
+ {
+  "preset": "hank",
+  "text": "Lá pelas onze e vinte o Cody e o Bud Carter bateram boca no balcão. O Cody falou alguma coisa da filha do Bud... o Bud ficou vermelho.",
+  "tags": "[lowered voice, gossiping]",
+  "note": "Hank, depoimento no bar"
+ },
+ {
+  "preset": "vernon",
+  "text": "Pneus furam, investigador. Estradas de terra são cruéis. Mas um homem que foge de uma dívida... isso, sim, é crime.",
+  "tags": "[sarcastic, menacing smile]",
+  "note": "Vernon, sarcasmo"
+ },
+ {
+  "preset": "reyes",
+  "text": "Harper? A Ruth mandou você? Graças a Deus... corta essa corda, minhas mãos já nem sentem.",
+  "tags": "[relieved, exhausted]",
+  "note": "Reyes, resgate"
+ },
+ {
+  "preset": "wes",
+  "text": "Meu pai sempre disse que essa mata tem dono. Só não disse quem.",
+  "tags": "[thoughtful]",
+  "note": "Wes, comentário de parceiro"
+ },
+ {
+  "preset": "wes",
+  "text": "Contato! Abaixa!",
+  "tags": "[shouting]",
+  "note": "Wes, combate"
+ },
+ {
+  "preset": "cf1",
+  "text": "Calma! Eu não fiz nada!",
+  "tags": "[scared]",
+  "note": "Moradora, arma apontada"
+ },
+ {
+  "preset": "cm0",
+  "text": "Andando a essa hora? Toma cuidado.",
+  "tags": "[warmly]",
+  "note": "Morador, saudação noturna"
+ },
+ {
+  "preset": "cm3",
+  "text": "Tempo fechado. Melhor recolher a roupa do varal.",
+  "tags": "[grumpy]",
+  "note": "Morador idoso, clima"
+ },
+ {
+  "preset": "cf0",
+  "text": "Você viu o preço da gasolina no posto?",
+  "tags": "",
+  "note": "Conversa entre moradores (1)"
+ },
+ {
+  "preset": "cm1",
+  "text": "Vi. Daqui a pouco vou ter que ir pra cidade de bicicleta.",
+  "tags": "[laughs]",
+  "note": "Conversa entre moradores (2)"
+ },
+ {
+  "preset": "cr0",
+  "text": "Ali! Pega ele!",
+  "tags": "[shouting]",
+  "note": "Bandido, alerta"
+ },
+ {
+  "preset": "cr2",
+  "text": "Você devia ter ficado na capital!",
+  "tags": "[mocking, shouting]",
+  "note": "Bandido, provocação"
+ },
+ {
+  "preset": "po0",
+  "text": "Larga a arma e mãos pra cima!",
+  "tags": "[shouting]",
+  "note": "Policial, voz de prisão"
+ },
+ {
+  "preset": "pof0",
+  "text": "Policial ferido! Policial ferido!",
+  "tags": "[panicked shouting]",
+  "note": "Policial, colega ferido"
+ }
+]

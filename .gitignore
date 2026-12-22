@@ -39,3 +39,4 @@ crashlytics-build.properties
 # Python caches of the offline tools
 __pycache__/
 Tools/voice/manifest.json
+Tools/voice/eleven_out/
