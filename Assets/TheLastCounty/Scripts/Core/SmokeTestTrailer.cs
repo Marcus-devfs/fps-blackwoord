@@ -19,7 +19,7 @@ namespace TheLastCounty
     public partial class SmokeTest
     {
         const int TrFps = 30; static int trW = 1920, trH = 1080;
-        static string trDir; static bool trDraft; static RenderTexture trRt; static Texture2D trTex; static int trMask; static Volume trVol; static DepthOfField trDof; static PlayerController trP;
+        static string trDir; static bool trDraft; static RenderTexture trRt; static Texture2D trTex; static int trMask; static string trName = ""; static Volume trVol; static DepthOfField trDof; static PlayerController trP;
 
         /// <summary>Where the camera stands, what it looks at, the lens (vertical angle), what is in focus (0 = everything) and how much the hand shakes.</summary>
         struct Look { public Vector3 pos, at; public float fov, focus, shake; public Look(Vector3 p, Vector3 a, float f, float focus = 0f, float shake = 0.25f) { pos = p; at = a; fov = f; this.focus = focus; this.shake = shake; } }
@@ -45,7 +45,7 @@ namespace TheLastCounty
         /// <summary>Films one take: where the camera stands at each moment (0..1), and what happens meanwhile (seconds).</summary>
         static IEnumerator Take(string name, float secs, Func<float, Look> cam, Action<float> tick = null)
         {
-            string d = Path.Combine(trDir, name); Directory.CreateDirectory(d); int n = Mathf.RoundToInt(secs * TrFps); float real = Time.realtimeSinceStartup;
+            trName = name; string d = Path.Combine(trDir, name); Directory.CreateDirectory(d); int n = Mathf.RoundToInt(secs * TrFps); float real = Time.realtimeSinceStartup;
             // what is drawn follows the main camera (districts, grass, interiors, lamps): stand at the first frame until it settles
             for (int i = 0; i < 26; i++) { Blind(i < 18); PlaceCam(cam(0f), 0f); yield return null; }
             for (int i = 0; i < n; i++)
@@ -68,7 +68,7 @@ namespace TheLastCounty
         /// <summary>One take through Harper's own eyes, weapon and hands included: exactly what the player sees.</summary>
         static IEnumerator Eyes(string name, float secs, Action<float> tick = null)
         {
-            string d = Path.Combine(trDir, name); Directory.CreateDirectory(d); int n = Mathf.RoundToInt(secs * TrFps); var c = trP.cam; int mask = c.cullingMask, vm = trP.viewCam != null ? trP.viewCam.cullingMask : 0;
+            trName = name; string d = Path.Combine(trDir, name); Directory.CreateDirectory(d); int n = Mathf.RoundToInt(secs * TrFps); var c = trP.cam; int mask = c.cullingMask, vm = trP.viewCam != null ? trP.viewCam.cullingMask : 0;
             labCam.enabled = false; labCam.tag = "Untagged"; c.targetTexture = trRt; c.enabled = true;
             for (int i = -20; i < n; i++)
             {
@@ -132,7 +132,7 @@ namespace TheLastCounty
                 P.health = P.maxHealth; GameInput.DebugFire = false; if (foe == null || !foe.IsAlive) foe = EnemyBase.All.Where(e => e != null && e.group == group && e.IsAlive).OrderBy(e => LC.Flat(e.transform.position, P.transform.position)).FirstOrDefault(); if (foe == null) return;
                 Vector3 d = foe.transform.position + Vector3.up * 1.15f - (P.transform.position + Vector3.up * 1.62f); float want = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, now = Mathf.MoveTowardsAngle(P.transform.eulerAngles.y, want, 4f);
                 P.Teleport(P.transform.position, now); P.SetPitch(-Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg);
-                if (t >= next && Mathf.Abs(Mathf.DeltaAngle(now, want)) < 3f) { GameInput.DebugFire = true; next = t + every; }
+                if (t >= next && Mathf.Abs(Mathf.DeltaAngle(now, want)) < 3f) { GameInput.DebugFire = true; next = t + every; Debug.Log("TLC_SMOKE trailer tiro " + trName + " " + t.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)); }
             };
         }
 

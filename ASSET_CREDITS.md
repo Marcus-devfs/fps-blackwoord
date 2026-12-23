@@ -187,5 +187,7 @@ Tudo desta seção é gratuito e permite uso comercial. Nada foi comprado, assin
 | Item | Origem | Licença |
 |---|---|---|
 | Imagens | Filmadas dentro do próprio jogo (`Core/SmokeTestTrailer.cs`). A caminhonete do Harper (F-150, CC BY-NC-SA) fica fora do quadro | Valem as licenças dos modelos listados neste arquivo |
-| Música | Composta e sintetizada por código em `Tools/trailer/musica.py`, sem amostras de terceiros | Própria do projeto |
+| Música | "Black Drought", de **Zander Noriega** ([OpenGameArt](https://opengameart.org/content/black-drought)), 2013. Trecho editado e remontado no compasso (`Tools/trailer/trilha.ogg`) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/): uso comercial permitido, **com crédito obrigatório** no jogo, na página da loja e em qualquer lugar onde o trailer for publicado |
+| Vozes e tiros | Falas da dublagem e disparos gravados que já estão no jogo | As mesmas do jogo, listadas neste arquivo |
+| Efeitos (impactos, vento, galope, motor, fogo) | Sintetizados por código em `Tools/trailer/som.py`, sem amostras de terceiros | Própria do projeto |
 | Letreiros | Fonte [Oswald](https://github.com/googlefonts/OswaldFont), em `Tools/trailer/fontes` | SIL Open Font License 1.1 (texto em `OFL-Oswald.txt`): uso comercial permitido |

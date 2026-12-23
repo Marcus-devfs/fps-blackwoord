@@ -200,8 +200,8 @@ namespace TheLastCounty
                 20, new Color(0.92f, 0.9f, 0.84f), TextAnchor.UpperLeft);
             UIB.Stretch(ctext.rectTransform, 40, 30, 30, 30);
             controlsPanel.gameObject.SetActive(false);
-            var foot = UIB.Txt(menu, "Footer", "Modelos CC BY 4.0: cavalo \"Bay Horse\", vinish.dev · carros, Comrade1280 · escopeta, ExodeCode · pinheiros, Falk Lochmann e Dari\nPersonagens: Microsoft Rocketbox (MIT) · Objetos, texturas e animais: Poly Haven e OpenGameArt (CC0) · Lista completa em ASSET_CREDITS.md", 15, new Color(0.6f, 0.58f, 0.52f), TextAnchor.LowerLeft);
-            UIB.Place(foot.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(110, 22), new Vector2(1400, 46));
+            var foot = UIB.Txt(menu, "Footer", "Modelos CC BY 4.0: cavalo \"Bay Horse\", vinish.dev · carros, Comrade1280 · escopeta, ExodeCode · pinheiros, Falk Lochmann e Dari\nPersonagens: Microsoft Rocketbox (MIT) · Objetos, texturas e animais: Poly Haven e OpenGameArt (CC0) · Música da abertura: \"Black Drought\", Zander Noriega (CC BY 3.0, trecho editado) · Lista completa em ASSET_CREDITS.md", 15, new Color(0.6f, 0.58f, 0.52f), TextAnchor.LowerLeft);
+            UIB.Place(foot.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(110, 22), new Vector2(1700, 46));
             menu.gameObject.SetActive(false);
 
             // ---------------- loading
