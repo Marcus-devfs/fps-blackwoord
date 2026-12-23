@@ -218,7 +218,7 @@ namespace TheLastCounty
             Props.StreetLamp(parent, new Vector2(192f, 6f), 0f);     // Whitaker road
             Props.StreetLamp(parent, new Vector2(144f, 11f), 180f);  // lake trail
             Props.RoadSign(parent, new Vector2(300f, 27.5f), -90f, "ROTA 9\nVELOCIDADE MÁXIMA 90 km/h");
-            Props.RoadSign(parent, new Vector2(744f, 19f), 90f, "ROTA 9\nVELOCIDADE MÁXIMA 70 km/h");
+            Props.RoadSign(parent, new Vector2(766f, 17f), 90f, "ROTA 9\nVELOCIDADE MÁXIMA 70 km/h");
             Props.RoadSign(parent, new Vector2(186f, 19f), 90f, "PASSO DO CORVO  ·  ASHFORD  12 km →");
             // these lamps are rural: they belong to neither town's light list, the day/night cycle still drives them
             for (int i = lightsBefore; i < Props.NightLights.Count; i++) Refs.roadsideLights.Add(Props.NightLights[i]);

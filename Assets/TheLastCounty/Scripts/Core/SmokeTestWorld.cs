@@ -151,6 +151,7 @@ namespace TheLastCounty
             if (Part("fazenda")) yield return FarmLab(P, F, shots);
             if (Part("atividades")) yield return ActivityLab(P, F, shots);
             if (Part("ocorrencias")) yield return IncidentLab(P, F, shots);
+            if (Part("estrada")) yield return EastEndLab(P, F, shots);
             labCam.tag = "MainCamera"; labCam.enabled = true; P.cam.enabled = false;
         }
 
@@ -229,6 +230,40 @@ namespace TheLastCounty
                 var a = LifeDirector.I?.ActorOf(id); if (a == null) continue; P.Teleport(WorldMap.Ground(LC.V2(a.npc.transform.position) + new Vector2(6f, 4f), 0.2f), 0f); yield return GameWait(4f); var m = a.npc.GetComponent<WorkMotion>(); Debug.Log("TLC_SMOKE world morador " + id + " " + a.st.activity + " " + (m != null ? m.kind.ToString() : "-")); if (m != null && m.kind != WorkKind.None) busy++; if (a.Visible) Around(F("86_morador_" + id), shots, a.npc.transform.position, a.npc.transform.eulerAngles.y + 40f, 3.4f, 1.55f, 1f, 48f);
             }
             Debug.Log("TLC_SMOKE world moradores ocupados=" + busy); HumanAnimator.LabLive = false;
+        }
+
+        /// <summary>A semi waiting at the east end of the valley route leaves the right lane free: the truck drives past it without a scratch.</summary>
+        static IEnumerator EastEndLab(PlayerController P, Func<string, string> F, bool shots)
+        {
+            var rl = RuralLife.I; var truck = Vehicle.PlayerTruck; var r9 = WorldMap.Roads[0];
+            if (rl == null || truck == null) { Debug.LogError("TLC_SMOKE world: estrada sem tráfego ou sem caminhonete"); yield break; }
+            DayNight.I?.SetHour(11f);
+            Vector2 Lane(float x) { WorldMap.DistanceToRoad(new Vector2(x, 28f), r9, out Vector2 a); WorldMap.DistanceToRoad(new Vector2(x + 3f, 28f), r9, out Vector2 b); Vector2 d = (b - a).normalized; return a + new Vector2(d.y, -d.x) * 2f; }
+            foreach (var type in new[] { "Semi", "BoxTruck", "Car" })
+            {
+                truck.SetState(100f, 100f); Vector2 s = Lane(694f), s2 = Lane(702f); truck.PlaceAt(new Vector3(s.x, WorldMap.RoadSurface(s.x, s.y) + 0.6f, s.y), Mathf.Atan2(s2.x - s.x, s2.y - s.y) * Mathf.Rad2Deg);
+                Physics.SyncTransforms(); yield return Wait(0.6f); truck.Enter(P); yield return null; Vehicle.DebugDrive = Vector2.zero;
+                labCam.fieldOfView = 60f; labCam.transform.position = WorldMap.Ground(new Vector2(726f, 31f), 3.2f); labCam.transform.LookAt(WorldMap.Ground(new Vector2(750f, 21f), 1.2f));
+                var r = rl.SendToEastEnd(type); if (r == null) { Debug.Log("TLC_SMOKE world estrada " + type + " fora da rua agora"); truck.Exit(); continue; }
+                float t = 0f; while (t < 40f && !rl.WaitsAtEastEnd(r)) { t += Time.deltaTime; yield return null; }
+                bool parked = rl.WaitsAtEastEnd(r); yield return GameWait(1.5f);
+                // the nearest its body comes to the middle of the truck's lane
+                float gap = float.MaxValue;
+                foreach (var c in r.go.GetComponentsInChildren<Collider>()) if (!c.isTrigger && c.enabled) for (float x = 730f; x < 764f; x += 0.5f) { Vector2 l = Lane(x); Vector3 q = new Vector3(l.x, WorldMap.RoadSurface(l.x, l.y) + 1.3f, l.y), n = c.bounds.Contains(q) || !(c is MeshCollider m) || m.convex ? c.ClosestPoint(q) : c.bounds.ClosestPoint(q); gap = Mathf.Min(gap, new Vector2(n.x - q.x, n.z - q.z).magnitude); }
+                if (shots) Render(labCam, F("88_acostamento_" + type.ToLowerInvariant()));
+                float td = 0f; bool past = false;
+                while (td < 40f && !past)
+                {
+                    td += Time.deltaTime; Vector3 tp = truck.transform.position; Vector2 aim = Lane(tp.x + 9f);
+                    float err = Vector3.SignedAngle(Vector3.ProjectOnPlane(truck.transform.forward, Vector3.up), new Vector3(aim.x - tp.x, 0f, aim.y - tp.z), Vector3.up);
+                    Vehicle.DebugDrive = new Vector2(Mathf.Clamp(err / 25f, -1f, 1f), truck.SpeedKmh > 34f ? -0.3f : truck.SpeedKmh > 30f ? 0f : 1f); past = tp.x > 768f; yield return null;
+                }
+                Debug.Log("TLC_SMOKE world estrada " + type + " no acostamento=" + parked + " folga=" + gap.ToString("0.00") + "m passou=" + past + " em " + td.ToString("0.0") + "s dano=" + (100f - truck.Condition).ToString("0.0") + "% yaw=" + r.yaw.ToString("0") + " pos=" + r.go.transform.position.ToString("0.0"));
+                if (!parked) Debug.LogError("TLC_SMOKE world: " + type + " não chegou ao acostamento do fim leste");
+                if (!past || truck.Condition < 99.5f) Debug.LogError("TLC_SMOKE world: " + type + " no fim leste atrapalha a pista (passou=" + past + ")");
+                Vehicle.DebugDrive = new Vector2(0f, -0.6f); for (float b = 0f; b < 6f && truck.SpeedKmh > 3f; b += Time.deltaTime) yield return null;
+                Vehicle.DebugDrive = null; truck.Exit(); yield return Wait(0.5f);
+            }
         }
 
         /// <summary>Etapa 2 street incidents: each kind staged in Blackwood, photographed and cleaned up.</summary>

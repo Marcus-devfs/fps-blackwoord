@@ -159,9 +159,15 @@ namespace TheLastCounty
             var fwd = Lane(path, 2.1f);
             // the east end: pull onto the right shoulder first, so a car or a semi that waits there to turn waits off the road
             {
-                Vector2 pe = path[path.Count - 1], de = (pe - path[path.Count - 2]).normalized;
-                Vector2 q = pe + new Vector2(de.y, -de.x) * (r9.width * 0.5f + 1.9f);
-                fwd[fwd.Count - 1] = new Vector3(q.x, WorldMap.RoadSurface(q.x, q.y) + 0.12f, q.y);
+                // in 14 m of ramp and 14 m straight along the verge: with the last point alone off the road a 16 m semi stopped
+                // at 36 degrees with its tail across the right lane, and waited there for as long as the player was behind it
+                float full = r9.width * 0.5f + 1.3f;
+                for (int k = 0; k < 4; k++)
+                {
+                    int i = fwd.Count - 1 - k; Vector2 pe = path[i], de = (pe - path[i - 1]).normalized;
+                    Vector2 q = pe + new Vector2(de.y, -de.x) * (k < 3 ? full : (2.1f + full) * 0.5f);
+                    fwd[i] = new Vector3(q.x, WorldMap.RoadSurface(q.x, q.y) + 0.12f, q.y);
+                }
             }
             path.Reverse();
             var back = Lane(path, 2.1f);
@@ -401,6 +407,15 @@ namespace TheLastCounty
         }
 
         bool OnPassStretch(int i) => i < westCount || i >= loop.Length - westCount;
+
+        /// <summary>Tests: the first vehicle of a type, sent to drive the last points before the east end; null if none is on the road.</summary>
+        public Rider SendToEastEnd(string type)
+        {
+            foreach (var r in riders) if (r.type == type && r.go != null) { r.wait = 0f; Jump(r, halfCount - 8); return r; }
+            return null;
+        }
+        /// <summary>Tests: true while it waits on the east-end shoulder.</summary>
+        public bool WaitsAtEastEnd(Rider r) => r.idx == halfCount - 1 && r.wait > 0f && r.cur <= 0f;
 
         static bool OutOfSight(Vector3 p, Vector3 cam)
         {

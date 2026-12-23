@@ -43,7 +43,7 @@ namespace TheLastCounty
         /// <summary>Drives the truck along dir at the target speed until stop() or the time runs out (game time).</summary>
         static IEnumerator DriveLine(Vehicle truck, Vector2 road, Vector2 dir, float kmh, float maxT, System.Func<bool> stop)
         {
-            float t = 0f, end = Time.realtimeSinceStartup + 60f;
+            float t = 0f, end = Time.realtimeSinceStartup + 240f;   // 60 s ended the 25 km/h run a metre before the wall on the software renderer
             Vector3 d3 = new Vector3(dir.x, 0f, dir.y);
             while (t < maxT && Time.realtimeSinceStartup < end && (stop == null || !stop()))
             {

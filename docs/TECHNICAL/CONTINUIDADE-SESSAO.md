@@ -1057,7 +1057,8 @@ Branch `feature/visual-assets-overhaul`. Orçamento zero: tudo é CC0, CC BY, MI
 
 ### Teste da campanha
 - `Linux preview` sem opções joga a história inteira e leva até umas 3 h no renderizador por software. Agora reprova quando há erro ou quando o tempo acaba (antes ficava verde).
-- Na rodada #81 (commit b471a33) a história chegou ao fim. Os 6 erros eram de limites do próprio teste: a caminhada da Irene (600 s reais) e o piloto automático parado atrás de um carro que, no acostamento, esperava a caminhonete passar.
+- Na rodada #81 (commit b471a33) a história chegou ao fim. Os 5 erros da Irene eram do limite de tempo do teste (600 s reais).
+- A viagem até Ashford parava em x≈737 (também antes da Etapa 2): defeito do jogo. Uma carreta esperando no fim leste da rota ficava a 36° com a traseira na faixa da direita. Agora ela encosta paralela (`RuralLife.BuildLoop`); laboratório: `parts=estrada`.
 - `idle2` anda cerca de 1 m e gira: `HumanAnimator.steady`/`stayPut` trocam para `idle` em quem trabalha ou conversa.
 
 ### Build do Mac
