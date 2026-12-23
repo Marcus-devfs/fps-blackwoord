@@ -10,6 +10,7 @@ namespace TheLastCounty
     /// over the idle clip. It pauses by itself while the person walks, talks or turns to Harper, so routines, dialogues and
     /// voices work exactly as before. No tool logic runs when the person is not on screen.
     /// </summary>
+    [DefaultExecutionOrder(-10)]   // before HumanAnimator: the hands go to where the tool is now, not where it was a frame ago (an axe falls 9 cm in that time)
     public class WorkMotion : MonoBehaviour
     {
         public WorkKind kind; public NpcCharacter npc; HumanAnimator h; Transform tool, gR, gL; GameObject extra; float t, w, beat, seed; bool on; int hits; WorkKind built; Renderer rend; FishingRod rod;
