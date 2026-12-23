@@ -1071,3 +1071,12 @@ Branch `feature/visual-assets-overhaul`. Orçamento zero: tudo é CC0, CC BY, MI
 - O inventário antigo (1.282 clipes) não via 509 falas. Pendentes reais: 1.666 clipes, 105.950 caracteres; 89.494 com 2 vozes por fala genérica.
 - As vozes Default do ElevenLabs expiram em 31/12/2026: o elenco secundário precisa de vozes da biblioteca brasileira ou do Voice Design. A do Harper é própria e continua.
 - Nada de assinar plano nem gerar áudio até o usuário decidir.
+
+## Correções depois da build #95 (23/12/2026)
+
+- **Entrega:** `d060ddb`. Campanha completa #96 com errors=0; app no artefato `TheLastCounty-Mac-ARM64` da execução 51375973081. Falta o retorno do usuário no Mac dele (FPS, volume dos corvos, sensação do trânsito).
+- **Carros no ar:** a carroceria do pacote era medida com o carro já inclinado, e a caixa inclinada a erguia do chão. `ExternalWorldDressing.Shell` encaixa com o carro nivelado. `WheelsLab` (em `parts=assaltos`) mede as rodas de todos os carros; fica uma picape 0,21 m dentro da terra em (-318, 2).
+- **Trânsito:** `Traffic` só sai para ultrapassar quando o corpo inteiro cabe até voltar à faixa, e quem encontra alguém de frente dá ré até a própria faixa. O laboratório reprova carro que anda menos de 150 m.
+- **Fuga:** `LcMover.hurry` força a passagem depois de 1 s; `VergeCar` aponta o carro para onde a estrada continua.
+- **Fotos de laboratório sem prédios:** `RegionStreamer` usa `Camera.main`. Sem câmera principal perto, Ashford fica escondida; no jogo isso não acontece.
+- **Desenho (chamadas por quadro, #86 → #89):** rua de Ashford 6.845 → 4.649; lanchonete 15.260 → 4.986; rua de Blackwood 11.224 → 3.505; vale 6.999 → 1.683. O FPS real só se mede no Mac.
