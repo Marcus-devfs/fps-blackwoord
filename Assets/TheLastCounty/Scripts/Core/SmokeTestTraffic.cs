@@ -39,6 +39,11 @@ namespace TheLastCounty
                     if (shots && t > dur * (shot + 1) / 4f && shot < 3)
                     {
                         shot++; var c = ds.Where(d => d.go.activeInHierarchy).OrderBy(d => (d.go.transform.position - new Vector3(910f, 0f, 20f)).sqrMagnitude).First().go.transform; labCam.fieldOfView = 55f; labCam.transform.position = c.position + new Vector3(-9f, 7f, -13f); labCam.transform.LookAt(c.position); Render(labCam, F("9" + "lcp".IndexOf(phase[0]) + "_transito_" + shot));
+                        if (shot == 1) foreach (var b in BuildingBuilder.Built.Where(b => b.Value.root != null).OrderBy(b => (b.Value.root.position - c.position).sqrMagnitude).Take(3))
+                        {
+                            var r = b.Value.root.GetComponentsInChildren<MeshRenderer>(true).FirstOrDefault(x => x.name.EndsWith("_mesh"));
+                            Debug.Log("TLC_SMOKE world transito construção " + b.Key.name + " raiz=" + b.Value.root.gameObject.activeInHierarchy + " em " + b.Value.root.position.ToString("0") + (r == null ? " sem malha" : " ligada=" + r.enabled + " ativa=" + r.gameObject.activeInHierarchy + " cortada=" + r.forceRenderingOff + " visível=" + r.isVisible + " camada=" + r.gameObject.layer + " limites=" + r.bounds + " lote=" + r.isPartOfStaticBatch));
+                        }
                     }
                 }
                 passes = ds.Sum(d => d.Passes) - passes; backs = ds.Sum(d => d.Backs) - backs; moves = ds.Sum(d => d.Moves) - moves;
