@@ -298,8 +298,11 @@ namespace TheLastCounty
             // bounds, and its shell was dropped as "sem tamanho": switched on just while it is dressed
             bool wasOff = !t.gameObject.activeSelf;
             if (wasOff) t.gameObject.SetActive(true);
+            // fitted with the car standing level: on a slope the box around the tilted shell reaches below its wheels, and the
+            // shell was lifted by that much (cars parked on a hill, and every pooled one, hung in the air)
+            var stood = t.rotation; t.rotation = Quaternion.identity;
             try { return ShellNow(t, templates, ref cars, report); }
-            finally { if (wasOff) t.gameObject.SetActive(false); }
+            finally { t.rotation = stood; if (wasOff) t.gameObject.SetActive(false); }
         }
 
         static bool ShellNow(Transform t, List<GameObject> templates, ref int cars, StringBuilder report)

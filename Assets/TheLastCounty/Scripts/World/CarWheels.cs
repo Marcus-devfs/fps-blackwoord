@@ -29,6 +29,8 @@ namespace TheLastCounty
         public float Radius => radius;
         /// <summary>Wheel centres in the car's own space (tests: the four make a rectangle along the nose).</summary>
         public Vector3 Centre(int i) => wheels[i].steer.localPosition;
+        /// <summary>Where the tyre of a wheel touches the ground, in the world (tests: no car hangs in the air).</summary>
+        public Vector3 Under(int i) => wheels[i].steer.position - transform.up * radius;
 
         /// <summary>Finds the wheel meshes inside the shell and hangs them on pivots under the car root.</summary>
         public static CarWheels Rig(Transform car, Transform shell) => Rig(car, shell, float.NaN, 0f);

@@ -64,11 +64,25 @@ namespace TheLastCounty
             P.cam.enabled = cam; labCam.enabled = lab;
         }
 
+        /// <summary>Every standing car of the county: how high its tyres are over what is under them.</summary>
+        static void WheelsLab()
+        {
+            Physics.SyncTransforms(); int n = 0, up = 0, down = 0; float worst = 0f;
+            foreach (var c in CarWheels.All.Where(c => c != null && c.transform.position.y > -100f && c.GetComponentInParent<Vehicle>() == null).ToArray())
+            {
+                float sum = 0f; for (int i = 0; i < c.Count; i++) { Vector3 u = c.Under(i); sum += u.y - Props.WheelGround(u.x, u.z, c.transform); }
+                float gap = sum / c.Count; n++; if (gap > worst) worst = gap; if (gap > 0.15f) up++; else if (gap < -0.2f) down++;
+                if (gap > 0.15f || gap < -0.2f) Debug.Log("TLC_SMOKE world rodas " + c.name + " em " + c.transform.position.ToString("0.0") + " a " + gap.ToString("0.00") + " m do chão, inclinação " + Vector3.Angle(c.transform.up, Vector3.up).ToString("0") + "°");
+            }
+            Debug.Log("TLC_SMOKE world rodas: " + n + " carros, no ar=" + up + " enterrados=" + down + " pior=" + worst.ToString("0.00") + " m");
+            if (n == 0) Debug.LogError("TLC_SMOKE world: nenhum carro conferido"); if (up > 0) Debug.LogError("TLC_SMOKE world: carros flutuando: " + up);
+        }
+
         /// <summary>A robbery at Route 9's diner that nobody interrupts, then one that hears a shot.</summary>
         static IEnumerator HoldupLab(PlayerController P, Func<string, string> F, bool shots)
         {
             var lc = LivingCounty.I; if (lc == null) { Debug.LogError("TLC_SMOKE world: condado vivo ausente"); yield break; }
-            DayNight.I?.SetHour(10f); HumanAnimator.LabLive = true;
+            WheelsLab(); DayNight.I?.SetHour(10f); HumanAnimator.LabLive = true;
             foreach (var run in new[] { "sozinho", "tiro" })
             {
                 LcScene s = null;
@@ -89,7 +103,7 @@ namespace TheLastCounty
                     t += Time.deltaTime; yield return null; for (int i = 0; i < men.Count; i++) if (men[i] != null) far[i] = Mathf.Max(far[i], LC.Flat(men[i].transform.position, from[i]));
                     if (leftAt < 0f && s.over) leftAt = t;
                     if (shots && t > new[] { 4f, 14f, 999f }[Mathf.Min(2, pics)]) { pics++; Around(F("93_assalto_" + pics), true, s.pos, 200f + pics * 25f, 9f, 2.2f, 1f, 55f); }
-                    if (shots && s.leaving && pics < 9) { pics = 9; yield return GameWait(1.2f); Around(F("93_assalto_fuga"), true, car.transform.position, 215f, 9f, 2.2f, 1f, 55f); }
+                    if (shots && s.leaving && pics < 9) { pics = 9; yield return GameWait(1.2f); WheelsLab(); Around(F("93_assalto_fuga"), true, car.transform.position, 215f, 9f, 2.2f, 1f, 55f); }
                 }
                 labCam.enabled = c0; float gone = LC.Flat(car.transform.position, car0);
                 Debug.Log("TLC_SMOKE world assalto sozinho: homens andaram=" + string.Join("/", far.Select(x => x.ToString("0.0"))) + " m, saíram em " + leftAt.ToString("0") + "s, carro a " + gone.ToString("0") + " m em " + (t - leftAt).ToString("0") + "s, detido por '" + (car.GetComponent<LcMover>()?.HeldBy ?? "") + "'");

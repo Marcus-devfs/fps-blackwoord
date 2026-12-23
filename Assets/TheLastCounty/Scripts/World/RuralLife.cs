@@ -378,7 +378,7 @@ namespace TheLastCounty
                     {
                         if (OutOfSight(pos, cam) && OutOfSight(loop[halfCount], cam)) { Jump(c, halfCount); pos = c.go.transform.position; EastTurnsHidden++; }
                         // in sight with the player close: wait on the shoulder and turn once they are past or gone
-                        else if ((player - pos).sqrMagnitude < (c.truck ? 60f * 60f : 32f * 32f)) { c.idx = halfCount - 1; c.wait = 1f; c.cur = 0f; turn = false; EastWaits++; }
+                        else if ((player - pos).sqrMagnitude < 60f * 60f) { c.idx = halfCount - 1; c.wait = 1f; c.cur = 0f; turn = false; EastWaits++; }
                     }
                     if (turn) TurnedAround(c, cam);
                     // the pass is a mission scene right now: turn back at the junction instead of driving into it
