@@ -68,7 +68,7 @@ namespace TheLastCounty
         /// <summary>One take through Harper's own eyes, weapon and hands included: exactly what the player sees.</summary>
         static IEnumerator Eyes(string name, float secs, Action<float> tick = null)
         {
-            trName = name; string d = Path.Combine(trDir, name); Directory.CreateDirectory(d); int n = Mathf.RoundToInt(secs * TrFps); var c = trP.cam; int mask = c.cullingMask, vm = trP.viewCam != null ? trP.viewCam.cullingMask : 0;
+            trName = name; string d = Path.Combine(trDir, name); Directory.CreateDirectory(d); int n = Mathf.RoundToInt(secs * TrFps); var c = trP.cam; trDof.active = false; int mask = c.cullingMask, vm = trP.viewCam != null ? trP.viewCam.cullingMask : 0;
             labCam.enabled = false; labCam.tag = "Untagged"; c.targetTexture = trRt; c.enabled = true;
             for (int i = -20; i < n; i++)
             {
@@ -253,32 +253,33 @@ namespace TheLastCounty
         /// <summary>Ashford: the street, the robbery, the shooting from three sides, the getaway.</summary>
         static IEnumerator TrailerAshford()
         {
-            Third(false); Sky(DayNight.Weather.Clear, 17.2f); Stand(new Vector2(880f, 40f), 90f); yield return GameWait(10f);
-            yield return Take("ashford", 5f, u => { float e = Ease(u); return new Look(Vector3.Lerp(At(850f, 13.5f, 1.4f), At(858f, 14f, 9.5f), e), Vector3.Lerp(At(900f, 21f, 2.8f), At(935f, 21f, 1f), e), 46f); });
+            Third(false); Sky(DayNight.Weather.Clear, 17.2f, 0.7f); Stand(new Vector2(880f, 40f), 90f); yield return GameWait(10f);
+            yield return Take("ashford", 5f, u => { float e = Ease(u); return new Look(Vector3.Lerp(At(850f, 16.2f, 1.5f), At(860f, 16.2f, 9.5f), e), Vector3.Lerp(At(900f, 21f, 2.8f), At(935f, 21f, 1f), e), 46f); });
             var lc = LivingCounty.I; LcScene s = null; Sky(DayNight.Weather.Clear, 16.8f);
-            IEnumerator Rob() { s = null; for (int k = 0; k < 20 && lc != null; k++) { lc.ClearAll(); Stand(new Vector2(984f, 29f), 85f); yield return GameWait(0.3f); if (lc.Stage(LcKind.AssaltoLoja, true)) { s = lc.Scenes[lc.Scenes.Count - 1]; if (s.placeId == "rota9") break; } s = null; } }
+            IEnumerator Rob() { s = null; for (int k = 0; k < 20 && lc != null; k++) { lc.ClearAll(); Stand(new Vector2(984f, 29f), 85f); yield return GameWait(0.3f); if (lc.Stage(LcKind.AssaltoLoja, true)) { s = lc.Scenes[lc.Scenes.Count - 1]; if (s.placeId == "rota9") { s.offered = true; break; } } s = null; } }
+            void Clear(Vector2 at) { foreach (var o in FindObjectsByType<RoadVehicle>(FindObjectsSortMode.None)) if (o != null && LC.Flat(o.transform.position, WorldMap.Ground(at)) < 8f && (s == null || !s.cars.Contains(o.gameObject))) o.gameObject.SetActive(false); }   // parked cars out of the line of fire
+            IEnumerator Draw(Vector2 at, float yaw) { Clear(at); Stand(at, yaw); trP.Weapons?.Give(WeaponCatalog.Rifle, false); trP.Weapons?.Equip(WeaponCatalog.Rifle); yield return GameWait(1.4f); GameInput.DebugAim = true; s.armedT = 20f; for (int i = 0; i < 90 && EnemyBase.AliveInGroup(s.group) == 0; i++) { s.armedT = 20f; yield return null; } if (EnemyBase.AliveInGroup(s.group) == 0) Debug.LogError("TLC_SMOKE world: trailer sem tiroteio"); yield return GameWait(0.25f); }
             yield return Rob(); if (s == null) { Debug.LogError("TLC_SMOKE world: trailer sem assalto"); yield break; }
             Vector3 c = s.pos; Vector3 Round(float yaw, float dist, float up) { Vector3 q = c + Dir(yaw) * dist; return WorldMap.Ground(new Vector2(q.x, q.z)) + Vector3.up * up; }
             s.seen = true; yield return GameWait(3f); var gun = s.crooks.FirstOrDefault(q => q != null);
-            yield return Take("assalto", 4f, u => new Look(Round(Mathf.Lerp(234f, 216f, u), 8.5f, 1.35f), c + Vector3.up * 1.2f, 38f, 0f, 0.6f));
+            yield return Take("assalto", 4f, u => new Look(Round(Mathf.Lerp(236f, 218f, u), 6.6f, 1.25f), c + Vector3.up * 1.25f, 36f, 0f, 0.6f));
             if (gun != null) { var gt = gun.transform; yield return Take("assalto_arma", 2.5f, u => { Vector3 p = gt.position + gt.forward * 2.3f + gt.right * 0.55f + Vector3.up * 1.35f, at = gt.position + Vector3.up * 1.42f; return new Look(p, at, 30f, Vector3.Distance(p, at), 0.7f); }); }
             // the shooting: behind him, facing him, and through the sights
-            Vector2 to = LC.V2(c), from = LC.V2(Round(222f, 15f, 0f)); float yaw0 = Mathf.Atan2(to.x - from.x, to.y - from.y) * Mathf.Rad2Deg; Third(true); Stand(from, yaw0); trP.Weapons?.Give(WeaponCatalog.Rifle, false); trP.Weapons?.Equip(WeaponCatalog.Rifle); yield return GameWait(1.4f);
-            GameInput.DebugAim = true; GameEvents.MakeNoise(trP.transform.position, 70f); yield return GameWait(0.8f); var shoot = Gunfight(s.group, 1.15f, 0.4f);
+            Vector2 to = LC.V2(c), from = LC.V2(Round(222f, 12.5f, 0f)); float yaw0 = Mathf.Atan2(to.x - from.x, to.y - from.y) * Mathf.Rad2Deg; Third(true); yield return Draw(from, yaw0); var shoot = Gunfight(s.group, 1.15f, 0.4f);
             yield return Take("tiros_costas", 4f, u => { var t = trP.transform; return new Look(t.position - t.forward * 2.3f + t.right * Mathf.Lerp(1.25f, 0.95f, u) + Vector3.up * 1.68f, t.position + t.forward * 9f + Vector3.up * 1.15f, 46f, 0f, 0.8f); }, shoot);
             Clean(s); yield return Rob(); if (s != null)
             {
-                s.seen = true; yield return GameWait(1f); Stand(from, yaw0); trP.Weapons?.Equip(WeaponCatalog.Rifle); yield return GameWait(1.4f); GameInput.DebugAim = true; GameEvents.MakeNoise(trP.transform.position, 70f); yield return GameWait(0.8f);
+                s.seen = true; yield return GameWait(1f); Third(true); yield return Draw(from, yaw0);
                 yield return Take("tiros_frente", 3.5f, u => { var t = trP.transform; Vector3 p = t.position + t.forward * 2.5f - t.right * 0.95f + Vector3.up * 1.38f, at = t.position + Vector3.up * 1.45f; return new Look(p, at, 34f, Vector3.Distance(p, at), 0.8f); }, Gunfight(s.group, 0.9f, 0.3f));
                 Clean(s); yield return Rob();
             }
             if (s != null)
             {
-                s.seen = true; yield return GameWait(1f); Third(false); Stand(from, yaw0); trP.Weapons?.Equip(WeaponCatalog.Rifle); yield return GameWait(1.4f); GameInput.DebugAim = true; GameEvents.MakeNoise(trP.transform.position, 70f); yield return GameWait(0.6f);
+                s.seen = true; yield return GameWait(1f); Third(false); yield return Draw(from, yaw0);
                 yield return Eyes("olhos_tiros", 3.5f, Gunfight(s.group, 1.1f, 0.4f)); Clean(s);
             }
             // two cars on the open road, one running from the other
-            s = null; Sky(DayNight.Weather.Clear, 18.1f);
+            s = null; Sky(DayNight.Weather.Clear, 17.35f, 0.85f);
             for (int k = 0; k < 40 && lc != null && s == null; k++) { lc.ClearAll(); Stand(new Vector2(330f + (k % 20) * 12f, 21f + (k % 2) * 6f), k % 4 < 2 ? 0f : 180f); yield return GameWait(0.15f); if (lc.Stage(LcKind.Perseguicao, true)) s = lc.Scenes[lc.Scenes.Count - 1]; }
             if (s == null || s.cars.Count < 2) Debug.LogError("TLC_SMOKE world: trailer sem perseguição");
             else

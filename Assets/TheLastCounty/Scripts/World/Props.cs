@@ -846,7 +846,9 @@ namespace TheLastCounty
             k.Box(WM.Plank, new Vector3(1.1f, 1.2f, 0), new Vector3(0.14f, 2.4f, 0.14f));
             k.Finish();
             var board = Mats.Named("sign_board") ?? Mats.Register("sign_board", Mats.Lit(new Color(0.25f, 0.32f, 0.22f), ProceduralTextures.Siding(new Color(0.3f, 0.4f, 0.28f), new Color(0.35f, 0.28f, 0.2f), 4, 0.3f, 9, out _), 0.5f, 0.1f));
-            SignText(k.root, k.World(new Vector3(0, 2.05f, -0.1f)), k.root.rotation, text, 3f, 1.1f, 34, new Color(0.93f, 0.9f, 0.8f), board);
+            var sign = SignText(k.root, k.World(new Vector3(0, 2.05f, -0.1f)), k.root.rotation, text, 3f, 1.1f, 34, new Color(0.93f, 0.9f, 0.8f), board);
+            // long signs ran over the plank, above and below it, and read backwards from behind: the letters shrink to fit
+            var words = sign.GetComponentInChildren<Text>(); if (words != null) { words.verticalOverflow = VerticalWrapMode.Truncate; words.resizeTextForBestFit = true; words.resizeTextMinSize = 12; words.resizeTextMaxSize = 34; words.rectTransform.offsetMin = new Vector2(10f, 5f); words.rectTransform.offsetMax = new Vector2(-10f, -5f); }
         }
 
         // ------------------------------------------------------------------ pickups

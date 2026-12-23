@@ -670,7 +670,7 @@ namespace TheLastCounty
                               s.kind == LcKind.RouboVeiculo ? "O motorista está no chão. Um dos homens já está com a chave na mão." :
                               s.kind == LcKind.Saque ? "Caixas e móveis saindo da casa para a caçamba da picape. Eles param e olham para você." :
                               "Dois homens cercam um morador. Um deles bate com a arma na palma da mão.";
-                body += "\n\n<size=18><color=#9a9284>Eles te viram. Conversar pode evitar um tiroteio — ou não. Partir para cima é o caminho certo se você estiver preparada.</color></size>";
+                body += "\n\n<size=18><color=#9a9284>Eles te viram. Conversar pode evitar um tiroteio — ou não. Partir para cima é o caminho certo se você estiver preparado.</color></size>";
                 LC.Choose(s.title, body,
                     ("Intervir — sacar a arma", () => Fight(s, "Polícia? Atira!")),
                     ("Conversar: \"Larguem isso e sumam daqui\"", () => Persuade(s)),
@@ -931,7 +931,7 @@ namespace TheLastCounty
             {
                 s.offered = true;
                 foreach (var c in s.crooks) if (c != null) { c.lookAt = p.transform; c.aimAt = p.cam.transform; c.aiming = c.gun != NpcGun.None; }
-                LC.Choose("Pedágio", "Um homem bate no capô: \"Estrada particular, dona. Quarenta dólares e segue viagem. Sem perguntas.\"",
+                LC.Choose("Pedágio", "Um homem bate no capô: \"Estrada particular, chefe. Quarenta dólares e segue viagem. Sem perguntas.\"",
                     ("Pagar $40", () =>
                     {
                         if (Economy.Spend(40, "\"pedágio\""))
