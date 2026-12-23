@@ -215,6 +215,8 @@ namespace TheLastCounty
             foreach (var s in D.Scenes)
             {
                 DayNight.I?.SetHour((s.from + Mathf.Min(s.until, 23.8f)) * 0.5f); Vector2 off = s.face.HasValue ? (s.face.Value - s.at).normalized * 11f : new Vector2(9f, 5f); P.Teleport(WorldMap.Ground(s.at + off, 0.2f), 0f); for (int i = 0; i < 40 && !s.On && !s.bad; i++) yield return GameWait(0.25f);
+                // eleven metres towards the window or the garage is inside the building, and nobody starts a street scene for someone indoors
+                if (!s.On && !s.bad) { Debug.Log("TLC_SMOKE world atividade " + s.id + " dentro=" + P.IsIndoors + " ativas=" + D.Active); P.Teleport(WorldMap.Ground(s.at - off, 0.2f), 0f); for (int i = 0; i < 40 && !s.On && !s.bad; i++) yield return GameWait(0.25f); }
                 if (!s.On) { missing.Add(s.id + (s.bad ? "(sem lugar)" : LC.CampaignBusy(P.transform.position, 14f) ? "(campanha)" : "(não apareceu)")); n++; continue; }
                 yield return GameWait(s.kind == WorkKind.Carry ? 3.2f : s.kind == WorkKind.Drink ? 1.4f : 2.6f); ok++; float dy = s.a.transform.position.y - WorldMap.GroundHeight(s.a.transform.position.x, s.a.transform.position.z); Debug.Log("TLC_SMOKE world atividade " + s.id + " " + s.kind + " em " + s.a.transform.position.ToString("F1") + " dy=" + dy.ToString("F2") + (s.a.human != null && s.a.human.scared ? " assustado" : ""));
                 yield return new WaitForEndOfFrame();   // bodies are skinned once a frame, after LateUpdate: earlier than that the photograph shows last frame's body with this frame's tool
