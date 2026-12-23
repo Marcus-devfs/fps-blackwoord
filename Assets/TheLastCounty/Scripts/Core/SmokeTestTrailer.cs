@@ -19,7 +19,7 @@ namespace TheLastCounty
     public partial class SmokeTest
     {
         const int TrFps = 30; static int trW = 1920, trH = 1080;
-        static string trDir; static bool trDraft; static RenderTexture trRt; static Texture2D trTex; static int trMask; static string trName = ""; static Volume trVol; static DepthOfField trDof; static PlayerController trP;
+        static string trDir; static bool trDraft; static RenderTexture trRt; static Texture2D trTex; static int trMask; static string trName = ""; static Volume trVol; static DepthOfField trDof; static ColorAdjustments trCol; static float trFog = -1f; static PlayerController trP;
 
         /// <summary>Where the camera stands, what it looks at, the lens (vertical angle), what is in focus (0 = everything) and how much the hand shakes.</summary>
         struct Look { public Vector3 pos, at; public float fov, focus, shake; public Look(Vector3 p, Vector3 a, float f, float focus = 0f, float shake = 0.25f) { pos = p; at = a; fov = f; this.focus = focus; this.shake = shake; } }
@@ -39,7 +39,7 @@ namespace TheLastCounty
             labCam.fieldOfView = l.fov; labCam.transform.position = l.pos; float k = l.shake * l.fov / 45f;
             var hand = Quaternion.Euler((Mathf.PerlinNoise(t * 0.9f, 3.1f) - 0.5f) * 3.2f * k, (Mathf.PerlinNoise(7.7f, t * 0.8f) - 0.5f) * 3.2f * k, (Mathf.PerlinNoise(t * 0.6f, 11.3f) - 0.5f) * 1.6f * k);
             labCam.transform.rotation = Quaternion.LookRotation(l.at - l.pos) * hand;
-            trDof.active = l.focus > 0.01f; if (trDof.active) { trDof.focusDistance.Override(l.focus); }
+            if (trFog >= 0f) RenderSettings.fogDensity = trFog; trDof.active = l.focus > 0.01f; if (trDof.active) { trDof.focusDistance.Override(l.focus); }
         }
 
         /// <summary>Films one take: where the camera stands at each moment (0..1), and what happens meanwhile (seconds).</summary>
@@ -93,10 +93,10 @@ namespace TheLastCounty
             }
             public void Say(HumanAnimator h, float t)
             {
-                if (h == null || x == null) return; int c = (int)(t * sr), w = sr / 45; if (c < 0 || c >= x.Length) { h.talking = false; return; }
+                if (h == null || x == null) return; int c = (int)(t * sr), w = sr / 45; if (c < 0 || c >= x.Length) { h.talking = false; h.Lip(0f, -1); return; }
                 float e = 0f, el = 0f, eh = 0f; int n = 0; for (int i = Mathf.Max(0, c - w); i < Mathf.Min(x.Length, c + w); i++) { e += x[i] * x[i]; el += lo[i] * lo[i]; eh += hi[i] * hi[i]; n++; }
-                float level = Mathf.Clamp01((Mathf.Sqrt(e / Mathf.Max(1, n)) - 0.012f) * 7f); h.talking = level > 0.03f; e += 1e-6f;
-                h.Lip(level, level < 0.05f ? -1 : eh / e > 0.4f ? 1 : el / e > 0.8f ? 0 : el / e > 0.45f ? 3 : 2);
+                float level = Mathf.Clamp01((Mathf.Sqrt(e / Mathf.Max(1, n)) - 0.012f) * 7f); h.talking = true; e += 1e-6f;
+                h.Lip(level * 0.62f, level < 0.05f ? -1 : eh / e > 0.4f ? 1 : el / e > 0.8f ? 0 : el / e > 0.45f ? 3 : 2);
             }
         }
 
@@ -105,19 +105,30 @@ namespace TheLastCounty
             var n = NpcCharacter.Create(null, WorldMap.Ground(at), yaw, who, Color.gray, Color.gray, Color.gray, false, woman); n.baseMood = mood; n.baseMoodAmount = amount; n.mortal = false; return n;
         }
 
-        /// <summary>A close-up of someone saying a recorded line: long lens, the street out of focus behind, slowly closing in.</summary>
-        static IEnumerator Close(string name, float secs, NpcCharacter n, string clip, float from, float side, float d0, float d1, float fov = 25f, float up = 0f)
+        /// <summary>A close-up of someone saying a recorded line, lit like a film set (key across the face, soft fill, a rim that lifts the hair off the
+        /// background), a long lens that follows the head, nobody else and no parked car in the way.</summary>
+        static IEnumerator Close(string name, float secs, NpcCharacter n, string clip, float from, float side, float d0, float d1, Color key, Color rim, float power = 1f, float fov = 24f, float up = 0f)
         {
-            var mouth = new TrMouth(clip); var eye = new GameObject("OlharDoTrailer").transform; var t = n.transform; float h = n.human != null && n.human.body != null ? n.human.body.def.height : 1.75f; Vector3 f = t.forward, r = t.right; Vector3 head = t.position + Vector3.up * (h * 0.925f);
-            Look L(float u) { float d = Mathf.Lerp(d0, d1, Ease(u)); Vector3 p = head + (f + r * side).normalized * d + Vector3.up * (0.02f + up); return new Look(p, head - Vector3.up * 0.045f + r * 0.03f * Mathf.Sign(side), fov, Vector3.Distance(p, head) - 0.07f, 0.16f); }
-            eye.position = head + (f - r * side * 0.12f).normalized * d0; n.LookAt(eye); yield return GameWait(1.2f);
-            yield return Take(name, secs, L, s => { n.LookAt(eye); mouth.Say(n.human, s - 0.6f + from); });   // the voice starts 0.6 s into the take
-            if (n.human != null) n.human.talking = false; Destroy(eye.gameObject);
+            var mouth = new TrMouth(clip); var eye = new GameObject("OlharDoTrailer").transform; var t = n.transform; Vector3 f = t.forward, r = t.right; float sg = Mathf.Sign(side); var h = n.human;
+            float tall = h != null && h.body != null ? h.body.def.height : 1.75f; Vector3 Eyes() => h != null && h.body != null && h.body.head != null ? h.body.head.position + Vector3.up * 0.07f : t.position + Vector3.up * (tall * 0.93f);
+            var hid = new List<GameObject>(); foreach (var o in NpcCharacter.All.ToArray()) if (o != null && o != n && o.gameObject.activeSelf && LC.Flat(o.transform.position, t.position) < 7f) hid.Add(o.gameObject);
+            foreach (var o in FindObjectsByType<RoadVehicle>(FindObjectsSortMode.None)) if (o != null && o.gameObject.activeInHierarchy && LC.Flat(o.transform.position, t.position + f * 1.5f) < 5f) hid.Add(o.gameObject);
+            foreach (var o in hid) o.SetActive(false);
+            if (h != null) h.film = true; Vector3 e0 = Eyes(); eye.position = e0 + (f + r * side * 0.35f).normalized * d0 - Vector3.up * 1.6f; n.LookAt(eye); for (float w = 0f; w < 1.6f; w += Time.deltaTime) { n.LookAt(eye); yield return null; }
+            Vector3 sm = Eyes(); e0 = sm; eye.position = e0 + (f + r * side * 0.35f).normalized * d0 - Vector3.up * 1.6f;
+            Look L(float u) { sm = Vector3.Lerp(sm, Eyes(), 0.07f); float d = Mathf.Lerp(d0, d1, Ease(u)); Vector3 p = e0 + (f + r * side).normalized * d + Vector3.up * (0.03f + up); return new Look(p, sm - Vector3.up * 0.06f + r * 0.05f * sg, fov, Vector3.Distance(p, Eyes()) - 0.06f, 0.14f); }
+            var lights = new List<Light> { Lamp(e0 + f * 1.15f - r * sg * 1.35f + Vector3.up * 0.75f, e0, key, 6.2f * power, 3.6f, 50f), Lamp(e0 + f * 1.6f + r * sg * 1f + Vector3.up * 0.05f, e0, Color.Lerp(key, Color.white, 0.5f), 1.5f * power, 3.6f, 55f), Lamp(e0 - f * 1.3f + r * sg * 0.95f + Vector3.up * 0.85f, e0 - Vector3.up * 0.1f, rim, 8.5f * power, 3.2f, 60f) };
+            foreach (var l in lights) l.shadows = LightShadows.None; GraphicsQuality.SetAmbientOcclusion(false);
+            yield return Take(name, secs, L, s => { n.LookAt(eye); mouth.Say(h, s - 0.6f + from); });   // the voice starts 0.6 s into the take
+            GraphicsQuality.SetAmbientOcclusion(true); foreach (var l in lights) if (l != null) Destroy(l.gameObject); foreach (var o in hid) if (o != null) o.SetActive(true);
+            if (h != null) { h.talking = false; h.film = false; } Destroy(eye.gameObject);
         }
 
         static void Third(bool on) { if (PlayerView.Third != on) PlayerView.I.Toggle(); }
         static void Stand(Vector2 at, float yaw) { trP.Teleport(WorldMap.Ground(at) + Vector3.up * 0.1f, yaw); trP.SetPitch(0f); }
-        static void Sky(DayNight.Weather w, float hour) { var d = DayNight.I; if (d == null) return; d.weather = w; d.SetHour(hour); }
+        /// <summary>Weather and hour, how open the lens is (stops) and, when the shot wants its own, how thick the fog is.</summary>
+        static void Sky(DayNight.Weather w, float hour, float stops = 0.42f, float fog = -1f) { var d = DayNight.I; if (d == null) return; d.weather = w; d.SetHour(hour); trCol?.postExposure.Override(stops); trFog = fog; }
+        static readonly Color Warm = new Color(1f, 0.78f, 0.55f), Day = new Color(1f, 0.93f, 0.84f), Cold = new Color(0.55f, 0.72f, 1f), Sunset = new Color(1f, 0.55f, 0.28f);
         static Light Lamp(Vector3 at, Vector3 to, Color c, float power, float range, float angle)
         {
             var l = new GameObject("LuzDoTrailer").AddComponent<Light>(); l.type = LightType.Spot; l.transform.position = at; l.transform.rotation = Quaternion.LookRotation(to - at); l.color = c; l.intensity = power; l.range = range; l.spotAngle = angle; l.innerSpotAngle = angle * 0.4f; l.shadows = LightShadows.Soft; return l;
@@ -149,7 +160,7 @@ namespace TheLastCounty
             bool third = PlayerView.Third; P.cam.enabled = false; labCam.tag = "MainCamera"; labCam.enabled = true; labCam.targetTexture = trRt; labCam.farClipPlane = P.cam.farClipPlane; labCam.nearClipPlane = 0.08f; trMask = labCam.cullingMask;
             var data = labCam.GetUniversalAdditionalCameraData(); data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; data.antialiasingQuality = AntialiasingQuality.High;
             trVol = new GameObject("LenteDoTrailer").AddComponent<Volume>(); trVol.isGlobal = true; trVol.priority = 50f; var prof = ScriptableObject.CreateInstance<VolumeProfile>(); trVol.profile = prof;
-            trDof = prof.Add<DepthOfField>(true); trDof.mode.Override(DepthOfFieldMode.Bokeh); trDof.focalLength.Override(85f); trDof.aperture.Override(2.2f); trDof.active = false;
+            trDof = prof.Add<DepthOfField>(true); trDof.mode.Override(DepthOfFieldMode.Bokeh); trDof.focalLength.Override(85f); trDof.aperture.Override(2.8f); trDof.active = false; trCol = prof.Add<ColorAdjustments>(true); trCol.postExposure.Override(0.42f);
             var truck = Vehicle.PlayerTruck; if (truck != null) truck.gameObject.SetActive(false);
             P.Weapons?.HolsterNow(); GameInput.DebugMove = Vector2.zero; Blind(true); bool all = AskedPart("trailer");
             if (all || AskedPart("trailer_rostos")) yield return TrailerFaces();
@@ -165,29 +176,29 @@ namespace TheLastCounty
             // the sheriff, outside her station in the morning
             Third(false); Sky(DayNight.Weather.Overcast, 8.2f); Stand(new Vector2(-30f, -12f), 0f); yield return GameWait(2f);
             var a = Actor(StoryContent.Sheriff, new Vector2(-37f, 7.6f), 96f, true, Mood.Angry, 0.25f);
-            yield return Close("ruth_sumico", 5.6f, a, "ruth/200de52d", 0f, 0.42f, 1.75f, 1.45f);
-            Sky(DayNight.Weather.Clear, 18.9f); a.baseMood = Mood.Sad; a.baseMoodAmount = 0.35f; yield return Close("ruth_volte", 5.6f, a, "ruth/de3450f8", 0f, -0.38f, 1.7f, 1.35f); Destroy(a.gameObject);
+            yield return Close("ruth_sumico", 5.6f, a, "ruth/200de52d", 0f, 0.42f, 1.75f, 1.45f, Day, Cold);
+            Sky(DayNight.Weather.Clear, 17.95f, 0.6f); a.baseMood = Mood.Sad; a.baseMoodAmount = 0.35f; yield return Close("ruth_volte", 5.6f, a, "ruth/de3450f8", 0f, -0.38f, 1.7f, 1.35f, Sunset, Cold); Destroy(a.gameObject);
             // the gravedigger among his graves, at nightfall
-            Sky(DayNight.Weather.Fog, 18.7f); Stand(new Vector2(-2f, 70f), 0f); yield return GameWait(2f); a = Actor("Eli Marsh", new Vector2(-8.5f, 83f), 118f, false, Mood.Afraid, 0.35f);
-            yield return Close("eli_some", 6.4f, a, "eli/7c399e67", 2.75f, 0.35f, 1.7f, 1.2f); Destroy(a.gameObject);
+            Sky(DayNight.Weather.Fog, 4.9f, 1.1f, 0.014f); Stand(new Vector2(-2f, 70f), 0f); yield return GameWait(2f); a = Actor("Eli Marsh", new Vector2(-8.5f, 83f), 118f, false, Mood.Afraid, 0.35f);
+            yield return Close("eli_some", 6.4f, a, "eli/7c399e67", 2.75f, 0.35f, 1.6f, 1.25f, Warm, Cold, 0.55f); Destroy(a.gameObject);
             // the man behind his counter
             Sky(DayNight.Weather.Clear, 21f); Third(false); var hank = NpcCharacter.All.FirstOrDefault(n => n != null && n.npcName == StoryContent.Bartender);
             if (hank == null) Debug.LogError("TLC_SMOKE world: trailer sem o Hank");
             else
             {
                 Vector3 hp = hank.transform.position + hank.transform.forward * 3.2f; trP.Teleport(hp + hank.transform.right * 2f + Vector3.up * 0.05f, hank.transform.eulerAngles.y + 180f); yield return GameWait(2f);
-                yield return Close("hank_estrada", 6.2f, hank, "hank/c5505090", 0f, 0.3f, 1.7f, 1.45f); hank.baseMood = Mood.Smile; hank.baseMoodAmount = 0.35f; yield return Close("hank_conta", 5f, hank, "hank/f08b7d02", 0f, -0.25f, 1.6f, 1.35f);
+                yield return Close("hank_estrada", 6.2f, hank, "hank/c5505090", 0f, 0.3f, 1.55f, 1.35f, Warm, Cold, 0.9f); hank.baseMood = Mood.Smile; hank.baseMoodAmount = 0.35f; yield return Close("hank_conta", 5f, hank, "hank/f08b7d02", 0f, -0.25f, 1.5f, 1.3f, Warm, Cold, 0.9f);
             }
             // Ashford: the owner of the town, the witness, the prosecutor
-            Sky(DayNight.Weather.Clear, 18.2f); Stand(new Vector2(925f, 12f), 0f); yield return GameWait(4f); a = Actor("Malcolm Voss", new Vector2(931f, 29.6f), 268f, false, Mood.Smile, 0.4f);
-            yield return Close("voss_cidade", 5.4f, a, "voss/555ce34a", 0f, 0.4f, 1.75f, 1.4f, 25f, -0.06f); a.baseMood = Mood.Angry; a.baseMoodAmount = 0.35f; yield return Close("voss_melhor", 5.2f, a, "voss/953195a5", 0f, -0.3f, 1.5f, 1.25f, 24f, -0.05f); Destroy(a.gameObject);
+            Sky(DayNight.Weather.Clear, 17.7f); Stand(new Vector2(925f, 12f), 0f); yield return GameWait(4f); a = Actor("Malcolm Voss", new Vector2(931f, 29.6f), 268f, false, Mood.Smile, 0.4f);
+            yield return Close("voss_cidade", 5.4f, a, "voss/555ce34a", 0f, 0.4f, 1.7f, 1.4f, Day, Sunset, 1f, 24f, -0.1f); a.baseMood = Mood.Angry; a.baseMoodAmount = 0.35f; yield return Close("voss_melhor", 5.2f, a, "voss/953195a5", 0f, 0.22f, 1.45f, 1.2f, Day, Cold, 0.85f, 24f, -0.08f); Destroy(a.gameObject);
             Sky(DayNight.Weather.Clear, 20.6f); Stand(new Vector2(890f, 26f), 180f); yield return GameWait(3f); a = Actor("Rosa Delgado", new Vector2(878f, 13.4f), 80f, true, Mood.Afraid, 0.8f);
-            yield return Close("rosa_morro", 5f, a, "rosa/1492ddf1", 0f, -0.35f, 1.6f, 1.3f); Destroy(a.gameObject);
+            yield return Close("rosa_morro", 5f, a, "rosa/1492ddf1", 0f, -0.35f, 1.6f, 1.3f, Warm, Cold, 0.8f); Destroy(a.gameObject);
             Sky(DayNight.Weather.Clear, 17.4f); Stand(new Vector2(860f, 12f), 0f); yield return GameWait(3f); a = Actor("Grace Okafor", new Vector2(866f, 29.6f), 88f, true, Mood.Doubt, 0.3f);
-            yield return Close("okafor_deve", 5.8f, a, "okafor/4998851a", 0f, 0.38f, 1.7f, 1.4f); Destroy(a.gameObject);
+            yield return Close("okafor_deve", 5.8f, a, "okafor/4998851a", 0f, -0.38f, 1.7f, 1.4f, Sunset, Day); Destroy(a.gameObject);
             // Harper: coming down the main street, seen through a long lens
-            Third(true); Sky(DayNight.Weather.Clear, 17.7f); Stand(new Vector2(-46f, 1.2f), 90f); GameInput.DebugMove = new Vector2(0f, 0.42f); yield return GameWait(1.5f);
-            yield return Take("harper_rosto", 4f, u => { Vector3 h = trP.transform.position; Vector3 p = h + new Vector3(3.4f, 1.42f, -0.9f); Vector3 at = h + Vector3.up * 1.56f; return new Look(p, at, 24f, Vector3.Distance(p, at), 0.4f); });
+            Third(true); Sky(DayNight.Weather.Clear, 17.6f, 0.75f); Stand(new Vector2(-46f, 1.2f), 90f); GameInput.DebugMove = new Vector2(0f, 0.42f); yield return GameWait(1.5f);
+            yield return Take("harper_rosto", 4f, u => { Vector3 h = trP.transform.position; Vector3 p = h + new Vector3(2.5f, 1.5f, -0.75f); Vector3 at = h + new Vector3(0f, 1.6f, 0.12f); return new Look(p, at, 24f, Vector3.Distance(p, at), 0.4f); });
             Stand(new Vector2(-46f, 1.2f), 90f); yield return GameWait(1f);
             yield return Take("harper_costas", 5f, u => { Vector3 h = trP.transform.position; Vector3 p = h + new Vector3(-2.6f - u * 0.7f, 1.15f + u * 0.25f, 0.75f); return new Look(p, h + new Vector3(6f, 1.7f, -0.35f), 42f, 0f, 0.4f); });
             GameInput.DebugMove = Vector2.zero;
@@ -196,32 +207,33 @@ namespace TheLastCounty
         /// <summary>Night: fog on Route 9, the torch, the church, the roadblock, the fire.</summary>
         static IEnumerator TrailerNight()
         {
-            Third(false); Sky(DayNight.Weather.Fog, 21.5f); Stand(new Vector2(-150f, 8f), 90f); yield return GameWait(2f);
-            yield return Take("noite_estrada", 5f, u => { float x = Mathf.Lerp(-140f, -122f, u); float z(float q) { WorldMap.DistanceToRoad(new Vector2(q, -6f), WorldMap.Roads[0], out Vector2 m); return m.y; } return new Look(At(x, z(x), 0.75f), At(x + 34f, z(x + 34f), 1.6f), 40f, 0f, 0.3f); });
-            Sky(DayNight.Weather.Fog, 19.3f); Stand(new Vector2(-6f, 52f), 0f); yield return GameWait(2f);
+            Third(false); Sky(DayNight.Weather.Fog, 4.3f, 1.3f, 0.017f); Stand(new Vector2(-150f, 8f), 90f); yield return GameWait(2f); var beam = new List<Light>(); for (int i = 0; i < 2; i++) { var l = Lamp(Vector3.up * 50f, Vector3.zero, new Color(1f, 0.92f, 0.76f), 130f, 60f, 48f); l.transform.SetParent(labCam.transform, false); l.transform.localPosition = new Vector3(i == 0 ? -0.75f : 0.75f, -0.15f, 0f); l.transform.localRotation = Quaternion.Euler(2.5f, 0f, 0f); l.shadows = LightShadows.None; beam.Add(l); }
+            yield return Take("noite_estrada", 5f, u => { float x = Mathf.Lerp(-150f, -112f, u); float z(float q) { WorldMap.DistanceToRoad(new Vector2(q, -6f), WorldMap.Roads[0], out Vector2 m); return m.y; } return new Look(At(x, z(x), 0.75f), At(x + 34f, z(x + 34f), 1.6f), 40f, 0f, 0.3f); });
+            foreach (var l in beam) Destroy(l.gameObject); Sky(DayNight.Weather.Fog, 4.9f, 1.5f, 0.012f); Stand(new Vector2(-6f, 52f), 0f); yield return GameWait(2f);
             yield return Take("noite_igreja", 5f, u => new Look(Vector3.Lerp(At(-17f, 66f, 1.1f), At(-14f, 68.5f, 1.5f), Ease(u)), At(2f, 92f, 6.5f), 46f));
-            Sky(DayNight.Weather.Clear, 21.8f); Stand(new Vector2(-20f, 24f), 90f); yield return GameWait(3f);
+            Sky(DayNight.Weather.Clear, 21.8f, 1.05f); Stand(new Vector2(-20f, 24f), 90f); yield return GameWait(3f);
             yield return Take("noite_cidade", 5f, u => new Look(Vector3.Lerp(At(-46f, 1.5f, 1.6f), At(-54f, 1.5f, 7f), Ease(u)), At(12f, -1f, 3f), 46f));
 
             // the torch in the woods: from behind, then coming at us
-            Third(true); Sky(DayNight.Weather.Fog, 22.3f); Stand(new Vector2(-75f, 235f), -20f); yield return GameWait(1f); if (!trP.FlashlightOn) trP.ToggleFlashlight(); GameInput.DebugMove = new Vector2(0f, 0.38f); trP.SetPitch(5f); yield return GameWait(0.8f);
+            Third(true); Sky(DayNight.Weather.Fog, 4.2f, 1.35f, 0.02f); Stand(new Vector2(-75f, 235f), -20f); yield return GameWait(1f); if (!trP.FlashlightOn) trP.ToggleFlashlight(); GameInput.DebugMove = new Vector2(0f, 0.38f); trP.SetPitch(5f); yield return GameWait(0.8f);
             yield return Take("lanterna_costas", 5f, u => { var t = trP.transform; return new Look(t.position - t.forward * (2.7f - u * 0.4f) + t.right * Mathf.Lerp(1.1f, 0.6f, u) + Vector3.up * 1.6f, t.position + t.forward * 5f + Vector3.up * 1.15f, 46f, 0f, 0.5f); }, t => trP.SetPitch(5f + Mathf.Sin(t * 1.3f) * 3f));
-            yield return Take("lanterna_frente", 3.5f, u => { var t = trP.transform; Vector3 p = t.position + t.forward * 5.2f + t.right * 1.3f; p.y = WorldMap.GroundHeight(p.x, p.z) + 0.85f; return new Look(p, t.position + Vector3.up * 1.25f, 34f, 0f, 0.4f); }, t => { trP.SetPitch(2f); });
+            yield return Take("lanterna_frente", 3.5f, u => { var t = trP.transform; Vector3 p = t.position + t.forward * 3.1f + t.right * 0.75f; p.y = WorldMap.GroundHeight(p.x, p.z) + 1.45f; return new Look(p, t.position + Vector3.up * 1.42f, 34f, 0f, 0.4f); }, t => { trP.SetPitch(2f); });
             GameInput.DebugMove = Vector2.zero;
             // the same torch through his eyes, inside the church
             Third(false); Vector3 aisle = WorldMap.Ground(WorldMap.Church + new Vector2(0f, -5.5f)); trP.Teleport(aisle + Vector3.up * 0.4f, 0f); yield return GameWait(1f); GameInput.DebugMove = new Vector2(0f, 0.3f);
             yield return Eyes("olhos_igreja", 3.5f, t => { trP.Teleport(trP.transform.position, Mathf.Sin(t * 0.9f) * 14f); trP.SetPitch(2f + Mathf.Sin(t * 0.7f) * 5f); }); GameInput.DebugMove = Vector2.zero; if (trP.FlashlightOn) trP.ToggleFlashlight();
 
             // men across the road, headlights in the fog
-            var lc = LivingCounty.I; LcScene s = null; Sky(DayNight.Weather.Fog, 21f);
+            var lc = LivingCounty.I; LcScene s = null; Sky(DayNight.Weather.Fog, 4.3f, 1.3f, 0.012f);
             for (int k = 0; k < 20 && lc != null && s == null; k++) { lc.ClearAll(); Stand(new Vector2(330f + k * 8f, 21f), 90f); yield return GameWait(0.3f); if (lc.Stage(LcKind.EmbBloqueio, true)) s = lc.Scenes[lc.Scenes.Count - 1]; }
             if (s == null) Debug.LogError("TLC_SMOKE world: trailer sem bloqueio");
             else
             {
                 s.seen = true; Vector3 c = s.pos, to = trP.transform.position - c; to.y = 0f; to = new Vector3(s.dir.x, 0f, s.dir.y) * Mathf.Sign(Vector3.Dot(to, new Vector3(s.dir.x, 0f, s.dir.y))); Vector3 r = Vector3.Cross(Vector3.up, to); var lamps = new List<Light>();
                 foreach (float sx in new[] { -1.1f, 0.6f }) lamps.Add(Lamp(c - to * 6f + r * sx + Vector3.up * 0.95f, c + to * 14f + r * sx, new Color(1f, 0.93f, 0.78f), 60f, 45f, 58f));
-                Vector3 G(Vector3 q, float up) => WorldMap.Ground(LC.V2(q)) + Vector3.up * up; yield return GameWait(0.6f);
-                yield return Take("bloqueio", 4f, u => new Look(G(c + to * Mathf.Lerp(15f, 12f, u) + r * 1.2f, 0.7f), c + Vector3.up * 1.3f, 34f, 0f, 0.3f));
+                Vector3 G(Vector3 q, float up) => WorldMap.Ground(LC.V2(q)) + Vector3.up * up; foreach (float sx in new[] { -0.7f, 0.7f }) { var l = Lamp(c + to * 21f + r * (3.4f + sx) + Vector3.up * 1f, c + r * sx + Vector3.up * 0.9f, new Color(1f, 0.93f, 0.8f), 210f, 50f, 40f); lamps.Add(l); }   // the headlights of the car Harper came in
+                yield return GameWait(0.6f);
+                yield return Take("bloqueio", 4f, u => new Look(G(c + to * Mathf.Lerp(15f, 11.5f, u) - r * 0.6f, 1.25f), c + Vector3.up * 1.25f, 34f, 0f, 0.3f));
                 // and the shooting starts
                 Third(true); Vector3 me = c + to * 17f + r * 2.5f; Stand(LC.V2(me), LC.Yaw(LC.V2(c - me).normalized)); trP.Weapons?.Give(WeaponCatalog.Rifle, false); trP.Weapons?.Equip(WeaponCatalog.Rifle); yield return GameWait(1.4f); GameInput.DebugAim = true; GameEvents.MakeNoise(trP.transform.position, 90f); yield return GameWait(0.8f);
                 yield return Take("bloqueio_tiros", 4f, u => { var t = trP.transform; return new Look(t.position - t.forward * 2.2f + t.right * 1.05f + Vector3.up * 1.6f, t.position + t.forward * 10f + Vector3.up * 1.1f, 46f, 0f, 0.8f); }, Gunfight(s.group, 0.95f, 0.3f));
@@ -230,11 +242,11 @@ namespace TheLastCounty
             Clean(s); yield return GameWait(0.5f);
 
             // the barn burns, Harper walks toward it
-            Third(true); Sky(DayNight.Weather.Clear, 22.5f); Vector2 barn = WorldMap.Barn; Vector3 door = WorldMap.Ground(barn); var fires = new List<GameObject>(); Vector2 fromB = barn + new Vector2(6f, 26f); Vector2 fd = (barn - fromB).normalized;
+            Third(true); Sky(DayNight.Weather.Clear, 22.5f, 0.35f); Vector2 barn = WorldMap.Barn; Vector3 door = WorldMap.Ground(barn); var fires = new List<GameObject>(); Vector2 fromB = barn + new Vector2(6f, 26f); Vector2 fd = (barn - fromB).normalized;
             for (int i = 0; i < 9; i++) { Vector2 q = barn - fd * 7.5f + LC.Perp(fd) * ((i - 4) * 1.5f); fires.Add(FX.Fire(null, WorldMap.Ground(q) + Vector3.up * (i % 3 == 1 ? 3.2f : 0.3f), 2.6f + i % 3 * 0.8f, false)); }
-            var glow = new GameObject("ClaraoDoTrailer").AddComponent<Light>(); glow.type = LightType.Point; glow.color = new Color(1f, 0.5f, 0.18f); glow.range = 45f; glow.intensity = 60f; glow.shadows = LightShadows.Soft; glow.transform.position = WorldMap.Ground(barn - fd * 10f) + Vector3.up * 3.5f;
-            Stand(barn - fd * 19f, LC.Yaw(fd)); GameInput.DebugMove = new Vector2(0f, 0.4f); yield return GameWait(2f);
-            yield return Take("incendio", 4.5f, u => { var t = trP.transform; Vector3 p = t.position - t.forward * (4.2f + u * 0.8f) + t.right * 0.9f; p.y = WorldMap.GroundHeight(p.x, p.z) + 0.75f; return new Look(p, t.position + t.forward * 6f + Vector3.up * 2.6f, 44f, 0f, 0.5f); }, t => glow.intensity = 60f * (0.8f + 0.4f * Mathf.PerlinNoise(t * 7f, 0.3f)));
+            var glow = new GameObject("ClaraoDoTrailer").AddComponent<Light>(); glow.type = LightType.Point; glow.color = new Color(1f, 0.5f, 0.18f); glow.range = 45f; glow.intensity = 34f; glow.shadows = LightShadows.Soft; glow.transform.position = WorldMap.Ground(barn - fd * 10f) + Vector3.up * 3.5f;
+            Stand(barn - fd * 23f, LC.Yaw(fd)); GameInput.DebugMove = new Vector2(0f, 0.25f); yield return GameWait(1.2f);
+            yield return Take("incendio", 4.5f, u => { var t = trP.transform; Vector3 p = t.position - t.forward * (4.2f + u * 1.2f) + t.right * 0.9f; p.y = WorldMap.GroundHeight(p.x, p.z) + 1.25f; return new Look(p, t.position + t.forward * 6f + Vector3.up * 2.6f, 44f, 0f, 0.5f); }, t => glow.intensity = 34f * (0.8f + 0.4f * Mathf.PerlinNoise(t * 7f, 0.3f)));
             GameInput.DebugMove = Vector2.zero; foreach (var f in fires) if (f != null) Destroy(f); Destroy(glow.gameObject);
         }
 
@@ -280,13 +292,13 @@ namespace TheLastCounty
         /// <summary>The county by day: the valley, the horse, the lake, the herd.</summary>
         static IEnumerator TrailerCountry()
         {
-            Third(false); Sky(DayNight.Weather.Clear, 7f); Stand(new Vector2(-60f, 14f), 90f); yield return GameWait(3f);
+            Third(false); Sky(DayNight.Weather.Clear, 6.45f, 0.75f, 0.0062f); Stand(new Vector2(-60f, 14f), 90f); yield return GameWait(3f);
             yield return Take("vale_amanhecer", 6f, u => { float e = Ease(u); return new Look(Vector3.Lerp(At(-175f, -34f, 26f), At(-100f, -14f, 13f), e), Vector3.Lerp(At(-40f, 6f, 6f), At(10f, 2f, 5f), e), 46f, 0f, 0.12f); });
             var H = HorseDirector.I;
             if (H == null || H.Rig == null || !TestStretch(out Vector2 open, out Vector2 way)) Debug.LogError("TLC_SMOKE world: trailer sem cavalo");
             else
             {
-                Third(true); Sky(DayNight.Weather.Clear, 17.9f); var ht = H.Rig.transform; Vector3 by = ht.position - ht.right * 4f; trP.Teleport(WorldMap.Ground(LC.V2(by)) + Vector3.up * 0.1f, 0f); yield return GameWait(1f); H.Mount(); yield return GameWait(2f);
+                Third(true); Sky(DayNight.Weather.Clear, 17.45f, 0.9f); var ht = H.Rig.transform; Vector3 by = ht.position - ht.right * 4f; trP.Teleport(WorldMap.Ground(LC.V2(by)) + Vector3.up * 0.1f, 0f); yield return GameWait(1f); H.Mount(); yield return GameWait(2f);
                 float yaw = Mathf.Atan2(way.x, way.y) * Mathf.Rad2Deg; void Ride() { H.Face(yaw); trP.Teleport(WorldMap.Ground(open) + Vector3.up * 0.1f, yaw); H.WalkPace = false; GameInput.DebugMove = new Vector2(0f, 1f); GameInput.DebugSprint = true; }
                 Ride(); yield return GameWait(3f);
                 yield return Take("cavalo_lado", 4f, u => { Vector3 b = ht.position, q = b + ht.right * 5.2f + ht.forward * Mathf.Lerp(3.4f, -0.6f, u); q.y = Mathf.Max(WorldMap.GroundHeight(q.x, q.z) + 0.6f, b.y + 0.6f); return new Look(q, b + ht.forward * 0.5f + Vector3.up * 1.4f, 44f, 0f, 0.7f); });
@@ -300,9 +312,9 @@ namespace TheLastCounty
             if (D == null || D.Spots.Count == 0) Debug.LogError("TLC_SMOKE world: trailer sem pesca");
             else
             {
-                Third(true); Sky(DayNight.Weather.Clear, 18f); if (Needs.Count(FishingDirector.RodId) == 0) Needs.Add(FishingDirector.RodId); Needs.Add(FishingDirector.BaitIds[0], 6); var sp = D.Spots[0]; trP.Teleport(sp.stand + Vector3.up * 0.1f, sp.yaw); yield return GameWait(1.5f);
+                Third(true); Sky(DayNight.Weather.Clear, 17.5f, 0.9f); if (Needs.Count(FishingDirector.RodId) == 0) Needs.Add(FishingDirector.RodId); Needs.Add(FishingDirector.BaitIds[0], 6); var sp = D.Spots[0]; trP.Teleport(sp.stand + Vector3.up * 0.1f, sp.yaw); yield return GameWait(1.5f);
                 FishingDirector.AutoPlay = true; if (!D.Begin(sp, 0)) Debug.LogError("TLC_SMOKE world: trailer não pescou");
-                float lim = Time.time + 120f; while (FishingDirector.Active && D.State != FishingDirector.St.Fight && Time.time < lim) yield return null; DayNight.I?.SetHour(18f);
+                float lim = Time.time + 120f; while (FishingDirector.Active && D.State != FishingDirector.St.Fight && Time.time < lim) yield return null; DayNight.I?.SetHour(17.5f);
                 yield return Take("pesca", 4f, u => { var t = trP.transform; return new Look(t.position - t.forward * 2.8f + t.right * Mathf.Lerp(2.6f, 1.8f, Ease(u)) + Vector3.up * 1.35f, t.position + t.forward * 4f + Vector3.up * 1.35f, 44f); });
                 D.Release(); FishingDirector.AutoPlay = false; yield return GameWait(0.5f);
             }
@@ -310,10 +322,10 @@ namespace TheLastCounty
             if (yd == null) Debug.LogError("TLC_SMOKE world: trailer sem fazenda");
             else
             {
-                Sky(DayNight.Weather.Clear, 7.8f); Stand(yd.c + new Vector2(78f, 3f), 270f); for (int i = 0; i < 40 && yd.alive.Count < yd.n; i++) yield return GameWait(0.5f); Stand(yd.c + new Vector2(30f, 3f), 270f); yield return GameWait(4f); Vector3 c = yd.alive.Count > 0 ? yd.alive[0].transform.position : WorldMap.Ground(yd.c);
-                yield return Take("fazenda", 3f, u => new Look(WorldMap.Ground(new Vector2(c.x + 7.5f, c.z + Mathf.Lerp(-3.5f, 0f, u))) + Vector3.up * 1.1f, c + Vector3.up * 0.95f, 42f));
+                Sky(DayNight.Weather.Clear, 7.8f); Stand(yd.c + new Vector2(78f, 3f), 270f); for (int i = 0; i < 40 && yd.alive.Count < yd.n; i++) yield return GameWait(0.5f); Stand(yd.c + new Vector2(30f, 3f), 270f); yield return GameWait(4f); var cow = yd.alive.Count > 0 ? yd.alive[0].transform : null; Vector3 c = cow != null ? cow.position : WorldMap.Ground(yd.c), cr = cow != null ? (cow.right + cow.forward * 0.7f).normalized : Vector3.right;
+                yield return Take("fazenda", 3f, u => new Look(WorldMap.Ground(LC.V2(c + cr * 6.2f + Vector3.Cross(Vector3.up, cr) * Mathf.Lerp(-2f, 1f, u))) + Vector3.up * 1.3f, c + Vector3.up * 1f, 40f));
             }
-            Third(false); Sky(DayNight.Weather.Clear, 18.35f); Stand(new Vector2(WorldMap.Lake.x - 2f, WorldMap.Lake.y - 56f), 0f); yield return GameWait(2f);
+            Third(false); Sky(DayNight.Weather.Clear, 17.75f, 0.9f, 0.004f); Stand(new Vector2(WorldMap.Lake.x - 2f, WorldMap.Lake.y - 56f), 0f); yield return GameWait(2f);
             yield return Take("lago", 4f, u => new Look(At(WorldMap.Lake.x - 8f + u * 5f, WorldMap.Lake.y - 53f, 2f), new Vector3(WorldMap.Lake.x, WorldMap.LakeWaterLevel + 3f, WorldMap.Lake.y), 46f, 0f, 0.12f));
         }
     }

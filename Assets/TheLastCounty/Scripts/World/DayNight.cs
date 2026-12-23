@@ -243,11 +243,12 @@ namespace TheLastCounty
 
             if (sky != null)
             {
-                sky.SetFloat("_Exposure", G(alt, 0.17f, 0.9f, 1.25f) * Mathf.Lerp(1f, 0.78f, cloud));
-                sky.SetColor("_SkyTint", Color.Lerp(G(alt, new Color(0.25f, 0.3f, 0.45f), new Color(0.6f, 0.45f, 0.45f), new Color(0.5f, 0.55f, 0.6f)), new Color(0.5f, 0.5f, 0.5f), cloud * 0.8f));
+                sky.SetFloat("_Exposure", G(alt < 0f ? alt * 1.7f : alt, 0.17f, 1f, 1.25f) * Mathf.Lerp(1f, 0.78f, cloud));
+                sky.SetColor("_SkyTint", Color.Lerp(G(alt, new Color(0.25f, 0.3f, 0.45f), new Color(0.03f, 0.27f, 0.13f), new Color(0.5f, 0.55f, 0.6f)), new Color(0.5f, 0.5f, 0.5f), cloud * 0.8f));
                 if (sky.HasProperty("_SunSize")) sky.SetFloat("_SunSize", Mathf.Lerp(0.035f, 0.06f, cloud));
                 sky.SetColor("_GroundColor", G(alt, new Color(0.03f, 0.03f, 0.04f), new Color(0.35f, 0.25f, 0.2f), new Color(0.4f, 0.38f, 0.33f)));
-                sky.SetFloat("_AtmosphereThickness", G(alt, 0.6f, 1.6f, 1.0f));
+                // fitted offline on the same scattering formula: with less thickness the horizon at sunset turned olive green
+                sky.SetFloat("_AtmosphereThickness", G(alt, 0.6f, 2.29f, 1.0f));
             }
 
             float n = Night01;

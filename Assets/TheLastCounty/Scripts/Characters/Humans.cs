@@ -459,7 +459,8 @@ namespace TheLastCounty
         /// <summary>The same for the left hand; and how the elbows go when both hands work (1: out to the sides, 0: down).</summary>
         public Transform holdL;
         /// <summary>Stands in one place: "idle2" wanders a metre to the side and turns by 90 degrees and more, away from a tool or from whoever they talk to.</summary>
-        public bool steady, stayPut; float wSteady; HumanClip calm;
+        public bool steady, stayPut, film; float wSteady;   // film: a close-up, where the big gestures of the talking clip leave the frame
+        HumanClip calm;
         float locoS = 1f;
         public Transform lookTarget; public float lookWeight;
         public float leanForward;                        // extra spine bend (creatures)
@@ -627,7 +628,7 @@ namespace TheLastCounty
 
             // overlay weights
             float k = 1f - Mathf.Exp(-dt * 6f);
-            wTalk = Mathf.Lerp(wTalk, talking && speed < 0.3f ? 1f : 0f, k);
+            wTalk = Mathf.Lerp(wTalk, talking && speed < 0.3f ? (film ? 0.16f : 1f) : 0f, k);
             wAim = Mathf.Lerp(wAim, aiming ? 1f : 0f, 1f - Mathf.Exp(-dt * 10f));
             wKneel = Mathf.Lerp(wKneel, crouched ? 1f : 0f, k);
             wCrouch = Mathf.Lerp(wCrouch, crouchWalk && !crouched ? 1f : 0f, 1f - Mathf.Exp(-dt * 7f));
@@ -642,7 +643,7 @@ namespace TheLastCounty
             int n = pose.Length;
             Vector3 ro = Vector3.zero;
             Sample(idle, tIdle, pose, ref ro, 1f, null, true);
-            wSteady = Mathf.MoveTowards(wSteady, (steady || stayPut) && idle != calm ? 1f : 0f, fresh ? 1f : dt * 2.2f);
+            wSteady = Mathf.MoveTowards(wSteady, (steady || stayPut || film) && idle != calm ? 1f : 0f, fresh ? 1f : dt * 2.2f);
             if (wSteady > 0.001f && calm != null) Sample(calm, tIdle, pose, ref ro, Mathf.SmoothStep(0f, 1f, wSteady), null, false);
             if (wWalk > 0.001f && walk != null) Sample(walk, tWalk, pose, ref ro, wWalk, null, false);
             if (wRun > 0.001f && run != null) Sample(run, tRun, pose, ref ro, wRun, null, false);

@@ -24,7 +24,7 @@ namespace TheLastCounty
         public static void Load() => Apply(PlayerPrefs.GetInt("gfx", Balanced));
 
         /// <summary>Contact shadows (SSAO renderer feature) are skipped on the lightest setting.</summary>
-        static void SetAmbientOcclusion(bool on)
+        internal static void SetAmbientOcclusion(bool on)
         {
             try
             {
