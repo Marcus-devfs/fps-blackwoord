@@ -11,9 +11,9 @@ AQUI = os.path.dirname(os.path.abspath(__file__)); W, H, FPS = 1920, 1080, 30
 CENAS = [
     (None, 0, 2.5, '', 'Gente está sumindo em Blackwood.', 'c'),
     ('01_abertura', 1.5, 5, '', 'E quem mora aqui sabe mais do que diz.', 'e'),
-    ('02_rua', 0, 5, '', '', 'e'),
+    ('02_rua', 0, 5, '', 'Blackwood. Tudo parece calmo até alguém abrir a boca.', 'e'),
     ('03_harper', 0, 5, '', 'Você é Harper, investigador do estado.', 'e'),
-    ('04_xerife', .3, 5, 'INTERROGUE', 'Ouça as testemunhas. Encontre as contradições.', 'e'),
+    ('04_xerife', .3, 5, 'INTERROGUE', 'Quem mente pra polícia sempre esquece um detalhe.', 'e'),
     ('05_lanterna', 0, 5, 'INVESTIGUE', 'Siga as pistas até o fim.', 'e'),
     ('06_ashford', .5, 5, 'EXPLORE', 'Duas cidades, um vale e as estradas entre eles.', 'e'),
     ('07_assalto', 0, 5, 'INTERVENHA', 'O crime acontece com ou sem você.', 'e'),
@@ -21,9 +21,13 @@ CENAS = [
     ('09_cavalo', 1.5, 5, 'CAVALGUE', 'O condado inteiro é seu para percorrer.', 'e'),
     ('10_pesca', 0, 5, 'PESQUE', 'Nem todo dia precisa terminar em tiro.', 'e'),
     ('11_fazenda', .5, 2.5, '', '', 'e'),
-    ('12_noite', 0, 5, '', 'Mas à noite, alguém ainda está esperando por você.', 'e'),
+    ('12_noite', 0, 5, '', 'Essa cidade muda depois que o sol se põe.', 'e'),
     (None, 0, 7.5, 'THE LAST COUNTY', 'Todo segredo tem um dono.', 't'),
 ]
+
+# o Harper diz três destes letreiros: gravações que já estão no jogo (segundo do trailer, arquivo em Resources/Voice/harper)
+VOZ = [(8.1, '029e18cc'), (18.1, '4e25e7ae'), (55.9, '1deba624')]
+FALAS = os.path.join(AQUI, '../../Assets/TheLastCounty/Resources/Voice/harper')
 
 
 def fonte(peso, tam): return ImageFont.truetype(os.path.join(AQUI, 'fontes', f'oswald-latin-{peso}-normal.woff'), tam)
@@ -61,7 +65,10 @@ def roda(*a): subprocess.run(['ffmpeg', '-v', 'error', '-y', *map(str, a)], chec
 def main():
     cenas, saida = sys.argv[1], sys.argv[2]; rapido = '--rapido' in sys.argv; crf = sys.argv[sys.argv.index('--crf') + 1] if '--crf' in sys.argv else '20'
     with tempfile.TemporaryDirectory() as tmp:
-        wav = os.path.join(tmp, 'musica.wav'); subprocess.run([sys.executable, os.path.join(AQUI, 'musica.py'), wav], check=True)
+        wav = os.path.join(tmp, 'musica.wav'); subprocess.run([sys.executable, os.path.join(AQUI, 'musica.py'), wav], check=True); som = os.path.join(tmp, 'som.wav')
+        # a voz por cima, e a música baixa enquanto ele fala
+        fv = ''.join(f'[{i + 1}:a]aresample=48000,volume=5dB,adelay={int(t * 1000)}:all=1,apad=whole_dur=68[f{i}];' for i, (t, _) in enumerate(VOZ))
+        roda('-i', wav, *sum((['-i', os.path.join(FALAS, n + '.ogg')] for _, n in VOZ), []), '-filter_complex', fv + ''.join(f'[f{i}]' for i in range(len(VOZ))) + f'amix={len(VOZ)}:normalize=0,aformat=channel_layouts=stereo,asplit[a][b];[0:a]aresample=48000,aformat=channel_layouts=stereo[m];[m][a]sidechaincompress=threshold=0.02:ratio=5:attack=60:release=700[d];[d][b]amix=2:normalize=0,alimiter=limit=0.89:level=disabled[o]', '-map', '[o]', '-t', '67.5', som)
 
         def corta(i):
             nome, ini, dur, verbo, frase, lado = CENAS[i]
@@ -77,7 +84,7 @@ def main():
 
         with ThreadPoolExecutor(3) as ex: lista = list(ex.map(corta, range(len(CENAS))))
         txt = os.path.join(tmp, 'l.txt'); open(txt, 'w').write(''.join(f"file '{p}'\n" for p in lista))
-        roda('-f', 'concat', '-safe', 0, '-i', txt, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-preset', 'veryfast' if rapido else 'slow', '-crf', crf, '-maxrate', '12M', '-bufsize', '24M', '-pix_fmt', 'yuv420p',
+        roda('-f', 'concat', '-safe', 0, '-i', txt, '-i', som, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-preset', 'veryfast' if rapido else 'slow', '-crf', crf, '-maxrate', '8M', '-bufsize', '16M', '-pix_fmt', 'yuv420p',
              '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', saida)
     print('ok', saida, os.path.getsize(saida) // 1024, 'KB')
 

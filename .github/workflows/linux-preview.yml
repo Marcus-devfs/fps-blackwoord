@@ -131,6 +131,20 @@ jobs:
           done
           ls -la cenas
 
+      # As cenas completas viram o filme do jogo (StreamingAssets), que entra na própria branch.
+      - name: Montar o trailer e colocar no jogo
+        if: always() && contains(inputs.parts, 'trailer') && !contains(inputs.parts, 'prova')
+        run: |
+          [ "$(ls cenas/*.mp4 2>/dev/null | wc -l)" -ge 12 ] || { echo "cenas incompletas"; exit 1; }
+          python3 -m pip install -q --break-system-packages pillow numpy scipy 2>/dev/null || python3 -m pip install -q pillow numpy scipy
+          mkdir -p Assets/StreamingAssets/Trailer
+          python3 Tools/trailer/montar.py cenas Assets/StreamingAssets/Trailer/abertura.mp4 --crf 21
+          cp Assets/StreamingAssets/Trailer/abertura.mp4 cenas/trailer.mp4
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f Assets/StreamingAssets/Trailer/abertura.mp4; git commit -q -m "Trailer de abertura montado a partir das cenas do jogo"
+          for i in 1 2 3; do git fetch -q origin "$GITHUB_REF_NAME" && git rebase -q --autostash FETCH_HEAD && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep 5; done
+          git status -sb | head -2
+
       - name: Guardar as cenas do trailer
         if: always() && contains(inputs.parts, 'trailer')
         uses: actions/upload-artifact@v4
