@@ -75,7 +75,7 @@ namespace TheLastCounty
                 bool keep = i >= 0 && (!trDraft || i % 15 == 7); bool see = keep || i > -8 && i < 0; c.cullingMask = see ? mask : 0; if (trP.viewCam != null) trP.viewCam.cullingMask = see ? vm : 0;
                 tick?.Invoke(i / (float)TrFps); yield return new WaitForEndOfFrame(); if (keep) Keep(d, i); yield return null;
             }
-            c.cullingMask = mask; if (trP.viewCam != null) trP.viewCam.cullingMask = vm; c.targetTexture = null; c.enabled = false; labCam.tag = "MainCamera"; labCam.enabled = true;
+            Debug.Log("TLC_SMOKE trailer " + name + ": " + n + " quadros"); c.cullingMask = mask; if (trP.viewCam != null) trP.viewCam.cullingMask = vm; c.targetTexture = null; c.enabled = false; labCam.tag = "MainCamera"; labCam.enabled = true;
         }
 
         // ------------------------------------------------------------------ actors
