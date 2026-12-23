@@ -1037,6 +1037,9 @@ Branch `feature/visual-assets-overhaul`. Orçamento zero: tudo é CC0, CC BY, MI
 ### Lago
 - A "Trilha do Caçador" cruzava o lago sobre um aterro que enterrava o píer e a nota dele. Agora contorna a margem leste, e nenhuma estrada levanta o terreno dentro da bacia (`WorldMap.RoadSurface`). Árvores não nascem na água (`Vegetation.InWater`).
 
+### Rio e riachos
+- A superfície da água do Rio Ash (`World/AshfordWorld.cs`) e dos riachos do vale (`World/RuralRegion.cs`) estava com as faces viradas para o fundo, invisível de cima. Agora é virada para cima, com UV em metros como o lago.
+
 ### Fase B — cavalo
 - `Life/HorseMotion.cs` move o "Bay Horse" (vinish.dev, CC BY 4.0): uma fase contínua para passo, trote, galope e disparada, cascos no chão por IK, inclinação nas curvas, sela e rédeas próprias. O Quaternius antigo (`horse.bytes`) é só reserva. Preço, posse, assobio e save iguais.
 
