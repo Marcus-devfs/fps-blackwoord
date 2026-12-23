@@ -134,9 +134,9 @@ namespace TheLastCounty
                     Vector2 a = samples[i], b = samples[i + 1];
                     Vector2 perp = new Vector2(-(b - a).normalized.y, (b - a).normalized.x) * 4.2f;
                     float la = WorldMap.CreekLevel(a), lb = WorldMap.CreekLevel(b);
-                    mb.Quad(WM.Water, new Vector3(a.x - perp.x, la, a.y - perp.y), new Vector3(a.x + perp.x, la, a.y + perp.y),
-                        new Vector3(b.x + perp.x, lb, b.y + perp.y), new Vector3(b.x - perp.x, lb, b.y - perp.y),
-                        new Vector2(0, i), new Vector2(1, i), new Vector2(1, i + 1), new Vector2(0, i + 1));
+                    // (facing up: see the river)
+                    Vector2 r0 = a - perp, l0 = a + perp, r1 = b - perp, l1 = b + perp;
+                    mb.Quad(WM.Water, new Vector3(r0.x, la, r0.y), new Vector3(r1.x, lb, r1.y), new Vector3(l1.x, lb, l1.y), new Vector3(l0.x, la, l0.y), r0, r1, l1, l0);
                 }
             }
             foreach (var pd in WorldMap.Ponds)

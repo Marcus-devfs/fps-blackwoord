@@ -96,10 +96,12 @@ namespace TheLastCounty
 
         public bool Spot(Yard y, out Vector3 at)
         {
-            for (int i = 0; i < 10; i++)
+            bool cow = y.kind == CritterKind.Cow;
+            for (int i = 0; i < 24; i++)
             {
-                Vector2 q = y.spot != null ? y.spot(rng) : y.c + rng.InsideCircle(y.r); at = WorldMap.Ground(q);
-                if (!Physics.CheckSphere(at + Vector3.up * (y.kind == CritterKind.Cow ? 1.3f : 0.5f), y.kind == CritterKind.Cow ? 0.8f : 0.25f, LC.SightMask, QueryTriggerInteraction.Ignore)) return true;
+                Vector2 q = y.spot != null ? y.spot(rng) : y.c + rng.InsideCircle(y.r); at = WorldMap.Ground(q); bool near = false;
+                if (cow) foreach (var o in y.alive) if (o != null && LC.Flat(o.transform.position, at) < 3f) near = true;   // room for a whole cow: nose to tail and beside the others
+                if (!near && !Physics.CheckSphere(at + Vector3.up * (cow ? 1.75f : 0.5f), cow ? 1.35f : 0.25f, LC.SightMask, QueryTriggerInteraction.Ignore)) return true;
             }
             at = Vector3.zero; return false;
         }

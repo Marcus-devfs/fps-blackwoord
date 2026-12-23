@@ -193,9 +193,9 @@ namespace TheLastCounty
             var D = FarmDirector.I; if (D == null) { Debug.LogError("TLC_SMOKE world: vida das fazendas ausente"); yield break; } FarmDirector.AllowInSmoke = true; DayNight.I?.SetHour(9f);
             foreach (var id in new[] { "vacas_miller", "galinhas_dawson" })
             {
-                var y = D.Yards.Find(q => q.id == id); if (y == null) { Debug.LogError("TLC_SMOKE world: sem " + id); continue; } bool cows = y.kind == CritterKind.Cow; P.Teleport(WorldMap.Ground(y.c + new Vector2(cows ? 20f : 10f, 3f)) + Vector3.up * 0.1f, 270f);
+                var y = D.Yards.Find(q => q.id == id); if (y == null) { Debug.LogError("TLC_SMOKE world: sem " + id); continue; } bool cows = y.kind == CritterKind.Cow; P.Teleport(WorldMap.Ground(y.c + new Vector2(78f, 3f)) + Vector3.up * 0.1f, 90f);   // they appear out of sight, as in the game
                 for (int i = 0; i < 40 && y.alive.Count < y.n; i++) yield return GameWait(0.5f); int n = y.alive.Count; Debug.Log("TLC_SMOKE world fazenda " + id + ": " + n + "/" + y.n); if (n < y.n - 1) { Debug.LogError("TLC_SMOKE world: " + id + " só com " + n + " de " + y.n); if (n == 0) continue; }
-                yield return GameWait(4f); foreach (var c in y.alive) { float dy = c.transform.position.y - WorldMap.GroundHeight(c.transform.position.x, c.transform.position.z); if (Mathf.Abs(dy) > 0.15f) Debug.LogError("TLC_SMOKE world: animal fora do chão " + dy); }
+                P.Teleport(WorldMap.Ground(y.c + new Vector2(cows ? 20f : 10f, 3f)) + Vector3.up * 0.1f, 270f); yield return GameWait(4f); foreach (var c in y.alive) { float dy = c.transform.position.y - WorldMap.GroundHeight(c.transform.position.x, c.transform.position.z); if (Mathf.Abs(dy) > 0.15f) Debug.LogError("TLC_SMOKE world: animal fora do chão " + dy); }
                 var a = y.alive[0]; if (cows) { Around(F("80_vacas_pasto"), shots, a.transform.position, a.transform.eulerAngles.y + 75f, 7.5f, 1.7f, 0.9f, 60f); Around(F("81_vaca_perto"), shots, a.transform.position, a.transform.eulerAngles.y + 40f, 3.8f, 1.5f, 0.95f); }
                 else { D.feed = a.transform.position; D.feedUntil = Time.time + 12f; yield return GameWait(4f); Around(F("82_galinhas"), shots, a.transform.position, 200f, 3.2f, 1.2f, 0.2f, 50f); }
             }

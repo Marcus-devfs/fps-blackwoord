@@ -36,11 +36,12 @@ namespace TheLastCounty
             for (int i = 0; i < samples.Count - 1; i++)
             {
                 Vector2 a = samples[i], b = samples[i + 1];
-                Vector2 dir = (b - a).normalized; Vector2 perp = new Vector2(-dir.y, dir.x) * 13f;
+                Vector2 dir = (b - a).normalized; Vector2 perp = new Vector2(-dir.y, dir.x) * 18f;
                 float la = WorldMap.RiverLevel(a), lb = WorldMap.RiverLevel(b);
                 Vector3 a0 = new Vector3(a.x - perp.x, la, a.y - perp.y), a1 = new Vector3(a.x + perp.x, la, a.y + perp.y);
                 Vector3 b0 = new Vector3(b.x - perp.x, lb, b.y - perp.y), b1 = new Vector3(b.x + perp.x, lb, b.y + perp.y);
-                mb.Quad(WM.Water, a0, a1, b1, b0, new Vector2(0, i), new Vector2(1, i), new Vector2(1, i + 1), new Vector2(0, i + 1));
+                // counter-clockwise seen from above (the sheet used to face the river bed: no water could be seen); planar UVs in metres, like the lake
+                mb.Quad(WM.Water, a0, b0, b1, a1, new Vector2(a0.x, a0.z), new Vector2(b0.x, b0.z), new Vector2(b1.x, b1.z), new Vector2(a1.x, a1.z));
             }
             mb.BuildObject("RiverWater", parent, false);
 
