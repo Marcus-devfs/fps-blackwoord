@@ -1064,3 +1064,10 @@ Branch `feature/visual-assets-overhaul`. Orçamento zero: tudo é CC0, CC BY, MI
 ### Build do Mac
 - `build-macos.yml` entrega o app assinado (ad-hoc, `rcodesign`) no artefato **TheLastCounty-Mac-ARM64**, feito inteiro no Ubuntu. O teste num Mac do GitHub só roda com `testar_no_mac=true`. Em `feature/*` não há Release.
 - Primeira compilação com shaders novos leva cerca de uma hora; com cache, uns 6 minutos.
+
+## Auditoria de dublagem antes do Living County 3.0 (23/12/2026)
+
+- Resultado em `docs/TECHNICAL/VOICE_AUDIT_LC3.md`, fala por fala em `VOICE_AUDIT_LC3.tsv`, gerados por `Tools/voice/audit_lines.py` (não chama a API). Nenhum crédito gasto.
+- O inventário antigo (1.282 clipes) não via 509 falas. Pendentes reais: 1.666 clipes, 105.950 caracteres; 89.494 com 2 vozes por fala genérica.
+- As vozes Default do ElevenLabs expiram em 31/12/2026: o elenco secundário precisa de vozes da biblioteca brasileira ou do Voice Design. A do Harper é própria e continua.
+- Nada de assinar plano nem gerar áudio até o usuário decidir.
