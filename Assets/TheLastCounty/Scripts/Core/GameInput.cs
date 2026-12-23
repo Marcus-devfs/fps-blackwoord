@@ -18,6 +18,8 @@ namespace TheLastCounty
         public static Vector2? DebugMove;
         /// <summary>Lab: holds Shift.</summary>
         public static bool DebugSprint;
+        /// <summary>Trailer: holds the right button; presses the left one once (cleared after a frame by whoever set it).</summary>
+        public static bool DebugAim, DebugFire;
 
 #if ENABLE_INPUT_SYSTEM
         static bool K(Key k) { var kb = Keyboard.current; return kb != null && kb[k].isPressed; }
@@ -74,9 +76,9 @@ namespace TheLastCounty
         public static int WeaponScroll { get { var m = Mouse.current; if (m == null) return 0; float y = m.scroll.ReadValue().y; return y > 0.1f ? 1 : y < -0.1f ? -1 : 0; } }
         public static bool HandbrakeHeld => K(Key.Space);
         public static bool SubmitPressed => KD(Key.Enter) || KD(Key.Space) || KD(Key.E) || KD(Key.NumpadEnter);
-        public static bool FirePressed { get { var m = Mouse.current; return m != null && m.leftButton.wasPressedThisFrame; } }
+        public static bool FirePressed { get { if (DebugFire) return true; var m = Mouse.current; return m != null && m.leftButton.wasPressedThisFrame; } }
         public static bool FireHeld { get { var m = Mouse.current; return m != null && m.leftButton.isPressed; } }
-        public static bool AimHeld { get { var m = Mouse.current; return m != null && m.rightButton.isPressed; } }
+        public static bool AimHeld { get { if (DebugAim) return true; var m = Mouse.current; return m != null && m.rightButton.isPressed; } }
         public static Vector2 MousePosition { get { var m = Mouse.current; return m != null ? m.position.ReadValue() : Vector2.zero; } }
         public static bool AnyKeyPressed
         {
@@ -137,9 +139,9 @@ namespace TheLastCounty
         public static int WeaponScroll { get { float y = Input.mouseScrollDelta.y; return y > 0.1f ? 1 : y < -0.1f ? -1 : 0; } }
         public static bool HandbrakeHeld => K(KeyCode.Space);
         public static bool SubmitPressed => KD(KeyCode.Return) || KD(KeyCode.Space) || KD(KeyCode.E) || KD(KeyCode.KeypadEnter);
-        public static bool FirePressed => Input.GetMouseButtonDown(0);
+        public static bool FirePressed => DebugFire || Input.GetMouseButtonDown(0);
         public static bool FireHeld => Input.GetMouseButton(0);
-        public static bool AimHeld => Input.GetMouseButton(1);
+        public static bool AimHeld => DebugAim || Input.GetMouseButton(1);
         public static Vector2 MousePosition => Input.mousePosition;
         public static bool AnyKeyPressed => Input.anyKeyDown;
 #endif

@@ -25,6 +25,9 @@ namespace TheLastCounty
             foreach (var p in a[i + 1].Split(',')) if (string.Equals(p.Trim(), name, StringComparison.OrdinalIgnoreCase)) return true; return false;
         }
 
+        /// <summary>Only when it was asked for by name (the trailer takes hours: never part of "all of them").</summary>
+        static bool AskedPart(string name) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-tlcWorldParts"); return i >= 0 && i + 1 < a.Length && a[i + 1].Length > 0 && Part(name); }
+
         static Camera labCam;
 
         static IEnumerator Shot(string dir, string name, Vector3 pos, Vector3 look, float hour, float fov = 62f, float settle = 0.6f)
@@ -155,6 +158,7 @@ namespace TheLastCounty
             if (Part("transito")) yield return TrafficLab(P, F, shots);
             if (Part("assaltos")) yield return HoldupLab(P, F, shots);
             if (Part("desempenho")) yield return PerfLab(P, F, shots);
+            if (AskedPart("trailer") || AskedPart("trailer_prova")) yield return TrailerLab(P, dir, AskedPart("trailer_prova"));
             labCam.tag = "MainCamera"; labCam.enabled = true; P.cam.enabled = false;
         }
 
