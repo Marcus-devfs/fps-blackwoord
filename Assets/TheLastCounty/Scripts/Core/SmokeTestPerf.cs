@@ -33,7 +33,7 @@ namespace TheLastCounty
             subs = 0; if (m == null) return 0; long n = 0; subs = m.subMeshCount; for (int i = 0; i < subs; i++) n += m.GetIndexCount(i) / 3; return n;
         }
 
-        static IEnumerator PerfLab(PlayerController P)
+        static IEnumerator PerfLab(PlayerController P, Func<string, string> F, bool shots)
         {
             var spots = new (string n, Vector2 at, Vector2 look)[]
             {
@@ -47,17 +47,21 @@ namespace TheLastCounty
                 Vector3 at = WorldMap.Ground(s.at, 0.2f), lk = WorldMap.Ground(s.look, 1.6f);
                 P.Teleport(at, Mathf.Atan2(lk.x - at.x, lk.z - at.z) * Mathf.Rad2Deg);
                 labCam.fieldOfView = 72f; labCam.farClipPlane = P.cam.farClipPlane; labCam.transform.position = at + Vector3.up * 1.6f; labCam.transform.LookAt(lk);
-                yield return GameWait(4f); for (int i = 0; i < 20; i++) yield return null;
-                var recs = counters.Select(c => ProfilerRecorder.StartNew(ProfilerCategory.Render, c)).ToArray();
-                yield return null; yield return null; yield return null;
-                var sb = new System.Text.StringBuilder(); for (int i = 0; i < recs.Length; i++) { sb.Append(counters[i] + "=" + (recs[i].Valid ? recs[i].LastValue.ToString() : "?") + " "); recs[i].Dispose(); }
-                Debug.Log("TLC_SMOKE frame " + s.n + " " + sb);
+                foreach (bool off in new[] { true, false })
+                {
+                    // as it was, then with the small things culled by distance: a full pass of the culler takes about 30 frames
+                    DetailCuller.Disabled = off; labCam.enabled = false; for (int i = 0; i < 60; i++) yield return null; labCam.enabled = true; yield return GameWait(off ? 2f : 0.5f); for (int i = 0; i < 4; i++) yield return null;
+                    var recs = counters.Select(c => ProfilerRecorder.StartNew(ProfilerCategory.Render, c)).ToArray();
+                    yield return null; yield return null; yield return null;
+                    var sb = new System.Text.StringBuilder(); for (int i = 0; i < recs.Length; i++) { sb.Append(counters[i] + "=" + (recs[i].Valid ? recs[i].LastValue.ToString() : "?") + " "); recs[i].Dispose(); }
+                    var dc = DetailCuller.I; Debug.Log("TLC_SMOKE frame " + s.n + (off ? " ANTES " : " DEPOIS ") + sb + (dc != null ? "pequenos=" + dc.Count + " escondidos=" + dc.Hidden + " sem sombra=" + dc.Shadowless : "")); if (shots) Render(labCam, F("95_" + s.n + (off ? "_antes" : "_depois")));
+                }
 
                 // what is drawn
                 var by = new Dictionary<string, (int n, int subs, long tris, int shadow, int sub1)>(); var pl = GeometryUtility.CalculateFrustumPlanes(labCam); int tot = 0, vis = 0, subsTot = 0; long trisTot = 0; var mats = new HashSet<Material>();
                 foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
                 {
-                    if (!r.enabled || !r.gameObject.activeInHierarchy) continue; tot++; if (!r.isVisible) continue; vis++;
+                    if (!r.enabled || !r.gameObject.activeInHierarchy) continue; tot++; if (!r.isVisible || r.forceRenderingOff) continue; vis++;
                     long tr = Tris(r, out int sub); bool inView = GeometryUtility.TestPlanesAABB(pl, r.bounds); foreach (var m in r.sharedMaterials) mats.Add(m);
                     string k = Kind(r.transform); by.TryGetValue(k, out var v); by[k] = (v.n + 1, v.subs + sub, v.tris + tr, v.shadow + (r.shadowCastingMode != ShadowCastingMode.Off ? sub : 0), v.sub1 + (inView ? sub : 0)); subsTot += sub; trisTot += tr;
                 }
@@ -66,7 +70,7 @@ namespace TheLastCounty
                 foreach (var kv in by.OrderByDescending(x => x.Value.tris).Take(12)) Debug.Log("TLC_SMOKE frame " + s.n + " tris " + kv.Key + " tris=" + kv.Value.tris / 1000 + "k n=" + kv.Value.n + " sombra=" + kv.Value.shadow);
 
                 // the scripts: each type's Update and LateUpdate run once more by hand under a stopwatch, over a few frames
-                var cost = new Dictionary<string, (double ms, int n, long gc)>(); const int Rounds = 6;
+                var cost = new Dictionary<string, (double ms, int n, long gc)>(); const int Rounds = 3;
                 for (int round = 0; round < Rounds; round++)
                 {
                     yield return null;

@@ -154,7 +154,7 @@ namespace TheLastCounty
             if (Part("estrada")) yield return EastEndLab(P, F, shots);
             if (Part("transito")) yield return TrafficLab(P, F, shots);
             if (Part("assaltos")) yield return HoldupLab(P, F, shots);
-            if (Part("desempenho")) yield return PerfLab(P);
+            if (Part("desempenho")) yield return PerfLab(P, F, shots);
             labCam.tag = "MainCamera"; labCam.enabled = true; P.cam.enabled = false;
         }
 

@@ -240,7 +240,7 @@ namespace TheLastCounty
         /// <summary>Free metres in front of the bumper (up to look), and what ends them.</summary>
         float Gap(float look, Vector3 player, out RoadVehicle car, out bool person, float from = -1f)
         {
-            car = null; person = false; float hw = body.halfW + 0.12f; if (from < 0f) from = body.halfLen;
+            car = null; person = false; float hw = body.halfW + 0.06f; if (from < 0f) from = body.halfLen;
             for (float d = from; d < body.halfLen + look; d += 0.8f)
             {
                 Vector3 q = Point(s + d);
@@ -269,7 +269,7 @@ namespace TheLastCounty
             if (gap < Ramp - 1f || gap > 40f) return false;
             float o0 = s + body.halfLen + gap; foreach (var y in path.yields) if (path.Ahead(s, y.s) < gap + 34f) return false;   // not over a turn
             // where the obstacle (or the row of them) ends, along the lane
-            float o1 = o0, x = o0; for (; x < o0 + 40f; x += 1f) { Vector3 q = path.At(x); bool hit = false; foreach (var o in near) if (o != null && Mathf.Abs(o.Speed) < 0.5f && o.Distance(q) < 1.3f) hit = true; foreach (var t in people) if (t != null && Flat2(q, t.position) < 4f) hit = true; if (Flat2(q, player) < 4f) hit = true; if (hit) o1 = x; else if (x > o1 + 6f) break; }
+            float o1 = o0, x = o0; for (; x < o0 + 40f; x += 1f) { Vector3 q = path.At(x); bool hit = false; foreach (var o in near) if (o != null && Mathf.Abs(o.Speed) < 0.5f && o.Distance(q) < 1.05f) hit = true; foreach (var t in people) if (t != null && Flat2(q, t.position) < 4f) hit = true; if (Flat2(q, player) < 4f) hit = true; if (hit) o1 = x; else if (x > o1 + 6f) break; }
             if (o1 > o0 + 32f) return false;
             float end = o1 - s + Ramp + 4f; Vector3 f = path.Dir(o0);
             foreach (var o in near) { if (o == null || Vector3.Dot(o.transform.forward, f) > -0.3f || o.Speed < 1f) continue; float a = Vector3.Dot(o.transform.position - go.transform.position, f); if (a > -4f && a < end + o.Speed * 5f) return false; }

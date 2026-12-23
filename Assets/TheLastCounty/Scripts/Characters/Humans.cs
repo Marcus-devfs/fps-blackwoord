@@ -560,6 +560,7 @@ namespace TheLastCounty
             else attackT = -1f;
         }
 
+        bool farShadow;
         void LateUpdate()
         {
             float dt = Time.deltaTime;
@@ -587,6 +588,12 @@ namespace TheLastCounty
             int every = body.smr != null && !body.smr.isVisible ? 8 : (dist > 60f ? 4 : dist > 30f ? 2 : 1);
             if (!posed || LabLive) every = 1;
             if (dieT >= 0f && dieT > 4f) every = Mathf.Max(every, 6);
+            // a person's shadow 50 m away is a smudge, and skins the whole body again for every cascade
+            if (body.smr != null && body.smr.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly && !LabLive)
+            {
+                float reach = GraphicsQuality.Level == GraphicsQuality.High ? 85f : GraphicsQuality.Level == GraphicsQuality.Performance ? 24f : 42f; bool on = body.smr.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On;
+                if (on && dist > reach + 3f) { body.smr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; farShadow = true; } else if (!on && farShadow && dist < reach) { body.smr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; farShadow = false; }
+            }
             if (++frameSkip < every) return;
             frameSkip = 0; dt = accDt; accDt = 0f;
             Evaluate(dt);

@@ -493,9 +493,12 @@ namespace TheLastCounty
         class Room { public Vector3 c; public float r; public Renderer[] rs; public bool on = true; }
         readonly List<Room> rooms = new List<Room>();
         int next;
+        static readonly HashSet<Renderer> owned = new HashSet<Renderer>();
+        public static bool Owns(Renderer r) => owned.Contains(r);
 
         public static void Build(Transform world)
         {
+            owned.Clear();
             var go = new GameObject("InteriorCuller"); go.transform.SetParent(world, false);
             var ic = go.AddComponent<InteriorCuller>();
             foreach (var b in BuildingBuilder.Built)
@@ -509,6 +512,7 @@ namespace TheLastCounty
                     var l = root.InverseTransformPoint(r.bounds.center);
                     if (Mathf.Abs(l.x) < s.w * 0.5f && Mathf.Abs(l.z) < s.d * 0.5f && l.y > -0.2f && l.y < s.h + 0.1f) list.Add(r);
                 }
+                foreach (var r in list) owned.Add(r);
                 if (list.Count > 0) ic.rooms.Add(new Room { c = root.position + Vector3.up * 1.5f, r = Mathf.Max(s.w, s.d) * 0.6f, rs = list.ToArray() });
             }
         }

@@ -152,6 +152,7 @@ namespace TheLastCounty
             Step("fauna", () => FaunaDirector.Create(sys), false);
             // Living County 2.0: crimes on the roads, the organisation, the police, the partner, the horse (all optional)
             Step("living", () => LivingCounty.Create(sys), false);
+            Step("culling", () => DetailCuller.Create(sys, worldGo.transform), false);
             Step("voice", () => VoiceDirector.Create(sys), false);
             Step("save", () => { sys.gameObject.AddComponent<SaveSystem>(); SaveSystem.RegisterWorld(); SleepSystem.Ensure(sys); }, false);
             if (fatal != null) { ShowFatal(); yield break; }
