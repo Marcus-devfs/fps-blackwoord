@@ -8,16 +8,16 @@ Gerado por `Tools/voice/dub.py apply`. Todas as falas, com texto e voz: `Tools/v
 |---|---|---|---|---|---|---|
 | 1 | Harper (diálogos) | 93 | 93 | 0 | 0 | 0 |
 | 1 | Pensamentos do protagonista | 236 | 236 | 0 | 0 | 0 |
-| 2 | Personagens principais | 220 | 169 | 2 | 49 | 3091 |
-| 2 | Ruth | 83 | 1 | 3 | 79 | 7728 |
-| 3 | Campanha (demais personagens) | 113 | 11 | 0 | 102 | 9745 |
-| 4 | Combate | 84 | 10 | 2 | 72 | 2457 |
-| 4 | Criminosos | 32 | 1 | 0 | 31 | 814 |
-| 4 | Facções | 3 | 1 | 0 | 2 | 75 |
-| 4 | Policiais | 16 | 1 | 0 | 15 | 627 |
+| 2 | Personagens principais | 220 | 220 | 0 | 0 | 0 |
+| 2 | Ruth | 83 | 83 | 0 | 0 | 0 |
+| 3 | Campanha (demais personagens) | 113 | 113 | 0 | 0 | 0 |
+| 4 | Combate | 84 | 84 | 0 | 0 | 0 |
+| 4 | Criminosos | 32 | 32 | 0 | 0 | 0 |
+| 4 | Facções | 3 | 3 | 0 | 0 | 0 |
+| 4 | Policiais | 16 | 16 | 0 | 0 | 0 |
 | 5 | Comerciantes | 77 | 7 | 0 | 70 | 5676 |
 | 5 | Eventos dinâmicos | 80 | 3 | 0 | 77 | 4033 |
 | 6 | Conversas ambientais | 108 | 0 | 2 | 106 | 3918 |
 | 6 | Moradores | 173 | 6 | 0 | 167 | 12611 |
 | 6 | Reações | 32 | 0 | 1 | 31 | 1130 |
-| | **Total** | 1350 | 539 | 10 | 801 | 51905 |
+| | **Total** | 1350 | 896 | 3 | 451 | 27368 |
