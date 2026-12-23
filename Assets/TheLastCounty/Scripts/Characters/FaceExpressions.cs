@@ -217,10 +217,10 @@ namespace TheLastCounty
 
         public void Evaluate(float dt, bool talking, bool dead)
         {
-            Array.Clear(target, 0, target.Length);
+            Array.Clear(target, 0, target.Length); 
             if (!dead)
             {
-                if (mood != Mood.Neutral && presets.TryGetValue(mood, out var mix)) foreach (var m in mix) Add(m.s, m.w * moodAmount);
+                if (mood != Mood.Neutral && presets.TryGetValue(mood, out var mix)) foreach (var m in mix) if (!talking || !m.s.StartsWith("AK_MouthPress")) Add(m.s, m.w * moodAmount);   // pressed lips and an open mouth: the teeth would come through
                 if (pain > 0.01f) foreach (var m in presets[Mood.Pain]) Add(m.s, m.w * pain);
                 if (brow > 0.02f) { Add("AK_BrowInnerUp", brow * 0.6f); Add("AK_BrowOuterUpLeft", brow * 0.5f); Add("AK_BrowOuterUpRight", brow * 0.5f); }
                 else if (brow < -0.02f) { Add("AK_BrowDownLeft", -brow * 0.7f); Add("AK_BrowDownRight", -brow * 0.7f); }

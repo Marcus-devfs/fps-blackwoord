@@ -252,6 +252,9 @@ namespace TheLastCounty
                 case EnemyType.Thug: model = "thug" + rng.Range(0, 3); gun = NpcGun.None; break;
                 default: model = "thug" + rng.Range(0, 3); gun = rng.Chance(0.75f) ? NpcGun.Pistol : NpcGun.Shotgun; break;
             }
+            // no twins in the same gang
+            string kin = t == EnemyType.Guard ? "guard" : "thug"; int kinds = t == EnemyType.Guard ? 2 : 3, k0 = model[model.Length - 1] - '0';
+            for (int k = 0; k < kinds; k++) { string m = kin + (k0 + k) % kinds; if (s.crooks.Exists(o => o != null && o.model == m)) continue; model = m; break; }
             var a = LcActor.Create(root, pos, yaw, model, gun, label ?? "capanga", true);
             a.onHurt = (who, info) => OnCrookHurt(s, who, info);
             a.lookAt = LC.P != null ? LC.P.transform : null;

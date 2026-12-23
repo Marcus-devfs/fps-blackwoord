@@ -277,7 +277,9 @@ namespace TheLastCounty
             var root = new GameObject("Fire");
             root.transform.SetParent(parent, true);
             root.transform.position = worldPos;
-            var flameMat = Mats.ParticleAdditive(I.softDot, new Color(1f, 0.55f, 0.18f, 1f));
+            // tongues of flame (Tools/world/make_flame.py: 16 frames), not soft dots
+            var sheet = Resources.Load<Texture2D>("World/Tex/fx_flame"); bool tongues = sheet != null;
+            var flameMat = tongues ? Mats.ParticleAdditive(sheet, Color.white) : Mats.ParticleAdditive(I.softDot, new Color(1f, 0.55f, 0.18f, 1f));
             var ps = root.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main; main.loop = true; main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 1.0f);
@@ -295,6 +297,15 @@ namespace TheLastCounty
             col.color = new ParticleSystem.MinMaxGradient(g);
             var sol = ps.sizeOverLifetime; sol.enabled = true; sol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 1f, 1, 0.3f));
             var r = root.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = flameMat; r.shadowCastingMode = ShadowCastingMode.Off;
+            if (tongues)
+            {
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.55f, 1.05f); main.startSpeed = new ParticleSystem.MinMaxCurve(0.25f * scale, 0.7f * scale);
+                main.startSize3D = true; main.startSizeX = new ParticleSystem.MinMaxCurve(0.7f * scale, 1.25f * scale); main.startSizeY = new ParticleSystem.MinMaxCurve(1.1f * scale, 2f * scale); main.startSizeZ = 1f;
+                main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.92f, 0.85f), new Color(1f, 0.72f, 0.55f)); em.rateOverTime = 15f; sh.radius = 0.3f * scale;
+                var tsa = ps.textureSheetAnimation; tsa.enabled = true; tsa.numTilesX = tsa.numTilesY = 4; tsa.animation = ParticleSystemAnimationType.WholeSheet; tsa.startFrame = new ParticleSystem.MinMaxCurve(0f, 0.99f); tsa.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 0.99f));
+                g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.8f, 0.65f), 0.6f), new GradientColorKey(new Color(1f, 0.45f, 0.25f), 1f) }, new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.75f, 0.2f), new GradientAlphaKey(0.6f, 0.6f), new GradientAlphaKey(0f, 1f) });
+                col.color = new ParticleSystem.MinMaxGradient(g); sol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.7f, 1f, 1f)); r.alignment = ParticleSystemRenderSpace.View; r.renderMode = ParticleSystemRenderMode.VerticalBillboard; r.pivot = new Vector3(0f, 0.38f, 0f);
+            }
             ps.Play();
 
             var lgo = new GameObject("FireLight");

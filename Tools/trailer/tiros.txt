@@ -1,0 +1,15 @@
+bloqueio_tiros 0.30
+bloqueio_tiros 1.27
+bloqueio_tiros 2.23
+bloqueio_tiros 3.20
+olhos_tiros 0.40
+olhos_tiros 1.50
+olhos_tiros 2.60
+tiros_costas 0.40
+tiros_costas 1.57
+tiros_costas 2.73
+tiros_costas 3.90
+tiros_frente 0.30
+tiros_frente 1.20
+tiros_frente 2.10
+tiros_frente 3.00
