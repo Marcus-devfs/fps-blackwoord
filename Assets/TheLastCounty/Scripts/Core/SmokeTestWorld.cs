@@ -152,6 +152,7 @@ namespace TheLastCounty
             if (Part("atividades")) yield return ActivityLab(P, F, shots);
             if (Part("ocorrencias")) yield return IncidentLab(P, F, shots);
             if (Part("estrada")) yield return EastEndLab(P, F, shots);
+            if (Part("desempenho")) yield return PerfLab(P);
             labCam.tag = "MainCamera"; labCam.enabled = true; P.cam.enabled = false;
         }
 
