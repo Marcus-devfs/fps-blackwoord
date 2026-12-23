@@ -239,7 +239,7 @@ namespace TheLastCounty
         public string Current => cur != null ? cur.name : "";
         public float CurrentTime => tCur;
         public bool Finished => cur != null && !cur.loop && tCur >= cur.Length;
-        float accum; int frameSkip; bool shadowOn = true;
+        float accum; int frameSkip; bool shadowOn = true, posed;
 
         public void Init(FaunaModel m, Transform[] b, SkinnedMeshRenderer s)
         {
@@ -266,7 +266,7 @@ namespace TheLastCounty
             tCur += dt; tPrev += dt; fade = Mathf.Min(1f, fade + dt / fadeLen);
             accum += Time.deltaTime;
             // budget: skip pose work when nobody sees it or it is far away
-            if (skin != null && !skin.isVisible) return;
+            if (skin != null && !skin.isVisible && posed && !HumanAnimator.LabLive) return;   // (the first pose always: never seen in the bind pose)
             var cam = Camera.main;
             float d = cam != null ? (cam.transform.position - transform.position).sqrMagnitude : 0f;
             int every = d > 120f * 120f ? 4 : d > 60f * 60f ? 2 : 1;
@@ -274,13 +274,13 @@ namespace TheLastCounty
             bool sh = d < 70f * 70f;
             if (sh != shadowOn) { shadowOn = sh; skin.shadowCastingMode = sh ? ShadowCastingMode.On : ShadowCastingMode.Off; }
             frameSkip++;
-            if (frameSkip % every != 0 && fade >= 1f) return;
+            if (posed && frameSkip % every != 0 && fade >= 1f) return;
             Apply();
         }
 
         public void Apply()
         {
-            if (cur == null) return;
+            if (cur == null) return; posed = true;
             bool blend = prev != null && fade < 1f;
             for (int b = 0; b < bones.Length; b++)
             {

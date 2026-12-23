@@ -190,7 +190,7 @@ namespace TheLastCounty
         /// <summary>Etapa 2 fauna: the herd and the yard of a farm, hens that come for corn, a flock of crows put to flight.</summary>
         static IEnumerator FarmLab(PlayerController P, Func<string, string> F, bool shots)
         {
-            var D = FarmDirector.I; if (D == null) { Debug.LogError("TLC_SMOKE world: vida das fazendas ausente"); yield break; } FarmDirector.AllowInSmoke = true; DayNight.I?.SetHour(9f);
+            var D = FarmDirector.I; if (D == null) { Debug.LogError("TLC_SMOKE world: vida das fazendas ausente"); yield break; } FarmDirector.AllowInSmoke = true; HumanAnimator.LabLive = true; DayNight.I?.SetHour(9f);
             foreach (var id in new[] { "vacas_miller", "galinhas_dawson" })
             {
                 var y = D.Yards.Find(q => q.id == id); if (y == null) { Debug.LogError("TLC_SMOKE world: sem " + id); continue; } bool cows = y.kind == CritterKind.Cow; P.Teleport(WorldMap.Ground(y.c + new Vector2(78f, 3f)) + Vector3.up * 0.1f, 90f);   // they appear out of sight, as in the game
@@ -205,7 +205,7 @@ namespace TheLastCounty
                 yield return GameWait(1.5f); var c = D.Crows[0]; Around(F("83_corvos_chao"), shots, c.transform.position, 120f, 4f, 1.1f, 0.2f, 50f); c.TakeOff(P.transform.position); foreach (var o in D.Crows) if (!o.Flying) o.TakeOff(P.transform.position); yield return GameWait(0.9f); Around(F("84_corvos_voo"), shots, c.transform.position, 120f, 6f, -1.2f, 0f, 60f);
                 yield return GameWait(6f); int up = 0; foreach (var o in D.Crows) if (o != null && o.transform.position.y - WorldMap.GroundHeight(o.transform.position.x, o.transform.position.z) > 4f) up++; Debug.Log("TLC_SMOKE world corvos no ar: " + up + "/" + D.Crows.Count); if (up < D.Crows.Count / 2) Debug.LogError("TLC_SMOKE world: corvos não levantaram voo");
             }
-            FarmDirector.AllowInSmoke = false;
+            FarmDirector.AllowInSmoke = false; HumanAnimator.LabLive = false;
         }
 
         /// <summary>Etapa 2 activities: each daily scene set up at its hour and photographed; then the residents at their work.</summary>
