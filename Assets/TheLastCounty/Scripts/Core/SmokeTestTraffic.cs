@@ -33,7 +33,7 @@ namespace TheLastCounty
                     {
                         if (!d.go.activeInHierarchy) continue; Vector3 p = d.go.transform.position; float m = Ext.FlatDistance(p, last[d]); if (m < 20f) run[d] += m; last[d] = p;
                         still[d] = m < 0.05f && d.wait <= 0f ? still[d] + 0.25f : 0f; worst[d] = Mathf.Max(worst[d], still[d]);
-                        if (RoadVehicle.Occupied(p, d.go.transform.eulerAngles.y, d.body.halfLen - 0.1f, d.body.halfW - 0.05f, d.go.transform, -0.05f)) { touches++; if (who.Length < 200) who += " " + d.go.name + "@" + p.ToString("0"); }
+                        if (RoadVehicle.Occupied(p, d.go.transform.eulerAngles.y, d.body.halfLen - 0.1f, d.body.halfW - 0.05f, d.go.transform, -0.05f)) { touches++; if (who.Length < 200) { var o = RoadVehicle.All.Where(x => x != null && x.transform != d.go.transform).OrderBy(x => x.Distance(p)).First(); who += " " + d.go.name + "@" + p.ToString("0.0") + " giro " + d.go.transform.eulerAngles.y.ToString("0") + " com " + o.name + "@" + o.transform.position.ToString("0.0") + " giro " + o.transform.eulerAngles.y.ToString("0"); } }
                         float g = Props.WheelGround(p.x, p.z, d.go.transform); if (Mathf.Abs(p.y - g) > 0.3f) { floats++; if (floats < 4) Debug.Log("TLC_SMOKE world transito altura " + d.go.name + " em " + p.ToString("0") + ": " + (p.y - g).ToString("0.00")); }
                     }
                     if (shots && t > dur * (shot + 1) / 4f && shot < 3)

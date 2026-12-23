@@ -211,8 +211,8 @@ namespace TheLastCounty
     {
         public GameObject go; public TrafficPath path; public RoadVehicle body; public float s, cur, wait, top;
         public int Passes, Backs, Moves; public float Blocked => blockT; public float Front => body.halfLen;
-        float blockT, backLeft, yieldT, stillT, honkT, scanT, yaw; bool passing; float pass0, pass1; float skipYield = -1f, skipStop = -1f;
-        const float Brake = 4.5f, PassLat = -3.6f, Ramp = 8f;
+        float blockT, backLeft, roomT, yieldT, stillT, honkT, scanT, yaw; bool passing; float pass0, pass1; float skipYield = -1f, skipStop = -1f;
+        const float Brake = 4.5f, PassLat = -3.6f, Ramp = 9f, Axle = 1.45f;
         readonly List<RoadVehicle> near = new List<RoadVehicle>(); readonly List<Transform> people = new List<Transform>();
         static AudioClip horn;
 
@@ -233,7 +233,7 @@ namespace TheLastCounty
             foreach (var o in RoadVehicle.All) if (o != null && o != body && (o.transform.position - pos).sqrMagnitude < 55f * 55f) near.Add(o);
             if ((player - pos).sqrMagnitude > 160f * 160f) return;
             void Add(Component c) { if (c != null && c.gameObject.activeInHierarchy && (c.transform.position - pos).sqrMagnitude < 26f * 26f) people.Add(c.transform); }
-            foreach (var n in NpcCharacter.All) Add(n); foreach (var n in LcActor.All) Add(n); foreach (var n in EnemyBase.All) Add(n);
+            foreach (var n in NpcCharacter.All) Add(n); foreach (var n in LcActor.All) Add(n); foreach (var n in EnemyBase.All) if (n != null && n.IsAlive) Add(n);
             foreach (var n in Critter.Cows) Add(n);
         }
 
@@ -264,18 +264,27 @@ namespace TheLastCounty
             return false;
         }
 
-        bool TryPass(float gap, RoadVehicle car, Vector3 player)
+        /// <param name="ask">only asks if it could be done with room to pull out</param>
+        bool TryPass(float gap, RoadVehicle car, Vector3 player, bool ask = false)
         {
-            if (gap < Ramp - 1f || gap > 40f) return false;
-            float o0 = s + body.halfLen + gap; foreach (var y in path.yields) if (path.Ahead(s, y.s) < gap + 34f) return false;   // not over a turn
+            if (!ask && gap < Ramp - 1f || gap > 40f) return false;
+            float o0 = s + body.halfLen + gap;
             // where the obstacle (or the row of them) ends, along the lane
             float o1 = o0, x = o0; for (; x < o0 + 40f; x += 1f) { Vector3 q = path.At(x); bool hit = false; foreach (var o in near) if (o != null && Mathf.Abs(o.Speed) < 0.5f && o.Distance(q) < 1.05f) hit = true; foreach (var t in people) if (t != null && Flat2(q, t.position) < 4f) hit = true; if (Flat2(q, player) < 4f) hit = true; if (hit) o1 = x; else if (x > o1 + 6f) break; }
             if (o1 > o0 + 32f) return false;
-            float end = o1 - s + Ramp + 4f; Vector3 f = path.Dir(o0);
+            float end = o1 - s + Ramp + 4f; Vector3 f = path.Dir(o0); foreach (var y in path.yields) if (path.Ahead(s, y.s) < end + 1f) return false;   // not over a turn
             foreach (var o in near) { if (o == null || Vector3.Dot(o.transform.forward, f) > -0.3f || o.Speed < 1f) continue; float a = Vector3.Dot(o.transform.position - go.transform.position, f); if (a > -4f && a < end + o.Speed * 5f) return false; }
+            if (ask) return true;
             passing = true; pass0 = path.Wrap(o0 - 0.8f - Ramp); pass1 = path.Wrap(o1 + 1.5f);
             if (Gap(end, player, out _, out _) < end) { passing = false; return false; }
             Passes++; return true;
+        }
+
+        /// <summary>The whole body, at a place along the path, would touch another vehicle.</summary>
+        bool Hits(float x)
+        {
+            Vector3 a = Point(x + Axle), b = Point(x - Axle), m = (a + b) * 0.5f, d = a - b; bool any = false; foreach (var o in near) if (o != null && Flat2(o.transform.position, m) < 90f) { any = true; break; }
+            return any && RoadVehicle.Occupied(m, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, body.halfLen, body.halfW, go.transform, 0.12f);
         }
 
         bool RearFree(Vector3 player)
@@ -292,12 +301,12 @@ namespace TheLastCounty
 
             if (backLeft > 0f)
             {
-                bool ok = RearFree(player); float step = ok ? 1.6f * dt : 0f; s = path.Wrap(s - step); backLeft -= ok ? step : dt * 4f; cur = 0f; body.speed = ok ? -1.6f : 0f; Place(dt);
+                bool ok = RearFree(player); float step = ok ? 1.6f * dt : 0f; if (ok && Hits(s - step) && !Hits(s)) { ok = false; step = 0f; } s = path.Wrap(s - step); backLeft -= ok ? step : dt * 4f; cur = 0f; body.speed = ok ? -1.6f : 0f; Place(dt);
                 return;
             }
 
             float look = cur * cur / (2f * Brake) + 14f, gap = Gap(look, player, out var car, out bool person), limit = Mathf.Min(top, path.v[path.Index(s)]), want = limit;
-            bool still = car != null && !car.traffic && Mathf.Abs(car.Speed) < 0.5f; float margin = still ? Ramp + 0.5f : person ? 3.5f : 2.2f; if (passing) margin = 1.2f;
+            bool still = car != null && !car.traffic && Mathf.Abs(car.Speed) < 0.5f; float margin = still || (person && roomT > 0f) ? Ramp + 0.5f : person ? 3.5f : 2.2f; roomT -= dt; if (passing) margin = 1.2f;
             if (gap < float.MaxValue)
             {
                 float lead = car != null ? Mathf.Max(0f, car.Speed * Vector3.Dot(car.transform.forward, go.transform.forward)) : 0f;
@@ -318,7 +327,8 @@ namespace TheLastCounty
             }
             cur = Mathf.MoveTowards(cur, want, (want < cur ? (gap < 4f ? 9f : 6f) : 2.4f) * dt);
             if (gap < float.MaxValue) cur = Mathf.Min(cur, Mathf.Max(0f, gap - 0.4f) / Mathf.Max(0.02f, dt));   // never into it
-            s = path.Wrap(s + cur * dt); body.speed = cur; body.waitsFor = want < 0.5f ? car : null;
+            float ds = cur * dt; if (ds > 0f && Hits(s + ds) && !Hits(s)) { ds = 0f; cur = 0f; gap = 0f; }   // whatever the look-ahead missed: it stops short of it
+            s = path.Wrap(s + ds); body.speed = cur; body.waitsFor = want < 0.5f ? car : null;
 
             bool held = cur < 0.4f && gap < float.MaxValue; blockT = held ? blockT + dt : Mathf.Max(0f, blockT - dt * 3f); stillT = cur < 0.2f ? stillT + dt : 0f; honkT -= dt;
             if (held && person && blockT > 5f && honkT <= 0f && Flat2(go.transform.position, player) < 12f * 12f) { honkT = 9f; Honk(); }
@@ -328,7 +338,7 @@ namespace TheLastCounty
                 if (face && blockT > 3.5f && body.GetInstanceID() < car.GetInstanceID()) { backLeft = 7f; blockT = 0f; Backs++; }
                 else if ((still && blockT > 2f) || (person && blockT > 8f) || blockT > 30f)
                 {
-                    if (!TryPass(gap, car, player) && gap < Ramp) { backLeft = Ramp + 1.5f - gap; Backs++; blockT = Mathf.Max(0f, blockT - 1.5f); }
+                    if (!TryPass(gap, car, player) && gap < Ramp && RearFree(player) && TryPass(gap, car, player, true)) { roomT = 12f; backLeft = Ramp + 1.5f - gap; Backs++; blockT = Mathf.Max(0f, blockT - 1.5f); }
                 }
             }
             else if (held && passing && blockT > 6f) { backLeft = 4f; blockT = 2f; Backs++; }
@@ -354,7 +364,7 @@ namespace TheLastCounty
         /// <summary>Stands on its two axles on the lane: the nose follows the road, it never turns on the spot.</summary>
         void Place(float dt, bool snap = false)
         {
-            const float Axle = 1.45f; Vector3 a = Point(s + Axle), b = Point(s - Axle), m = (a + b) * 0.5f, d = a - b; if (d.sqrMagnitude < 0.01f) return;
+            Vector3 a = Point(s + Axle), b = Point(s - Axle), m = (a + b) * 0.5f, d = a - b; if (d.sqrMagnitude < 0.01f) return;
             float h = Mathf.Sqrt(d.x * d.x + d.z * d.z); yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; float pitch = Mathf.Clamp(-Mathf.Atan2(d.y, h) * Mathf.Rad2Deg, -14f, 14f);
             if (Lat(s) != 0f) m.y = Mathf.Max(m.y, WorldMap.RoadSurface(m.x, m.z));
             var rot = Quaternion.Euler(pitch, yaw, 0f); var t = go.transform; t.SetPositionAndRotation(m, snap ? rot : Quaternion.Slerp(t.rotation, rot, 1f - Mathf.Exp(-dt * 12f)));
