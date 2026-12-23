@@ -1055,6 +1055,11 @@ Branch `feature/visual-assets-overhaul`. Orçamento zero: tudo é CC0, CC BY, MI
 - `Core/SmokeTestWorld.cs`, com `Linux preview` e `world=true`: capturas `mundo_01…87` e linhas `TLC_SMOKE world`. `parts` roda só alguns blocos (blackwood, ashford, campo, interiores, lanterna, cavalo, pesca, fazenda, atividades, ocorrencias).
 - `HumanAnimator.LabLive` faz as pessoas se mexerem mesmo sem câmera. Fora do laboratório fica desligado.
 
+### Teste da campanha
+- `Linux preview` sem opções joga a história inteira e leva até umas 3 h no renderizador por software. Agora reprova quando há erro ou quando o tempo acaba (antes ficava verde).
+- Na rodada #81 (commit b471a33) a história chegou ao fim. Os 6 erros eram de limites do próprio teste: a caminhada da Irene (600 s reais) e o piloto automático parado atrás de um carro que, no acostamento, esperava a caminhonete passar.
+- `idle2` anda cerca de 1 m e gira: `HumanAnimator.steady`/`stayPut` trocam para `idle` em quem trabalha ou conversa.
+
 ### Build do Mac
 - `build-macos.yml` entrega o app assinado (ad-hoc, `rcodesign`) no artefato **TheLastCounty-Mac-ARM64**, feito inteiro no Ubuntu. O teste num Mac do GitHub só roda com `testar_no_mac=true`. Em `feature/*` não há Release.
 - Primeira compilação com shaders novos leva cerca de uma hora; com cache, uns 6 minutos.

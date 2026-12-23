@@ -298,6 +298,10 @@ namespace TheLastCounty
                     foreach (var rd in RuralLife.I.Riders)
                     {
                         if (rd.go == null || !rd.go.activeSelf) continue;
+                        // one parked on the shoulder waits for the truck to go past (the east end): behind it both would wait for ever
+                        float off = float.MaxValue; Vector2 rq = new Vector2(rd.go.transform.position.x, rd.go.transform.position.z);
+                        for (int k = li; k < Mathf.Min(lane.Count, li + 40); k++) off = Mathf.Min(off, (lane[k] - rq).sqrMagnitude);
+                        if (rd.cur < 0.1f && off > 2.9f * 2.9f) continue;
                         Vector3 rel = rd.go.transform.position - tp; rel.y = 0f;
                         float ahead = Vector3.Dot(truck.transform.forward, rel), side = Mathf.Abs(Vector3.Dot(truck.transform.right, rel));
                         if (ahead > 0f && ahead < 30f + rd.length * 0.5f && side < 2.4f) { target = Mathf.Min(target, Mathf.Max(0f, (ahead - 12f - rd.length * 0.5f) * 1.5f)); yields++; }

@@ -173,7 +173,7 @@ namespace TheLastCounty
             var dn = DayNight.I;
             int jumps0 = a.jumps, snaps0 = a.snaps;
             a.maxStep = 0f;
-            float startHour = dn.hour, leftAt = -1f, end = Time.realtimeSinceStartup + 600f;
+            float startHour = dn.hour, leftAt = -1f, end = Time.realtimeSinceStartup + 1500f;   // (the software renderer takes two to three seconds a frame here)
             bool sawWalking = false; int frames = 0;
             float scale = Time.unscaledDeltaTime > 0.1f ? 1f : 3f;
             Time.timeScale = scale;
