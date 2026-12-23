@@ -158,11 +158,12 @@ namespace TheLastCounty
                 "Se o senhor vier de Blackwood, cuidado no Passo do Corvo à noite. A neblina engole a estrada.",
                 "O Cinema Rex fechou em 87. Eu dei o meu primeiro beijo naquela última fileira.",
             };
-            return s[Mathf.Abs(name.GetHashCode() + turn) % s.Length];
+            return Voice.Pick(name, s, Mathf.Abs(name.GetHashCode() + turn));
         }
 
         /// <summary>What Ashford talks about, following the story (null = nothing new).</summary>
-        public static string Rumor()
+        public static string Rumor(string name) { string r = Rumor(); return Voice.Fits(name, r) ? r : null; }
+        static string Rumor()
         {
             if (F("c3_finished"))
                 return F("voss_bribed") ? "Dizem que o senhor e o Voss fizeram as pazes. Engraçado... os caminhões voltaram a rodar de madrugada."

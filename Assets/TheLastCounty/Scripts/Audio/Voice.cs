@@ -5,7 +5,7 @@ using UnityEngine;
 namespace TheLastCounty
 {
     /// <summary>
-    /// Realism &amp; Immersion 1.0: the spoken voice of the county. Clips are made offline by Tools/voice (Kokoro, pt-BR)
+    /// Realism &amp; Immersion 1.0: the spoken voice of the county. Clips are made offline by Tools/voice (dub.py, ElevenLabs, pt-BR)
     /// into Resources/Voice/&lt;preset&gt;/&lt;fnv(text)&gt;.ogg; a line is voiced whatever code shows it, because the key is
     /// the text itself. A missing clip is never an error: the line simply stays text-only.
     /// </summary>
@@ -13,7 +13,7 @@ namespace TheLastCounty
     {
         public static float Volume = 1f;
         static bool loaded;
-        static readonly Dictionary<uint, string> lines = new Dictionary<uint, string>();
+        static readonly Dictionary<uint, string[]> lines = new Dictionary<uint, string[]>();   // the voices each line was recorded with
         static readonly Dictionary<string, string> speakers = new Dictionary<string, string>();
         static readonly Dictionary<string, string[]> pools = new Dictionary<string, string[]>();
         public static readonly Dictionary<string, List<string>> Barks = new Dictionary<string, List<string>>();
@@ -44,7 +44,7 @@ namespace TheLastCounty
                     if (f.Length < 3) continue;
                     switch (f[0])
                     {
-                        case "L": lines[Convert.ToUInt32(f[1], 16)] = f[2]; break;
+                        case "L": lines[Convert.ToUInt32(f[1], 16)] = f[2].Split(','); break;
                         case "S": speakers[f[1]] = f[2]; break;
                         case "P": pools[f[1]] = f[2].Split(','); break;
                         case "B" when f.Length >= 4:
@@ -101,7 +101,46 @@ namespace TheLastCounty
         {
             Load();
             if (string.IsNullOrEmpty(text)) return null;
-            if (lines.TryGetValue(Hash(text), out var pr)) return Clip(pr, text);
+            if (!lines.TryGetValue(Hash(text), out var ps)) return null;
+            if (ps.Length == 1) return Clip(ps[0], text);
+            // a line many people can say: in this person's own voice, else (for the voices of the crowd) someone of the same sex
+            string own = PresetFor(speaker);
+            if (Array.IndexOf(ps, own) >= 0) return Clip(own, text);
+            return Stand(own, ps) is string s ? Clip(s, text) : null;
+        }
+
+        static bool InPool(string k, string preset) => pools.TryGetValue(k, out var p) && Array.IndexOf(p, preset) >= 0;
+        public static bool Woman(string preset) => InPool("women", preset);
+
+        /// <summary>Another crowd voice of the same sex that has this line; null for a character with a voice of their own.</summary>
+        static string Stand(string own, string[] ps)
+        {
+            if (own == null || !(InPool("civ_m", own) || InPool("civ_f", own))) return null;
+            foreach (var p in ps) if (Woman(p) == Woman(own)) return p;
+            return null;
+        }
+
+        /// <summary>May this person say this line? False only when it was recorded in other people's voices (then pick another line).</summary>
+        public static bool Fits(string speaker, string text)
+        {
+            Load();
+            return string.IsNullOrEmpty(text) || !lines.TryGetValue(Hash(text), out var ps) || ps.Length == 1 || Array.IndexOf(ps, PresetFor(speaker)) >= 0;
+        }
+
+        /// <summary>The first of these lines, from `start` on, that fits this person's voice (or simply lines[start]).</summary>
+        public static string Pick(string speaker, string[] options, int start)
+        {
+            int n = options.Length; start = ((start % n) + n) % n;
+            for (int i = 0; i < n; i++) if (Fits(speaker, options[(start + i) % n])) return options[(start + i) % n];
+            return options[start];
+        }
+
+        /// <summary>A crowd line in `preset`, or in another crowd voice of the same sex (short talks between strangers).</summary>
+        public static AudioClip Crowd(string preset, string text)
+        {
+            var c = Clip(preset, text);
+            if (c != null || !(InPool("civ_m", preset) || InPool("civ_f", preset))) return c;
+            foreach (var p in Pool(Woman(preset) ? "civ_f" : "civ_m")) if (p != preset && (c = Clip(p, text)) != null) return c;
             return null;
         }
     }
@@ -257,7 +296,7 @@ namespace TheLastCounty
         /// <summary>A specific line (conversations), in the speaker's preset.</summary>
         public float Line(Transform at, HumanAnimator anim, string who, string preset, string text, int prio = 1)
         {
-            var c = Voice.Clip(preset, text);
+            var c = Voice.Crowd(preset, text);
             if (c == null || !Bark3D(at, anim, who, c, prio, false)) return -1f;
             Subtitle(at, who, text, prio);
             return c.length;

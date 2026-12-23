@@ -178,7 +178,7 @@ namespace TheLastCounty
             {
                 case Activity.Working:
                     if (d.jobLines != null) return Pick(d.jobLines, turn);
-                    if (d.ashfordWorker) { string own = AshfordLife.JobLine(d.model, turn); return turn % 3 == 2 ? (AshfordLife.Rumor() ?? own) : own; }
+                    if (d.ashfordWorker) { string own = AshfordLife.JobLine(d.model, turn); return turn % 3 == 2 ? (AshfordLife.Rumor(d.displayName) ?? own) : own; }
                     break;
                 case Activity.ToWork:
                 case Activity.Going:
@@ -188,9 +188,9 @@ namespace TheLastCounty
                     if (d.homeLines != null) return Pick(d.homeLines, turn);
                     break;
             }
-            if (a.home.region == Region.Ashford) return turn % 2 == 1 ? (AshfordLife.Rumor() ?? AshfordLife.Small(d.displayName, turn)) : AshfordLife.Small(d.displayName, turn);
-            if (d.jobLines != null && a.act == Activity.Visiting) return Pick(valleyTalk, turn + 1);
-            return Pick(valleyTalk, turn);
+            if (a.home.region == Region.Ashford) return turn % 2 == 1 ? (AshfordLife.Rumor(d.displayName) ?? AshfordLife.Small(d.displayName, turn)) : AshfordLife.Small(d.displayName, turn);
+            if (d.jobLines != null && a.act == Activity.Visiting) return Voice.Pick(d.displayName, valleyTalk, turn + 1);
+            return Voice.Pick(d.displayName, valleyTalk, turn);
         }
 
         // ------------------------------------------------------------------ queries (shops, tests, smoke WorkersCheck)

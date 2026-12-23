@@ -136,7 +136,7 @@ def collect():
         t = re.sub(r'^(Ruth|Okafor|Pike): ', '', t) if kind == 'deduction' else t; k = (v, fnv(t))
         if k in seen: return
         seen.add(k); done = os.path.exists(os.path.join(RES, v, fnv(t) + '.ogg'))
-        rows.append(dict(status='feito' if done else 'variavel' if var else 'pendente', cat=cat, voice=v, speaker=spk, id=fnv(t), origin=origin, use=use, file=rel, chars=billed(t, kind, barkcat), raw=len(t), text=t, kind=kind))
+        rows.append(dict(status='feito' if done else 'variavel' if var else 'pendente', cat=cat, voice=v, speaker=spk, id=fnv(t), origin=origin, use=use, file=rel, chars=billed(t, kind, barkcat), raw=len(t), text=t, kind=kind, dir=barkcat))
     story = set()
     for l in json.load(open(tmp, encoding='utf-8')):
         s, t, rel, kind = l['speaker'] or '', l['text'], l['file'], l['kind']; story.add(l['id'])

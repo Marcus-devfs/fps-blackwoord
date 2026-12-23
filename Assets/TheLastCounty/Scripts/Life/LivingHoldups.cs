@@ -38,7 +38,7 @@ namespace TheLastCounty
             var a = Man(s, 0); var b = Man(s, 1); var v = Victim(s); bool armed = LC.WeaponOut && !p.InVehicle;
 
             // a car thrown at them
-            if (d < 20f && s.sees && Speed(p) > 40f) { Fight(s, "Ela vai passar por cima! Atira!"); return; }
+            if (d < 20f && s.sees && Speed(p) > 40f) { Fight(s, "Ele vai passar por cima! Atira!"); return; }
 
             // Harper noticed: the lookout turns to her, gun up if she is close; armed, she gets one warning
             bool close = s.sees && d < 42f;

@@ -123,7 +123,7 @@ namespace TheLastCounty
                 var ls = lines();
                 var l = new List<DialogueLine>();
                 if (turn == 0) { var gr = Reputation.Greeting(name); if (gr != null) l.Add(new DialogueLine(name, gr)); }
-                string rumor = turn % 3 == 1 ? Rumor() : null;
+                string rumor = turn % 3 == 1 ? Rumor() : null; if (!Voice.Fits(name, rumor)) rumor = null;
                 l.Add(new DialogueLine(name, rumor ?? ls[turn % ls.Length]));
                 turn++;
                 return l.ToArray();

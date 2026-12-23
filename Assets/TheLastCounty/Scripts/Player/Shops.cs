@@ -55,16 +55,20 @@ namespace TheLastCounty
             // Living County 2.0: a counter that will not serve someone wanted, or who robbed it
             string refusal = LawDirector.Refusal(pl);
             if (refusal != null) { UIManager.I?.Notify(refusal); return Answer.Refused; }
+            string clerk = pl.kind == PlaceKind.Vending || pl.selfService ? null : LifeDirector.I?.WhoServes(pl);
+            if (clerk != null) VoiceDirector.DialogueLine(clerk.Split(',')[0], Welcome(pl));
             UIManager.I?.ShowShop(pl.displayName + (pl.kind == PlaceKind.Vending ? "" : " — balcão"), () => Body(pl), () => CounterEntries(pl));
             return Answer.Open;
         }
+
+        static string Welcome(PlaceDef pl) => LawDirector.Grateful(pl) ? "Investigador! Aqui você é sempre bem-vindo, depois do que fez por nós." : pl.greeting;
 
         static string Body(PlaceDef pl)
         {
             string who = pl.selfService ? null : LifeDirector.I?.WhoServes(pl);
             string line = pl.kind == PlaceKind.Vending
                 ? "<i>Uma máquina vermelha com o vidro arranhado. Aceita moedas e notas pequenas, quando está de bom humor.</i>\n\n"
-                : who != null ? "<i>" + who + ":</i> \"" + (LawDirector.Grateful(pl) ? "Investigador! Aqui você é sempre bem-vindo, depois do que fez por nós." : pl.greeting) + "\"\n\n" : "";
+                : who != null ? "<i>" + who + ":</i> \"" + Welcome(pl) + "\"\n\n" : "";
             return "<b>Saldo:</b> " + Economy.Fmt(Economy.Money) + "\n" +
                    "<b>" + Needs.StatusText() + "</b>   ·   Na bolsa: " + Needs.BagText() + "\n\n" + line +
                    "<size=19><color=#9a9284>" + (pl.AlwaysOpen ? "Aberto 24 horas." : "Aberto das " + pl.HoursText + ".") + " A comida vai para a bolsa; G para comer." + (pl.buys != null ? (pl.buys.Length > Food.FishIds.Length + 1 ? " Compra carne de caça, couros, peles, peixe e ovos." : " Compra peixe fresco e ovos.") : "") + "</color></size>";

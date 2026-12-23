@@ -312,7 +312,7 @@ namespace TheLastCounty
             StoryContent.RegisterExtra("lc_doc_kessler", "Carta sem envelope (Sítio Kessler)",
                 "Tate,\n\nO sítio do seu pai é nosso enquanto a dívida existir. Você cuida do lugar, guarda as caixas no galpão e não pergunta. " +
                 "O Keller passa aqui na lua nova. Tenha o dinheiro contado.\n\nSe aparecer polícia do estado, você nunca ouviu falar da gente. " +
-                "A investigadora nova já fez perguntas demais em Blackwood.\n\n— R.K.");
+                "O investigador novo já fez perguntas demais em Blackwood.\n\n— R.K.");
             StoryContent.RegisterExtra("lc_doc_rio", "Bilhete dobrado (Acampamento do Rio)",
                 "Sully — fica de olho na ponte. Toda viatura que cruzar, anota a hora. O Marlow quer saber quando Ashford fica sem polícia de madrugada.\n\n" +
                 "Não acende fogo depois das dez. Os caçadores do vale enxergam fumaça de longe.\n\n" +

@@ -451,7 +451,7 @@ namespace TheLastCounty
                         EnemyBase.SpawnTactical(i == 0 ? EnemyType.Guard : EnemyType.Gunman, q, s.group, new[] { q, Vector3.Lerp(q, pp, 0.6f), pp + new Vector3(rng.Range(-25f, 25f), 0f, rng.Range(-25f, 25f)) }, false);
                     }
                     s.fight = true;
-                    LC.Think("Vozes atrás de mim, no mato: \"Ela levou o dinheiro! Espalhem-se!\"", 4f);
+                    LC.Think("Vozes atrás de mim, no mato: \"Ele levou o dinheiro! Espalhem-se!\"", 4f);
                     return true;
                 }
                 case LcKind.EmbAbordagem:
@@ -587,7 +587,7 @@ namespace TheLastCounty
                 return;
             }
             // she attacks the actors: aiming at them a moment is enough
-            if (s.crooks.Count > 0 && p.IsAiming && d < 45f && AimingAtCrook(s)) { s.watchT += dt; if (s.watchT > 0.7f) { Fight(s, "Ela tá armada!"); return; } }
+            if (s.crooks.Count > 0 && p.IsAiming && d < 45f && AimingAtCrook(s)) { s.watchT += dt; if (s.watchT > 0.7f) { Fight(s, "Ele tá armado!"); return; } }
 
             switch (s.kind)
             {
@@ -602,8 +602,8 @@ namespace TheLastCounty
                 case LcKind.EmbBloqueio:
                 case LcKind.EmbCaminhonete:
                     if (s.seen && !s.warned && d < 140f) { s.warned = true; LC.Think(s.kind == LcKind.EmbBloqueio ? "Um bloqueio na estrada. Não é viatura nenhuma — são picapes atravessadas." : "Dois homens encostados numa picape escura. Estão olhando para cá.", 4f); }
-                    if (d < (s.kind == LcKind.EmbBloqueio ? 55f : 32f) && SeesPlayer(s)) Fight(s, "É ela! A investigadora!");
-                    else if (d < 70f && Speed(p) < 5f) { s.stopT += dt; if (s.stopT > 4f) Fight(s, "É ela!"); }
+                    if (d < (s.kind == LcKind.EmbBloqueio ? 55f : 32f) && SeesPlayer(s)) Fight(s, "É ele! O investigador!");
+                    else if (d < 70f && Speed(p) < 5f) { s.stopT += dt; if (s.stopT > 4f) Fight(s, "É ele!"); }
                     break;
                 case LcKind.EmbSeguidor: Follower(s, d, dt); break;
                 case LcKind.Ferido: if (d < 60f && !s.warned) { s.warned = true; LC.Think("Alguém sentado na beira da estrada, segurando o braço. Está ferido.", 4f); } break;
@@ -647,7 +647,7 @@ namespace TheLastCounty
                 case LcKind.AssaltoLoja: LC.Think("Dois homens armados na frente do " + s.title.Replace("Assalto — ", "") + ". É um assalto.", 4f); break;
                 case LcKind.AmeacaMorador: LC.Think("Uns caras encurralando alguém na beira da estrada.", 4f); break;
                 case LcKind.RouboVeiculo: LC.Think("Arrancaram o motorista do carro. Estão roubando o carro dele!", 4f); break;
-                case LcKind.Negociacao: LC.Think("Duas picapes escondidas no mato, homens armados conversando. Melhor não ser vista... ou chegar abaixada e ouvir.", 5f); break;
+                case LcKind.Negociacao: LC.Think("Duas picapes escondidas no mato, homens armados conversando. Melhor não ser visto... ou chegar abaixado e ouvir.", 5f); break;
                 case LcKind.Saque: LC.Think("Estão carregando uma picape com coisas da casa. Os donos não estão.", 4f); break;
                 case LcKind.Perseguicao: LC.Think("Uma picape colada na traseira daquele carro — estão perseguindo ele!", 4f); break;
                 case LcKind.Pedagio: LC.Think("Homens no meio da estrada, mandando parar. Um \"pedágio\".", 4f); break;
@@ -775,7 +775,7 @@ namespace TheLastCounty
             // the first shot starts the fight; the damage reaches the man who took it once he is a real enemy
             var pos = who.transform.position;
             bool kill = info.headshot || info.amount >= 90f;
-            if (!s.fight) Fight(s, "Atira nela!");
+            if (!s.fight) Fight(s, "Atira nele!");
             if (s.pendingFight)
             {
                 who.health -= info.amount;
@@ -925,8 +925,8 @@ namespace TheLastCounty
         void Toll(LcScene s, float d, float dt)
         {
             var p = LC.P;
-            if (Org.Heat >= 50 || Org.Know >= 50) { if (d < 45f && SeesPlayer(s)) Fight(s, "É a investigadora! Fogo!"); return; }
-            if (p.InVehicle && d < 25f && Speed(p) > 45f) { Fight(s, "Ela vai furar! Atira!"); return; }
+            if (Org.Heat >= 50 || Org.Know >= 50) { if (d < 45f && SeesPlayer(s)) Fight(s, "É o investigador! Fogo!"); return; }
+            if (p.InVehicle && d < 25f && Speed(p) > 45f) { Fight(s, "Ele vai furar! Atira!"); return; }
             if (!s.offered && d < 32f && Speed(p) < 30f && SeesPlayer(s))
             {
                 s.offered = true;
@@ -970,7 +970,7 @@ namespace TheLastCounty
                     EnemyBase.SpawnTactical(i == 0 ? EnemyType.Guard : EnemyType.Gunman, q, s.group, null, true);
                 }
                 s.fight = true; s.mover = null;
-                LC.Say("Capanga", "Desce do carro, investigadora!", 2.5f);
+                LC.Say("Capanga", "Desce do carro, investigador!", 2.5f);
                 return;
             }
             if (d > 280f) { s.nearT += dt; if (s.nearT > 8f) { LC.Think("Despistei a picape.", 3f); End(s); } } else s.nearT = 0f;
@@ -1117,11 +1117,11 @@ namespace TheLastCounty
                 if (poi != null) at = LC.G(poi.pos); else if (id == "rota9") at = LC.G(new Vector2(1030f, 41f)); else at = LC.G(WorldMap.AshGas);
                 if (LC.Flat(pp, at) > 18f) continue;
                 GameEvents.SetFlag("lc_grato_dado_" + id);
-                LC.Say("Balcão", "Olha quem voltou! A investigadora que espantou os assaltantes. Hoje é por conta da casa.", 5f);
+                LC.Say("Balcão", "Olha quem voltou! O investigador que espantou os assaltantes. Hoje é por conta da casa.", 5f);
                 var f = Food.Get("cafe") ?? Food.Get("sanduiche");
                 if (f != null && Needs.Count(f.id) < f.max) { Needs.Add(f.id); LC.Note("+1 " + f.name.ToLowerInvariant() + " (presente)"); }
                 else Economy.Earn(15, "presente da casa");
-                Reputation.Change(1, "reconhecida pelo que fez");
+                Reputation.Change(1, "reconhecido pelo que fez");
             }
             // people remember: someone in town mentions what she did on the road
             int helped = GameEvents.Count("lc_ajudas"), told = GameEvents.Count("lc_ajudas_ditas");

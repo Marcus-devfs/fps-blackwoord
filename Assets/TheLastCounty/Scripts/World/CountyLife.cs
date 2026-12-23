@@ -33,10 +33,10 @@ namespace TheLastCounty
         public static string Greeting(string name)
         {
             int v = Value; int h = Mathf.Abs(name.GetHashCode()) % 3;
-            if (v <= -40) return new[] { "Não tenho nada pra falar com você.", "Vá incomodar outra pessoa, investigador.", "Todo mundo já sabe como você trata a gente." }[h];
-            if (v <= -15) return new[] { "Hm. É você.", "Fala rápido, tenho o que fazer.", "Ouvi umas coisas sobre você... Tanto faz." }[h];
-            if (v >= 45) return new[] { "Investigador! Que bom te ver. A cidade dorme melhor com você aqui.", "Se precisar de qualquer coisa, é só pedir.", "Meu filho quer ser polícia por sua causa, sabia?" }[h];
-            if (v >= 18) return new[] { "Bom dia, investigador.", "Ah, o investigador do estado. Tudo certo?", "O pessoal anda falando bem de você." }[h];
+            if (v <= -40) return Voice.Pick(name, new[] { "Não tenho nada pra falar com você.", "Vá incomodar outra pessoa, investigador.", "Todo mundo já sabe como você trata a gente." }, h);
+            if (v <= -15) return Voice.Pick(name, new[] { "Hm. É você.", "Fala rápido, tenho o que fazer.", "Ouvi umas coisas sobre você... Tanto faz." }, h);
+            if (v >= 45) return Voice.Pick(name, new[] { "Investigador! Que bom te ver. A cidade dorme melhor com você aqui.", "Se precisar de qualquer coisa, é só pedir.", "Meu filho quer ser polícia por sua causa, sabia?" }, h);
+            if (v >= 18) return Voice.Pick(name, new[] { "Bom dia, investigador.", "Ah, o investigador do estado. Tudo certo?", "O pessoal anda falando bem de você." }, h);
             return null;
         }
     }

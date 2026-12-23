@@ -164,7 +164,7 @@ namespace TheLastCounty
             {
                 var mm = MissionManager.I;
                 bool ready = mm != null && mm.CompletedMissions >= 1;
-                LC.Choose(Name, "Um homem magro, de boné de caçador, com o rifle do pai no ombro. \"Você é a investigadora da cidade. Meu pai falava que o condado ia precisar de gente como você.\"\n\n" +
+                LC.Choose(Name, "Um homem magro, de boné de caçador, com o rifle do pai no ombro. \"Você é o investigador da cidade. Meu pai falava que o condado ia precisar de gente como você.\"\n\n" +
                           (ready ? "\"Se quiser companhia na estrada, eu conheço cada trilha daqui até o Passo.\"" : "\"Resolve o seu primeiro caso. Aí a gente conversa.\""),
                     ready ? ("Chamar Wes para ir junto", () => { GameEvents.SetFlag(Flag); LC.SetCount(WaitKey, 0); LC.Note(Name + " agora acompanha você. T: seguir/esperar."); LC.Say(Name, "Vou pegar o casaco.", 2f); SaveSystem.RequestAutosave(); }) : ("Até mais", () => { }),
                     ("Perguntar sobre o pai", () => LC.Talk(null, new DialogueLine(Name, "Ele passava as madrugadas nesse posto. Dizia que o cervo só sai quando a cidade dorme."),

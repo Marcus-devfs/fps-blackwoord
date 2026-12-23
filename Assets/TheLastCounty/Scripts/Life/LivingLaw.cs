@@ -398,7 +398,7 @@ namespace TheLastCounty
         public static void Shot()
         {
             if (!Active) return;
-            LC.Say("Bookie", "Arma de fogo?! Tá louca? Acabou a luta!", 3f);
+            LC.Say("Bookie", "Arma de fogo?! Tá louco? Acabou a luta!", 3f);
             Stop(false);
         }
 
@@ -418,7 +418,7 @@ namespace TheLastCounty
                 }
                 foe = null;
             }
-            if (won == true) { Economy.Earn(bet * 2, "luta clandestina"); LC.Say("Bookie", "Temos uma vencedora!", 3f); GameEvents.Add("lc_lutas_vencidas"); }
+            if (won == true) { Economy.Earn(bet * 2, "luta clandestina"); LC.Say("Bookie", "Temos um vencedor!", 3f); GameEvents.Add("lc_lutas_vencidas"); }
             else if (won == false) LC.Think("Perdi a aposta. E ganhei uns hematomas.", 3f);
             SaveSystem.RequestAutosave();
         }
@@ -568,7 +568,7 @@ namespace TheLastCounty
                     CheckAim(dt);
                     break;
                 case St.Talk:
-                    if (Closest() > 9f) { st = St.Chase; t = 90f; law.Escalate(2); UIManager.I?.CloseInquiry(); LC.Say("Policial Ruiz", "Ela está fugindo!", 2f); }
+                    if (Closest() > 9f) { st = St.Chase; t = 90f; law.Escalate(2); UIManager.I?.CloseInquiry(); LC.Say("Policial Ruiz", "Ele está fugindo!", 2f); }
                     CheckAim(dt);
                     break;
                 case St.Chase:
@@ -622,7 +622,7 @@ namespace TheLastCounty
             {
                 if (m == null || m.dead) continue;
                 Vector3 to = m.transform.position + Vector3.up * 1.2f - cam.position;
-                if (to.magnitude < 40f && Vector3.Angle(cam.forward, to) < 5f) { aimT += dt; if (aimT > 1.4f) Resist("Arma! Ela apontou a arma!"); return; }
+                if (to.magnitude < 40f && Vector3.Angle(cam.forward, to) < 5f) { aimT += dt; if (aimT > 1.4f) Resist("Arma! Ele apontou a arma!"); return; }
             }
             aimT = 0f;
         }
@@ -646,7 +646,7 @@ namespace TheLastCounty
             var opts = new List<(string, Action)>();
             if (sev < 3) opts.Add(("Pagar a multa (" + Economy.Fmt(fine) + ")", () =>
             {
-                if (Economy.Spend(fine, "multa")) { law.Clear(null); LC.Say("Policial Tanner", "Está liberada. Não quero te ver de novo nessa situação.", 3.5f); Reputation.Change(-1, "multada"); GameEvents.Add("lc_multas"); Leave(); }
+                if (Economy.Spend(fine, "multa")) { law.Clear(null); LC.Say("Policial Tanner", "Está liberado. Não quero te ver de novo nessa situação.", 3.5f); Reputation.Change(-1, "multado"); GameEvents.Add("lc_multas"); Leave(); }
                 else LC.Say("Policial Tanner", "Sem dinheiro? Então vai ter que vir com a gente.", 3f);
             }));
             if (sev == 1) opts.Add(("Explicar-se", () =>
@@ -658,7 +658,7 @@ namespace TheLastCounty
             opts.Add(("Render-se", () => Surrender(fine)));
             opts.Add(("Fugir", () => { st = St.Chase; t = 90f; law.Escalate(2); LC.Say("Policial Ruiz", "Ei! Volta aqui!", 2f); }));
             string body = "Os dois policiais do condado param a alguns metros, mãos perto do coldre.\n\n\"" +
-                (sev >= 3 ? "Você está presa por " + law.LastCrime + ". Ajoelha e mãos na cabeça." : "Recebemos uma denúncia: " + law.LastCrime + ". Tem algo a dizer?") + "\"\n\n" +
+                (sev >= 3 ? "Você está preso por " + law.LastCrime + ". Ajoelha e mãos na cabeça." : "Recebemos uma denúncia: " + law.LastCrime + ". Tem algo a dizer?") + "\"\n\n" +
                 "<size=18><color=#9a9284>Procurada: " + law.Stars() + ". Atirar ou apontar a arma é resistir à prisão.</color></size>";
             LC.Choose("Polícia do condado", body, opts.ToArray());
         }
