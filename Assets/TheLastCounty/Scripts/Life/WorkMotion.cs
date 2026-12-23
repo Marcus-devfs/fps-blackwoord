@@ -21,7 +21,7 @@ namespace TheLastCounty
         public static WorkMotion Set(NpcCharacter n, WorkKind k)
         {
             if (n == null || n.human == null) return null; var m = n.GetComponent<WorkMotion>(); if (m == null) { if (k == WorkKind.None) return null; m = n.gameObject.AddComponent<WorkMotion>(); m.npc = n; m.h = n.human; m.seed = Mathf.Abs(n.npcName.GetHashCode() % 97) * 0.13f; m.t = m.seed; m.rend = n.GetComponentInChildren<SkinnedMeshRenderer>(); }
-            if (m.waveT > 0f) { m.before = k; return m; } if (m.kind != k) { m.kind = k; m.Build(); } return m;
+            if (m.waveT > 0f) { m.before = k; return m; } if (m.kind != k) { m.kind = k; m.Build(); } m.h.steady = k != WorkKind.None && k != WorkKind.Carry; return m;
         }
 
         /// <summary>A short wave to whoever arrives.</summary>

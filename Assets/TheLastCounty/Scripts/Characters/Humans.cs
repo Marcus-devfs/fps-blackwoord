@@ -458,6 +458,8 @@ namespace TheLastCounty
         public Transform holdR;
         /// <summary>The same for the left hand; and how the elbows go when both hands work (1: out to the sides, 0: down).</summary>
         public Transform holdL;
+        /// <summary>Stands in one place: "idle2" wanders a metre to the side and turns by 90 degrees and more, away from a tool or from whoever they talk to.</summary>
+        public bool steady, stayPut; float wSteady; HumanClip calm;
         float locoS = 1f;
         public Transform lookTarget; public float lookWeight;
         public float leanForward;                        // extra spine bend (creatures)
@@ -536,7 +538,7 @@ namespace TheLastCounty
 
         public void Load()
         {
-            idle = HumanClip.Get(idleClip); walk = HumanClip.Get(walkClip); run = HumanClip.Get(runClip);
+            calm = HumanClip.Get("idle"); idle = HumanClip.Get(idleClip); walk = HumanClip.Get(walkClip); run = HumanClip.Get(runClip);
             talk = HumanClip.Get(UnityEngine.Random.value < 0.5f ? "talk" : "talk2"); aim = HumanClip.Get("aim"); attack = HumanClip.Get("attack"); die = HumanClip.Get("die");
             kneel = HumanClip.Get("kneel"); scaredClip = HumanClip.Get("scared");
         }
@@ -595,7 +597,7 @@ namespace TheLastCounty
 
         void Evaluate(float dt)
         {
-            posed = true;
+            bool fresh = !posed; posed = true;
             evalFrame = Time.frameCount;
             float hh = body.hipHeight * Mathf.Abs(transform.lossyScale.y);
             float walkNative = walk != null ? Mathf.Max(0.3f, walk.speed * hh) : 1.4f;
@@ -633,6 +635,8 @@ namespace TheLastCounty
             int n = pose.Length;
             Vector3 ro = Vector3.zero;
             Sample(idle, tIdle, pose, ref ro, 1f, null, true);
+            wSteady = Mathf.MoveTowards(wSteady, (steady || stayPut) && idle != calm ? 1f : 0f, fresh ? 1f : dt * 2.2f);
+            if (wSteady > 0.001f && calm != null) Sample(calm, tIdle, pose, ref ro, Mathf.SmoothStep(0f, 1f, wSteady), null, false);
             if (wWalk > 0.001f && walk != null) Sample(walk, tWalk, pose, ref ro, wWalk, null, false);
             if (wRun > 0.001f && run != null) Sample(run, tRun, pose, ref ro, wRun, null, false);
             if (wScared > 0.001f && scaredClip != null) Sample(scaredClip, tScared, pose, ref ro, wScared * (1f - wWalk), null, false);

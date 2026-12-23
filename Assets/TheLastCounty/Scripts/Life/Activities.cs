@@ -110,7 +110,7 @@ namespace TheLastCounty
         public NpcCharacter Person(string name, string model, bool f, Vector3 at, float yaw, string[] lines)
         {
             if (!pool.TryGetValue(name, out var n) || n == null) { n = NpcCharacter.Create(transform, at, yaw, name, new Color(0.4f, 0.36f, 0.32f), new Color(0.22f, 0.24f, 0.3f), new Color(0.82f, 0.66f, 0.54f), false, f, 1f, model); pool[name] = n; }
-            n.gameObject.SetActive(true); n.moveSpeed = 1.45f; n.ambientTalk = false; n.Teleport(at, yaw); int turn = rng.Range(0, 2);
+            n.gameObject.SetActive(true); if (n.human != null) n.human.stayPut = true; n.moveSpeed = 1.45f; n.ambientTalk = false; n.Teleport(at, yaw); int turn = rng.Range(0, 2);
             n.SetLines(() => { string l = lines != null && lines.Length > 0 ? lines[turn++ % lines.Length] : "Boa tarde."; var gr = turn == 1 ? Reputation.Greeting(name) : null; return gr != null ? new[] { new DialogueLine(name, gr), new DialogueLine(name, l) } : new[] { new DialogueLine(name, l) }; }); return n;
         }
 
