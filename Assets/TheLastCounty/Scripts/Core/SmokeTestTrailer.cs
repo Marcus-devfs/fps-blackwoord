@@ -1,158 +1,320 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 namespace TheLastCounty
 {
     /// <summary>
-    /// The opening trailer (-tlcWorldParts trailer): the real county filmed frame by frame. The game clock is locked to 30 frames a
-    /// second however long each one takes to draw, so a slow machine films as smoothly as a fast one. Every take goes to its own
-    /// folder of pictures; Tools/trailer/montar.py cuts them, writes the captions and lays the music. "trailer_prova" keeps one
-    /// picture a second, to check the framing. Harper's truck stays out of the picture: its model may not be sold.
+    /// The launch trailer: the real county filmed frame by frame, in four groups that can run on different machines at once
+    /// (-tlcWorldParts trailer_noite / trailer_rostos / trailer_ashford / trailer_campo; "trailer" films them all). The game clock is
+    /// locked to 30 frames a second however long each one takes to draw. Every take goes to its own folder of pictures;
+    /// Tools/trailer/montar.py cuts them, grades them and lays voices, effects and music. Adding "prova" keeps two small pictures a
+    /// second, to check the framing. Harper's truck stays out of the picture: its model may not be sold.
     /// </summary>
     public partial class SmokeTest
     {
-        static int TrFps = 30; const int TrW = 1920, TrH = 1080;
-        static string trDir; static bool trDraft; static RenderTexture trRt; static Texture2D trTex;
+        const int TrFps = 30; static int trW = 1920, trH = 1080;
+        static string trDir; static bool trDraft; static RenderTexture trRt; static Texture2D trTex; static int trMask; static Volume trVol; static DepthOfField trDof; static PlayerController trP;
 
-        struct Look { public Vector3 pos, at; public float fov; public Look(Vector3 p, Vector3 a, float f) { pos = p; at = a; fov = f; } }
+        /// <summary>Where the camera stands, what it looks at, the lens (vertical angle), what is in focus (0 = everything) and how much the hand shakes.</summary>
+        struct Look { public Vector3 pos, at; public float fov, focus, shake; public Look(Vector3 p, Vector3 a, float f, float focus = 0f, float shake = 0.25f) { pos = p; at = a; fov = f; this.focus = focus; this.shake = shake; } }
 
         static float Ease(float u) => u * u * (3f - 2f * u);
         static Vector3 At(float x, float z, float up) => WorldMap.Ground(new Vector2(x, z)) + Vector3.up * up;
+        static Vector3 Dir(float yaw) => Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+
+        /// <summary>Between takes (and between the kept frames of a rehearsal) nothing is drawn: the world only goes on living.</summary>
+        static void Blind(bool on)
+        {
+            labCam.cullingMask = on ? 0 : trMask; labCam.GetUniversalAdditionalCameraData().renderPostProcessing = !on; labCam.GetUniversalAdditionalCameraData().renderShadows = !on;
+        }
+
+        static void PlaceCam(Look l, float t)
+        {
+            labCam.fieldOfView = l.fov; labCam.transform.position = l.pos; float k = l.shake * l.fov / 45f;
+            var hand = Quaternion.Euler((Mathf.PerlinNoise(t * 0.9f, 3.1f) - 0.5f) * 3.2f * k, (Mathf.PerlinNoise(7.7f, t * 0.8f) - 0.5f) * 3.2f * k, (Mathf.PerlinNoise(t * 0.6f, 11.3f) - 0.5f) * 1.6f * k);
+            labCam.transform.rotation = Quaternion.LookRotation(l.at - l.pos) * hand;
+            trDof.active = l.focus > 0.01f; if (trDof.active) { trDof.focusDistance.Override(l.focus); }
+        }
 
         /// <summary>Films one take: where the camera stands at each moment (0..1), and what happens meanwhile (seconds).</summary>
         static IEnumerator Take(string name, float secs, Func<float, Look> cam, Action<float> tick = null)
         {
             string d = Path.Combine(trDir, name); Directory.CreateDirectory(d); int n = Mathf.RoundToInt(secs * TrFps); float real = Time.realtimeSinceStartup;
             // what is drawn follows the main camera (districts, grass, interiors, lamps): stand at the first frame until it settles
-            void Place(float u) { var l = cam(u); labCam.fieldOfView = l.fov; labCam.transform.position = l.pos; labCam.transform.rotation = Quaternion.LookRotation(l.at - l.pos); }
-            labCam.enabled = true; for (int i = 0; i < 24; i++) { Place(0f); yield return null; }
+            for (int i = 0; i < 26; i++) { Blind(i < 18); PlaceCam(cam(0f), 0f); yield return null; }
             for (int i = 0; i < n; i++)
             {
-                bool keep = !trDraft || i % TrFps == TrFps / 2;
-                tick?.Invoke(i / (float)TrFps); Place(n > 1 ? i / (n - 1f) : 0f);
+                bool keep = !trDraft || i % 15 == 7; Blind(!keep);
+                tick?.Invoke(i / (float)TrFps); PlaceCam(cam(n > 1 ? i / (n - 1f) : 0f), i / (float)TrFps);
                 yield return new WaitForEndOfFrame();
-                if (keep)
-                {
-                    var a = RenderTexture.active; RenderTexture.active = trRt; trTex.ReadPixels(new Rect(0, 0, TrW, TrH), 0, 0); RenderTexture.active = a;
-                    File.WriteAllBytes(Path.Combine(d, "f" + i.ToString("0000") + ".jpg"), trTex.EncodeToJPG(96));
-                }
+                if (keep) Keep(d, i);
                 yield return null;
             }
-            Debug.Log("TLC_SMOKE trailer " + name + ": " + n + " quadros em " + (Time.realtimeSinceStartup - real).ToString("0") + " s");
+            Blind(true); Debug.Log("TLC_SMOKE trailer " + name + ": " + n + " quadros em " + (Time.realtimeSinceStartup - real).ToString("0") + " s");
         }
+
+        static void Keep(string d, int i)
+        {
+            var a = RenderTexture.active; RenderTexture.active = trRt; trTex.ReadPixels(new Rect(0, 0, trW, trH), 0, 0); RenderTexture.active = a;
+            File.WriteAllBytes(Path.Combine(d, "f" + i.ToString("0000") + ".jpg"), trTex.EncodeToJPG(96));
+        }
+
+        /// <summary>One take through Harper's own eyes, weapon and hands included: exactly what the player sees.</summary>
+        static IEnumerator Eyes(string name, float secs, Action<float> tick = null)
+        {
+            string d = Path.Combine(trDir, name); Directory.CreateDirectory(d); int n = Mathf.RoundToInt(secs * TrFps); var c = trP.cam; int mask = c.cullingMask, vm = trP.viewCam != null ? trP.viewCam.cullingMask : 0;
+            labCam.enabled = false; labCam.tag = "Untagged"; c.targetTexture = trRt; c.enabled = true;
+            for (int i = -20; i < n; i++)
+            {
+                bool keep = i >= 0 && (!trDraft || i % 15 == 7); bool see = keep || i > -8 && i < 0; c.cullingMask = see ? mask : 0; if (trP.viewCam != null) trP.viewCam.cullingMask = see ? vm : 0;
+                tick?.Invoke(i / (float)TrFps); yield return new WaitForEndOfFrame(); if (keep) Keep(d, i); yield return null;
+            }
+            c.cullingMask = mask; if (trP.viewCam != null) trP.viewCam.cullingMask = vm; c.targetTexture = null; c.enabled = false; labCam.tag = "MainCamera"; labCam.enabled = true;
+        }
+
+        // ------------------------------------------------------------------ actors
+
+        /// <summary>The mouth of a recorded line, measured from its samples: the film clock is not the clock of the sound card.</summary>
+        class TrMouth
+        {
+            readonly float[] x, lo, hi; readonly int sr;
+            public TrMouth(string clip)
+            {
+                var c = Resources.Load<AudioClip>("Voice/" + clip); if (c == null) { Debug.LogError("TLC_SMOKE world: trailer sem a fala " + clip); return; }
+                c.LoadAudioData(); var raw = new float[c.samples * c.channels]; if (!c.GetData(raw, 0)) { Debug.LogError("TLC_SMOKE world: trailer não leu a fala " + clip); return; }
+                sr = c.frequency; x = new float[c.samples]; lo = new float[c.samples]; hi = new float[c.samples]; float a = 1f - Mathf.Exp(-2f * Mathf.PI * 800f / sr), b = 1f - Mathf.Exp(-2f * Mathf.PI * 2700f / sr), l = 0f, m = 0f;
+                for (int i = 0; i < x.Length; i++) { float s = raw[i * c.channels]; l += (s - l) * a; m += (s - m) * b; x[i] = s; lo[i] = l; hi[i] = s - m; }
+            }
+            public void Say(HumanAnimator h, float t)
+            {
+                if (h == null || x == null) return; int c = (int)(t * sr), w = sr / 45; if (c < 0 || c >= x.Length) { h.talking = false; return; }
+                float e = 0f, el = 0f, eh = 0f; int n = 0; for (int i = Mathf.Max(0, c - w); i < Mathf.Min(x.Length, c + w); i++) { e += x[i] * x[i]; el += lo[i] * lo[i]; eh += hi[i] * hi[i]; n++; }
+                float level = Mathf.Clamp01((Mathf.Sqrt(e / Mathf.Max(1, n)) - 0.012f) * 7f); h.talking = level > 0.03f; e += 1e-6f;
+                h.Lip(level, level < 0.05f ? -1 : eh / e > 0.4f ? 1 : el / e > 0.8f ? 0 : el / e > 0.45f ? 3 : 2);
+            }
+        }
+
+        static NpcCharacter Actor(string who, Vector2 at, float yaw, bool woman, Mood mood, float amount)
+        {
+            var n = NpcCharacter.Create(null, WorldMap.Ground(at), yaw, who, Color.gray, Color.gray, Color.gray, false, woman); n.baseMood = mood; n.baseMoodAmount = amount; n.mortal = false; return n;
+        }
+
+        /// <summary>A close-up of someone saying a recorded line: long lens, the street out of focus behind, slowly closing in.</summary>
+        static IEnumerator Close(string name, float secs, NpcCharacter n, string clip, float from, float side, float d0, float d1, float fov = 25f, float up = 0f)
+        {
+            var mouth = new TrMouth(clip); var eye = new GameObject("OlharDoTrailer").transform; var t = n.transform; float h = n.human != null && n.human.body != null ? n.human.body.def.height : 1.75f; Vector3 f = t.forward, r = t.right; Vector3 head = t.position + Vector3.up * (h * 0.925f);
+            Look L(float u) { float d = Mathf.Lerp(d0, d1, Ease(u)); Vector3 p = head + (f + r * side).normalized * d + Vector3.up * (0.02f + up); return new Look(p, head - Vector3.up * 0.045f + r * 0.03f * Mathf.Sign(side), fov, Vector3.Distance(p, head) - 0.07f, 0.16f); }
+            eye.position = head + (f - r * side * 0.12f).normalized * d0; n.LookAt(eye); yield return GameWait(1.2f);
+            yield return Take(name, secs, L, s => { n.LookAt(eye); mouth.Say(n.human, s - 0.6f + from); });   // the voice starts 0.6 s into the take
+            if (n.human != null) n.human.talking = false; Destroy(eye.gameObject);
+        }
+
+        static void Third(bool on) { if (PlayerView.Third != on) PlayerView.I.Toggle(); }
+        static void Stand(Vector2 at, float yaw) { trP.Teleport(WorldMap.Ground(at) + Vector3.up * 0.1f, yaw); trP.SetPitch(0f); }
+        static void Sky(DayNight.Weather w, float hour) { var d = DayNight.I; if (d == null) return; d.weather = w; d.SetHour(hour); }
+        static Light Lamp(Vector3 at, Vector3 to, Color c, float power, float range, float angle)
+        {
+            var l = new GameObject("LuzDoTrailer").AddComponent<Light>(); l.type = LightType.Spot; l.transform.position = at; l.transform.rotation = Quaternion.LookRotation(to - at); l.color = c; l.intensity = power; l.range = range; l.spotAngle = angle; l.innerSpotAngle = angle * 0.4f; l.shadows = LightShadows.Soft; return l;
+        }
+
+        /// <summary>Turns Harper to the nearest living man of the group and, when the aim is there, fires every so often.</summary>
+        static Action<float> Gunfight(string group, float every, float first)
+        {
+            float next = first; EnemyBase foe = null; var P = trP;
+            return t =>
+            {
+                P.health = P.maxHealth; GameInput.DebugFire = false; if (foe == null || !foe.IsAlive) foe = EnemyBase.All.Where(e => e != null && e.group == group && e.IsAlive).OrderBy(e => LC.Flat(e.transform.position, P.transform.position)).FirstOrDefault(); if (foe == null) return;
+                Vector3 d = foe.transform.position + Vector3.up * 1.15f - (P.transform.position + Vector3.up * 1.62f); float want = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, now = Mathf.MoveTowardsAngle(P.transform.eulerAngles.y, want, 4f);
+                P.Teleport(P.transform.position, now); P.SetPitch(-Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg);
+                if (t >= next && Mathf.Abs(Mathf.DeltaAngle(now, want)) < 3f) { GameInput.DebugFire = true; next = t + every; }
+            };
+        }
+
+        static void Clean(LcScene s) { LivingCounty.I?.ClearAll(); if (s != null) foreach (var e in EnemyBase.All.ToArray()) if (e != null && e.group == s.group) Destroy(e.gameObject); GameInput.DebugAim = GameInput.DebugFire = false; if (trP != null) { trP.health = trP.maxHealth; trP.Weapons?.HolsterNow(); } LawDirector.I?.Unit?.Dismiss(); }
+
+        // ------------------------------------------------------------------ the day of filming
 
         static IEnumerator TrailerLab(PlayerController P, string dir, bool draft)
         {
             if (string.IsNullOrEmpty(dir)) { Debug.LogError("TLC_SMOKE world: trailer sem pasta de saída"); yield break; }
-            trDir = Path.Combine(dir, "trailer"); trDraft = draft; TrFps = draft ? 10 : 30; Directory.CreateDirectory(trDir);
-            trRt = new RenderTexture(TrW, TrH, 24, RenderTextureFormat.ARGB32); trTex = new Texture2D(TrW, TrH, TextureFormat.RGB24, false);
+            trP = P; trDir = Path.Combine(dir, "trailer"); trDraft = draft; trW = draft ? 960 : 1920; trH = draft ? 540 : 1080; Directory.CreateDirectory(trDir);
+            trRt = new RenderTexture(trW, trH, 24, RenderTextureFormat.ARGB32); trTex = new Texture2D(trW, trH, TextureFormat.RGB24, false);
             GraphicsQuality.Apply(GraphicsQuality.High); int cap = Time.captureFramerate; Time.captureFramerate = TrFps; HumanAnimator.LabLive = true; ActivityDirector.AllowInSmoke = true; FarmDirector.AllowInSmoke = true;
-            bool third = PlayerView.Third; P.cam.enabled = false; labCam.tag = "MainCamera"; labCam.enabled = true; labCam.targetTexture = trRt; labCam.farClipPlane = P.cam.farClipPlane; labCam.nearClipPlane = 0.08f;
-            var data = labCam.GetUniversalAdditionalCameraData(); data.renderPostProcessing = true; data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; data.antialiasingQuality = AntialiasingQuality.High;
+            bool third = PlayerView.Third; P.cam.enabled = false; labCam.tag = "MainCamera"; labCam.enabled = true; labCam.targetTexture = trRt; labCam.farClipPlane = P.cam.farClipPlane; labCam.nearClipPlane = 0.08f; trMask = labCam.cullingMask;
+            var data = labCam.GetUniversalAdditionalCameraData(); data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; data.antialiasingQuality = AntialiasingQuality.High;
+            trVol = new GameObject("LenteDoTrailer").AddComponent<Volume>(); trVol.isGlobal = true; trVol.priority = 50f; var prof = ScriptableObject.CreateInstance<VolumeProfile>(); trVol.profile = prof;
+            trDof = prof.Add<DepthOfField>(true); trDof.mode.Override(DepthOfFieldMode.Bokeh); trDof.focalLength.Override(85f); trDof.aperture.Override(2.2f); trDof.active = false;
             var truck = Vehicle.PlayerTruck; if (truck != null) truck.gameObject.SetActive(false);
-            void Third(bool on) { if (PlayerView.Third != on) PlayerView.I.Toggle(); }
-            void Stand(Vector2 at, float yaw) { P.Teleport(WorldMap.Ground(at) + Vector3.up * 0.1f, yaw); P.SetPitch(0f); }
-            P.Weapons?.HolsterNow(); GameInput.DebugMove = Vector2.zero;
+            P.Weapons?.HolsterNow(); GameInput.DebugMove = Vector2.zero; Blind(true); bool all = AskedPart("trailer");
+            if (all || AskedPart("trailer_rostos")) yield return TrailerFaces();
+            if (all || AskedPart("trailer_noite")) yield return TrailerNight();
+            if (all || AskedPart("trailer_ashford")) yield return TrailerAshford();
+            if (all || AskedPart("trailer_campo")) yield return TrailerCountry();
+            Blind(false); Time.captureFramerate = cap; labCam.targetTexture = null; Destroy(trVol.gameObject); GameInput.DebugMove = null; ActivityDirector.AllowInSmoke = FarmDirector.AllowInSmoke = HumanAnimator.LabLive = false; Sky(DayNight.Weather.Clear, 9f); Third(third); if (truck != null) truck.gameObject.SetActive(true); P.cam.enabled = true;
+        }
 
-            // 1. dawn over Route 9 and the town
-            Third(false); DayNight.I?.SetHour(7.1f); Stand(new Vector2(-60f, 14f), 90f); yield return GameWait(3f);
-            yield return Take("01_abertura", 7f, u => { float e = Ease(u); return new Look(Vector3.Lerp(At(-175f, -34f, 24f), At(-92f, -12f, 13f), e), Vector3.Lerp(At(-40f, 6f, 6f), At(10f, 2f, 5f), e), 50f); });
-
-            // 2. the main street in the morning
-            DayNight.I?.SetHour(9.3f); Stand(new Vector2(-20f, 24f), 90f); yield return GameWait(6f);
-            yield return Take("02_rua", 5f, u => new Look(Vector3.Lerp(At(-50f, -1.5f, 1.5f), At(-31f, -1.2f, 1.6f), u), Vector3.Lerp(At(5f, 1f, 2.6f), At(20f, 0f, 2.4f), u), 46f));
-
-            // 3. Harper walks into town
-            Third(true); Stand(new Vector2(-34f, 1.5f), 90f); DayNight.I?.SetHour(16.8f); GameInput.DebugMove = new Vector2(0f, 0.42f); yield return GameWait(1.2f);
-            yield return Take("03_harper", 5f, u => { Vector3 h = P.transform.position; return new Look(h + new Vector3(3.1f - u * 0.5f, 1.35f, -1.5f + u * 0.7f), h + Vector3.up * 1.42f, 40f); });
+        /// <summary>The people: they look at Harper and say it to his face.</summary>
+        static IEnumerator TrailerFaces()
+        {
+            // the sheriff, outside her station in the morning
+            Third(false); Sky(DayNight.Weather.Overcast, 8.2f); Stand(new Vector2(-30f, -12f), 0f); yield return GameWait(2f);
+            var a = Actor(StoryContent.Sheriff, new Vector2(-37f, 7.6f), 96f, true, Mood.Angry, 0.25f);
+            yield return Close("ruth_sumico", 5.6f, a, "ruth/200de52d", 0f, 0.42f, 1.75f, 1.45f);
+            Sky(DayNight.Weather.Clear, 18.9f); a.baseMood = Mood.Sad; a.baseMoodAmount = 0.35f; yield return Close("ruth_volte", 5.6f, a, "ruth/de3450f8", 0f, -0.38f, 1.7f, 1.35f); Destroy(a.gameObject);
+            // the gravedigger among his graves, at nightfall
+            Sky(DayNight.Weather.Fog, 18.7f); Stand(new Vector2(-2f, 70f), 0f); yield return GameWait(2f); a = Actor("Eli Marsh", new Vector2(-8.5f, 83f), 118f, false, Mood.Afraid, 0.35f);
+            yield return Close("eli_some", 6.4f, a, "eli/7c399e67", 2.75f, 0.35f, 1.7f, 1.2f); Destroy(a.gameObject);
+            // the man behind his counter
+            Sky(DayNight.Weather.Clear, 21f); Third(false); var hank = NpcCharacter.All.FirstOrDefault(n => n != null && n.npcName == StoryContent.Bartender);
+            if (hank == null) Debug.LogError("TLC_SMOKE world: trailer sem o Hank");
+            else
+            {
+                Vector3 hp = hank.transform.position + hank.transform.forward * 3.2f; trP.Teleport(hp + hank.transform.right * 2f + Vector3.up * 0.05f, hank.transform.eulerAngles.y + 180f); yield return GameWait(2f);
+                yield return Close("hank_estrada", 6.2f, hank, "hank/c5505090", 0f, 0.3f, 1.7f, 1.45f); hank.baseMood = Mood.Smile; hank.baseMoodAmount = 0.35f; yield return Close("hank_conta", 5f, hank, "hank/f08b7d02", 0f, -0.25f, 1.6f, 1.35f);
+            }
+            // Ashford: the owner of the town, the witness, the prosecutor
+            Sky(DayNight.Weather.Clear, 18.2f); Stand(new Vector2(925f, 12f), 0f); yield return GameWait(4f); a = Actor("Malcolm Voss", new Vector2(931f, 29.6f), 268f, false, Mood.Smile, 0.4f);
+            yield return Close("voss_cidade", 5.4f, a, "voss/555ce34a", 0f, 0.4f, 1.75f, 1.4f, 25f, -0.06f); a.baseMood = Mood.Angry; a.baseMoodAmount = 0.35f; yield return Close("voss_melhor", 5.2f, a, "voss/953195a5", 0f, -0.3f, 1.5f, 1.25f, 24f, -0.05f); Destroy(a.gameObject);
+            Sky(DayNight.Weather.Clear, 20.6f); Stand(new Vector2(890f, 26f), 180f); yield return GameWait(3f); a = Actor("Rosa Delgado", new Vector2(878f, 13.4f), 80f, true, Mood.Afraid, 0.8f);
+            yield return Close("rosa_morro", 5f, a, "rosa/1492ddf1", 0f, -0.35f, 1.6f, 1.3f); Destroy(a.gameObject);
+            Sky(DayNight.Weather.Clear, 17.4f); Stand(new Vector2(860f, 12f), 0f); yield return GameWait(3f); a = Actor("Grace Okafor", new Vector2(866f, 29.6f), 88f, true, Mood.Doubt, 0.3f);
+            yield return Close("okafor_deve", 5.8f, a, "okafor/4998851a", 0f, 0.38f, 1.7f, 1.4f); Destroy(a.gameObject);
+            // Harper: coming down the main street, seen through a long lens
+            Third(true); Sky(DayNight.Weather.Clear, 17.7f); Stand(new Vector2(-46f, 1.2f), 90f); GameInput.DebugMove = new Vector2(0f, 0.42f); yield return GameWait(1.5f);
+            yield return Take("harper_rosto", 4f, u => { Vector3 h = trP.transform.position; Vector3 p = h + new Vector3(3.4f, 1.42f, -0.9f); Vector3 at = h + Vector3.up * 1.56f; return new Look(p, at, 24f, Vector3.Distance(p, at), 0.4f); });
+            Stand(new Vector2(-46f, 1.2f), 90f); yield return GameWait(1f);
+            yield return Take("harper_costas", 5f, u => { Vector3 h = trP.transform.position; Vector3 p = h + new Vector3(-2.6f - u * 0.7f, 1.15f + u * 0.25f, 0.75f); return new Look(p, h + new Vector3(6f, 1.7f, -0.35f), 42f, 0f, 0.4f); });
             GameInput.DebugMove = Vector2.zero;
+        }
 
-            // 4. a word with the sheriff
-            var ruth = NpcCharacter.All.FirstOrDefault(n => n != null && n.npcName == StoryContent.Sheriff);
-            if (ruth == null) Debug.LogError("TLC_SMOKE world: trailer sem a xerife");
+        /// <summary>Night: fog on Route 9, the torch, the church, the roadblock, the fire.</summary>
+        static IEnumerator TrailerNight()
+        {
+            Third(false); Sky(DayNight.Weather.Fog, 21.5f); Stand(new Vector2(-150f, 8f), 90f); yield return GameWait(2f);
+            yield return Take("noite_estrada", 5f, u => { float x = Mathf.Lerp(-140f, -122f, u); float z(float q) { WorldMap.DistanceToRoad(new Vector2(q, -6f), WorldMap.Roads[0], out Vector2 m); return m.y; } return new Look(At(x, z(x), 0.75f), At(x + 34f, z(x + 34f), 1.6f), 40f, 0f, 0.3f); });
+            Sky(DayNight.Weather.Fog, 19.3f); Stand(new Vector2(-6f, 52f), 0f); yield return GameWait(2f);
+            yield return Take("noite_igreja", 5f, u => new Look(Vector3.Lerp(At(-17f, 66f, 1.1f), At(-14f, 68.5f, 1.5f), Ease(u)), At(2f, 92f, 6.5f), 46f));
+            Sky(DayNight.Weather.Clear, 21.8f); Stand(new Vector2(-20f, 24f), 90f); yield return GameWait(3f);
+            yield return Take("noite_cidade", 5f, u => new Look(Vector3.Lerp(At(-46f, 1.5f, 1.6f), At(-54f, 1.5f, 7f), Ease(u)), At(12f, -1f, 3f), 46f));
+
+            // the torch in the woods: from behind, then coming at us
+            Third(true); Sky(DayNight.Weather.Fog, 22.3f); Stand(new Vector2(-75f, 235f), -20f); yield return GameWait(1f); if (!trP.FlashlightOn) trP.ToggleFlashlight(); GameInput.DebugMove = new Vector2(0f, 0.38f); trP.SetPitch(5f); yield return GameWait(0.8f);
+            yield return Take("lanterna_costas", 5f, u => { var t = trP.transform; return new Look(t.position - t.forward * (2.7f - u * 0.4f) + t.right * Mathf.Lerp(1.1f, 0.6f, u) + Vector3.up * 1.6f, t.position + t.forward * 5f + Vector3.up * 1.15f, 46f, 0f, 0.5f); }, t => trP.SetPitch(5f + Mathf.Sin(t * 1.3f) * 3f));
+            yield return Take("lanterna_frente", 3.5f, u => { var t = trP.transform; Vector3 p = t.position + t.forward * 5.2f + t.right * 1.3f; p.y = WorldMap.GroundHeight(p.x, p.z) + 0.85f; return new Look(p, t.position + Vector3.up * 1.25f, 34f, 0f, 0.4f); }, t => { trP.SetPitch(2f); });
+            GameInput.DebugMove = Vector2.zero;
+            // the same torch through his eyes, inside the church
+            Third(false); Vector3 aisle = WorldMap.Ground(WorldMap.Church + new Vector2(0f, -5.5f)); trP.Teleport(aisle + Vector3.up * 0.4f, 0f); yield return GameWait(1f); GameInput.DebugMove = new Vector2(0f, 0.3f);
+            yield return Eyes("olhos_igreja", 3.5f, t => { trP.Teleport(trP.transform.position, Mathf.Sin(t * 0.9f) * 14f); trP.SetPitch(2f + Mathf.Sin(t * 0.7f) * 5f); }); GameInput.DebugMove = Vector2.zero; if (trP.FlashlightOn) trP.ToggleFlashlight();
+
+            // men across the road, headlights in the fog
+            var lc = LivingCounty.I; LcScene s = null; Sky(DayNight.Weather.Fog, 21f);
+            for (int k = 0; k < 20 && lc != null && s == null; k++) { lc.ClearAll(); Stand(new Vector2(330f + k * 8f, 21f), 90f); yield return GameWait(0.3f); if (lc.Stage(LcKind.EmbBloqueio, true)) s = lc.Scenes[lc.Scenes.Count - 1]; }
+            if (s == null) Debug.LogError("TLC_SMOKE world: trailer sem bloqueio");
             else
             {
-                DayNight.I?.SetHour(10.5f); Vector3 r = ruth.transform.position, f = ruth.transform.forward; Vector3 h = r + f * 1.45f; P.Teleport(h + Vector3.up * 0.05f, Quaternion.LookRotation(-f).eulerAngles.y); ruth.LookAt(P.transform);
-                yield return GameWait(1.5f); Vector3 side = Vector3.Cross(Vector3.up, f).normalized;
-                yield return Take("04_xerife", 5.5f, u => new Look(h + f * 0.75f + side * Mathf.Lerp(0.95f, 0.6f, Ease(u)) + Vector3.up * 1.62f, r + Vector3.up * 1.5f - side * 0.1f, 42f), t => { ruth.LookAt(P.transform); if (ruth.human != null) ruth.human.talking = t > 0.5f && t < 4.6f; });
-                if (ruth.human != null) ruth.human.talking = false;
+                s.seen = true; Vector3 c = s.pos, to = trP.transform.position - c; to.y = 0f; to = new Vector3(s.dir.x, 0f, s.dir.y) * Mathf.Sign(Vector3.Dot(to, new Vector3(s.dir.x, 0f, s.dir.y))); Vector3 r = Vector3.Cross(Vector3.up, to); var lamps = new List<Light>();
+                foreach (float sx in new[] { -1.1f, 0.6f }) lamps.Add(Lamp(c - to * 6f + r * sx + Vector3.up * 0.95f, c + to * 14f + r * sx, new Color(1f, 0.93f, 0.78f), 60f, 45f, 58f));
+                Vector3 G(Vector3 q, float up) => WorldMap.Ground(LC.V2(q)) + Vector3.up * up; yield return GameWait(0.6f);
+                yield return Take("bloqueio", 4f, u => new Look(G(c + to * Mathf.Lerp(15f, 12f, u) + r * 1.2f, 0.7f), c + Vector3.up * 1.3f, 34f, 0f, 0.3f));
+                // and the shooting starts
+                Third(true); Vector3 me = c + to * 17f + r * 2.5f; Stand(LC.V2(me), LC.Yaw(LC.V2(c - me).normalized)); trP.Weapons?.Give(WeaponCatalog.Rifle, false); trP.Weapons?.Equip(WeaponCatalog.Rifle); yield return GameWait(1.4f); GameInput.DebugAim = true; GameEvents.MakeNoise(trP.transform.position, 90f); yield return GameWait(0.8f);
+                yield return Take("bloqueio_tiros", 4f, u => { var t = trP.transform; return new Look(t.position - t.forward * 2.2f + t.right * 1.05f + Vector3.up * 1.6f, t.position + t.forward * 10f + Vector3.up * 1.1f, 46f, 0f, 0.8f); }, Gunfight(s.group, 0.95f, 0.3f));
+                foreach (var l in lamps) if (l != null) Destroy(l.gameObject);
             }
+            Clean(s); yield return GameWait(0.5f);
 
-            // 5. the torch in the woods
-            DayNight.I?.SetHour(22.3f); Stand(new Vector2(-75f, 235f), -20f); yield return GameWait(1f); if (!P.FlashlightOn) P.ToggleFlashlight(); GameInput.DebugMove = new Vector2(0f, 0.38f); P.SetPitch(6f); yield return GameWait(0.8f);
-            yield return Take("05_lanterna", 5f, u => { var t = P.transform; return new Look(t.position - t.forward * (2.7f - u * 0.3f) + t.right * Mathf.Lerp(1.2f, 0.7f, u) + Vector3.up * 1.75f, t.position + t.forward * 5f + Vector3.up * 1.05f, 48f); }, t => P.SetPitch(6f + Mathf.Sin(t * 1.3f) * 3f));
-            GameInput.DebugMove = Vector2.zero; if (P.FlashlightOn) P.ToggleFlashlight(); P.SetPitch(0f);
+            // the barn burns, Harper walks toward it
+            Third(true); Sky(DayNight.Weather.Clear, 22.5f); Vector2 barn = WorldMap.Barn; Vector3 door = WorldMap.Ground(barn); var fires = new List<GameObject>(); Vector2 fromB = barn + new Vector2(6f, 26f); Vector2 fd = (barn - fromB).normalized;
+            for (int i = 0; i < 9; i++) { Vector2 q = barn - fd * 7.5f + LC.Perp(fd) * ((i - 4) * 1.5f); fires.Add(FX.Fire(null, WorldMap.Ground(q) + Vector3.up * (i % 3 == 1 ? 3.2f : 0.3f), 2.6f + i % 3 * 0.8f, false)); }
+            var glow = new GameObject("ClaraoDoTrailer").AddComponent<Light>(); glow.type = LightType.Point; glow.color = new Color(1f, 0.5f, 0.18f); glow.range = 45f; glow.intensity = 60f; glow.shadows = LightShadows.Soft; glow.transform.position = WorldMap.Ground(barn - fd * 10f) + Vector3.up * 3.5f;
+            Stand(barn - fd * 19f, LC.Yaw(fd)); GameInput.DebugMove = new Vector2(0f, 0.4f); yield return GameWait(2f);
+            yield return Take("incendio", 4.5f, u => { var t = trP.transform; Vector3 p = t.position - t.forward * (4.2f + u * 0.8f) + t.right * 0.9f; p.y = WorldMap.GroundHeight(p.x, p.z) + 0.75f; return new Look(p, t.position + t.forward * 6f + Vector3.up * 2.6f, 44f, 0f, 0.5f); }, t => glow.intensity = 60f * (0.8f + 0.4f * Mathf.PerlinNoise(t * 7f, 0.3f)));
+            GameInput.DebugMove = Vector2.zero; foreach (var f in fires) if (f != null) Destroy(f); Destroy(glow.gameObject);
+        }
 
-            // 6. Ashford goes about its business
-            Third(false); DayNight.I?.SetHour(11f); Stand(new Vector2(880f, 40f), 90f); yield return GameWait(12f);
-            yield return Take("06_ashford", 6f, u => { float e = Ease(u); return new Look(Vector3.Lerp(At(852f, 13.5f, 1.8f), At(858f, 14f, 9.5f), e), Vector3.Lerp(At(900f, 21f, 2.6f), At(930f, 21f, 1f), e), 50f); });
-
-            // 7. a robbery at the diner, and 8. Harper stops it
-            var lc = LivingCounty.I; LcScene s = null; DayNight.I?.SetHour(15.5f);
-            for (int k = 0; k < 20 && lc != null; k++)
+        /// <summary>Ashford: the street, the robbery, the shooting from three sides, the getaway.</summary>
+        static IEnumerator TrailerAshford()
+        {
+            Third(false); Sky(DayNight.Weather.Clear, 17.2f); Stand(new Vector2(880f, 40f), 90f); yield return GameWait(10f);
+            yield return Take("ashford", 5f, u => { float e = Ease(u); return new Look(Vector3.Lerp(At(850f, 13.5f, 1.4f), At(858f, 14f, 9.5f), e), Vector3.Lerp(At(900f, 21f, 2.8f), At(935f, 21f, 1f), e), 46f); });
+            var lc = LivingCounty.I; LcScene s = null; Sky(DayNight.Weather.Clear, 16.8f);
+            IEnumerator Rob() { s = null; for (int k = 0; k < 20 && lc != null; k++) { lc.ClearAll(); Stand(new Vector2(984f, 29f), 85f); yield return GameWait(0.3f); if (lc.Stage(LcKind.AssaltoLoja, true)) { s = lc.Scenes[lc.Scenes.Count - 1]; if (s.placeId == "rota9") break; } s = null; } }
+            yield return Rob(); if (s == null) { Debug.LogError("TLC_SMOKE world: trailer sem assalto"); yield break; }
+            Vector3 c = s.pos; Vector3 Round(float yaw, float dist, float up) { Vector3 q = c + Dir(yaw) * dist; return WorldMap.Ground(new Vector2(q.x, q.z)) + Vector3.up * up; }
+            s.seen = true; yield return GameWait(3f); var gun = s.crooks.FirstOrDefault(q => q != null);
+            yield return Take("assalto", 4f, u => new Look(Round(Mathf.Lerp(234f, 216f, u), 8.5f, 1.35f), c + Vector3.up * 1.2f, 38f, 0f, 0.6f));
+            if (gun != null) { var gt = gun.transform; yield return Take("assalto_arma", 2.5f, u => { Vector3 p = gt.position + gt.forward * 2.3f + gt.right * 0.55f + Vector3.up * 1.35f, at = gt.position + Vector3.up * 1.42f; return new Look(p, at, 30f, Vector3.Distance(p, at), 0.7f); }); }
+            // the shooting: behind him, facing him, and through the sights
+            Vector2 to = LC.V2(c), from = LC.V2(Round(222f, 15f, 0f)); float yaw0 = Mathf.Atan2(to.x - from.x, to.y - from.y) * Mathf.Rad2Deg; Third(true); Stand(from, yaw0); trP.Weapons?.Give(WeaponCatalog.Rifle, false); trP.Weapons?.Equip(WeaponCatalog.Rifle); yield return GameWait(1.4f);
+            GameInput.DebugAim = true; GameEvents.MakeNoise(trP.transform.position, 70f); yield return GameWait(0.8f); var shoot = Gunfight(s.group, 1.15f, 0.4f);
+            yield return Take("tiros_costas", 4f, u => { var t = trP.transform; return new Look(t.position - t.forward * 2.3f + t.right * Mathf.Lerp(1.25f, 0.95f, u) + Vector3.up * 1.68f, t.position + t.forward * 9f + Vector3.up * 1.15f, 46f, 0f, 0.8f); }, shoot);
+            Clean(s); yield return Rob(); if (s != null)
             {
-                lc.ClearAll(); Stand(new Vector2(984f, 29f), 85f); yield return GameWait(0.3f);
-                if (lc.Stage(LcKind.AssaltoLoja, true)) { s = lc.Scenes[lc.Scenes.Count - 1]; if (s.placeId == "rota9") break; } s = null;
+                s.seen = true; yield return GameWait(1f); Stand(from, yaw0); trP.Weapons?.Equip(WeaponCatalog.Rifle); yield return GameWait(1.4f); GameInput.DebugAim = true; GameEvents.MakeNoise(trP.transform.position, 70f); yield return GameWait(0.8f);
+                yield return Take("tiros_frente", 3.5f, u => { var t = trP.transform; Vector3 p = t.position + t.forward * 2.5f - t.right * 0.95f + Vector3.up * 1.38f, at = t.position + Vector3.up * 1.45f; return new Look(p, at, 34f, Vector3.Distance(p, at), 0.8f); }, Gunfight(s.group, 0.9f, 0.3f));
+                Clean(s); yield return Rob();
             }
-            if (s == null) Debug.LogError("TLC_SMOKE world: trailer sem assalto");
+            if (s != null)
+            {
+                s.seen = true; yield return GameWait(1f); Third(false); Stand(from, yaw0); trP.Weapons?.Equip(WeaponCatalog.Rifle); yield return GameWait(1.4f); GameInput.DebugAim = true; GameEvents.MakeNoise(trP.transform.position, 70f); yield return GameWait(0.6f);
+                yield return Eyes("olhos_tiros", 3.5f, Gunfight(s.group, 1.1f, 0.4f)); Clean(s);
+            }
+            // two cars on the open road, one running from the other
+            s = null; Sky(DayNight.Weather.Clear, 18.1f);
+            for (int k = 0; k < 40 && lc != null && s == null; k++) { lc.ClearAll(); Stand(new Vector2(330f + (k % 20) * 12f, 21f + (k % 2) * 6f), k % 4 < 2 ? 0f : 180f); yield return GameWait(0.15f); if (lc.Stage(LcKind.Perseguicao, true)) s = lc.Scenes[lc.Scenes.Count - 1]; }
+            if (s == null || s.cars.Count < 2) Debug.LogError("TLC_SMOKE world: trailer sem perseguição");
             else
             {
-                s.seen = true; yield return GameWait(3f); Vector3 c = s.pos; Vector3 Round(float yaw, float dist, float up) { Vector3 q = c + Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * dist; return WorldMap.Ground(new Vector2(q.x, q.z)) + Vector3.up * up; }
-                yield return Take("07_assalto", 5f, u => new Look(Round(Mathf.Lerp(232f, 212f, u), 9.5f, 1.7f), c + Vector3.up * 1.15f, 44f));
-                Vector2 to = LC.V2(c), from = LC.V2(Round(222f, 15f, 0f)); float yaw = Mathf.Atan2(to.x - from.x, to.y - from.y) * Mathf.Rad2Deg; Third(true); Stand(from, yaw); P.Weapons?.Give(WeaponCatalog.Rifle, false); P.Weapons?.Equip(WeaponCatalog.Rifle); yield return GameWait(1.4f);
-                GameInput.DebugAim = true; GameEvents.MakeNoise(P.transform.position, 70f); yield return GameWait(0.8f); float next = 0.5f; EnemyBase foe = null;
-                yield return Take("08_confronto", 5.5f, u => { var t = P.transform; return new Look(t.position - t.forward * 2.5f + t.right * Mathf.Lerp(1.25f, 0.95f, u) + Vector3.up * 1.72f, t.position + t.forward * 9f + Vector3.up * 1.15f, 50f); }, t =>
-                {
-                    GameInput.DebugFire = false; if (foe == null || !foe.IsAlive) foe = EnemyBase.All.Where(e => e != null && e.group == s.group && e.IsAlive).OrderBy(e => LC.Flat(e.transform.position, P.transform.position)).FirstOrDefault(); if (foe == null) return;
-                    Vector3 d = foe.transform.position + Vector3.up * 1.15f - (P.transform.position + Vector3.up * 1.62f); float want = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, now = Mathf.MoveTowardsAngle(P.transform.eulerAngles.y, want, 3f);
-                    P.Teleport(P.transform.position, now); P.SetPitch(-Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg);
-                    if (t >= next && Mathf.Abs(Mathf.DeltaAngle(now, want)) < 2f) { GameInput.DebugFire = true; next = t + 1.25f; }
-                });
-                GameInput.DebugAim = GameInput.DebugFire = false; P.Weapons?.HolsterNow(); lc.ClearAll(); foreach (var e in EnemyBase.All.ToArray()) if (e != null && e.group == s.group) Destroy(e.gameObject); yield return GameWait(0.5f);
+                s.seen = true; Transform a = s.cars[0].transform, b = s.cars[1].transform; yield return GameWait(3.2f);
+                yield return Take("perseguicao", 3.5f, u => { Vector3 p = a.position + a.forward * Mathf.Lerp(7.5f, 6f, u) + a.right * 2.1f; p.y = Mathf.Max(WorldMap.GroundHeight(p.x, p.z), a.position.y - 0.3f) + 0.7f; return new Look(p, Vector3.Lerp(a.position, b.position, 0.35f) + Vector3.up * 0.9f, 44f, 0f, 1.1f); }, t => trP.Teleport(WorldMap.Ground(LC.V2(a.position + a.right * 40f)) + Vector3.up * 0.1f, 0f));
             }
+            Clean(s);
+        }
 
-            // 9. on horseback
+        /// <summary>The county by day: the valley, the horse, the lake, the herd.</summary>
+        static IEnumerator TrailerCountry()
+        {
+            Third(false); Sky(DayNight.Weather.Clear, 7f); Stand(new Vector2(-60f, 14f), 90f); yield return GameWait(3f);
+            yield return Take("vale_amanhecer", 6f, u => { float e = Ease(u); return new Look(Vector3.Lerp(At(-175f, -34f, 26f), At(-100f, -14f, 13f), e), Vector3.Lerp(At(-40f, 6f, 6f), At(10f, 2f, 5f), e), 46f, 0f, 0.12f); });
             var H = HorseDirector.I;
             if (H == null || H.Rig == null || !TestStretch(out Vector2 open, out Vector2 way)) Debug.LogError("TLC_SMOKE world: trailer sem cavalo");
             else
             {
-                Third(true); DayNight.I?.SetHour(17.6f); var ht = H.Rig.transform; Vector3 by = ht.position - ht.right * 4f; P.Teleport(WorldMap.Ground(LC.V2(by)) + Vector3.up * 0.1f, 0f); yield return GameWait(1f); H.Mount(); yield return GameWait(2f);
-                float yaw = Mathf.Atan2(way.x, way.y) * Mathf.Rad2Deg; H.Face(yaw); P.Teleport(WorldMap.Ground(open) + Vector3.up * 0.1f, yaw); yield return GameWait(0.6f); H.WalkPace = false; GameInput.DebugMove = new Vector2(0f, 1f); yield return GameWait(1.2f);
-                yield return Take("09_cavalo", 6.5f, u => { Vector3 b = ht.position, q = b + ht.right * 5.6f + ht.forward * Mathf.Lerp(3.6f, -1.2f, u); q.y = Mathf.Max(WorldMap.GroundHeight(q.x, q.z) + 0.9f, b.y + 0.9f); return new Look(q, b + ht.forward * 0.6f + Vector3.up * 1.35f, 48f); }, t => GameInput.DebugSprint = t > 2.5f);
-                GameInput.DebugSprint = false; GameInput.DebugMove = new Vector2(0f, -1f); yield return GameWait(3f); GameInput.DebugMove = Vector2.zero; H.Dismount(); yield return GameWait(2f);
+                Third(true); Sky(DayNight.Weather.Clear, 17.9f); var ht = H.Rig.transform; Vector3 by = ht.position - ht.right * 4f; trP.Teleport(WorldMap.Ground(LC.V2(by)) + Vector3.up * 0.1f, 0f); yield return GameWait(1f); H.Mount(); yield return GameWait(2f);
+                float yaw = Mathf.Atan2(way.x, way.y) * Mathf.Rad2Deg; void Ride() { H.Face(yaw); trP.Teleport(WorldMap.Ground(open) + Vector3.up * 0.1f, yaw); H.WalkPace = false; GameInput.DebugMove = new Vector2(0f, 1f); GameInput.DebugSprint = true; }
+                Ride(); yield return GameWait(3f);
+                yield return Take("cavalo_lado", 4f, u => { Vector3 b = ht.position, q = b + ht.right * 5.2f + ht.forward * Mathf.Lerp(3.4f, -0.6f, u); q.y = Mathf.Max(WorldMap.GroundHeight(q.x, q.z) + 0.6f, b.y + 0.6f); return new Look(q, b + ht.forward * 0.5f + Vector3.up * 1.4f, 44f, 0f, 0.7f); });
+                Ride(); yield return GameWait(2.2f);
+                yield return Take("cavalo_frente", 3f, u => { Vector3 b = ht.position, q = b + ht.forward * Mathf.Lerp(6.5f, 5f, u) + ht.right * 1.5f; q.y = Mathf.Max(WorldMap.GroundHeight(q.x, q.z) + 0.55f, b.y + 0.55f); return new Look(q, b + Vector3.up * 1.55f, 34f, 0f, 0.8f); });
+                GameInput.DebugSprint = false; GameInput.DebugMove = new Vector2(0f, -1f); yield return GameWait(3f); GameInput.DebugMove = Vector2.zero;
+                H.Motion.Rear(); yield return GameWait(0.35f); yield return Take("cavalo_empina", 2.2f, u => { Vector3 b = ht.position, q = b + (ht.right * 5.2f + ht.forward * 2.6f); q.y = WorldMap.GroundHeight(q.x, q.z) + 0.55f; return new Look(q, b + Vector3.up * 1.75f, 44f, 0f, 0.3f); });
+                yield return GameWait(1.5f); H.Dismount(); yield return GameWait(2f);
             }
-
-            // 10. an evening on the pier
             var D = FishingDirector.I;
             if (D == null || D.Spots.Count == 0) Debug.LogError("TLC_SMOKE world: trailer sem pesca");
             else
             {
-                Third(true); DayNight.I?.SetHour(18f); if (Needs.Count(FishingDirector.RodId) == 0) Needs.Add(FishingDirector.RodId); Needs.Add(FishingDirector.BaitIds[0], 6); var sp = D.Spots[0]; P.Teleport(sp.stand + Vector3.up * 0.1f, sp.yaw); yield return GameWait(1.5f);
+                Third(true); Sky(DayNight.Weather.Clear, 18f); if (Needs.Count(FishingDirector.RodId) == 0) Needs.Add(FishingDirector.RodId); Needs.Add(FishingDirector.BaitIds[0], 6); var sp = D.Spots[0]; trP.Teleport(sp.stand + Vector3.up * 0.1f, sp.yaw); yield return GameWait(1.5f);
                 FishingDirector.AutoPlay = true; if (!D.Begin(sp, 0)) Debug.LogError("TLC_SMOKE world: trailer não pescou");
                 float lim = Time.time + 120f; while (FishingDirector.Active && D.State != FishingDirector.St.Fight && Time.time < lim) yield return null; DayNight.I?.SetHour(18f);
-                yield return Take("10_pesca", 5f, u => { var t = P.transform; return new Look(t.position - t.forward * 2.6f + t.right * Mathf.Lerp(2.6f, 1.7f, Ease(u)) + Vector3.up * 1.7f, t.position + t.forward * 4f + Vector3.up * 1.2f, 50f); });
+                yield return Take("pesca", 4f, u => { var t = trP.transform; return new Look(t.position - t.forward * 2.8f + t.right * Mathf.Lerp(2.6f, 1.8f, Ease(u)) + Vector3.up * 1.35f, t.position + t.forward * 4f + Vector3.up * 1.35f, 44f); });
                 D.Release(); FishingDirector.AutoPlay = false; yield return GameWait(0.5f);
             }
-
-            // 11. the herd
             var yd = FarmDirector.I?.Yards.Find(q => q.id == "vacas_miller"); Third(false);
             if (yd == null) Debug.LogError("TLC_SMOKE world: trailer sem fazenda");
             else
             {
-                DayNight.I?.SetHour(8.2f); Stand(yd.c + new Vector2(78f, 3f), 270f); for (int i = 0; i < 40 && yd.alive.Count < yd.n; i++) yield return GameWait(0.5f); Stand(yd.c + new Vector2(30f, 3f), 270f); yield return GameWait(4f);
-                Vector3 c = yd.alive.Count > 0 ? yd.alive[0].transform.position : WorldMap.Ground(yd.c);
-                yield return Take("11_fazenda", 4f, u => new Look(WorldMap.Ground(new Vector2(c.x + 8.5f, c.z + Mathf.Lerp(-4f, 0f, u))) + Vector3.up * 1.4f, c + Vector3.up * 0.9f, 50f));
+                Sky(DayNight.Weather.Clear, 7.8f); Stand(yd.c + new Vector2(78f, 3f), 270f); for (int i = 0; i < 40 && yd.alive.Count < yd.n; i++) yield return GameWait(0.5f); Stand(yd.c + new Vector2(30f, 3f), 270f); yield return GameWait(4f); Vector3 c = yd.alive.Count > 0 ? yd.alive[0].transform.position : WorldMap.Ground(yd.c);
+                yield return Take("fazenda", 3f, u => new Look(WorldMap.Ground(new Vector2(c.x + 7.5f, c.z + Mathf.Lerp(-3.5f, 0f, u))) + Vector3.up * 1.1f, c + Vector3.up * 0.95f, 42f));
             }
-
-            // 12. night falls on the main street
-            DayNight.I?.SetHour(21.8f); Stand(new Vector2(-20f, 24f), 90f); yield return GameWait(4f);
-            yield return Take("12_noite", 5.5f, u => new Look(Vector3.Lerp(At(-46f, 1.5f, 2.2f), At(-54f, 1.5f, 6.5f), Ease(u)), At(12f, -1f, 3f), 48f));
-
-            Time.captureFramerate = cap; labCam.targetTexture = null; GameInput.DebugMove = null; ActivityDirector.AllowInSmoke = FarmDirector.AllowInSmoke = HumanAnimator.LabLive = false; Third(third); if (truck != null) truck.gameObject.SetActive(true); P.cam.enabled = true;
+            Third(false); Sky(DayNight.Weather.Clear, 18.35f); Stand(new Vector2(WorldMap.Lake.x - 2f, WorldMap.Lake.y - 56f), 0f); yield return GameWait(2f);
+            yield return Take("lago", 4f, u => new Look(At(WorldMap.Lake.x - 8f + u * 5f, WorldMap.Lake.y - 53f, 2f), new Vector3(WorldMap.Lake.x, WorldMap.LakeWaterLevel + 3f, WorldMap.Lake.y), 46f, 0f, 0.12f));
         }
     }
 }

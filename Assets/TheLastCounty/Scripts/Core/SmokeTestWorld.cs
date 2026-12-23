@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -158,7 +159,7 @@ namespace TheLastCounty
             if (Part("transito")) yield return TrafficLab(P, F, shots);
             if (Part("assaltos")) yield return HoldupLab(P, F, shots);
             if (Part("desempenho")) yield return PerfLab(P, F, shots);
-            if (AskedPart("trailer") || AskedPart("trailer_prova")) yield return TrailerLab(P, dir, AskedPart("trailer_prova"));
+            if (new[] { "trailer", "trailer_rostos", "trailer_noite", "trailer_ashford", "trailer_campo" }.Any(AskedPart)) yield return TrailerLab(P, dir, AskedPart("prova"));
             labCam.tag = "MainCamera"; labCam.enabled = true; P.cam.enabled = false;
         }
 

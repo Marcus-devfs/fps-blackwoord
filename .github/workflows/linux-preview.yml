@@ -35,7 +35,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # parts = "montar:run1,run2,..." junta as cenas já filmadas naquelas execuções e coloca o trailer no jogo (sem filmar de novo).
+  montagem:
+    if: startsWith(inputs.parts, 'montar:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar o trailer e colocar no jogo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PARTS: ${{ inputs.parts }}
+        run: |
+          command -v ffmpeg >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg > /dev/null; }
+          python3 -m pip install -q --break-system-packages pillow numpy scipy 2>/dev/null || python3 -m pip install -q pillow numpy scipy
+          mkdir -p cenas; IFS=, read -ra RUNS <<< "${PARTS#montar:}"   # as últimas da lista valem mais
+          for r in "${RUNS[@]}"; do [[ "$r" =~ ^[0-9]+$ ]] || exit 1; rm -rf /tmp/c; gh run download "$r" -n trailer-cenas -D /tmp/c; cp /tmp/c/*.mp4 cenas/; done; ls -la cenas
+          mkdir -p Assets/StreamingAssets/Trailer; f=Assets/StreamingAssets/Trailer/abertura.mp4
+          python3 Tools/trailer/montar.py cenas $f; ls -la $f; ffprobe -v error -show_entries stream=codec_name,width,height,duration -of csv $f
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f $f; git commit -q -m "Trailer de abertura montado a partir das cenas do jogo"
+          for i in 1 2 3; do git pull -q --rebase --autostash origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep 5; done
+          git fetch -q origin "$GITHUB_REF_NAME"; git diff --quiet FETCH_HEAD -- $f
+
   preview:
+    if: ${{ !startsWith(inputs.parts, 'montar:') }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
@@ -116,7 +140,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
-      # Trailer de abertura: uma folha de prova por cena no log e as cenas brutas num artefato próprio.
+      # Trailer: por cena, uma folha de prova (já no corte 2.39:1) e uma cópia leve em vídeo no log; as cenas brutas num artefato próprio.
       - name: Cenas do trailer
         if: always() && contains(inputs.parts, 'trailer')
         run: |
@@ -125,25 +149,15 @@ jobs:
           mkdir -p cenas
           for d in shots/trailer/*/; do
             n=$(basename "$d"); c=$(ls "$d" | wc -l); [ "$c" -gt 0 ] || continue
-            ffmpeg -v error -y -pattern_type glob -i "$d*.jpg" -vf "select='not(mod(n\,$(( (c + 5) / 6 )))',scale=640:-1,tile=3x2" -fps_mode vfr -frames:v 1 -q:v 4 "/tmp/$n.jpg"
+            ffmpeg -v error -y -pattern_type glob -i "$d*.jpg" -vf "select='not(mod(n\,$(( (c + 5) / 6 )))',crop=iw:iw/2.39,scale=640:-2,tile=3x2" -fps_mode vfr -frames:v 1 -q:v 4 "/tmp/$n.jpg"
             echo "TLC_IMG_BEGIN trailer_$n"; base64 -w 0 "/tmp/$n.jpg"; echo; echo "TLC_IMG_END trailer_$n"
-            [ "$c" -gt 60 ] && ffmpeg -v error -y -framerate 30 -pattern_type glob -i "$d*.jpg" -c:v libx264 -preset slow -crf 12 -pix_fmt yuv420p "cenas/$n.mp4"
+            if [ "$c" -gt 40 ]; then
+              ffmpeg -v error -y -framerate 30 -pattern_type glob -i "$d*.jpg" -c:v libx264 -preset slow -crf 13 -pix_fmt yuv420p "cenas/$n.mp4"
+              ffmpeg -v error -y -i "cenas/$n.mp4" -vf scale=640:-2 -c:v libx264 -preset slow -crf 25 "/tmp/$n.mp4"
+              echo "TLC_VID_BEGIN $n"; base64 -w 4000 "/tmp/$n.mp4"; echo "TLC_VID_END $n"
+            fi
           done
           ls -la cenas
-
-      # As cenas completas viram o filme do jogo (StreamingAssets), que entra na própria branch.
-      - name: Montar o trailer e colocar no jogo
-        if: always() && contains(inputs.parts, 'trailer') && !contains(inputs.parts, 'prova')
-        run: |
-          [ "$(ls cenas/*.mp4 2>/dev/null | wc -l)" -ge 12 ] || { echo "cenas incompletas"; exit 1; }
-          python3 -m pip install -q --break-system-packages pillow numpy scipy 2>/dev/null || python3 -m pip install -q pillow numpy scipy
-          mkdir -p Assets/StreamingAssets/Trailer
-          python3 Tools/trailer/montar.py cenas Assets/StreamingAssets/Trailer/abertura.mp4 --crf 21
-          cp Assets/StreamingAssets/Trailer/abertura.mp4 cenas/trailer.mp4
-          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f Assets/StreamingAssets/Trailer/abertura.mp4; git commit -q -m "Trailer de abertura montado a partir das cenas do jogo"
-          for i in 1 2 3; do git fetch -q origin "$GITHUB_REF_NAME" && git rebase -q --autostash FETCH_HEAD && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep 5; done
-          git status -sb | head -2
 
       - name: Guardar as cenas do trailer
         if: always() && contains(inputs.parts, 'trailer')
