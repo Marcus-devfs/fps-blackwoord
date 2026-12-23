@@ -212,7 +212,8 @@ namespace TheLastCounty
         public GameObject go; public TrafficPath path; public RoadVehicle body; public float s, cur, wait, top;
         public int Passes, Backs, Moves; public float Blocked => blockT; public float Front => body.halfLen;
         float blockT, backLeft, roomT, yieldT, stillT, honkT, scanT, yaw; bool passing; float pass0, pass1; float skipYield = -1f, skipStop = -1f;
-        const float Brake = 4.5f, PassLat = -3.6f, Ramp = 9f, Axle = 1.45f;
+        const float Brake = 4.5f, Ramp = 9f, Axle = 1.45f; float passLat = -3.6f; bool abort;
+        static readonly float[] sides = { -3.1f, -2.7f, -3.6f };   // how far out it pulls: enough for what stands in the lane, and not into a car parked across the street
         readonly List<RoadVehicle> near = new List<RoadVehicle>(); readonly List<Transform> people = new List<Transform>();
         static AudioClip horn;
 
@@ -222,7 +223,7 @@ namespace TheLastCounty
         float Lat(float x)
         {
             if (!passing) return 0f; float a = Rel(x) - Rel(pass0), b = Rel(x) - Rel(pass1);
-            return PassLat * Mathf.SmoothStep(0f, 1f, a / Ramp) * (1f - Mathf.SmoothStep(0f, 1f, b / Ramp));
+            return passLat * Mathf.SmoothStep(0f, 1f, a / Ramp) * (1f - Mathf.SmoothStep(0f, 1f, b / Ramp));
         }
         float Rel(float x) { float d = path.Wrap(x - s); return d > path.length * 0.5f ? d - path.length : d; }   // signed distance from the car
         Vector3 Point(float x) { float l = Lat(x); return l == 0f ? path.At(x) : path.At(x) + path.Right(x) * l; }
@@ -276,8 +277,14 @@ namespace TheLastCounty
             foreach (var o in near) { if (o == null || Vector3.Dot(o.transform.forward, f) > -0.3f || o.Speed < 1f) continue; float a = Vector3.Dot(o.transform.position - go.transform.position, f); if (a > -4f && a < end + o.Speed * 5f) return false; }
             if (ask) return true;
             passing = true; pass0 = path.Wrap(o0 - 0.8f - Ramp); pass1 = path.Wrap(o1 + 1.5f);
-            if (Gap(end, player, out _, out _) < end) { passing = false; return false; }
-            Passes++; return true;
+            foreach (float side in sides)
+            {
+                passLat = side; if (Gap(end, player, out _, out _) < end) continue;
+                // the whole body, all the way out and back in: one that pulled out beside a parked pickup stood there across both lanes for good
+                bool clear = true; for (float d = 0.8f; d < end + body.halfLen && clear; d += 0.8f) if (Hits(s + d)) clear = false; if (!clear) continue;
+                abort = false; Passes++; return true;
+            }
+            passing = false; return false;
         }
 
         /// <summary>The whole body, at a place along the path, would touch another vehicle.</summary>
@@ -298,6 +305,7 @@ namespace TheLastCounty
             scanT -= dt; if (scanT <= 0f) { scanT = 0.2f; Scan(player); }
             if (wait > 0f) { wait -= dt; cur = 0f; body.speed = 0f; body.waitsFor = null; blockT = 0f; Place(dt); return; }
             if (passing && Rel(pass1) < -(Ramp + body.halfLen)) passing = false;
+            if (passing && abort && Rel(pass0) >= 0f) { passing = abort = false; backLeft = 0f; }
 
             if (backLeft > 0f)
             {
@@ -341,7 +349,7 @@ namespace TheLastCounty
                     if (!TryPass(gap, car, player) && gap < Ramp && RearFree(player) && TryPass(gap, car, player, true)) { roomT = 12f; backLeft = Ramp + 1.5f - gap; Backs++; blockT = Mathf.Max(0f, blockT - 1.5f); }
                 }
             }
-            else if (held && passing && blockT > 6f) { backLeft = 4f; blockT = 2f; Backs++; }
+            else if (held && passing && blockT > 6f) { abort = true; backLeft = Mathf.Max(1f, 0.2f - Rel(pass0)); blockT = 2f; Backs++; }   // somebody came the other way: all the way back into its own lane
             if (stillT > 40f && Hidden(go.transform.position, player)) Move(player);
             Place(dt);
         }

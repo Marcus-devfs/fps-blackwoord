@@ -40,8 +40,8 @@ namespace TheLastCounty
                     {
                         shot++; var c = ds.Where(d => d.go.activeInHierarchy).OrderBy(d => (d.go.transform.position - new Vector3(910f, 0f, 20f)).sqrMagnitude).First().go.transform; labCam.fieldOfView = 55f; labCam.tag = "MainCamera"; labCam.enabled = true;
                         // what is drawn depends on the main camera (districts, small things): give it a second here, then photograph a finished frame
-                        for (float w = 0f; w < 1.2f; w += Time.deltaTime) { labCam.transform.position = c.position + new Vector3(-9f, 7f, -13f); labCam.transform.LookAt(c.position); yield return null; }
-                        yield return new WaitForEndOfFrame(); labCam.transform.position = c.position + new Vector3(-9f, 7f, -13f); labCam.transform.LookAt(c.position); foreach (var d in ds) { last[d] = d.go.transform.position; still[d] = 0f; } Render(labCam, F("9" + "lcp".IndexOf(phase[0]) + "_transito_" + shot)); labCam.enabled = false; labCam.tag = "Untagged";
+                        for (float w = 0f; w < 1.2f; w += Time.deltaTime) { labCam.transform.position = c.position + new Vector3(-13f, 6.5f, c.position.z > 20f ? -2f : 2f); labCam.transform.LookAt(c.position); yield return null; }
+                        yield return new WaitForEndOfFrame(); labCam.transform.position = c.position + new Vector3(-13f, 6.5f, c.position.z > 20f ? -2f : 2f); labCam.transform.LookAt(c.position); Render(labCam, F("9" + "lcp".IndexOf(phase[0]) + "_transito_" + shot)); labCam.enabled = false; labCam.tag = "Untagged";
                         if (shot == 1) foreach (var b in BuildingBuilder.Built.Where(b => b.Value.root != null).OrderBy(b => (b.Value.root.position - c.position).sqrMagnitude).Take(3))
                         {
                             var r = b.Value.root.GetComponentsInChildren<MeshRenderer>(true).FirstOrDefault(x => x.name.EndsWith("_mesh"));
@@ -54,6 +54,7 @@ namespace TheLastCounty
                 foreach (var d in ds) if (d.go.activeInHierarchy)
                 {
                     Debug.Log("TLC_SMOKE world transito [" + phase + "] " + d.go.name + " andou=" + run[d].ToString("0") + "m parado(max)=" + worst[d].ToString("0") + "s em " + d.go.transform.position.ToString("0"));
+                    if (phase[0] != 'l' && run[d] < 150f) Debug.LogError("TLC_SMOKE world: " + d.go.name + " andou só " + run[d].ToString("0") + " m (" + phase + ")");
                     if (worst[d] > 45f) Debug.LogError("TLC_SMOKE world: " + d.go.name + " parado " + worst[d].ToString("0") + " s no trânsito (" + phase + ")");
                     if (phase[0] == 'l' && run[d] < 250f) Debug.LogError("TLC_SMOKE world: " + d.go.name + " andou só " + run[d].ToString("0") + " m em " + t.ToString("0") + " s");
                 }
