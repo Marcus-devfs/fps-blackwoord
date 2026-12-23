@@ -18,6 +18,8 @@ namespace TheLastCounty
         /// <summary>Distance up to which vegetation casts shadows (follows the sun shadow distance).</summary>
         public static float VegetationShadowDist = 170f;
         public static float GrassDistScale = 1f;
+        /// <summary>How many pixels the far ground may differ from its exact shape.</summary>
+        public static float TerrainError => Level == High ? 3f : Level == Performance ? 7f : 4.5f;
 
         public static void Load() => Apply(PlayerPrefs.GetInt("gfx", Balanced));
 
@@ -53,6 +55,7 @@ namespace TheLastCounty
             }
             VegetationShadowDist = Mathf.Min(170f, shadow);
             GrassDistScale = Level == Performance ? 0.7f : 1f;
+            if (Terrain.activeTerrain != null) Terrain.activeTerrain.heightmapPixelError = TerrainError;
             try
             {
                 if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)

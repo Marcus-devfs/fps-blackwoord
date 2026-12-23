@@ -507,7 +507,7 @@ namespace TheLastCounty
                 var list = new List<Renderer>();
                 foreach (var r in root.GetComponentsInChildren<Renderer>(true))
                 {
-                    if (r.name.EndsWith("_mesh") && r.transform.parent == root || r.name.EndsWith("_detail") && r.transform.parent == root) continue;
+                    if (r.name.EndsWith("_sombra") || r.name.EndsWith("_mesh") && r.transform.parent == root || r.name.EndsWith("_detail") && r.transform.parent == root) continue;
                     if (r.GetComponentInParent<DoorInteractable>() != null || r is SkinnedMeshRenderer) continue;
                     var l = root.InverseTransformPoint(r.bounds.center);
                     if (Mathf.Abs(l.x) < s.w * 0.5f && Mathf.Abs(l.z) < s.d * 0.5f && l.y > -0.2f && l.y < s.h + 0.1f) list.Add(r);

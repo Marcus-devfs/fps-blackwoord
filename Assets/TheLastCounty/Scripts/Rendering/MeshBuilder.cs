@@ -270,16 +270,46 @@ namespace TheLastCounty
             return mesh;
         }
 
-        public GameObject BuildObject(string name, Transform parent, bool castShadows = true)
+        /// <param name="structure">a fixed piece of the world: its solid materials share one shadow</param>
+        public GameObject BuildObject(string name, Transform parent, bool castShadows = true, bool structure = false)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             if (IsEmpty) return go;
+            var areas = tris.Count >= 4 ? LargestFirst() : null;
             go.AddComponent<MeshFilter>().sharedMesh = Build(name);
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterials = Materials.ToArray();
             mr.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            if (areas != null) { Parts.Add((mr, areas)); if (castShadows && structure) OneShadow(go, mr); }
             return go;
+        }
+
+        // ---- a house is one mesh of some thirty materials: thirty draws, and thirty more for every shadow cascade
+
+        /// <summary>Built meshes of several materials and the area of each one, largest first: from afar only the first ones are worth drawing (DetailCuller).</summary>
+        public static readonly List<(MeshRenderer r, float[] areas)> Parts = new List<(MeshRenderer, float[])>();
+
+        float[] LargestFirst()
+        {
+            int n = tris.Count; var area = new float[n]; var order = new int[n];
+            for (int i = 0; i < n; i++) { order[i] = i; var t = tris[i]; float a = 0f; for (int k = 0; k + 2 < t.Count; k += 3) a += Vector3.Cross(V[t[k + 1]] - V[t[k]], V[t[k + 2]] - V[t[k]]).magnitude; area[i] = a * 0.5f; }
+            System.Array.Sort(order, (a, b) => area[a] != area[b] ? area[b].CompareTo(area[a]) : a.CompareTo(b));
+            var tr = new List<List<int>>(); var ma = new List<Material>(); var ar = new float[n]; for (int i = 0; i < n; i++) { tr.Add(tris[order[i]]); ma.Add(Materials[order[i]]); ar[i] = area[order[i]]; }
+            tris.Clear(); tris.AddRange(tr); Materials.Clear(); Materials.AddRange(ma); return ar;
+        }
+
+        static bool Solid(Material m) => m != null && m.renderQueue < 2450 && !m.IsKeywordEnabled("_ALPHATEST_ON") && m.shader != null && m.shader.name == "Universal Render Pipeline/Lit";
+
+        /// <summary>All its solid materials cast one shadow together (a shadow does not know its colour).</summary>
+        void OneShadow(GameObject go, MeshRenderer mr)
+        {
+            int all = 0; Material solid = null; foreach (var m in Materials) { if (Solid(m)) { solid = solid ?? m; all++; } else if (m != null && m.GetShaderPassEnabled("ShadowCaster")) return; }   // foliage and the like cut their own
+            if (all < 3) return;
+            var idx = new List<int>(); for (int i = 0; i < tris.Count; i++) if (Solid(Materials[i])) idx.AddRange(tris[i]);
+            var mesh = new Mesh { name = go.name + "_sombra" }; if (V.Count > 65000) mesh.indexFormat = IndexFormat.UInt32; mesh.SetVertices(V); mesh.SetNormals(N); mesh.SetTriangles(idx, 0, true); mesh.UploadMeshData(true);
+            var sh = new GameObject(go.name + "_sombra"); sh.transform.SetParent(go.transform, false); sh.AddComponent<MeshFilter>().sharedMesh = mesh; var r = sh.AddComponent<MeshRenderer>(); r.sharedMaterial = solid; r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
         }
     }
 

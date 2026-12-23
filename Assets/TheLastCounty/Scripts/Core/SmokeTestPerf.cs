@@ -50,11 +50,11 @@ namespace TheLastCounty
                 foreach (bool off in new[] { true, false })
                 {
                     // as it was, then with the small things culled by distance: a full pass of the culler takes about 30 frames
-                    DetailCuller.Disabled = off; labCam.enabled = false; for (int i = 0; i < 60; i++) yield return null; labCam.enabled = true; yield return GameWait(off ? 2f : 0.5f); for (int i = 0; i < 4; i++) yield return null;
+                    DetailCuller.Disabled = off; Vegetation.NoMerge = off; labCam.enabled = false; for (int i = 0; i < 60; i++) yield return null; labCam.enabled = true; yield return GameWait(off ? 2f : 0.5f); for (int i = 0; i < 4; i++) yield return null;
                     var recs = counters.Select(c => ProfilerRecorder.StartNew(ProfilerCategory.Render, c)).ToArray();
                     yield return null; yield return null; yield return null;
                     var sb = new System.Text.StringBuilder(); for (int i = 0; i < recs.Length; i++) { sb.Append(counters[i] + "=" + (recs[i].Valid ? recs[i].LastValue.ToString() : "?") + " "); recs[i].Dispose(); }
-                    var dc = DetailCuller.I; Debug.Log("TLC_SMOKE frame " + s.n + (off ? " ANTES " : " DEPOIS ") + sb + (dc != null ? "pequenos=" + dc.Count + " escondidos=" + dc.Hidden + " sem sombra=" + dc.Shadowless : "")); if (shots) Render(labCam, F("95_" + s.n + (off ? "_antes" : "_depois")));
+                    var dc = DetailCuller.I; Debug.Log("TLC_SMOKE frame " + s.n + (off ? " ANTES " : " DEPOIS ") + sb + (dc != null ? "pequenos=" + dc.Count + " escondidos=" + dc.Hidden + " sem sombra=" + dc.Shadowless + " partes fora=" + dc.PartsDropped + " chamadas de plantas=" + (Vegetation.I != null ? Vegetation.I.Calls : 0) : "")); if (shots) Render(labCam, F("95_" + s.n + (off ? "_antes" : "_depois")));
                 }
 
                 // what is drawn

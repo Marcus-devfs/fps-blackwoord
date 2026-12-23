@@ -80,7 +80,7 @@ namespace TheLastCounty
                 t.materialTemplate = mat;
             }
             t.drawInstanced = false;
-            t.heightmapPixelError = 3f;
+            t.heightmapPixelError = GraphicsQuality.TerrainError;
             t.basemapDistance = 2000f;
             t.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             t.treeDistance = 0f;

@@ -16,7 +16,7 @@ namespace TheLastCounty
         {
             public Mesh mesh; public int sub; public Material mat;
             public List<Matrix4x4> list = new List<Matrix4x4>();
-            public Matrix4x4[] arr; public Bounds bounds; public bool shadows = true; public float maxDist = 330f, minDist;
+            public Matrix4x4[] arr; public Bounds bounds; public bool shadows = true; public float maxDist = 330f, minDist; public Merged merged;
         }
 
         class Cell
@@ -495,7 +495,7 @@ namespace TheLastCounty
             if (cam == null || !cam.isActiveAndEnabled) cam = Camera.main;
             if (cam == null) return;
             Vector3 cp = cam.transform.position;
-            GeometryUtility.CalculateFrustumPlanes(cam, planes);
+            GeometryUtility.CalculateFrustumPlanes(cam, planes); Calls = 0;
 
             foreach (var c in cells.Values)
             {
@@ -505,7 +505,7 @@ namespace TheLastCounty
             }
 
             // grass
-            if (pineMeshes == null) return;
+            if (pineMeshes == null) { Flush(); return; }
             float gd = GrassDist * GraphicsQuality.GrassDistScale;
             int r = Mathf.CeilToInt(gd / GrassCell);
             var center = new Vector2Int(Mathf.FloorToInt(cp.x / GrassCell), Mathf.FloorToInt(cp.z / GrassCell));
@@ -524,6 +524,7 @@ namespace TheLastCounty
                     }
                     foreach (var b in cell.batches) Draw(b, d, cp);
                 }
+            Flush();
         }
 
         void Draw(Batch b, float dist, Vector3 cp)
@@ -531,6 +532,7 @@ namespace TheLastCounty
             if (b.arr == null || b.arr.Length == 0) return;
             if (dist - CellSize > b.maxDist || dist < b.minDist) return;
             if (!GeometryUtility.TestPlanesAABB(planes, b.bounds)) return;
+            if (!NoMerge && !(b.shadows && dist < GraphicsQuality.VegetationShadowDist)) { Merge(b); return; }
             var rp = new RenderParams(b.mat)
             {
                 worldBounds = b.bounds,
@@ -538,9 +540,34 @@ namespace TheLastCounty
                 receiveShadows = true,
                 layer = 0
             };
-            const int chunk = 500;
+            const int chunk = 500; Calls += (b.arr.Length + chunk - 1) / chunk;
             for (int i = 0; i < b.arr.Length; i += chunk)
                 Graphics.RenderMeshInstanced(rp, b.mesh, b.sub, b.arr, Mathf.Min(chunk, b.arr.Length - i), i);
+        }
+
+        // ---- plants of the same kind that cast no shadow are drawn together, whatever cell they stand in: cell by cell, a view
+        // over the valley took more than two thousand calls of a dozen plants each
+
+        class Merged { public Mesh mesh; public int sub; public Material mat; public Matrix4x4[] arr = new Matrix4x4[256]; public int n; public Bounds bounds; }
+        readonly Dictionary<(Mesh, int, Material), Merged> merged = new Dictionary<(Mesh, int, Material), Merged>(); readonly List<Merged> mergedList = new List<Merged>();
+        /// <summary>Tests: draw calls asked for in the last frame; merging off = as it was.</summary>
+        public int Calls { get; private set; } public static bool NoMerge;
+
+        void Merge(Batch b)
+        {
+            if (b.merged == null) { var k = (b.mesh, b.sub, b.mat); if (!merged.TryGetValue(k, out b.merged)) { b.merged = new Merged { mesh = b.mesh, sub = b.sub, mat = b.mat }; merged[k] = b.merged; mergedList.Add(b.merged); } }
+            var m = b.merged; int need = m.n + b.arr.Length; if (need > m.arr.Length) System.Array.Resize(ref m.arr, Mathf.Max(need, m.arr.Length * 2));
+            System.Array.Copy(b.arr, 0, m.arr, m.n, b.arr.Length); if (m.n == 0) m.bounds = b.bounds; else m.bounds.Encapsulate(b.bounds); m.n = need;
+        }
+
+        void Flush()
+        {
+            const int chunk = 500;
+            foreach (var m in mergedList)
+            {
+                if (m.n == 0) continue; var rp = new RenderParams(m.mat) { worldBounds = m.bounds, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, layer = 0 };
+                for (int i = 0; i < m.n; i += chunk) { Graphics.RenderMeshInstanced(rp, m.mesh, m.sub, m.arr, Mathf.Min(chunk, m.n - i), i); Calls++; } m.n = 0;
+            }
         }
     }
 }

@@ -237,8 +237,9 @@ namespace TheLastCounty.EditorTools
                 void F(string n, float v) { var p = so.FindProperty("m_Settings." + n); if (p != null) p.floatValue = v; }
                 void I(string n, int v) { var p = so.FindProperty("m_Settings." + n); if (p != null) p.intValue = v; }
                 void B(string n, bool v) { var p = so.FindProperty("m_Settings." + n); if (p != null) p.boolValue = v; }
-                I("AOMethod", 0); B("Downsample", true); B("AfterOpaque", false); I("Source", 0); I("NormalSamples", 1);
-                F("Intensity", 1.6f); F("DirectLightingStrength", 0.18f); F("Radius", 0.38f); I("Samples", 1); I("BlurQuality", 1); F("Falloff", 90f);
+                // after the opaques: read from the depth they leave behind. Before them, the whole county was drawn twice, once only for this
+                I("AOMethod", 0); B("Downsample", true); B("AfterOpaque", true); I("Source", 0); I("NormalSamples", 1);
+                F("Intensity", 1.15f); F("DirectLightingStrength", 0.18f); F("Radius", 0.38f); I("Samples", 1); I("BlurQuality", 1); F("Falloff", 90f);
                 so.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(feat);
                 Debug.Log("[The Last County] SSAO configurado");

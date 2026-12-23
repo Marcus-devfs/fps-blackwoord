@@ -84,7 +84,7 @@ namespace TheLastCounty
                 lod.SetLODs(new[] { new LOD(0.06f, new Renderer[] { d.GetComponent<Renderer>() }) });
                 lod.RecalculateBounds();
             }
-            return mb.BuildObject(root.name + "_mesh", root, shadows);
+            return mb.BuildObject(root.name + "_mesh", root, shadows, true);
         }
     }
 
