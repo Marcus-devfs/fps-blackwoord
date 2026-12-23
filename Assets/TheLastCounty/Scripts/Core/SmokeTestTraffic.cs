@@ -38,7 +38,10 @@ namespace TheLastCounty
                     }
                     if (shots && t > dur * (shot + 1) / 4f && shot < 3)
                     {
-                        shot++; var c = ds.Where(d => d.go.activeInHierarchy).OrderBy(d => (d.go.transform.position - new Vector3(910f, 0f, 20f)).sqrMagnitude).First().go.transform; labCam.fieldOfView = 55f; labCam.transform.position = c.position + new Vector3(-9f, 7f, -13f); labCam.transform.LookAt(c.position); Render(labCam, F("9" + "lcp".IndexOf(phase[0]) + "_transito_" + shot));
+                        shot++; var c = ds.Where(d => d.go.activeInHierarchy).OrderBy(d => (d.go.transform.position - new Vector3(910f, 0f, 20f)).sqrMagnitude).First().go.transform; labCam.fieldOfView = 55f; labCam.tag = "MainCamera"; labCam.enabled = true;
+                        // what is drawn depends on the main camera (districts, small things): give it a second here, then photograph a finished frame
+                        for (float w = 0f; w < 1.2f; w += Time.deltaTime) { labCam.transform.position = c.position + new Vector3(-9f, 7f, -13f); labCam.transform.LookAt(c.position); yield return null; }
+                        yield return new WaitForEndOfFrame(); labCam.transform.position = c.position + new Vector3(-9f, 7f, -13f); labCam.transform.LookAt(c.position); foreach (var d in ds) { last[d] = d.go.transform.position; still[d] = 0f; } Render(labCam, F("9" + "lcp".IndexOf(phase[0]) + "_transito_" + shot)); labCam.enabled = false; labCam.tag = "Untagged";
                         if (shot == 1) foreach (var b in BuildingBuilder.Built.Where(b => b.Value.root != null).OrderBy(b => (b.Value.root.position - c.position).sqrMagnitude).Take(3))
                         {
                             var r = b.Value.root.GetComponentsInChildren<MeshRenderer>(true).FirstOrDefault(x => x.name.EndsWith("_mesh"));
@@ -80,7 +83,7 @@ namespace TheLastCounty
                 var men = s.crooks.ToList(); var from = men.Select(m => m.transform.position).ToArray(); var far = new float[men.Count]; Vector3 car0 = car.transform.position; float t = 0f, leftAt = -1f, real = Time.realtimeSinceStartup; int pics = 0; s.seen = true;
                 if (run == "tiro") { yield return GameWait(3f); GameEvents.MakeNoise(P.transform.position, 70f); yield return GameWait(1.5f); Debug.Log("TLC_SMOKE world assalto tiro perto: reagiram=" + s.fight); if (!s.fight) Debug.LogError("TLC_SMOKE world: assaltantes ignoraram um tiro ao lado"); lc.ClearAll(); foreach (var e in EnemyBase.All.ToArray()) if (e != null && e.group == s.group) Destroy(e.gameObject); continue; }
                 bool c0 = labCam.enabled; labCam.enabled = false;
-                while (t < 75f && Time.realtimeSinceStartup - real < 200f && (leftAt < 0f || t < leftAt + 9f))
+                while (t < 75f && Time.realtimeSinceStartup - real < 260f && (leftAt < 0f || t < leftAt + 16f && LC.Flat(car.transform.position, car0) < 60f))
                 {
                     t += Time.deltaTime; yield return null; for (int i = 0; i < men.Count; i++) if (men[i] != null) far[i] = Mathf.Max(far[i], LC.Flat(men[i].transform.position, from[i]));
                     if (leftAt < 0f && s.over) leftAt = t;
@@ -88,7 +91,7 @@ namespace TheLastCounty
                     if (shots && s.leaving && pics < 9) { pics = 9; yield return GameWait(1.2f); Around(F("93_assalto_fuga"), true, car.transform.position, 215f, 9f, 2.2f, 1f, 55f); }
                 }
                 labCam.enabled = c0; float gone = LC.Flat(car.transform.position, car0);
-                Debug.Log("TLC_SMOKE world assalto sozinho: homens andaram=" + string.Join("/", far.Select(x => x.ToString("0.0"))) + " m, saíram em " + leftAt.ToString("0") + "s, carro a " + gone.ToString("0") + " m");
+                Debug.Log("TLC_SMOKE world assalto sozinho: homens andaram=" + string.Join("/", far.Select(x => x.ToString("0.0"))) + " m, saíram em " + leftAt.ToString("0") + "s, carro a " + gone.ToString("0") + " m em " + (t - leftAt).ToString("0") + "s, detido por '" + (car.GetComponent<LcMover>()?.HeldBy ?? "") + "'");
                 if (far.Any(x => x < 1.2f)) Debug.LogError("TLC_SMOKE world: assaltante parado feito estátua"); if (leftAt < 0f || gone < 50f) Debug.LogError("TLC_SMOKE world: os assaltantes não fugiram (saiu=" + leftAt.ToString("0") + "s, carro a " + gone.ToString("0") + " m)");
             }
             lc.ClearAll(); LawDirector.I?.Unit?.Dismiss(); HumanAnimator.LabLive = false;

@@ -93,7 +93,7 @@ namespace TheLastCounty
 
         void Away(LcScene s, GameObject car)
         {
-            if (car != null) { if (SoundBank.I != null && SoundBank.I.DoorClose != null) AudioManager.At(AudioManager.Pick(SoundBank.I.DoorClose), car.transform.position, 0.7f, 0.1f, 3f, 35f); LcMover.Attach(car).Drive(RoadAway(car.transform, 420f), 17f); }
+            if (car != null) { if (SoundBank.I != null && SoundBank.I.DoorClose != null) AudioManager.At(AudioManager.Pick(SoundBank.I.DoorClose), car.transform.position, 0.7f, 0.1f, 3f, 35f); var m = LcMover.Attach(car); m.Drive(RoadAway(car.transform, 420f), 17f); m.hurry = true; }
             else StartCoroutine(Vanish(s));
             var v = Victim(s); if (v != null) { v.SetCrouched(false); v.LookAt(LC.P.transform); }
             if (s.over) { s.t = Mathf.Max(s.t, 24f); return; }   // talked out of it: they only leave
@@ -114,6 +114,13 @@ namespace TheLastCounty
             return l;
         }
 
+        /// <summary>Metres of the nearest road left ahead of a place, facing that way.</summary>
+        static float RoadLeft(Vector2 at, Vector2 f)
+        {
+            WorldMap.NearestRoad(at, out var r); if (r == null) return 0f; float len = TrafficPath.Length(r), u = 0f, best = float.MaxValue; for (float x = 0f; x < len; x += 4f) { float q = (TrafficPath.On(r, x, 0f) - at).sqrMagnitude; if (q < best) { best = q; u = x; } }
+            Vector2 d = TrafficPath.On(r, Mathf.Min(len, u + 3f), 0f) - TrafficPath.On(r, Mathf.Max(0f, u - 3f), 0f); return Vector2.Dot(d, f) >= 0f ? len - u : u;
+        }
+
         /// <summary>Metres to the side of a scene (towards the road is negative) where a car stands on the verge, clear of the lanes.</summary>
         float Verge(LcScene s, float most)
         {
@@ -123,7 +130,8 @@ namespace TheLastCounty
 
         GameObject VergeCar(LcScene s, bool pickup, float along, float most)
         {
-            float yaw = Yaw(s), hl = pickup ? 2.9f : 2.4f; Vector3 at = RoadVehicle.Free(Off(s, along, Verge(s, most)), yaw, hl, 0.95f, null); return Car(s, pickup, at, yaw);
+            float yaw = Yaw(s), hl = pickup ? 2.9f : 2.4f; if (RoadLeft(LC.V2(Off(s, along, 0f)), s.dir) < 160f && RoadLeft(LC.V2(Off(s, along, 0f)), -s.dir) >= 160f) yaw += 180f;   // nose to where the road goes on
+            Vector3 at = RoadVehicle.Free(Off(s, along, Verge(s, most)), yaw, hl, 0.95f, null); return Car(s, pickup, at, yaw);
         }
     }
 }

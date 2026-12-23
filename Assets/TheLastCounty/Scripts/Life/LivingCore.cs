@@ -402,7 +402,9 @@ namespace TheLastCounty
         public float speed = 14f; public int idx; public bool done = true;
         public Action onArrive;
         public Transform follow; public float followGap = 25f; public float maxSpeed = 30f;
-        AudioSource engine; RoadVehicle body; float cur, lat, heldT;
+        AudioSource engine; RoadVehicle body; float cur, lat, heldT, pushT;
+        /// <summary>Men running from a robbery: they push into the traffic after a second instead of waiting their turn.</summary>
+        public bool hurry; public string HeldBy { get; private set; } = "";
 
         public static LcMover Attach(GameObject car)
         {
@@ -419,7 +421,7 @@ namespace TheLastCounty
 
         public void Drive(IList<Vector3> pts, float spd, Action arrive = null)
         {
-            path.Clear(); path.AddRange(pts); idx = 0; speed = spd; done = path.Count == 0; onArrive = arrive; follow = null;
+            path.Clear(); path.AddRange(pts); idx = 0; speed = spd; hurry = false; heldT = pushT = 0f; done = path.Count == 0; onArrive = arrive; follow = null;
             // it stops where nothing else stands (the patrol car used to end its run on top of the parked ones)
             if (path.Count > 1) { Vector3 e = path[path.Count - 1], f = e - path[path.Count - 2]; f.y = 0f; if (f.sqrMagnitude > 0.01f) path[path.Count - 1] = RoadVehicle.Free(e, Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg, body.halfLen, body.halfW, transform); }
         }
@@ -465,7 +467,7 @@ namespace TheLastCounty
 
         bool seated; float followSpeed;
 
-        /// <summary>The speed the road ahead allows, steering round what stands in the way. After 5 s held up it goes on regardless (nobody waits for ever).</summary>
+        /// <summary>The speed the road ahead allows, steering round what stands in the way. After 5 s held up it goes on regardless for a few metres (nobody waits for ever).</summary>
         float Clear(ref Vector3 dir)
         {
             Vector3 p = transform.position, right = new Vector3(dir.z, 0f, -dir.x); float gap = 99f, at = 0f; RoadVehicle hit = null; float look = 8f + cur * cur / 12f;
@@ -476,9 +478,10 @@ namespace TheLastCounty
             }
             float dt = Time.deltaTime, want = 0f; if (hit != null) want = Mathf.Abs(at) < 3.2f ? (at <= 0.2f && hit.Speed < 1f && Vector3.Dot(hit.transform.forward, dir) < 0.3f ? 1f : -1f) : 0f;
             lat = Mathf.MoveTowards(lat, want, dt * 1.6f); if (lat != 0f && cur > 0.5f) dir = (dir + right * lat * 0.45f).normalized;
-            if (hit == null || Mathf.Abs(at) > 2.3f) { heldT = 0f; return hit == null ? speed : speed * 0.6f; }
+            if (hit == null || Mathf.Abs(at) > 2.3f) { heldT = Mathf.Max(0f, heldT - dt); return hit == null ? speed : speed * 0.6f; }
             float lead = Mathf.Max(0f, hit.Speed * Vector3.Dot(hit.transform.forward, dir)), v = Mathf.Min(speed, Mathf.Sqrt(lead * lead + 2f * 5f * Mathf.Max(0f, gap - 1.5f)) + (gap > 2.5f ? 3f : 0f));
-            if (v < 0.5f) { heldT += dt; if (heldT > 5f) v = 5f; } return v;
+            pushT -= dt; if (v < 0.5f && pushT <= 0f) { heldT += dt; HeldBy = hit.name; if (heldT > (hurry ? 1f : 5f)) { heldT = 0f; pushT = 3f; } }
+            return pushT > 0f ? Mathf.Max(v, hurry ? 9f : 5f) : v;
         }
         void Seat()
         {

@@ -171,14 +171,14 @@ namespace TheLastCounty
                 if (n == 0) { labCam.fieldOfView = 60f; }
                 int had = D.Caught; FishingDirector.AutoPlay = true; if (!D.Begin(s, 0)) { Debug.LogError("TLC_SMOKE world: não deu para pescar em " + s.name); continue; }
                 { var ln = GameObject.Find("LinhaDePesca")?.GetComponent<LineRenderer>(); if (ln == null || ln.enabled) Debug.LogError("TLC_SMOKE world: linha de pesca aparece antes do arremesso em " + s.name); yield return null; if (shots) Capture(F("69_pesca_pronta_" + n)); }
-                bool wait = false, fight = false; float end = Time.realtimeSinceStartup + 150f;
-                while (D.Caught == had && FishingDirector.Active && Time.realtimeSinceStartup < end)
+                bool wait = false, fight = false; float end = Time.realtimeSinceStartup + 420f, until = Time.time + 150f;
+                while (D.Caught == had && FishingDirector.Active && Time.time < until && Time.realtimeSinceStartup < end)
                 {
                     if (D.State == FishingDirector.St.Wait && !wait) { wait = true; yield return GameWait(0.8f); DayNight.I?.SetHour(n == 2 ? 9f : 17f); yield return null; if (shots) Capture(F("70_pesca_espera_" + n)); }
                     if (D.State == FishingDirector.St.Fight && !fight) { fight = true; yield return GameWait(1.2f); DayNight.I?.SetHour(n == 2 ? 9f : 17f); yield return null; if (shots) Capture(F("71_pesca_briga_" + n)); }
                     yield return null;
                 }
-                if (D.Caught == had) Debug.LogError("TLC_SMOKE world: ninguém fisgado em " + s.name + " estado=" + D.State);
+                if (D.Caught == had) Debug.LogError("TLC_SMOKE world: ninguém fisgado em " + s.name + " estado=" + D.State + " depois de " + (150f - until + Time.time).ToString("0") + " s de jogo, peixe a " + D.Distance.ToString("0") + " m");
                 else { yield return GameWait(1.5f); DayNight.I?.SetHour(n == 2 ? 9f : 17f); yield return null; if (shots) Capture(F("72_pesca_peixe_" + n)); Debug.Log("TLC_SMOKE world pesca " + s.name + ": " + D.LastFish.name + " " + D.LastKg.ToString("F2") + " kg"); yield return GameWait(3f); if (Needs.Count(D.LastFish.food.id) == 0) Debug.LogError("TLC_SMOKE world: peixe não foi para a bolsa"); }
                 D.Release(); if (!P.InputEnabled) Debug.LogError("TLC_SMOKE world: controle preso depois da pesca"); n++;
             }

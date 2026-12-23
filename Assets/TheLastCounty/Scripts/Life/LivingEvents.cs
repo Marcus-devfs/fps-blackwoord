@@ -92,6 +92,9 @@ namespace TheLastCounty
                     c.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
                     c.SetActive(true);
                     var m = c.GetComponent<LcMover>(); if (m != null) m.Halt();
+                    // on its four wheels from the first moment: until it was first driven it stood level, with one end in the air on a slope
+                    Props.CarSize(c.name, out float hl, out float ht); Props.CarPose(pos, yaw, hl, ht, c.transform, out float y, out var rot);
+                    c.transform.SetPositionAndRotation(new Vector3(pos.x, y, pos.z), rot);
                     return c;
                 }
             return null;

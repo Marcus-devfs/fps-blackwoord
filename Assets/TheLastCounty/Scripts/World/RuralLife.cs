@@ -437,7 +437,12 @@ namespace TheLastCounty
         /// <summary>Tests: the first vehicle of a type, sent to drive the last points before the east end; null if none is on the road.</summary>
         public Rider SendToEastEnd(string type)
         {
-            foreach (var r in riders) if (r.type == type && r.go != null) { r.wait = 0f; Jump(r, halfCount - 5); return r; }
+            foreach (var r in riders) if (r.type == type && r.go != null)
+                {
+                    // whoever waits there goes on first: the shoulder holds one lorry, the next one queues behind it
+                    int k = 40; foreach (var o in riders) if (o != r && o.go != null && o.go.transform.position.x > EastEnd - 90f) { o.wait = 0f; Jump(o, (halfCount + k) % loop.Length); k += 6; }
+                    r.wait = 0f; Jump(r, halfCount - 5); return r;
+                }
             return null;
         }
         /// <summary>Tests: true while it waits on the east-end shoulder.</summary>
