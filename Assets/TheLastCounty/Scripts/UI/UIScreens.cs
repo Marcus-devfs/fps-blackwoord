@@ -169,7 +169,7 @@ namespace TheLastCounty
             UIB.Btn(menu, "Novo Jogo", a, new Vector2(300, 20), new Vector2(380, 64), () => GameManager.I.StartNewGame(), 30);
             UIB.Btn(menu, "Histórias", a, new Vector2(300, -50), new Vector2(380, 56), ToggleStories, 28);
             saveInfo = UIB.Txt(menu, "SaveInfo", "", 19, new Color(0.78f, 0.74f, 0.66f), TextAnchor.UpperLeft, FontStyle.Italic);
-            UIB.Place(saveInfo.rectTransform, a, new Vector2(0, 1), new Vector2(114, -330), new Vector2(640, 70));
+            UIB.Place(saveInfo.rectTransform, a, new Vector2(0, 1), new Vector2(114, IntroTrailer.Available ? -385 : -330), new Vector2(640, 70));
             diffBtn = UIB.Btn(menu, DiffLabel(), a, new Vector2(300, -130), new Vector2(380, 56), () =>
             {
                 GameManager.I.SetDifficulty((GameManager.I.Difficulty + 1) % 3);
@@ -181,7 +181,8 @@ namespace TheLastCounty
                 controlsPanel.gameObject.SetActive(show);
                 if (show && storiesPanel != null) storiesPanel.gameObject.SetActive(false);
             }, 24);
-            UIB.Btn(menu, "Sair", a, new Vector2(300, -270), new Vector2(380, 56), () => GameManager.I.Quit(), 24);
+            if (IntroTrailer.Available) UIB.Btn(menu, "Ver abertura", a, new Vector2(300, -270), new Vector2(380, 56), () => { ShowMenu(false); IntroTrailer.Play(() => ShowMenu(true)); }, 24);
+            UIB.Btn(menu, "Sair", a, new Vector2(300, IntroTrailer.Available ? -340 : -270), new Vector2(380, 56), () => GameManager.I.Quit(), 24);
             storiesPanel = UIB.Place(UIB.Rect(menu, "Stories"), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-80, 0), new Vector2(700, 820));
             var sbg = storiesPanel.gameObject.AddComponent<Image>();
             sbg.sprite = UIB.Round; sbg.type = Image.Type.Sliced; sbg.color = new Color(0, 0, 0, 0.82f); sbg.raycastTarget = true;

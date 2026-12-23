@@ -181,3 +181,11 @@ Tudo desta seção é gratuito e permite uso comercial. Nada foi comprado, assin
 | Seis peixes (`Resources/Fauna/Fish`), vara, molinete, iscas, efeitos e sons de água | Gerados pelo projeto (`Tools/fishing/make_fish.py`, `Life/FishingRod.cs`) | Próprio | |
 | Sons de vaca, galinha, galo, corvo, cascos, relincho, vassoura | Sintetizados pelo jogo | Próprio | Nenhum arquivo de áudio de terceiros |
 | Feixe da lanterna (`Resources/Shaders/TLC_Glow.shader`) e ferramentas de trabalho dos moradores | Código do projeto | Próprio | |
+
+## Trailer de abertura
+
+| Item | Origem | Licença |
+|---|---|---|
+| Imagens | Filmadas dentro do próprio jogo (`Core/SmokeTestTrailer.cs`). A caminhonete do Harper (F-150, CC BY-NC-SA) fica fora do quadro | Valem as licenças dos modelos listados neste arquivo |
+| Música | Composta e sintetizada por código em `Tools/trailer/musica.py`, sem amostras de terceiros | Própria do projeto |
+| Letreiros | Fonte [Oswald](https://github.com/googlefonts/OswaldFont), em `Tools/trailer/fontes` | SIL Open Font License 1.1 (texto em `OFL-Oswald.txt`): uso comercial permitido |

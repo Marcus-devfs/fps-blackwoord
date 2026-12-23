@@ -71,12 +71,19 @@ namespace TheLastCounty
 
         public void StartNewGame()
         {
+            if (IntroTrailer.Showing) return;
             if (!SaveSystem.BeginNewStory())
             {
                 UIManager.I?.Notify("Já existem " + SaveSystem.MaxStories + " histórias. Apague uma em Histórias para começar outra.");
                 UIManager.I?.ShowStories();
                 return;
             }
+            UIManager.I?.ShowMenu(false);
+            IntroTrailer.Play(EnterNewStory);   // the opening film, skippable; straight into the story when there is none
+        }
+
+        void EnterNewStory()
+        {
             State = GameState.Playing;
             Time.timeScale = 1f;
             UIManager.I?.ShowMenu(false);
