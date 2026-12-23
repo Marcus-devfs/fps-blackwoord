@@ -8,7 +8,7 @@ Gerado por `Tools/voice/dub.py apply`. Todas as falas, com texto e voz: `Tools/v
 |---|---|---|---|---|---|---|
 | 1 | Harper (diálogos) | 93 | 93 | 0 | 0 | 0 |
 | 1 | Pensamentos do protagonista | 236 | 236 | 0 | 0 | 0 |
-| 2 | Personagens principais | 220 | 15 | 7 | 198 | 16384 |
+| 2 | Personagens principais | 220 | 169 | 2 | 49 | 3091 |
 | 2 | Ruth | 83 | 1 | 3 | 79 | 7728 |
 | 3 | Campanha (demais personagens) | 113 | 11 | 0 | 102 | 9745 |
 | 4 | Combate | 84 | 10 | 2 | 72 | 2457 |
@@ -20,4 +20,4 @@ Gerado por `Tools/voice/dub.py apply`. Todas as falas, com texto e voz: `Tools/v
 | 6 | Conversas ambientais | 108 | 0 | 2 | 106 | 3918 |
 | 6 | Moradores | 173 | 6 | 0 | 167 | 12611 |
 | 6 | Reações | 32 | 0 | 1 | 31 | 1130 |
-| | **Total** | 1350 | 385 | 15 | 950 | 65198 |
+| | **Total** | 1350 | 539 | 10 | 801 | 51905 |
