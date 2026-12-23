@@ -30,7 +30,7 @@ namespace TheLastCounty
             var m = n.GetComponent<WorkMotion>(); if (m == null) m = Set(n, WorkKind.Wave); if (m == null || m.waveT > 0f) return; m.before = m.kind == WorkKind.Wave ? WorkKind.None : m.kind; m.kind = WorkKind.Wave; m.waveT = 1.8f; m.t = 0f; m.Build();
         }
 
-        void OnDisable() { Release(); }
+        void OnDisable() { Release(); bay = 0f; if (kind == WorkKind.Wrench && extra != null) extra.SetActive(false); }
         void OnDestroy() { Release(); if (tool != null) Destroy(tool.gameObject); if (extra != null) Destroy(extra); }
         void Release() { if (h != null) { if (h.holdR == gR) h.holdR = null; if (h.holdL == gL) h.holdL = null; h.leanForward = 0f; } on = false; w = 0f; }
 
@@ -58,7 +58,26 @@ namespace TheLastCounty
             if (mb.V.Count > 0) { var g = mb.BuildObject("Malha", tool); g.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; }
             if (kind == WorkKind.Fish) rod = FishingRod.Create(tool, 0, true);
             if (kind == WorkKind.Chop) { var m2 = new MeshBuilder(); m2.Cylinder(WM.Log, Vector3.zero, 0.42f, 0.23f, 0.21f, 16); m2.Cylinder(WM.Log, new Vector3(0f, 0.42f, 0f), 0.3f, 0.075f, 0.075f, 10); for (int i = 0; i < 7; i++) m2.Cylinder(WM.Log, new Vector3(-0.75f + (i % 4) * 0.17f, 0.08f + (i / 4) * 0.15f, -0.2f), 0.42f, 0.075f, 0.075f, 9, true, Quaternion.Euler(90f, 0f, 0f)); extra = m2.BuildObject("Cepo", transform.parent); extra.transform.SetPositionAndRotation(WorldGround(transform.position + transform.forward * 0.82f), transform.rotation); }
+            if (kind == WorkKind.Wrench && h.stayPut) { extra = Engine(); extra.transform.SetPositionAndRotation(transform.position, transform.rotation); bay = 0f; Bay(0f); }
             tool.gameObject.SetActive(false);
+        }
+
+        float bay; static readonly Collider[] found = new Collider[8];
+        /// <summary>The mechanic works on whatever is parked in front; with nothing there, on an engine on a stand.</summary>
+        void Bay(float dt)
+        {
+            bay -= dt; if (bay > 0f || extra == null) return; bay = 1f; int n = Physics.OverlapSphereNonAlloc(transform.position + transform.forward * 1.1f + Vector3.up * 0.95f, 0.4f, found, ~0, QueryTriggerInteraction.Ignore); bool car = false;
+            for (int i = 0; i < n; i++) if (!found[i].transform.IsChildOf(transform) && !(found[i] is CharacterController)) car = true; if (extra.activeSelf == car) extra.SetActive(!car);
+        }
+
+        /// <summary>An engine block on a wheeled stand, a metre high, in front of the origin.</summary>
+        GameObject Engine()
+        {
+            var e = new MeshBuilder(); Material iron = WM.Metal, dark = WM.Black, rust = WM.RustMetal; void B(Material m, float x, float y, float z, float sx, float sy, float sz) => e.Box(m, new Vector3(x, y, z), new Vector3(sx, sy, sz));
+            B(rust, 0f, 0.74f, 0.92f, 0.52f, 0.26f, 0.34f); B(dark, 0f, 0.57f, 0.92f, 0.44f, 0.1f, 0.26f); foreach (float s in new[] { -1f, 1f }) { e.Box(iron, new Vector3(0f, 0.92f, 0.92f + s * 0.12f), new Vector3(0.5f, 0.1f, 0.15f), Quaternion.Euler(s * 24f, 0f, 0f)); for (int i = 0; i < 4; i++) e.Cylinder(dark, new Vector3(-0.18f + i * 0.12f, 0.72f, 0.92f + s * 0.19f), 0.12f, 0.022f, 0.022f, 8); }
+            B(iron, 0f, 0.96f, 0.92f, 0.3f, 0.07f, 0.12f); e.Cylinder(dark, new Vector3(0f, 0.98f, 0.92f), 0.07f, 0.11f, 0.11f, 16); foreach (var c in new[] { new Vector3(0.29f, 0.66f, 0.92f), new Vector3(0.29f, 0.84f, 0.84f) }) e.Cylinder(iron, c - new Vector3(0.02f, 0f, 0f), 0.04f, 0.075f, 0.075f, 16, true, Quaternion.Euler(0f, 0f, -90f));
+            B(WM.CarRed, -0.33f, 0.44f, 0.92f, 0.07f, 0.72f, 0.07f); B(WM.CarRed, -0.28f, 0.74f, 0.92f, 0.05f, 0.2f, 0.24f); B(WM.CarRed, 0f, 0.09f, 0.92f, 0.72f, 0.06f, 0.07f); foreach (float s in new[] { -1f, 1f }) { B(WM.CarRed, s * 0.33f, 0.09f, 0.92f, 0.07f, 0.06f, 0.56f); foreach (float z in new[] { -0.25f, 0.25f }) e.Cylinder(dark, new Vector3(s * 0.33f - 0.02f, 0.035f, 0.92f + z), 0.04f, 0.035f, 0.035f, 10, true, Quaternion.Euler(0f, 0f, -90f)); }
+            return e.BuildObject("Motor", transform.parent);
         }
 
         Vector3 WorldGround(Vector3 p) { p.y = Ext.StandHeight(p, transform.position.y, transform); return p; }
@@ -71,7 +90,7 @@ namespace TheLastCounty
 
         void LateUpdate()
         {
-            if (h == null) return; float dt = Time.deltaTime; if (waveT > 0f) { waveT -= dt; if (waveT <= 0f) { kind = before; Build(); } } if (kind == WorkKind.None || tool == null) return;
+            if (h == null) return; float dt = Time.deltaTime; if (waveT > 0f) { waveT -= dt; if (waveT <= 0f) { kind = before; Build(); } } if (kind == WorkKind.None || tool == null) return; if (kind == WorkKind.Wrench) Bay(dt);
             if (h.scared || npc.IsMoving) settle = h.scared ? 1.1f : 0.25f; else settle -= dt;   // the body takes a moment to come back from a fright or a step
             bool go = Allowed() && (settle <= 0f || (kind == WorkKind.Carry && !h.scared)); w = Mathf.MoveTowards(w, go ? 1f : 0f, dt * 3.5f); if (w <= 0.001f) { if (on) { Release(); tool.gameObject.SetActive(kind == WorkKind.Fork || kind == WorkKind.Sweep || kind == WorkKind.Chop ? false : false); } return; }
             if (!on) { on = true; tool.gameObject.SetActive(true); h.holdR = gR; w = Mathf.Max(w, 0.05f); Move(0f); } if (rend != null && !rend.isVisible && !HumanAnimator.LabLive) { if (w < 1f) { w = 1f; Move(0f); } return; } t += dt; Move(dt);

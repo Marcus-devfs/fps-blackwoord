@@ -220,7 +220,7 @@ namespace TheLastCounty
                 if (!s.On) { missing.Add(s.id + (s.bad ? "(sem lugar)" : LC.CampaignBusy(P.transform.position, 14f) ? "(campanha)" : "(não apareceu)")); n++; continue; }
                 yield return GameWait(s.kind == WorkKind.Carry ? 3.2f : s.kind == WorkKind.Drink ? 1.4f : 2.6f); ok++; float dy = s.a.transform.position.y - WorldMap.GroundHeight(s.a.transform.position.x, s.a.transform.position.z); Debug.Log("TLC_SMOKE world atividade " + s.id + " " + s.kind + " em " + s.a.transform.position.ToString("F1") + " dy=" + dy.ToString("F2") + (s.a.human != null && s.a.human.scared ? " assustado" : ""));
                 yield return new WaitForEndOfFrame();   // bodies are skinned once a frame, after LateUpdate: earlier than that the photograph shows last frame's body with this frame's tool
-                Around(F("85_ativ_" + n.ToString("00") + "_" + s.id), shots, s.chat ? s.pos : s.a.transform.position, s.a.transform.eulerAngles.y + (s.chat ? 90f : 42f), 3.4f, 1.55f, 1.0f, 48f); n++; D.End(s);
+                Around(F("85_ativ_" + n.ToString("00") + "_" + s.id), shots, s.chat ? s.pos : s.a.transform.position, s.a.transform.eulerAngles.y + (s.chat ? 90f : s.kind == WorkKind.Wash ? 125f : s.kind == WorkKind.Wrench ? 70f : 42f), 3.4f, 1.55f, 1.0f, 48f); n++; D.End(s);
             }
             Debug.Log("TLC_SMOKE world atividades montadas=" + ok + "/" + D.Scenes.Count + (missing.Count > 0 ? " faltam: " + string.Join(", ", missing) : "")); if (ok < D.Scenes.Count - 4) Debug.LogError("TLC_SMOKE world: só " + ok + " atividades montadas de " + D.Scenes.Count);
             ActivityDirector.AllowInSmoke = false; DayNight.I?.SetHour(12.5f); yield return GameWait(2f); int busy = 0;
