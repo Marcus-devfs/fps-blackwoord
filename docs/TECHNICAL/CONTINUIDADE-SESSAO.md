@@ -1080,3 +1080,11 @@ Branch `feature/visual-assets-overhaul`. Orçamento zero: tudo é CC0, CC BY, MI
 - **Fuga:** `LcMover.hurry` força a passagem depois de 1 s; `VergeCar` aponta o carro para onde a estrada continua.
 - **Fotos de laboratório sem prédios:** `RegionStreamer` usa `Camera.main`. Sem câmera principal perto, Ashford fica escondida; no jogo isso não acontece.
 - **Desenho (chamadas por quadro, #86 → #89):** rua de Ashford 6.845 → 4.649; lanchonete 15.260 → 4.986; rua de Blackwood 11.224 → 3.505; vale 6.999 → 1.683. O FPS real só se mede no Mac.
+
+## Dublagem definitiva e trailer de abertura (23/12/2026)
+- **Conta:** plano Starter do ElevenLabs (licença comercial), 30.000 créditos. Custo medido no `eleven_v3`: 0,4 crédito por caractere. Nenhuma recarga foi comprada; quem compra é o usuário.
+- **Ferramenta:** `Tools/voice/dub.py` (`plan`, `record`, `apply`) substitui o `gen_eleven.py`. O plano fica em `dub_plan.tsv`, o elenco em `eleven_cast.json` e o registro do que foi gravado e custou em `dub_ledger.tsv`. `record` só grava o que falta e para no limite de `--budget`. **Os áudios saem em `eleven_out/` (fora do git): rode `apply` e faça commit antes de a sessão acabar.**
+- **Blocos:** 1 Harper (gravado); 2 principais e Ruth, 3 campanha, 4 combate (elenco aprovado pelo usuário em 23/12, Ruth 01 e Voss 03); 5 comércio e eventos e 6 moradores e rua dependem da recarga de US$ 5.
+- **Jogo (`Audio/Voice.cs`):** uma fala pode ter várias vozes no manifesto. Quem tem voz própria só fala com ela; figurantes usam outra voz de rua do mesmo sexo quando falta a sua. `Voice.Fits`/`Voice.Pick` escolhem falas que combinam com a pessoa.
+- **Trailer:** `parts=trailer` no `linux-preview.yml` filma as cenas, monta com `Tools/trailer/montar.py` (música própria e três falas do Harper) e faz commit de `Assets/StreamingAssets/Trailer/abertura.mp4` na branch. `parts=trailer_prova` só confere enquadramentos.
+- **Antes de vender na Steam:** trocar a F-150 (CC BY-NC-SA), zerar a coluna "antigo" de `VOICE_STATUS.md` e declarar o uso de IA.
