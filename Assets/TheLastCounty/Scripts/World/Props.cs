@@ -542,6 +542,7 @@ namespace TheLastCounty
             k.surface = Surface.Metal;
             if (Vegetation.I != null) Vegetation.I.NoVegetation.Add(new Rect(pos.x - 3.4f, pos.z - 3.4f, 6.8f, 6.8f));
             SeatOnWheels(k.root, pos, yRot, spec, wrecked ? 0.2f : 0f);
+            RoadVehicle.Tag(k.root.gameObject, spec.len, spec.halfW);
 
             CarBody.Build(k.mb, spec, CleanPaint(paint), police ? WM.White : null);
             // colliders: lower body, cabin, pickup bed
@@ -599,6 +600,31 @@ namespace TheLastCounty
         /// slopes. The caller's offset from the terrain (pos.y - terrain) is kept (e.g. a wreck half sunk in mud);
         /// sinkFR lowers the front-right corner (a flat tyre).
         /// </summary>
+        static readonly RaycastHit[] wheelHits = new RaycastHit[24];
+        /// <summary>
+        /// What a tyre stands on at a point: the terrain, the road, a kerb or a lot. Never the hood of another car, a person, a
+        /// crate or a porch: a car that stopped where another one stood used to rest its wheels on it and float.
+        /// </summary>
+        public static float WheelGround(float x, float z, Transform self, float refY = float.NaN)
+        {
+            float g = WorldMap.GroundHeight(x, z);
+            if (float.IsNaN(refY)) { float r = WorldMap.RoadSurface(x, z); refY = !float.IsNaN(r) && (Mathf.Abs(r - g) < 2f || WorldMap.NearestRoad(new Vector2(x, z), out var rd) < rd.width * 0.5f + 0.5f) ? Mathf.Max(g, r) : g; }
+            float top = Mathf.Max(g, refY) + 0.35f, best = float.NegativeInfinity;
+            int n = Physics.RaycastNonAlloc(new Vector3(x, top + 1.5f, z), Vector3.down, wheelHits, 6f, ~((1 << Layers.Player) | (1 << Layers.Viewmodel) | (1 << 1)), QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var h = wheelHits[i]; var c = h.collider;
+                if (h.point.y > top || h.point.y <= best || h.normal.y < 0.55f || (self != null && c.transform.IsChildOf(self))) continue;
+                if (!(c is TerrainCollider))
+                {
+                    var b = c.bounds.size; if (b.x < 1.6f || b.z < 1.6f || c.attachedRigidbody != null) continue;
+                    if (c.GetComponentInParent<RoadVehicle>() != null || c.GetComponentInParent<IDamageable>() != null) continue;
+                }
+                best = h.point.y;
+            }
+            return best == float.NegativeInfinity ? Mathf.Max(g, Mathf.Min(refY, g + 0.4f)) : best;
+        }
+
         /// <summary>
         /// Where a car standing at <paramref name="at"/> rests: the real surface under each of its four wheels (terrain,
         /// road ribbon or sidewalk colliders, by raycast; the car's own colliders ignored) gives its height, pitch and roll.
@@ -611,12 +637,7 @@ namespace TheLastCounty
             float r0 = WorldMap.RoadSurface(at.x, at.z);
             float refY = !float.IsNaN(r0) && Mathf.Abs(r0 - g0) < 2f ? Mathf.Max(g0, r0) : g0;
             var q = Quaternion.Euler(0f, yaw, 0f);
-            float H(float x, float z)
-            {
-                var p = at + q * new Vector3(x, 0f, z);
-                float g = WorldMap.GroundHeight(p.x, p.z);
-                return Ext.StandHeight(new Vector3(p.x, g, p.z), Mathf.Max(g, refY) + 0.25f, self);
-            }
+            float H(float x, float z) { var p = at + q * new Vector3(x, 0f, z); return WheelGround(p.x, p.z, self, refY); }
             float fl = H(-halfTrack, halfLen), fr = H(halfTrack, halfLen), rl = H(-halfTrack, -halfLen), rr = H(halfTrack, -halfLen);
             float pitch = Mathf.Clamp(-Mathf.Atan2((fl + fr - rl - rr) * 0.5f, 2f * halfLen) * Mathf.Rad2Deg, -14f, 14f);
             float roll = Mathf.Clamp(Mathf.Atan2((fr + rr - fl - rl) * 0.5f, 2f * halfTrack) * Mathf.Rad2Deg, -14f, 14f);

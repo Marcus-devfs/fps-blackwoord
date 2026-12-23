@@ -152,6 +152,8 @@ namespace TheLastCounty
             if (Part("atividades")) yield return ActivityLab(P, F, shots);
             if (Part("ocorrencias")) yield return IncidentLab(P, F, shots);
             if (Part("estrada")) yield return EastEndLab(P, F, shots);
+            if (Part("transito")) yield return TrafficLab(P, F, shots);
+            if (Part("assaltos")) yield return HoldupLab(P, F, shots);
             if (Part("desempenho")) yield return PerfLab(P);
             labCam.tag = "MainCamera"; labCam.enabled = true; P.cam.enabled = false;
         }
@@ -168,6 +170,7 @@ namespace TheLastCounty
                 DayNight.I?.SetHour(n == 2 ? 9f : 17f); bool tp = n == 1; if (PlayerView.Third != tp) PlayerView.I.Toggle(); P.Teleport(s.stand + Vector3.up * 0.1f, s.yaw); yield return GameWait(1.5f);
                 if (n == 0) { labCam.fieldOfView = 60f; }
                 int had = D.Caught; FishingDirector.AutoPlay = true; if (!D.Begin(s, 0)) { Debug.LogError("TLC_SMOKE world: não deu para pescar em " + s.name); continue; }
+                { var ln = GameObject.Find("LinhaDePesca")?.GetComponent<LineRenderer>(); if (ln == null || ln.enabled) Debug.LogError("TLC_SMOKE world: linha de pesca aparece antes do arremesso em " + s.name); yield return null; if (shots) Capture(F("69_pesca_pronta_" + n)); }
                 bool wait = false, fight = false; float end = Time.realtimeSinceStartup + 150f;
                 while (D.Caught == had && FishingDirector.Active && Time.realtimeSinceStartup < end)
                 {

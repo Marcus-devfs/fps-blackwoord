@@ -22,6 +22,8 @@ namespace TheLastCounty
         public readonly List<GameObject> cars = new List<GameObject>();
         public LcActor boss; public LocalNav nav; public LcMover mover;
         public bool seen, offered, fight, pendingFight, over, helped, ignored, ambush, warned, commander;
+        // the hold-ups' own clock (LivingHoldups.cs)
+        public float planT, leaveAt, ignoredAt, sayT, lookT, moveT, noticeT, armedT, side; public bool sees, told, knelt, leaving; public int trips, shout;
         public int intensity, stage; public string placeId; public Vector3 exit;
         public bool Ambush => kind >= LcKind.EmbSeguidor;
     }
@@ -288,12 +290,13 @@ namespace TheLastCounty
                     s.placeId = site.Value.id; s.pos = site.Value.at; s.dir = site.Value.dir;
                     s.title = "Assalto — " + site.Value.name; s.life = 240f;
                     s.exit = Off(s, 80f, 30f);
-                    var owner = Civ(s, Off(s, 0f, 1.5f), Yaw(s, 180f), site.Value.owner, null);
-                    owner.Frighten(999f);
-                    var a = Crook(s, Off(s, 3f, 4f), Yaw(s, 200f), EnemyType.Gunman); a.aimAt = owner.transform; a.aiming = true;
-                    var b = Crook(s, Off(s, -2.5f, 6f), Yaw(s, 160f), EnemyType.Gunman); b.aimAt = owner.transform; b.aiming = true;
-                    if (s.intensity >= 2) Crook(s, Off(s, 6f, 9f), Yaw(s, 90f), EnemyType.Thug);
-                    Car(s, false, Off(s, 8f, 10f), Yaw(s, 90f));
+                    // in front of the door, on the street's side: the car used to be put behind the men, inside the building
+                    var owner = Civ(s, Off(s, 0f, 2.6f), Yaw(s, 180f), site.Value.owner, null);
+                    owner.Frighten(999f); s.side = 0.6f;
+                    var a = Crook(s, Off(s, 1.6f, 0.9f), Yaw(s, 200f), EnemyType.Gunman); a.aimAt = owner.transform; a.aiming = true;
+                    Crook(s, Off(s, -3.4f, 0.4f), Yaw(s, 160f), EnemyType.Gunman);
+                    if (s.intensity >= 2) Crook(s, Off(s, 5f, 0.8f), Yaw(s, 90f), EnemyType.Thug);
+                    VergeCar(s, false, 8.5f, 5f);
                     return true;
                 }
                 case LcKind.AmeacaMorador:
@@ -303,13 +306,13 @@ namespace TheLastCounty
                     bool theft = s.kind == LcKind.RouboVeiculo;
                     s.title = theft ? "Roubo de carro na estrada" : "Morador ameaçado";
                     s.life = 220f;
-                    var car = Car(s, false, Off(s, 0f, theft ? 1.6f : 4.5f), Yaw(s));
-                    var v = Civ(s, Off(s, 2f, theft ? 4.2f : 7.5f), Yaw(s, 90f));
+                    float verge = Verge(s, 5f); s.side = verge + 2.6f;   // pulled over, off the lane
+                    var car = VergeCar(s, false, 0f, 5f);
+                    var v = Civ(s, Off(s, 2f, verge + 3f), Yaw(s, 90f));
                     v.Frighten(999f); if (theft) v.SetCrouched(true);
-                    var a = Crook(s, Off(s, 4f, theft ? 5.5f : 9f), Yaw(s, -90f), EnemyType.Gunman); a.aimAt = v.transform; a.aiming = true;
-                    var b = Crook(s, Off(s, -1f, theft ? 6.5f : 10f), Yaw(s, -60f), theft ? EnemyType.Gunman : EnemyType.Thug);
-                    if (theft) { b.aimAt = v.transform; b.aiming = true; }
-                    if (s.intensity >= 3) Crook(s, Off(s, 7f, 3f), Yaw(s, 0f), EnemyType.Gunman);
+                    var a = Crook(s, Off(s, 4f, verge + 4.2f), Yaw(s, -90f), EnemyType.Gunman); a.aimAt = v.transform; a.aiming = true;
+                    var b = Crook(s, Off(s, -1.5f, verge + 2.6f), Yaw(s, -60f), theft ? EnemyType.Gunman : EnemyType.Thug);
+                    if (s.intensity >= 3) Crook(s, Off(s, 7f, verge + 2.4f), Yaw(s, 0f), EnemyType.Gunman);
                     return car != null || !theft;
                 }
                 case LcKind.Negociacao:
@@ -566,6 +569,7 @@ namespace TheLastCounty
             float d = LC.Flat(pp, focus);
             if (!s.seen && d < 140f && LC.Visible(focus, 150f)) { s.seen = true; OnSeen(s); }
 
+            if (s.leaving && !s.fight && s.crooks.Count > 0) { Leaving(s, dt); if (s.over) return; }
             if (s.over)
             {
                 if (s.t <= 0f || d > 250f) End(s);
@@ -604,7 +608,8 @@ namespace TheLastCounty
             }
             if (!s.fight && !s.over && (s.age > s.life || d > 460f))
             {
-                if (s.seen && d < 160f && s.kind != LcKind.Ferido && !s.Ambush) Ignored(s);
+                if (s.leaveAt > 0f && s.age < s.life + 30f && d < 460f) StartLeaving(s);
+                else if (s.seen && d < 160f && s.kind != LcKind.Ferido && !s.Ambush) Ignored(s);
                 else End(s);
             }
         }
@@ -651,6 +656,8 @@ namespace TheLastCounty
 
         void StandOff(LcScene s, float d, float dt)
         {
+            if (s.leaving) return;
+            PlayOut(s, d, dt); if (s.fight || s.leaving) return;
             var p = LC.P;
             if (!s.offered && d < (p.InVehicle ? 30f : 22f) && Speed(p) < 25f && SeesPlayer(s))
             {
@@ -664,10 +671,8 @@ namespace TheLastCounty
                 LC.Choose(s.title, body,
                     ("Intervir — sacar a arma", () => Fight(s, "Polícia? Atira!")),
                     ("Conversar: \"Larguem isso e sumam daqui\"", () => Persuade(s)),
-                    ("Ir embora", () => { s.ignored = true; LC.Think("Não é briga minha... Espero que não se arrependam disso.", 3f); }));
-                return;
+                    ("Ir embora", () => { s.ignored = true; s.ignoredAt = s.planT; LC.Think("Não é briga minha... Espero que não se arrependam disso.", 3f); }));
             }
-            if (s.ignored && d > 60f && s.stage == 0) { s.stage = 1; Ignored(s); }
         }
 
         void Persuade(LcScene s)
@@ -676,12 +681,10 @@ namespace TheLastCounty
             if (rng.Chance(Mathf.Clamp(chance, 0.1f, 0.85f)))
             {
                 LC.Say("Capanga", "Tá bom, tá bom... A gente vai. Mas isso não acabou.", 3.5f);
-                foreach (var c in s.crooks) if (c != null && !c.dead) { c.aiming = false; c.aimAt = null; c.WalkTo(s.exit, null, true); }
-                s.over = true; s.helped = true; s.t = 18f;
+                s.over = true; s.helped = true; s.t = 40f; StartLeaving(s);
                 Reputation.Change(2, "resolveu sem tiros (" + s.title + ")");
                 Org.Harm(4, s.pos, "acuou os homens");
                 Thanks(s, 20);
-                StartCoroutine(Vanish(s));
             }
             else Fight(s, "Ninguém manda na gente!");
         }

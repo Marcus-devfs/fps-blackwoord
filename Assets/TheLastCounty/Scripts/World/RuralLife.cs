@@ -19,7 +19,7 @@ namespace TheLastCounty
 
         public class Rider
         {
-            public GameObject go; public string type; public bool truck; public float length = 4.6f;
+            public GameObject go; public RoadVehicle body; public string type; public bool truck; public float length = 4.6f;
             public Vector3[] pts; public float[] vmax; public int idx; public float cur, wait, yaw, topSpeed;
             public List<Vector3> detour; public List<float> detourWait; public int detourIdx; public int rejoinIdx;
             public bool reserve, shown = true; public Light head; public int frameSkip;
@@ -131,6 +131,7 @@ namespace TheLastCounty
                 src.pitch = truck ? 0.7f : 0.9f;
                 src.Play();
             }
+            r.body = RoadVehicle.Tag(go, len, truck ? 1.25f : 0.95f, true);
             Vector3 d = loop[(start + 1) % loop.Length] - p; d.y = 0f;
             r.yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
             go.transform.rotation = Quaternion.Euler(0f, r.yaw, 0f);
@@ -279,6 +280,28 @@ namespace TheLastCounty
             Events?.Update(dt, player, cp);
         }
 
+        /// <summary>The first vehicle standing or driving in this rider's lane, looking along its next points as far as it needs to stop.</summary>
+        RoadVehicle LaneAhead(Rider c, Vector3 pos, Vector3 tgt, bool inDetour, bool near, out float gap)
+        {
+            float half = c.length * 0.5f, look = half + c.cur * c.cur / 8f + 7f; gap = float.MaxValue; laneNear.Clear();
+            foreach (var o in RoadVehicle.All)
+            {
+                if (o == null || o == c.body || (!near && !o.traffic)) continue; float dx = o.transform.position.x - pos.x, dz = o.transform.position.z - pos.z, r = look + o.halfLen + 2f; if (dx * dx + dz * dz > r * r) continue;
+                if (inDetour && !o.traffic) continue;   // a lot is full of parked cars: only the ones that move matter there
+                laneNear.Add(o);
+            }
+            if (laneNear.Count == 0) return null;
+            Vector3 a = pos, b = tgt; int k = c.idx; float run = 0f, hw = c.body.halfW + 0.1f;
+            for (int i = 0; i < 12 && run < look; i++)
+            {
+                Vector3 d = b - a; d.y = 0f; float l = d.magnitude; if (l > 0.01f) d /= l;
+                for (float x = 0f; x < l && run + x < look; x += 1f) { if (run + x < half) continue; Vector3 q = a + d * x; foreach (var o in laneNear) if (o.Distance(q) < hw) { gap = run + x - half; return o; } }
+                run += l; a = b; if (inDetour) { a = b; b = a + d * 6f; } else { k = (k + 1) % c.pts.Length; b = c.pts[k]; }
+            }
+            return null;
+        }
+        readonly List<RoadVehicle> laneNear = new List<RoadVehicle>();
+
         void UpdateRider(Rider c, float dt, Vector3 player, Vector3 cam, bool night)
         {
             if (c.go == null) return;
@@ -291,7 +314,7 @@ namespace TheLastCounty
             Lamps(c, night && show, cam);
             if ((frame + c.go.GetInstanceID()) % skip != 0) return;
             dt *= skip;
-            if (c.wait > 0f) { c.wait -= dt; c.cur = 0f; return; }
+            if (c.wait > 0f) { c.wait -= dt; c.cur = 0f; c.body.speed = 0f; return; }
             if (passQuiet && OnPassStretch(c.idx) && c.detour == null && OutOfSight(pos, cam)) { Jump(c, westCount); return; }
 
             bool inDetour = c.detour != null;
@@ -314,24 +337,27 @@ namespace TheLastCounty
                 float at = Vector3.Dot(fwd, toT), st = Mathf.Abs(Vector3.Dot(c.go.transform.right, toT));
                 if (at > 0f && at < c.length * 0.5f + 12f && st < 2.6f) { blocked = true; TruckWaits++; }
             }
-            bool byRider = false;
-            if (!blocked && c.unjamT <= 0f)
-                foreach (var o in riders)
+            // everything else on wheels ahead along the lane (the other riders, Ashford's cars, the staged ones), from as far as it
+            // takes to stop: the old rule braked 5 m before the next bumper at any speed, and ran into it
+            bool byRider = false; float gap = float.MaxValue, lead = 0f;
+            if (!blocked)
+            {
+                var o = LaneAhead(c, pos, tgt, inDetour, skip == 1, out gap); byRider = o != null;
+                if (o != null)
                 {
-                    if (o == c || o.go == null || !o.go.activeSelf || o.wait > 0f && o.detour != null) continue;
-                    Vector3 to = o.go.transform.position - pos; to.y = 0f;
-                    float a = Vector3.Dot(fwd, to), sd = Mathf.Abs(Vector3.Dot(c.go.transform.right, to));
-                    if (a > 0f && a < (c.length + o.length) * 0.5f + 5f && sd < 2.2f) { blocked = byRider = true; break; }
+                    lead = Mathf.Max(0f, o.Speed * Vector3.Dot(o.transform.forward, fwd)); c.body.waitsFor = o;
+                    // two riders facing each other, or something left standing in the lane: after a while this one drives on. One that
+                    // queues behind another in the same lane keeps its place (it used to drive into it at the east end)
+                    bool same = o.traffic && Vector3.Dot(o.transform.forward, fwd) > 0.3f;
+                    if (gap < 5f && c.cur < 0.5f && !same) c.riderBlockedT += dt; if (c.riderBlockedT > (o.traffic ? 6f : 14f)) { c.riderBlockedT = 0f; c.unjamT = 5f; Unjams++; }
                 }
-            // two riders facing each other in a lot each wait for the other for good: after 6 s the one waiting drives on
-            // ignoring the other riders for 4 s (the player and the truck are always respected)
-            c.unjamT = Mathf.Max(0f, c.unjamT - dt);
-            c.riderBlockedT = byRider ? c.riderBlockedT + dt : 0f;
-            if (c.riderBlockedT > 6f) { c.riderBlockedT = 0f; c.unjamT = 4f; Unjams++; }
+                else { c.riderBlockedT = 0f; c.body.waitsFor = null; }
+            }
+            c.unjamT = Mathf.Max(0f, c.unjamT - dt); if (c.unjamT > 0f) { byRider = false; gap = float.MaxValue; }
             float limit = inDetour ? 5f : c.vmax[c.idx] * c.topSpeed;
-            float want = blocked ? 0f : limit;
+            float want = blocked ? 0f : byRider ? Mathf.Min(limit, Mathf.Sqrt(lead * lead + 2f * 4f * Mathf.Max(0f, gap - 3f))) : limit;
             c.cur = Mathf.MoveTowards(c.cur, want, (want < c.cur ? 6f : (c.truck ? 1.2f : 2.2f)) * dt);
-            float step = c.cur * dt;
+            c.body.speed = c.cur; float step = c.cur * dt;
             c.travelled += step;
             if (dist <= Mathf.Max(step, 0.4f))
             {
@@ -352,7 +378,7 @@ namespace TheLastCounty
                     {
                         if (OutOfSight(pos, cam) && OutOfSight(loop[halfCount], cam)) { Jump(c, halfCount); pos = c.go.transform.position; EastTurnsHidden++; }
                         // in sight with the player close: wait on the shoulder and turn once they are past or gone
-                        else if ((player - pos).sqrMagnitude < 60f * 60f) { c.idx = halfCount - 1; c.wait = 1f; c.cur = 0f; turn = false; EastWaits++; }
+                        else if ((player - pos).sqrMagnitude < (c.truck ? 60f * 60f : 32f * 32f)) { c.idx = halfCount - 1; c.wait = 1f; c.cur = 0f; turn = false; EastWaits++; }
                     }
                     if (turn) TurnedAround(c, cam);
                     // the pass is a mission scene right now: turn back at the junction instead of driving into it

@@ -24,8 +24,7 @@ namespace TheLastCounty
         }
         class RoadCar
         {
-            public GameObject go; public Vector3[] pts; public float[] waits; public int idx; public float speed, cur, wait, yaw;
-            public Func<bool> active; public AudioSource engine;
+            public GameObject go; public TrafficDriver driver; public Func<bool> active; public AudioSource engine;
             public Light head; public GameObject glow;   // night headlights, made the first time it gets dark
         }
 
@@ -83,9 +82,11 @@ namespace TheLastCounty
         bool asleep;
         public bool OrtegaOnBeat => onBeat;
         /// <summary>Waypoints of every traffic car (smoke test: lanes must not cross parked cars).</summary>
-        public IEnumerable<Vector3[]> TrafficPaths { get { foreach (var c in cars) yield return c.pts; } }
+        public IEnumerable<Vector3[]> TrafficPaths { get { foreach (var c in cars) yield return c.driver.path.pts; } }
         /// <summary>Tests: the traffic cars themselves.</summary>
         public IEnumerable<GameObject> TrafficCars { get { foreach (var c in cars) if (c.go != null) yield return c.go; } }
+        /// <summary>Tests: the drivers.</summary>
+        public IEnumerable<TrafficDriver> Drivers { get { foreach (var c in cars) yield return c.driver; } }
         Rng rng = new Rng(9091);
 
         public void Init(NpcCharacter ortegaNpc, Func<bool> ortegaAllowed, Action returnOrtega)
@@ -99,41 +100,24 @@ namespace TheLastCounty
             // The story characters stay in Chapter3.cs, untouched.
 
             // ---------------- traffic
-            var r9 = WorldMap.Roads[0];
-            var east = Lane(r9, 712f, 1130f, true, 2.0f);
-            var west = Lane(r9, 712f, 1130f, false, 2.0f);
-            var loop = new List<Vector3>(east); loop.AddRange(west);
-            AddCar(loop.ToArray(), null, 11f, WM.CarBlue, false, false, 0, () => true);
-            // two more daytime cars on the same loop, spaced out (they stop behind each other, never overtake)
-            AddCar(loop.ToArray(), null, 9.5f, WM.CarWhite, false, false, loop.Count * 2 / 3, () => DayNight.I == null || !DayNight.I.IsNight);
-            AddCar(loop.ToArray(), null, 8.5f, WM.CarRed, false, true, loop.Count / 2, () => DayNight.I == null || !DayNight.I.IsNight);
-            // the second car stops at the Ashford Fuel pumps on its way east
-            var fuelLoop = new List<Vector3>(); var fuelWaits = new List<float>();
-            foreach (var p in west) { fuelLoop.Add(p); fuelWaits.Add(0f); }
-            foreach (var p in east)
-            {
-                if (p.x > 790f && fuelLoop.Count > 0 && fuelLoop[fuelLoop.Count - 1].x <= 790f)
-                {
-                    fuelLoop.Add(G(796f, 18.2f)); fuelWaits.Add(0f);
-                    fuelLoop.Add(G(801f, 11.4f)); fuelWaits.Add(0f);
-                    fuelLoop.Add(G(806f, 11.2f)); fuelWaits.Add(14f);   // filling up beside the pumps
-                    fuelLoop.Add(G(812f, 11.6f)); fuelWaits.Add(0f);
-                    fuelLoop.Add(G(816f, 17.8f)); fuelWaits.Add(0f);
-                }
-                fuelLoop.Add(p); fuelWaits.Add(0f);
-            }
-            AddCar(fuelLoop.ToArray(), fuelWaits.ToArray(), 10f, WM.CarRed, false, true, fuelLoop.Count / 2, () => DayNight.I == null || !DayNight.I.IsNight);
+            // Route 9 from just east of the bridge's shoulder (the valley's traffic turns at x 752) to the last houses: one loop,
+            // turning round where the verge is wide enough, never on the spot
+            Physics.SyncTransforms();
+            var r9 = WorldMap.Roads[0]; const float LaneAt = 1.8f;
+            float U(float x) => TrafficPath.AtX(r9, x); bool Day() => DayNight.I == null || !DayNight.I.IsNight;
+            var loop = TrafficPath.Loop(r9, U(774f), U(1126f), 24f, LaneAt);
+            AddCar(loop, 0.02f, 11f, WM.CarBlue, false, false, () => true);
+            AddCar(loop, 0.36f, 9.5f, WM.CarWhite, false, false, Day);
+            AddCar(loop, 0.7f, 8.5f, WM.CarRed, false, true, Day);
+            // the fourth one stops at the Ashford Fuel pumps on its way east
+            var pumps = new[] { new Vector2(794f, 20.4f), new Vector2(798.5f, 16.6f), new Vector2(801.5f, 12.6f), new Vector2(806f, 11.2f), new Vector2(811f, 11.4f), new Vector2(815f, 13.6f), new Vector2(819.5f, 17f), new Vector2(826f, 18.4f) };
+            var fuel = TrafficPath.Loop(r9, U(774f), U(1126f), 0f, LaneAt, (U(793f), U(828f), pumps, 3, 14f));
+            AddCar(fuel, 0.52f, 10f, WM.CarRed, false, true, Day);
             // night patrol (state police loan to Ashford, or Mercer's own car)
-            AddCar(loop.ToArray(), null, 8f, WM.CarPolice, true, false, loop.Count / 3, () => DayNight.I != null && DayNight.I.IsNight && (!F("c3_siege_started") || F("mission_done_c3_siege")));
-            // the yard pickup on the railway street
+            AddCar(loop, 0.55f, 8f, WM.CarPolice, true, false, () => DayNight.I != null && DayNight.I.IsNight && (!F("c3_siege_started") || F("mission_done_c3_siege")));
+            // the yard pickup on the railway street (turns short of Route 9: it used to swing round in the middle of the junction)
             var rail = WorldMap.Roads.Find(r => r.name == "Rua da Ferrovia");
-            if (rail != null)
-            {
-                var a = Lane(rail, -1e4f, 1e4f, true, 1.7f, true); var b = Lane(rail, -1e4f, 1e4f, false, 1.7f, true);
-                var path = new List<Vector3>(a); path.AddRange(b);
-                var w = new float[path.Count]; w[a.Count - 1] = 20f; w[path.Count - 1] = 12f;
-                AddCar(path.ToArray(), w, 7f, WM.CarWhite, false, true, 0, () => DayNight.I == null || !DayNight.I.IsNight);
-            }
+            if (rail != null) AddCar(TrafficPath.Loop(rail, 20f, TrafficPath.Length(rail) - 8f, 24f, 1.7f, null, 18f), 0.3f, 7f, WM.CarWhite, false, true, Day);
             // realistic shells (sedans, SUVs, pickups) on the moving cars: looks only, routes and colliders stay
             Physics.SyncTransforms();
             ExternalWorldDressing.DressTraffic(transform);
@@ -195,37 +179,12 @@ namespace TheLastCounty
             return null;
         }
 
-        /// <summary>A lane along a road (right-hand traffic), optionally limited to an x range.</summary>
-        static List<Vector3> Lane(WorldMap.Road r, float x0, float x1, bool forward, float offset, bool all = false)
+        void AddCar(TrafficPath path, float at, float speed, Material paint, bool police, bool pickup, Func<bool> active)
         {
-            var src = new List<Vector2>();
-            foreach (var p in r.pts) if (all || (p.x >= x0 && p.x <= x1)) src.Add(p);
-            if (!forward) src.Reverse();
-            var outp = new List<Vector3>();
-            for (int i = 0; i < src.Count; i++)
-            {
-                Vector2 d = (i + 1 < src.Count ? src[i + 1] - src[i] : src[i] - src[i - 1]).normalized;
-                Vector2 right = new Vector2(d.y, -d.x);
-                // subdivide long segments so the cars follow the terrain smoothly
-                Vector2 a = src[i] + right * offset;
-                outp.Add(WorldMap.Ground(a));
-                if (i + 1 < src.Count)
-                {
-                    Vector2 b = src[i + 1] + right * offset;
-                    int n = Mathf.FloorToInt(Vector2.Distance(a, b) / 12f);
-                    for (int k = 1; k < n; k++) outp.Add(WorldMap.Ground(Vector2.Lerp(a, b, k / (float)n)));
-                }
-            }
-            return outp;
-        }
-
-        void AddCar(Vector3[] pts, float[] waits, float speed, Material paint, bool police, bool pickup, int startIdx, Func<bool> active)
-        {
-            if (pts.Length < 2) return;
-            startIdx = Mathf.Clamp(startIdx, 0, pts.Length - 1);
-            var go = Props.Car(transform, pts[startIdx], 0f, paint, police, false, pickup, false);
+            float s0 = path.length * at;
+            var go = Props.Car(transform, path.At(s0), 0f, paint, police, false, pickup, false);
             if (go == null) return;
-            var c = new RoadCar { go = go, pts = pts, waits = waits, idx = (startIdx + 1) % pts.Length, speed = speed, active = active };
+            var c = new RoadCar { go = go, driver = new TrafficDriver(go, path, s0, speed, pickup ? 5.8f : 4.8f), active = active };
             if (SoundBank.I != null && SoundBank.I.EngineIdle != null)
             {
                 var src = go.AddComponent<AudioSource>();
@@ -234,6 +193,7 @@ namespace TheLastCounty
                 src.Play();
                 c.engine = src;
             }
+            if (!active()) go.SetActive(false);
             cars.Add(c);
         }
 
@@ -247,7 +207,7 @@ namespace TheLastCounty
             {
                 asleep = far;
                 foreach (var w in walkers) if (w.npc != null) w.npc.gameObject.SetActive(!far && !w.hidden);
-                foreach (var c in cars) if (c.go != null) c.go.SetActive(!far && c.active());
+                if (far) foreach (var c in cars) if (c.go != null) c.go.SetActive(false);
             }
             if (asleep) return;
             float dt = Time.deltaTime;
@@ -310,56 +270,17 @@ namespace TheLastCounty
         void UpdateCar(RoadCar c, float dt, Vector3 player)
         {
             if (c.go == null) return;
-            bool on = c.active();
-            if (on != c.go.activeSelf) c.go.SetActive(on);
+            // the day's cars come and go out of the player's sight, and never on top of another one
+            bool on = c.active(), was = c.go.activeSelf;
+            if (on != was)
+            {
+                Vector3 at = c.go.transform.position; bool seen = (at - player).sqrMagnitude < 30f * 30f || LC.Visible(at, 220f);
+                if (!seen && (!on || c.driver.FreeAt(c.driver.s))) c.go.SetActive(on); else on = was;
+            }
             if (!on) return;
             Headlights(c, DayNight.I != null && DayNight.I.Night01 > 0.3f);
-            if (c.wait > 0f) { c.wait -= dt; c.cur = 0f; if (c.engine != null) c.engine.pitch = 0.8f; return; }
-            Vector3 pos = c.go.transform.position;
-            Vector3 tgt = c.pts[c.idx];
-            Vector3 dir = tgt - pos; dir.y = 0f;
-            float dist = dir.magnitude;
-            Vector3 fwd = c.go.transform.forward;
-            // stop for the player (on foot or in the truck), and for the other cars
-            bool blocked = false;
-            Vector3 toP = player - pos; toP.y = 0f;
-            // only when the player is in the car's path: someone on the sidewalk ahead used to stop it for good
-            float ahead = Vector3.Dot(fwd, toP), side = Mathf.Abs(Vector3.Dot(c.go.transform.right, toP));
-            if (ahead > 0f && ahead < 10f && side < 2.4f) blocked = true;
-            // and for the player's truck left in the lane with nobody in it (driven, the player check above covers it):
-            // driving through it used to throw it out of the road and wreck it
-            if (!blocked && Vehicle.PlayerTruck != null && !Vehicle.PlayerTruck.Driving && Vehicle.PlayerTruck.gameObject.activeInHierarchy)
-            {
-                Vector3 toT = Vehicle.PlayerTruck.transform.position - pos; toT.y = 0f;
-                float at = Vector3.Dot(fwd, toT), st = Mathf.Abs(Vector3.Dot(c.go.transform.right, toT));
-                if (at > 0f && at < 12.5f && st < 2.6f) blocked = true;
-            }
-            if (!blocked)
-                foreach (var o in cars)
-                {
-                    if (o == c || o.go == null || !o.go.activeSelf) continue;
-                    Vector3 to = o.go.transform.position - pos; to.y = 0f;
-                    // a car ahead in this lane (an oncoming car one lane over used to fall in the old cone: both waited forever)
-                    float a = Vector3.Dot(fwd, to), sd = Mathf.Abs(Vector3.Dot(c.go.transform.right, to));
-                    if (a > 0f && a < 9f && sd < 2.2f) { blocked = true; break; }
-                }
-            float want = blocked ? 0f : c.speed * (dist < 6f && c.waits != null && c.waits[c.idx] > 0f ? 0.4f : 1f);
-            c.cur = Mathf.MoveTowards(c.cur, want, (want < c.cur ? 9f : 3f) * dt);
-            if (c.engine != null) c.engine.pitch = 0.8f + c.cur / 14f;
-            float step = c.cur * dt;
-            if (dist <= Mathf.Max(step, 0.3f))
-            {
-                if (c.waits != null && c.waits[c.idx] > 0f) c.wait = c.waits[c.idx];
-                c.idx = (c.idx + 1) % c.pts.Length;
-                // a big jump means the loop wrapped around (out of sight at the edges of town): teleport
-                if (Vector3.Distance(tgt, c.pts[c.idx]) > 40f) tgt = c.pts[c.idx];
-                pos = tgt;
-            }
-            else pos += dir / dist * step;
-            if (dist > 0.2f) c.yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
-            pos.y = WorldMap.Height(pos.x, pos.z);
-            c.go.transform.position = pos;
-            c.go.transform.rotation = Quaternion.Slerp(c.go.transform.rotation, Quaternion.Euler(Pitch(pos, c.yaw), c.yaw, 0f), dt * 3f);
+            c.driver.Tick(dt, player);
+            if (c.engine != null) c.engine.pitch = 0.8f + c.driver.cur / 14f;
         }
 
         /// <summary>Nose-up/down angle of a car standing at p, from the road height under its axles.</summary>

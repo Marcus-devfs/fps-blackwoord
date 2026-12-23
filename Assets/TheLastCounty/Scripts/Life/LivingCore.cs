@@ -402,11 +402,11 @@ namespace TheLastCounty
         public float speed = 14f; public int idx; public bool done = true;
         public Action onArrive;
         public Transform follow; public float followGap = 25f; public float maxSpeed = 30f;
-        AudioSource engine;
+        AudioSource engine; RoadVehicle body; float cur, lat, heldT;
 
         public static LcMover Attach(GameObject car)
         {
-            var m = car.GetComponent<LcMover>() ?? car.AddComponent<LcMover>();
+            var m = car.GetComponent<LcMover>() ?? car.AddComponent<LcMover>(); m.body = car.GetComponent<RoadVehicle>() ?? RoadVehicle.Tag(car, 5f, 0.95f);
             foreach (var rb in car.GetComponentsInChildren<Rigidbody>()) rb.isKinematic = true;
             if (m.engine == null && SoundBank.I != null && SoundBank.I.EngineLoad != null)
             {
@@ -420,6 +420,8 @@ namespace TheLastCounty
         public void Drive(IList<Vector3> pts, float spd, Action arrive = null)
         {
             path.Clear(); path.AddRange(pts); idx = 0; speed = spd; done = path.Count == 0; onArrive = arrive; follow = null;
+            // it stops where nothing else stands (the patrol car used to end its run on top of the parked ones)
+            if (path.Count > 1) { Vector3 e = path[path.Count - 1], f = e - path[path.Count - 2]; f.y = 0f; if (f.sqrMagnitude > 0.01f) path[path.Count - 1] = RoadVehicle.Free(e, Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg, body.halfLen, body.halfW, transform); }
         }
 
         public void Follow(Transform t, float gap, float max) { follow = t; followGap = gap; maxSpeed = max; done = false; path.Clear(); }
@@ -438,7 +440,7 @@ namespace TheLastCounty
                 {
                     float spd = Mathf.Clamp((d - followGap) * 0.9f + 6f, 4f, maxSpeed);
                     Step(transform.position + to / d * Mathf.Min(d - followGap, spd * dt), to / d, dt);
-                    movingNow = true;
+                    movingNow = true; followSpeed = spd;
                 }
             }
             else if (!done && idx < path.Count)
@@ -446,16 +448,38 @@ namespace TheLastCounty
                 Vector3 tgt = path[idx];
                 Vector3 to = tgt - transform.position; to.y = 0f;
                 float d = to.magnitude;
-                if (d < 1f) { idx++; if (idx >= path.Count) { done = true; var a = onArrive; onArrive = null; a?.Invoke(); } }
-                else { Step(transform.position + to / d * Mathf.Min(d, speed * dt), to / d, dt); movingNow = true; }
+                bool last = idx == path.Count - 1; if (d < (last ? 1f : 5f) || (d < 7f && Vector3.Dot(to, transform.forward) < 0f)) { idx++; if (idx >= path.Count) { done = true; var a = onArrive; onArrive = null; a?.Invoke(); } }
+                else
+                {
+                    Vector3 dir = to / d; float go = Clear(ref dir); cur = Mathf.MoveTowards(cur, go, (go < cur ? 9f : 6f) * dt);
+                    if (cur > 0.05f) { Step(transform.position + dir * Mathf.Min(d, cur * dt), dir, dt); movingNow = true; }
+                }
             }
+            else cur = 0f;
+            body.speed = follow != null ? (movingNow ? followSpeed : 0f) : movingNow ? cur : 0f;
             if (engine != null) engine.volume = Mathf.MoveTowards(engine.volume, movingNow ? 0.55f : 0.12f, dt);
             // stopped (on a shoulder, a lot, a verge): settle once on all four wheels
             if (!movingNow && !seated) { seated = true; Seat(); }
             if (movingNow) seated = false;
         }
 
-        bool seated;
+        bool seated; float followSpeed;
+
+        /// <summary>The speed the road ahead allows, steering round what stands in the way. After 5 s held up it goes on regardless (nobody waits for ever).</summary>
+        float Clear(ref Vector3 dir)
+        {
+            Vector3 p = transform.position, right = new Vector3(dir.z, 0f, -dir.x); float gap = 99f, at = 0f; RoadVehicle hit = null; float look = 8f + cur * cur / 12f;
+            foreach (var o in RoadVehicle.All)
+            {
+                if (o == null || o == body) continue; Vector3 to = o.transform.position - p; if (Mathf.Abs(to.y) > 3f) continue; to.y = 0f; float a = Vector3.Dot(to, dir); if (a < 0f || a > look + 8f) continue;
+                float s = Vector3.Dot(to, right); if (Mathf.Abs(s) > body.halfW + o.halfW + 0.9f + Mathf.Abs(Vector3.Dot(o.transform.forward, right)) * o.halfLen) continue; float g = a - body.halfLen - o.halfLen; if (g < gap) { gap = g; hit = o; at = s; }
+            }
+            float dt = Time.deltaTime, want = 0f; if (hit != null) want = Mathf.Abs(at) < 3.2f ? (at <= 0.2f && hit.Speed < 1f && Vector3.Dot(hit.transform.forward, dir) < 0.3f ? 1f : -1f) : 0f;
+            lat = Mathf.MoveTowards(lat, want, dt * 1.6f); if (lat != 0f && cur > 0.5f) dir = (dir + right * lat * 0.45f).normalized;
+            if (hit == null || Mathf.Abs(at) > 2.3f) { heldT = 0f; return hit == null ? speed : speed * 0.6f; }
+            float lead = Mathf.Max(0f, hit.Speed * Vector3.Dot(hit.transform.forward, dir)), v = Mathf.Min(speed, Mathf.Sqrt(lead * lead + 2f * 5f * Mathf.Max(0f, gap - 1.5f)) + (gap > 2.5f ? 3f : 0f));
+            if (v < 0.5f) { heldT += dt; if (heldT > 5f) v = 5f; } return v;
+        }
         void Seat()
         {
             Props.CarSize(name, out float hl, out float ht);

@@ -182,9 +182,9 @@ namespace TheLastCounty
                     arms.gripL.localRotation = FpsArms.HandFrame(false, new Vector3(0.5f, -0.2f, 0.85f), new Vector3(-0.9f, 0.3f, 0.2f));
                 }
                 tpRoot = new GameObject("PescaCorpo").transform; tpRoot.SetParent(transform, false); tp = FishingRod.Create(tpRoot, 0, true); foreach (var r in tpRoot.GetComponentsInChildren<Collider>()) Destroy(r);
-                var lg = new GameObject("LinhaDePesca"); lg.transform.SetParent(transform, false); line = lg.AddComponent<LineRenderer>(); line.positionCount = pts.Length; line.useWorldSpace = true; line.widthMultiplier = 0.0045f; line.numCapVertices = 0; line.shadowCastingMode = ShadowCastingMode.Off; line.receiveShadows = false; line.sharedMaterial = Mats.Lit(new Color(0.8f, 0.84f, 0.8f), null, 1f, 0.3f);
+                var lg = new GameObject("LinhaDePesca"); lg.transform.SetParent(transform, false); line = lg.AddComponent<LineRenderer>(); line.enabled = false; line.positionCount = pts.Length; line.useWorldSpace = true; line.widthMultiplier = 0.0045f; line.numCapVertices = 0; line.shadowCastingMode = ShadowCastingMode.Off; line.receiveShadows = false; line.sharedMaterial = Mats.Lit(new Color(0.8f, 0.84f, 0.8f), null, 1f, 0.3f);
                 var mb = new MeshBuilder(); var red = Mats.Lit(new Color(0.8f, 0.06f, 0.04f), null, 1f, 0.75f); var white = Mats.Lit(new Color(0.92f, 0.92f, 0.9f), null, 1f, 0.75f); mb.Sphere(white, Vector3.zero, Vector3.one * 0.032f, 18, 12); mb.Cylinder(red, new Vector3(0, 0.002f, 0), 0.02f, 0.0332f, 0.027f, 18, false); mb.Cylinder(red, new Vector3(0, 0.022f, 0), 0.0115f, 0.027f, 0.004f, 18); mb.Cylinder(red, new Vector3(0, 0.03f, 0), 0.075f, 0.0035f, 0.0025f, 8);
-                bobber = mb.BuildObject("Boia", transform).transform; bobber.localScale = Vector3.one * 1.5f;
+                bobber = mb.BuildObject("Boia", transform).transform; bobber.localScale = Vector3.one * 1.5f; bobber.gameObject.SetActive(false);
             }
             HudBuild();
         }

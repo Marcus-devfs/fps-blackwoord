@@ -68,7 +68,7 @@ namespace TheLastCounty
             var v = go.AddComponent<Vehicle>();
             v.Build();
             Props.ParkedCars.Add(new Props.CarSpot { c = new Vector2(pos.x, pos.z), yaw = yaw, halfLen = 2.75f, halfW = 1f, name = "PlayerTruck" });
-            PlayerTruck = v;
+            PlayerTruck = v; RoadVehicle.Tag(go, 5.9f, 1.02f);
             return v;
         }
 

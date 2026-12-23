@@ -25,7 +25,7 @@ namespace TheLastCounty
         /// <summary>Ground the hens have scratched short.</summary>
         public bool Scratched(Vector2 p) { foreach (var y in Yards) if (y.kind == CritterKind.Hen && Vector2.Distance(p, y.c) < y.r) return true; return false; }
         public readonly List<Yard> Yards = new List<Yard>(); public readonly List<Critter> Crows = new List<Critter>(); public readonly Rng rng = new Rng(907);
-        float tick = 2f, crowT = 12f; public Vector3 feed; public float feedUntil = -1f;
+        float tick = 2f, crowT = 200f, cawAt; public Vector3 feed; public float feedUntil = -1f;
 
         void Awake() { I = this; }
         void OnDestroy() { if (I == this) I = null; GameEvents.NoiseMade -= Noise; }
@@ -106,12 +106,15 @@ namespace TheLastCounty
             at = Vector3.zero; return false;
         }
 
-        // ---- crows: one flock of four to seven at a time, wherever the player is out in the open by day
+        // ---- crows: a small flock once in a long while (five to twelve minutes), by day, in the fields and the woods, never in the towns
+
+        /// <summary>One voice for the whole flock, now and then and only close by: seven crows cawing on their own clocks, heard from 90 to 140 m, covered everything else.</summary>
+        public void Caw(Vector3 at, bool alarm) { if (Time.time < cawAt - (alarm ? 22f : 0f)) return; cawAt = Time.time + rng.Range(28f, 60f); FarmSounds.Play(FarmSounds.Caw, at, alarm ? 0.26f : 0.18f, rng.Range(0.9f, 1.08f), alarm ? 42f : 34f); }
 
         void CrowTick(Vector3 pp, bool run)
         {
             Crows.RemoveAll(c => c == null); for (int i = Crows.Count - 1; i >= 0; i--) { float d = LC.Flat(Crows[i].transform.position, pp); if (!run || d > 170f || (!Awake(CritterKind.Crow) && d > 60f)) { Destroy(Crows[i].gameObject); Crows.RemoveAt(i); } }
-            if (!run || Crows.Count > 0 || !Awake(CritterKind.Crow)) return; crowT -= 1f; if (crowT > 0f || LC.P == null || LC.P.IsIndoors) return; crowT = rng.Range(25f, 70f); Flock(pp, 38f, 80f, rng.Range(4, 8), false);
+            if (!run || Crows.Count > 0 || !Awake(CritterKind.Crow)) return; crowT -= 1f; if (crowT > 0f || LC.P == null || LC.P.IsIndoors || LC.InTown(pp) || LC.AreaOf(pp) == CountyArea.Ashford) return; crowT = Flock(pp, 42f, 80f, rng.Range(3, 6), false) ? rng.Range(320f, 700f) : 30f;
         }
 
         public bool Flock(Vector3 near, float a, float b, int n, bool force)
@@ -151,10 +154,12 @@ namespace TheLastCounty
 
         public static bool Blocked(Vector3 at, float r) => Physics.CheckSphere(at + Vector3.up * (r + 0.25f), r, LC.SightMask, QueryTriggerInteraction.Ignore);
 
+        public static readonly List<Critter> Cows = new List<Critter>();
+        void OnDestroy() { Cows.Remove(this); }
         public static Critter Create(Transform parent, CritterKind k, Vector3 pos, float yaw, FarmDirector.Yard y)
         {
             var m = FaunaModel.Get(k == CritterKind.Cow ? "cow" : k == CritterKind.Hen ? "chicken" : k == CritterKind.Rooster ? "rooster" : "raven"); if (m == null) return null;
-            var rig = m.Spawn(parent, k == CritterKind.Cow ? "Vaca" : k == CritterKind.Hen ? "Galinha" : k == CritterKind.Rooster ? "Galo" : "Corvo"); var c = rig.gameObject.AddComponent<Critter>(); c.kind = k; c.yard = y; c.rig = rig; c.yaw = c.wantYaw = yaw; c.model = rig.transform.GetChild(0);
+            var rig = m.Spawn(parent, k == CritterKind.Cow ? "Vaca" : k == CritterKind.Hen ? "Galinha" : k == CritterKind.Rooster ? "Galo" : "Corvo"); var c = rig.gameObject.AddComponent<Critter>(); c.kind = k; if (k == CritterKind.Cow) Cows.Add(c); c.yard = y; c.rig = rig; c.yaw = c.wantYaw = yaw; c.model = rig.transform.GetChild(0);
             rig.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f)); c.scale = c.rng.Range(0.93f, 1.06f) * (k == CritterKind.Crow ? 1.25f : 1f); rig.transform.localScale = Vector3.one * c.scale;
             c.gameObject.layer = EnemyBase.EnemyLayer; var rb = c.gameObject.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.useGravity = false;
             if (k == CritterKind.Cow) { c.hp = 160f; var b = c.gameObject.AddComponent<BoxCollider>(); b.center = new Vector3(0f, 0.95f, 0f); b.size = new Vector3(0.62f, 0.85f, 2f); var solid = new GameObject("Corpo"); solid.transform.SetParent(c.transform, false); var cc = solid.AddComponent<CapsuleCollider>(); cc.direction = 2; cc.center = new Vector3(0f, 0.8f, 0.1f); cc.radius = 0.36f; cc.height = 2.1f; }
@@ -266,7 +271,7 @@ namespace TheLastCounty
             if (kind == CritterKind.Cow) { soundT = rng.Range(28f, 95f); FarmSounds.Play(FarmSounds.Moo, transform.position + Vector3.up, 0.75f, rng.Range(0.86f, 1.08f), 120f); }
             else if (kind == CritterKind.Hen) { soundT = rng.Range(4f, 15f); FarmSounds.Play(FarmSounds.Cluck, transform.position, 0.3f, rng.Range(0.9f, 1.15f), 22f); }
             else if (kind == CritterKind.Rooster) { bool dawn = h > 5f && h < 8.2f; soundT = dawn ? rng.Range(14f, 38f) : rng.Range(80f, 200f); if (st != St.Run) { Go(St.Idle, 3f); wantSp = 0f; rig.Play("crow", 0.2f, true); FarmSounds.Play(FarmSounds.Crow, transform.position + Vector3.up * 0.4f, 0.85f, rng.Range(0.95f, 1.05f), 160f); } }
-            else { soundT = rng.Range(9f, 30f); FarmSounds.Play(FarmSounds.Caw, transform.position + Vector3.up * 0.3f, 0.55f, rng.Range(0.88f, 1.1f), 90f); }
+            else { soundT = rng.Range(9f, 30f); FarmDirector.I?.Caw(transform.position + Vector3.up * 0.3f, false); }
         }
 
         // ---- flight
@@ -274,7 +279,7 @@ namespace TheLastCounty
         public void TakeOff(Vector3 threat)
         {
             if (kind != CritterKind.Crow || Dead) return; Vector3 a = transform.position - threat; a.y = 0f; if (a.sqrMagnitude < 0.01f) a = transform.forward; a = Quaternion.Euler(0f, rng.Range(-40f, 40f), 0f) * a.normalized; vel = a * 3.4f + Vector3.up * 3.6f; centre = transform.position + a * rng.Range(26f, 42f); height = rng.Range(12f, 21f); circle = rng.Range(9f, 18f) * (rng.Range(0f, 1f) < 0.5f ? 1f : -1f); flyT = rng.Range(16f, 40f); landing = false; Go(St.Fly, 0f); rig.Play("fly", 0.12f); rig.speed = 1.5f; model.localRotation = Quaternion.identity; model.localPosition = Vector3.zero;
-            if (rng.Range(0f, 1f) < 0.7f) FarmSounds.Play(FarmSounds.Caw, transform.position + Vector3.up, 0.8f, rng.Range(0.9f, 1.12f), 120f); FarmSounds.Play(FarmSounds.Wings, transform.position, 0.5f, rng.Range(0.9f, 1.15f), 25f);
+            FarmDirector.I?.Caw(transform.position + Vector3.up, true); FarmSounds.Play(FarmSounds.Wings, transform.position, 0.22f, rng.Range(0.9f, 1.15f), 18f);
         }
 
         void Fly(float dt)
@@ -288,7 +293,7 @@ namespace TheLastCounty
             if (landing) { Vector3 to = goal - pos; float d = LC.Flat(goal, pos); want = new Vector3(to.x, 0f, to.z).normalized * Mathf.Lerp(1.4f, 8.5f, Mathf.Clamp01(d / 14f)); want.y = Mathf.Clamp((goal.y + Mathf.Min(14f, d * 0.55f) - pos.y) * 1.3f, -4f, 3f); if (d < 0.7f && pos.y - goal.y < 0.5f) { transform.position = goal; vel = Vector3.zero; pitchT = 0f; sp = 0f; yaw = wantYaw = transform.eulerAngles.y; Calm(); return; } }
             else
             {
-                Vector3 r = pos - centre; r.y = 0f; float R = Mathf.Abs(circle), d = Mathf.Max(0.1f, r.magnitude); Vector3 tan = Vector3.Cross(Vector3.up, r / d) * Mathf.Sign(circle); want = (tan - r / d * Mathf.Clamp((d - R) / R, -1f, 1.4f)).normalized * 8.5f; want.y = Mathf.Clamp((gy + height - pos.y) * 0.8f, -2f, 3.6f); soundT -= dt; if (soundT < 0f) { soundT = rng.Range(5f, 16f); FarmSounds.Play(FarmSounds.Caw, pos, 0.8f, rng.Range(0.88f, 1.1f), 140f); }
+                Vector3 r = pos - centre; r.y = 0f; float R = Mathf.Abs(circle), d = Mathf.Max(0.1f, r.magnitude); Vector3 tan = Vector3.Cross(Vector3.up, r / d) * Mathf.Sign(circle); want = (tan - r / d * Mathf.Clamp((d - R) / R, -1f, 1.4f)).normalized * 8.5f; want.y = Mathf.Clamp((gy + height - pos.y) * 0.8f, -2f, 3.6f); soundT -= dt; if (soundT < 0f) { soundT = rng.Range(5f, 16f); FarmDirector.I?.Caw(pos, false); }
             }
             vel = Vector3.Lerp(vel, want, 1f - Mathf.Exp(-dt * 1.7f)); pos += vel * dt; if (!landing) pos.y = Mathf.Max(pos.y, gy + 0.3f); Vector3 flat = new Vector3(vel.x, 0f, vel.z); float ny = flat.sqrMagnitude > 0.05f ? LC.Yaw(LC.V2(flat)) : yaw, bank = Mathf.Clamp(-Mathf.DeltaAngle(yaw, ny) / Mathf.Max(dt, 0.001f) * 0.45f, -38f, 38f); yaw = Mathf.LerpAngle(yaw, ny, 1f - Mathf.Exp(-dt * 6f)); flap = Mathf.Lerp(flap, bank, dt * 4f); pitchT = Mathf.Lerp(pitchT, -Mathf.Atan2(vel.y, Mathf.Max(1f, flat.magnitude)) * Mathf.Rad2Deg * 0.6f, dt * 5f);
             transform.SetPositionAndRotation(pos, Quaternion.Euler(pitchT, yaw, flap)); rig.speed = Mathf.Lerp(rig.speed, landing && LC.Flat(goal, pos) < 5f ? 2f : vel.y > 0.6f ? 1.6f : 0.95f, dt * 3f);
