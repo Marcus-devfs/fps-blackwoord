@@ -15,7 +15,7 @@ namespace TheLastCounty
         public WorkKind kind; public NpcCharacter npc; HumanAnimator h; Transform tool, gR, gL; GameObject extra; float t, w, beat, seed; bool on; int hits; WorkKind built; Renderer rend; FishingRod rod;
         /// <summary>Carrying works while walking too.</summary>
         public bool loaded = true;
-        float waveT; WorkKind before;
+        float waveT, settle; WorkKind before;
 
         public static WorkMotion Set(NpcCharacter n, WorkKind k)
         {
@@ -71,7 +71,8 @@ namespace TheLastCounty
         void LateUpdate()
         {
             if (h == null) return; float dt = Time.deltaTime; if (waveT > 0f) { waveT -= dt; if (waveT <= 0f) { kind = before; Build(); } } if (kind == WorkKind.None || tool == null) return;
-            bool go = Allowed(); w = Mathf.MoveTowards(w, go ? 1f : 0f, dt * 3.5f); if (w <= 0.001f) { if (on) { Release(); tool.gameObject.SetActive(kind == WorkKind.Fork || kind == WorkKind.Sweep || kind == WorkKind.Chop ? false : false); } return; }
+            if (h.scared || npc.IsMoving) settle = h.scared ? 1.1f : 0.25f; else settle -= dt;   // the body takes a moment to come back from a fright or a step
+            bool go = Allowed() && (settle <= 0f || (kind == WorkKind.Carry && !h.scared)); w = Mathf.MoveTowards(w, go ? 1f : 0f, dt * 3.5f); if (w <= 0.001f) { if (on) { Release(); tool.gameObject.SetActive(kind == WorkKind.Fork || kind == WorkKind.Sweep || kind == WorkKind.Chop ? false : false); } return; }
             if (!on) { on = true; tool.gameObject.SetActive(true); h.holdR = gR; w = Mathf.Max(w, 0.05f); Move(0f); } if (rend != null && !rend.isVisible && !HumanAnimator.LabLive) { if (w < 1f) { w = 1f; Move(0f); } return; } t += dt; Move(dt);
         }
 
