@@ -545,6 +545,8 @@ namespace TheLastCounty
             if (a < 0 || a >= road.pts.Length || b < 0 || b >= road.pts.Length) return false;
             path = new List<Vector3>();
             for (int i = a; i != b + step; i += step) path.Add(LC.G(road.pts[i]));
+            // while the pass is closed nobody races through the barrier
+            var gate = WorldBuilder.I?.Refs?.eastRoadblock; if (gate != null && gate.activeSelf && road == WorldMap.Roads[0] && (path[0].x < gate.transform.position.x) != (path[path.Count - 1].x < gate.transform.position.x)) return false;
             if ((LC.V2(path[0]) - pp).magnitude < 140f || LC.Visible(path[0], 300f)) return false;
             if (LC.InTown(path[path.Count - 1])) return false;
             Vector2 last = road.pts[b], prev = road.pts[b - step];
