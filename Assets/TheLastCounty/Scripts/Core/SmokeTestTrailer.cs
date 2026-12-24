@@ -248,11 +248,12 @@ namespace TheLastCounty
             else
             {
                 s.seen = true; s.warned = true; Vector3 c = s.pos, to = trP.transform.position - c; to.y = 0f; to = new Vector3(s.dir.x, 0f, s.dir.y) * Mathf.Sign(Vector3.Dot(to, new Vector3(s.dir.x, 0f, s.dir.y))); Vector3 r = Vector3.Cross(Vector3.up, to); var lamps = new List<Light>();
+                foreach (var o in s.cars) if (o != null && Vector3.Dot(o.transform.position - c, to) > 1f) { Vector3 q = o.transform.position; c = new Vector3(q.x, c.y, q.z); }   // the truck nearest to the camera is the one that counts
                 Stand(LC.V2(c + to * 120f), LC.Yaw(LC.V2(-to)));   // far from them: nobody shoots before the time
                 void Empty() { foreach (var o in RoadVehicle.All.ToArray()) if (o != null && o.traffic && !s.cars.Contains(o.gameObject) && LC.Flat(o.transform.position, c) < 90f) o.gameObject.SetActive(false); }
                 foreach (var q in s.crooks.ToArray()) if (q != null && q.gun == NpcGun.None) { s.crooks.Remove(q); Destroy(q.gameObject); }   // the one with bare hands runs at the camera
                 foreach (float sx in new[] { -2.6f, 1.2f }) lamps.Add(Lamp(c - to * 7f + r * sx + Vector3.up * 1.5f, c + to * 10f + r * sx * 0.4f, new Color(1f, 0.9f, 0.72f), 130f, 45f, 62f));
-                Vector3 G(Vector3 q, float up) => WorldMap.Ground(LC.V2(q)) + Vector3.up * up; { var l = Lamp(c + to * 30f + r * 7f + Vector3.up * 1.4f, c + Vector3.up * 0.8f, new Color(0.8f, 0.88f, 1f), 260f, 60f, 30f); l.innerSpotAngle = 20f; lamps.Add(l); }   // the headlights of the car Harper came in
+                Vector3 G(Vector3 q, float up) => WorldMap.Ground(LC.V2(q)) + Vector3.up * up; { var l = Lamp(c + to * 30f + r * 7f + Vector3.up * 1.4f, c + Vector3.up * 0.8f, new Color(0.8f, 0.88f, 1f), 620f, 70f, 32f); l.innerSpotAngle = 20f; lamps.Add(l); }   // the headlights of the car Harper came in
                 yield return GameWait(0.6f);
                 // the men stand in front of their trucks, the light behind them
                 { int k = 0; foreach (var q in s.crooks) if (q != null) { q.Stop(); q.lookAt = trP.transform; q.Teleport(c + to * (3.4f + (k % 2) * 1.1f) + r * new[] { -1.5f, 0.7f, -3.6f, 2.8f }[k++ % 4]); q.Face(c + to * 20f - r * 1.6f); } if (k < 2) Debug.LogError("TLC_SMOKE world: trailer sem os homens do bloqueio"); }
