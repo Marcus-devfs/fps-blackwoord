@@ -79,6 +79,8 @@ namespace TheLastCounty
             gameObject.AddComponent<FarmDirector>();
             gameObject.AddComponent<ActivityDirector>();
             gameObject.AddComponent<StreetIncidents>();
+            gameObject.AddComponent<JobDirector>();
+            gameObject.AddComponent<CountyLog>();
             Debug.Log("[Condado Vivo] diretor pronto: " + pickups.Count + " picapes, " + sedans.Count + " carros");
         }
 

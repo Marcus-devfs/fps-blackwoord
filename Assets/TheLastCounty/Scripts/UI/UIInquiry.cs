@@ -256,59 +256,5 @@ namespace TheLastCounty
                 }
             InqBtn("Sair  [Esc]", y + 8f, CloseInquiry, false, 52f);
         }
-
-        // ------------------------------------------------------------------ journal: cases tab
-
-        RectTransform jCasesPanel; Text jCaseList, jCaseDetail; readonly List<RectTransform> jMainCols = new List<RectTransform>();
-        int jCaseSel; bool jCasesMode; Button jTabMain, jTabCases;
-
-        void BuildJournalCases()
-        {
-            foreach (Transform t in journal) if (t.name.StartsWith("Col_")) jMainCols.Add((RectTransform)t);
-            jTabMain = UIB.Btn(journal, "Missões e inventário", new Vector2(0.5f, 1), new Vector2(-170, -110), new Vector2(320, 44), () => SetJournalMode(false), 20);
-            jTabCases = UIB.Btn(journal, "Casos e evidências", new Vector2(0.5f, 1), new Vector2(170, -110), new Vector2(320, 44), () => SetJournalMode(true), 20);
-            foreach (var c in jMainCols) { var p = c.anchoredPosition; c.anchoredPosition = new Vector2(p.x, p.y - 30f); c.sizeDelta = new Vector2(c.sizeDelta.x, 740f); }
-            jCasesPanel = UIB.Place(UIB.Rect(journal, "Cases"), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -170), new Vector2(1760, 760));
-            var left = UIB.Place(UIB.Rect(jCasesPanel, "List"), new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, new Vector2(520, 760));
-            var lbg = left.gameObject.AddComponent<Image>(); lbg.sprite = UIB.Round; lbg.type = Image.Type.Sliced; lbg.color = new Color(1, 1, 1, 0.04f);
-            jCaseList = UIB.Txt(left, "Header", "CASOS", 26, UIB.Gold, TextAnchor.UpperLeft, FontStyle.Bold);
-            UIB.Place(jCaseList.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(480, 36));
-            var right = UIB.Place(UIB.Rect(jCasesPanel, "Detail"), new Vector2(1, 1), new Vector2(1, 1), Vector2.zero, new Vector2(1210, 760));
-            var rbg = right.gameObject.AddComponent<Image>(); rbg.sprite = UIB.Round; rbg.type = Image.Type.Sliced; rbg.color = new Color(1, 1, 1, 0.04f);
-            jCaseDetail = UIB.Txt(right, "Body", "", 20, new Color(0.92f, 0.9f, 0.84f), TextAnchor.UpperLeft);
-            UIB.Stretch(jCaseDetail.rectTransform, 28, 20, 28, 20);
-            jCaseDetail.verticalOverflow = VerticalWrapMode.Truncate;
-            jCasesPanel.gameObject.SetActive(false);
-        }
-
-        void SetJournalMode(bool cases)
-        {
-            jCasesMode = cases;
-            foreach (var c in jMainCols) c.gameObject.SetActive(!cases);
-            jCasesPanel.gameObject.SetActive(cases);
-            if (cases) RefreshCases();
-        }
-
-        void RefreshCases()
-        {
-            var left = (RectTransform)jCaseList.transform.parent;
-            for (int i = left.childCount - 1; i >= 0; i--) if (left.GetChild(i).name.StartsWith("Btn_")) Destroy(left.GetChild(i).gameObject);
-            var visible = new List<CaseInfo>();
-            foreach (var c in Cases.All) if (c.status != CaseStatus.Hidden) visible.Add(c);
-            if (visible.Count == 0) { jCaseDetail.text = "<i>Nenhum caso aberto ainda. Leia documentos, examine cenas e converse com os moradores.</i>"; return; }
-            jCaseSel = Mathf.Clamp(jCaseSel, 0, visible.Count - 1);
-            float y = 64f;
-            for (int i = 0; i < visible.Count; i++)
-            {
-                int idx = i;
-                var c = visible[i];
-                string label = (c.status == CaseStatus.Solved ? "[OK] " : "[...] ") + c.title;
-                var b = UIB.Btn(left, label, new Vector2(0.5f, 1), new Vector2(0, -y - 25f), new Vector2(490, 50), () => { jCaseSel = idx; RefreshCases(); }, 19);
-                var t = b.GetComponentInChildren<Text>(); t.alignment = TextAnchor.MiddleLeft; t.rectTransform.offsetMin = new Vector2(14, 0);
-                if (i == jCaseSel) t.color = UIB.Gold;
-                y += 58f;
-            }
-            jCaseDetail.text = Cases.Describe(visible[jCaseSel]);
-        }
     }
 }

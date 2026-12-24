@@ -14,7 +14,7 @@ namespace TheLastCounty
         // pause
         RectTransform pause; Button invertBtn;
         // journal
-        RectTransform journal; Text jMissions, jInventory, jDocsTitle; RectTransform jDocsList; bool journalOpen; int journalOpenFrame;
+        RectTransform journal; bool journalOpen; int journalOpenFrame;
         // document
         RectTransform docPanel; Text docTitle, docBody; Action docClose; bool docOpen; int docOpenFrame;
         string[] docPages; int docPage; Button docPrev, docNext; Text docPageLabel;
@@ -30,8 +30,8 @@ namespace TheLastCounty
             "Dica: tiros na cabeça causam o dobro de dano.",
             "Dica: a lanterna (F) ajuda à noite, mas também chama atenção.",
             "Dica: use o ataque corpo a corpo (V) para atordoar inimigos próximos.",
-            "Dica: o Diário (Tab) guarda os documentos que você leu.",
-            "Dica: no diário, a aba Casos e evidências reúne depoimentos — procure o que não bate.",
+            "Dica: a página Investigação do menu (Tab) guarda os documentos que você leu.",
+            "Dica: no menu (Tab), a página Investigação reúne os depoimentos. Procure o que não bate.",
             "Dica: num interrogatório, apresente a evidência certa para expor uma mentira.",
             "Dica: aperte H para usar um kit médico.",
         };
@@ -79,20 +79,7 @@ namespace TheLastCounty
             UIB.Place(docPageLabel.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-50, 28), new Vector2(300, 26));
             docPanel.gameObject.SetActive(false);
 
-            // ---------------- journal
-            journal = FullPanel("Journal", new Color(0.02f, 0.02f, 0.02f, 0.9f));
-            var jt = UIB.Txt(journal, "Title", "DIÁRIO DE INVESTIGAÇÃO", 40, UIB.Gold, TextAnchor.UpperCenter, FontStyle.Bold);
-            UIB.Place(jt.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -40), new Vector2(1200, 60));
-            var c1 = Column(journal, "MISSÕES", -600); jMissions = ColumnText(c1);
-            var c2 = Column(journal, "INVENTÁRIO", 0); jInventory = ColumnText(c2);
-            var c3 = Column(journal, "DOCUMENTOS", 600);
-            jDocsTitle = c3.Find("Header").GetComponent<Text>();
-            jDocsList = UIB.Place(UIB.Rect(c3, "List"), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -60), new Vector2(520, 700));
-            UIB.Btn(journal, "Voltar  [Tab]", new Vector2(0.5f, 0), new Vector2(0, 50), new Vector2(300, 56), () => ToggleJournal(false), 22);
-            // the food in the bag, to pick what to eat (the same window as G)
-            UIB.Btn(journal, "Comer…  [G]", new Vector2(0.5f, 0), new Vector2(360, 50), new Vector2(300, 56), () => { ToggleJournal(false); Needs.OpenPicker(); }, 22);
-            BuildJournalCases();
-            journal.gameObject.SetActive(false);
+            BuildMenu();
 
             // ---------------- pause
             pause = FullPanel("Pause", new Color(0, 0, 0, 0.78f));
@@ -100,7 +87,7 @@ namespace TheLastCounty
             UIB.Place(pt.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -120), new Vector2(800, 90));
             float y = 230;
             UIB.Btn(pause, "Continuar", new Vector2(0.5f, 0.5f), new Vector2(-380, y), new Vector2(380, 60), () => GameManager.I.SetPaused(false));
-            UIB.Btn(pause, "Diário / Inventário", new Vector2(0.5f, 0.5f), new Vector2(-380, y - 80), new Vector2(380, 60), () => { GameManager.I.SetPaused(false); ToggleJournal(true); });
+            UIB.Btn(pause, "Menu do investigador", new Vector2(0.5f, 0.5f), new Vector2(-380, y - 80), new Vector2(380, 60), () => { GameManager.I.SetPaused(false); ToggleJournal(true); });
             UIB.Btn(pause, "Salvar jogo", new Vector2(0.5f, 0.5f), new Vector2(-380, y - 160), new Vector2(380, 60), () => SaveSystem.SaveNow(true));
             UIB.Btn(pause, "Carregar esta história", new Vector2(0.5f, 0.5f), new Vector2(-380, y - 240), new Vector2(380, 60), () => GameManager.I.LoadSaved(), 24);
             UIB.Btn(pause, "Recomeçar do início", new Vector2(0.5f, 0.5f), new Vector2(-380, y - 320), new Vector2(380, 60), () => GameManager.I.Restart());
@@ -253,23 +240,7 @@ namespace TheLastCounty
         }
         static string ControlsText() =>
             "WASD mover · Shift correr · Ctrl agachar · Espaço pular · E interagir · F lanterna · Q sacar/guardar arma · 1/2/3 escolher arma · Botão esq. atirar · Botão dir. mirar\n" +
-            "R recarregar · V corpo a corpo · X primeira/terceira pessoa · H kit médico · G comer · Tab diário · Esc pausa · F3 medidor de FPS  —  Na caminhonete: W/S acelerar/frear · A/D direção · Espaço freio de mão · F faróis · V câmera · E sair";
-
-        RectTransform Column(RectTransform parent, string header, float x)
-        {
-            var c = UIB.Place(UIB.Rect(parent, "Col_" + header), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x, -140), new Vector2(560, 800));
-            var bg = c.gameObject.AddComponent<Image>(); bg.sprite = UIB.Round; bg.type = Image.Type.Sliced; bg.color = new Color(1, 1, 1, 0.04f);
-            var h = UIB.Txt(c, "Header", header, 26, UIB.Gold, TextAnchor.UpperLeft, FontStyle.Bold);
-            UIB.Place(h.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(520, 36));
-            return c;
-        }
-
-        Text ColumnText(RectTransform c)
-        {
-            var t = UIB.Txt(c, "Body", "", 21, new Color(0.9f, 0.88f, 0.82f), TextAnchor.UpperLeft);
-            UIB.Place(t.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -64), new Vector2(520, 720));
-            return t;
-        }
+            "R recarregar · V corpo a corpo · X primeira/terceira pessoa · H kit médico · G comer · Tab menu · Esc pausa · F3 medidor de FPS  —  Na caminhonete: W/S acelerar/frear · A/D direção · Espaço freio de mão · F faróis · V câmera · E sair";
 
         // ================================================================== screens API
 
@@ -383,93 +354,15 @@ namespace TheLastCounty
             if (open)
             {
                 journalOpenFrame = Time.frameCount;
-                RefreshJournal();
-                SetJournalMode(jCasesMode);
+                journal.SetAsLastSibling(); fade.transform.SetAsLastSibling();
+                ShowTab(menuTab);
                 GameManager.I?.PushOverlay();
                 AudioManager.UI(SoundBank.I?.Paper, 0.6f);
             }
             else
             {
-                closedFrame = Time.frameCount;
+                Minimap.I?.Undock(); closedFrame = Time.frameCount;
                 GameManager.I?.PopOverlay();
-            }
-        }
-
-        void RefreshJournal()
-        {
-            var p = PlayerController.I; var mm = MissionManager.I;
-            // missions
-            var sb = new System.Text.StringBuilder();
-            if (mm != null)
-            {
-                for (int i = 1; i < mm.missions.Count; i++)
-                {
-                    var m = mm.missions[i];
-                    bool done = GameEvents.Has("mission_done_" + m.id);
-                    bool current = mm.missionIndex == i;
-                    if (done) sb.Append("<color=#8fae7a>✔ ").Append(m.title).Append(" — concluída</color>\n\n");
-                    else if (current)
-                    {
-                        sb.Append("<color=#dcb873><b>► ").Append(m.title).Append("</b></color>\n").Append("<i>").Append(m.summary).Append("</i>\n");
-                        sb.Append("Objetivo: ").Append(mm.ObjectiveText).Append("\n\n");
-                    }
-                    else if (i == mm.missionIndex + 1) sb.Append("<color=#6d675e>??? — próxima missão bloqueada</color>\n\n");
-                }
-                if (mm.missionIndex == 0) sb.Insert(0, "<color=#dcb873><b>► Prólogo</b></color>\nObjetivo: " + mm.ObjectiveText + "\n\n");
-                if (mm.Started) sb.Insert(0, "<size=18>Reputação no condado: <b>" + Reputation.Standing + "</b> (" + Reputation.Value + ")</size>\n\n");
-            }
-            jMissions.text = sb.ToString().Replace("✔", "+").Replace("►", ">");
-
-            // inventory
-            sb.Clear();
-            if (p != null)
-            {
-                if (p.Weapons != null)
-                    for (int w = 0; w < WeaponCatalog.Count; w++)
-                    {
-                        if (!p.Weapons.Owns(w)) continue;
-                        var f = p.Weapons.Slot(w);
-                        sb.Append("<b>").Append(f.DisplayName).Append("</b>   <color=#9a9284>[").Append(w + 1).Append("]</color>\n  Carregada: ").Append(f.Mag).Append(" / ").Append(f.MagSize)
-                          .Append("   ·   Reserva (").Append(f.AmmoName).Append("): ").Append(f.Reserve).Append("\n");
-                    }
-                sb.Append("<color=#9a9284>Q: sacar / guardar a arma</color>\n\n");
-                sb.Append("<b>Dinheiro:</b> <color=#c9b27a>$").Append(Economy.Money).Append("</color>\n");
-                if (Vehicle.PlayerTruck != null) sb.Append("<b>Caminhonete:</b> combustível ").Append(Mathf.CeilToInt(Vehicle.PlayerTruck.Fuel)).Append("%   ·   estado ").Append(Mathf.CeilToInt(Vehicle.PlayerTruck.Condition)).Append("%\n");
-                sb.Append("<b>Kits médicos:</b> ").Append(p.Inv.Medkits).Append("   <color=#9a9284>(H para usar)</color>\n");
-                sb.Append("<b>Comida:</b> ").Append(Needs.BagText()).Append("   <color=#9a9284>(G ou o botão Comer, abaixo)</color>\n");
-                sb.Append("<b>").Append(Needs.StatusText()).Append("</b>   <color=#9a9284>(fome: ").Append(Needs.ModeName(Needs.Mode)).Append(")</color>\n");
-                sb.Append("<b>Lanterna</b>   <color=#9a9284>(F)</color>\n\n");
-                if (p.Inv.Items.Count == 0) sb.Append("<color=#6d675e>Nenhum item especial.</color>");
-                foreach (var it in p.Inv.Items)
-                    sb.Append("<color=#dcb873><b>").Append(it.name).Append("</b></color>\n<size=18><i>").Append(it.description).Append("</i></size>\n\n");
-            }
-            jInventory.text = sb.ToString();
-
-            // documents
-            for (int i = jDocsList.childCount - 1; i >= 0; i--) Destroy(jDocsList.GetChild(i).gameObject);
-            int count = p != null ? p.Inv.CollectibleCount() : 0;
-            jDocsTitle.text = "DOCUMENTOS  (" + count + "/" + StoryContent.CollectibleTotal + ")";
-            float y = 0;
-            if (p != null)
-            {
-                if (p.Inv.Docs.Count == 0)
-                {
-                    var none = UIB.Txt(jDocsList, "None", "Nenhum documento lido ainda.", 21, new Color(0.45f, 0.43f, 0.4f), TextAnchor.UpperLeft);
-                    UIB.Place(none.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(520, 30));
-                }
-                foreach (var id in p.Inv.Docs)
-                {
-                    var d = StoryContent.Doc(id); if (d == null) continue;
-                    string capture = id;
-                    var b = UIB.Btn(jDocsList, d.title, new Vector2(0.5f, 1), new Vector2(0, -24 - y), new Vector2(520, 44), () =>
-                    {
-                        var doc = StoryContent.Doc(capture);
-                        journal.gameObject.SetActive(false);
-                        ShowDocument(doc, () => { journal.gameObject.SetActive(true); journalOpenFrame = Time.frameCount; });
-                    }, 20);
-                    var lbl = b.GetComponentInChildren<Text>(); lbl.alignment = TextAnchor.MiddleLeft; lbl.rectTransform.offsetMin = new Vector2(16, 0);
-                    y += 52;
-                }
             }
         }
 
@@ -611,7 +504,7 @@ namespace TheLastCounty
             }
             else if (journalOpen)
             {
-                if (f > journalOpenFrame && (GameInput.InventoryPressed || GameInput.PausePressed)) ToggleJournal(false);
+                UpdateMenu();
             }
         }
     }

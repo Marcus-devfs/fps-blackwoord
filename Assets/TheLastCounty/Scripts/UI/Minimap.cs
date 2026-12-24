@@ -24,7 +24,7 @@ namespace TheLastCounty
 
         RectTransform hud, root, mini, rot, mapRt, arrow, north, objective;
         RawImage mapImg;
-        RectTransform big, bigMap, bigArrow, bigObjective;
+        RectTransform big, bigMap, bigArrow, bigObjective, bigMark, miniMark, docked; float zoom = 1.7f; int bigIndex;
         readonly List<(RectTransform rt, string site)> siteDots = new List<(RectTransform, string)>();
         readonly List<(RectTransform rt, string site)> bigSiteDots = new List<(RectTransform, string)>();
         float metersShown = 170f, siteT;
@@ -105,6 +105,9 @@ namespace TheLastCounty
             objective = UIB.Img(mini, "Objetivo", UIB.Gold, circle).rectTransform;
             UIB.Place(objective, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(13, 13));
 
+            miniMark = UIB.Img(mini, "Marca", new Color(0.52f, 0.74f, 0.9f), circle).rectTransform;
+            UIB.Place(miniMark, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(11, 11));
+
             // ---- large map (M)
             big = UIB.Stretch(UIB.Rect(root, "MapaGrande"));
             var shade = UIB.Img(big, "Fundo", new Color(0, 0, 0, 0.78f)); UIB.Stretch(shade.rectTransform);
@@ -119,6 +122,7 @@ namespace TheLastCounty
             UIB.Place(help.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 4), new Vector2(900, 30));
             bigObjective = UIB.Img(bigMap, "Objetivo", UIB.Gold, circle).rectTransform;
             bigObjective.sizeDelta = new Vector2(16, 16);
+            bigMark = UIB.Img(bigMap, "Marca", new Color(0.52f, 0.74f, 0.9f), circle).rectTransform; bigMark.sizeDelta = new Vector2(15, 15); bigMark.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.9f);
             bigArrow = UIB.Img(bigMap, "Voce", new Color(1f, 0.95f, 0.85f), tri).rectTransform;
             bigArrow.sizeDelta = new Vector2(24, 24);
             var ol = bigArrow.gameObject.AddComponent<Outline>(); ol.effectColor = new Color(0, 0, 0, 0.9f); ol.effectDistance = new Vector2(1.5f, -1.5f);
@@ -212,16 +216,18 @@ namespace TheLastCounty
             Vector2 n = new Vector2(-Mathf.Sin(r), Mathf.Cos(r)) * (Radius + 2f);
             north.anchoredPosition = mini.anchoredPosition + new Vector2(Radius, Radius) + n;
             objective.gameObject.SetActive(obj.HasValue);
-            if (obj.HasValue)
+            Vector2 Spot(Vector3 w)
             {
-                Vector2 dlt = new Vector2(obj.Value.x - pos.x, obj.Value.z - pos.z) * ppm;
+                Vector2 dlt = new Vector2(w.x - pos.x, w.z - pos.z) * ppm;
                 Vector2 v = new Vector2(dlt.x * Mathf.Cos(r) - dlt.y * Mathf.Sin(r), dlt.x * Mathf.Sin(r) + dlt.y * Mathf.Cos(r));
-                if (v.magnitude > Radius - 9f) v = v.normalized * (Radius - 9f);
-                objective.anchoredPosition = v;
+                return v.magnitude > Radius - 9f ? v.normalized * (Radius - 9f) : v;
             }
+            if (obj.HasValue) objective.anchoredPosition = Spot(obj.Value);
+            Vector3? mark = Waypoint.Shown; miniMark.gameObject.SetActive(mark.HasValue); if (mark.HasValue) miniMark.anchoredPosition = Spot(mark.Value);
 
-            if (BigOpen)
+            if (BigOpen || docked != null)
             {
+                bigMark.gameObject.SetActive(mark.HasValue); if (mark.HasValue) { bigMark.anchorMin = bigMark.anchorMax = UV(mark.Value); bigMark.anchoredPosition = Vector2.zero; }
                 bigArrow.anchorMin = bigArrow.anchorMax = UV(pos); bigArrow.anchoredPosition = Vector2.zero;
                 bigArrow.localEulerAngles = new Vector3(0f, 0f, -yaw);
                 bigObjective.gameObject.SetActive(obj.HasValue);
@@ -229,8 +235,38 @@ namespace TheLastCounty
             }
         }
 
+        // ------------------------------------------------------------------ inside the menu
+
+        /// <summary>The same large map in a window of the menu, centred on the player, with pan and zoom.</summary>
+        public void Dock(RectTransform view)
+        {
+            if (docked == null) bigIndex = bigMap.GetSiblingIndex(); docked = view; bigMap.SetParent(view, false); bigMap.SetAsLastSibling(); siteT = 0f; Fit();
+            var p = PlayerController.I; if (p != null) { Vector2 uv = UV(p.InVehicle ? p.InVehicleRef.transform.position : p.transform.position); bigMap.anchoredPosition = -(uv - new Vector2(0.5f, 0.5f)) * bigMap.sizeDelta.x; Keep(); }
+        }
+
+        public void Undock()
+        {
+            if (docked == null) return; docked = null; bigMap.SetParent(big, false); bigMap.SetSiblingIndex(bigIndex); UIB.Place(bigMap, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -12), new Vector2(900, 900));
+        }
+
+        void Fit() { bigMap.anchorMin = bigMap.anchorMax = bigMap.pivot = new Vector2(0.5f, 0.5f); bigMap.sizeDelta = Vector2.one * docked.rect.width * zoom; }
+        /// <summary>The window never shows past the edge of the paper.</summary>
+        void Keep() { Vector2 m = (bigMap.sizeDelta - docked.rect.size) * 0.5f, a = bigMap.anchoredPosition; bigMap.anchoredPosition = new Vector2(Mathf.Clamp(a.x, -m.x, m.x), Mathf.Clamp(a.y, -m.y, m.y)); }
+        public void Pan(Vector2 d) { if (docked == null) return; bigMap.anchoredPosition += d; Keep(); }
+        public void Zoom(float k, Vector2 screen)
+        {
+            if (docked == null) return; float z = Mathf.Clamp(zoom * k, 1f, 4.5f); k = z / zoom; zoom = z; RectTransformUtility.ScreenPointToLocalPointInRectangle(docked, screen, null, out Vector2 c); c -= docked.rect.center; Vector2 a = bigMap.anchoredPosition; Fit(); bigMap.anchoredPosition = c + (a - c) * k; Keep();
+        }
+        /// <summary>The place of the county under the pointer, and its name.</summary>
+        public bool Pick(Vector2 screen, out Vector3 at, out string name)
+        {
+            at = Vector3.zero; name = ""; if (docked == null || !RectTransformUtility.ScreenPointToLocalPointInRectangle(bigMap, screen, null, out Vector2 l)) return false; var rc = bigMap.rect; float x = MinX + (l.x - rc.xMin) / rc.width * Span, z = MinZ + (l.y - rc.yMin) / rc.height * Span;
+            if (x < WorldMap.PlayMinX || x > WorldMap.PlayMaxX || z < WorldMap.PlayMinZ || z > WorldMap.PlayMaxZ) return false; at = WorldMap.Ground(new Vector2(x, z), 1f); var loc = WorldMap.LocationAt(at); WorldMap.NearestRoad(new Vector2(x, z), out var rd); name = loc != null ? loc.display : rd != null ? "perto de " + rd.name : "ponto no mapa"; return true;
+        }
+
         public void SetBig(bool open)
         {
+            if (open) Undock();
             if (open == BigOpen) return;
             BigOpen = open;
             big.gameObject.SetActive(open);
@@ -252,7 +288,7 @@ namespace TheLastCounty
             try
             {
                 AddPlaces(mapRt, false); AddPlaces(bigMap, true);
-                bigObjective.SetAsLastSibling(); bigArrow.SetAsLastSibling();
+                bigMark.SetAsLastSibling(); bigObjective.SetAsLastSibling(); bigArrow.SetAsLastSibling();
             }
             catch (System.Exception e) { Debug.LogWarning("[Mapa] lugares: " + e.Message); }
             var sw = System.Diagnostics.Stopwatch.StartNew();

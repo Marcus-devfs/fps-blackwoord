@@ -25,7 +25,7 @@ namespace TheLastCounty
             get
             {
                 int v = Value;
-                return v >= 45 ? "Querida pelo condado" : v >= 18 ? "Respeitada" : v > -15 ? "Forasteira" : v > -40 ? "Malvista" : "Hostilizada";
+                return v >= 45 ? "Querido pelo condado" : v >= 18 ? "Respeitado" : v > -15 ? "Forasteiro" : v > -40 ? "Malvisto" : "Hostilizado";
             }
         }
 

@@ -415,6 +415,13 @@ namespace TheLastCounty
             UIManager.I?.Notify("Kit médico usado");
         }
 
+        /// <summary>A kit used from the menu, where time stands still: it works at once.</summary>
+        public void HealFromMenu()
+        {
+            float before = healAmount; UseMedkit(); float got = healAmount - before; if (got <= 0f) return;
+            healAmount = before; health = Mathf.Min(maxHealth, health + got);
+        }
+
         public void TakeDamage(DamageInfo info)
         {
             if (IsDead || (GameManager.I != null && GameManager.I.State != GameState.Playing)) return;

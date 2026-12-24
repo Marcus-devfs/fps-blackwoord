@@ -69,6 +69,7 @@ namespace TheLastCounty
             string line = pl.kind == PlaceKind.Vending
                 ? "<i>Uma máquina vermelha com o vidro arranhado. Aceita moedas e notas pequenas, quando está de bom humor.</i>\n\n"
                 : who != null ? "<i>" + who + ":</i> \"" + Welcome(pl) + "\"\n\n" : "";
+            string news = pl.kind == PlaceKind.Vending ? null : CountyLog.ShopNote(pl.id); if (news != null) line += "<i>\"" + news + "\"</i>\n\n";
             return "<b>Saldo:</b> " + Economy.Fmt(Economy.Money) + "\n" +
                    "<b>" + Needs.StatusText() + "</b>   ·   Na bolsa: " + Needs.BagText() + "\n\n" + line +
                    "<size=19><color=#9a9284>" + (pl.AlwaysOpen ? "Aberto 24 horas." : "Aberto das " + pl.HoursText + ".") + " A comida vai para a bolsa; G para comer." + (pl.buys != null ? (pl.buys.Length > Food.FishIds.Length + 1 ? " Compra carne de caça, couros, peles, peixe e ovos." : " Compra peixe fresco e ovos.") : "") + "</color></size>";

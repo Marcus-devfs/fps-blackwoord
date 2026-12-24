@@ -148,6 +148,7 @@ namespace TheLastCounty
             objText = UIB.Txt(obj, "Text", "", 23, new Color(0.95f, 0.93f, 0.88f), TextAnchor.UpperLeft);
             UIB.Place(objText.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(14, -26), new Vector2(600, 80));
 
+            var objective = obj;
             // location + clock (top right)
             locText = UIB.Txt(hud, "Location", "", 26, new Color(0.92f, 0.9f, 0.84f, 0f), TextAnchor.UpperRight, FontStyle.Italic);
             UIB.Place(locText.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-48, -44), new Vector2(700, 40));
@@ -189,6 +190,8 @@ namespace TheLastCounty
             UIB.Place(diaIn.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(7, 7));
             markerDist = UIB.Txt(marker, "Dist", "", 18, new Color(0.95f, 0.92f, 0.85f), TextAnchor.UpperCenter);
             UIB.Place(markerDist.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -2), new Vector2(120, 24));
+
+            BuildSecondary(objective);
 
             // crosshair
             var ch = UIB.Place(UIB.Rect(hud, "Crosshair"), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(80, 80));
@@ -451,8 +454,9 @@ namespace TheLastCounty
                 float b = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
                 float d = Mathf.Clamp(Mathf.DeltaAngle(yaw, b), -98f, 98f);
                 compassMarker.anchoredPosition = new Vector2(d / 90f * 300f, -10f);
-                UpdateMarker(p, mp.Value);
+                UpdateMarker(marker, markerDist, markerGroup, p, mp.Value);
             }
+            UpdateSecondary(p, yaw, overlay); Tip.Tick(dt);
 
             // crosshair
             bool aiming = p.IsAiming;
@@ -509,7 +513,7 @@ namespace TheLastCounty
             if (bossAlive) bossFill.rectTransform.localScale = new Vector3(Mathf.Clamp01(boss.health / boss.maxHealth), 1, 1);
         }
 
-        void UpdateMarker(PlayerController p, Vector3 world)
+        void UpdateMarker(RectTransform marker, Text markerDist, CanvasGroup markerGroup, PlayerController p, Vector3 world)
         {
             var cam = p.cam;
             if (cam == null) return;

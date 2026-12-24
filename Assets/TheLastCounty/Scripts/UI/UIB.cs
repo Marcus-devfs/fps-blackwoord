@@ -12,7 +12,25 @@ namespace TheLastCounty
         public static readonly Color Ink = new Color(0.16f, 0.12f, 0.09f);
         public static readonly Color Dim = new Color(0f, 0f, 0f, 0.6f);
 
-        static Sprite round, soft;
+        static Sprite round, soft, panel;
+
+        /// <summary>A flat card with barely rounded corners.</summary>
+        public static Sprite Panel
+        {
+            get
+            {
+                if (panel == null)
+                {
+                    var t = ProceduralTextures.Make(32, (u, v) =>
+                    {
+                        const float r = 6f; float x = Mathf.Abs(u - 0.5f) * 32f, y = Mathf.Abs(v - 0.5f) * 32f; float dx = Mathf.Max(0f, x - (16f - r)), dy = Mathf.Max(0f, y - (16f - r));
+                        return new Color(1, 1, 1, Mathf.Clamp01(r - Mathf.Sqrt(dx * dx + dy * dy)));
+                    }, true, TextureWrapMode.Clamp, "ui_panel");
+                    panel = Sprite.Create(t, new Rect(0, 0, 32, 32), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(10, 10, 10, 10));
+                }
+                return panel;
+            }
+        }
 
         public static Sprite Round
         {

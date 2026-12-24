@@ -44,6 +44,55 @@ namespace TheLastCounty
             if (ok) Debug.Log("TLC_SMOKE entrar " + s.name + " ok em " + l); else Debug.LogError("TLC_SMOKE entrar " + s.name + ": parou em " + l);
         }
 
+        /// <summary>The boards seen from where people read them, then every job done from the first stage to the pay.</summary>
+        static IEnumerator JobLab(PlayerController P, string dir)
+        {
+            var J = JobDirector.I; if (J == null || J.Boards.Count < 3 || JobDirector.All.Count < 10) { Debug.LogError("TLC_SMOKE trabalhos incompletos"); yield break; }
+            P.cam.enabled = false; labCam.tag = "MainCamera"; labCam.enabled = true;
+            foreach (var b in J.Boards) { Vector3 f = b.use.transform.root == null ? Vector3.forward : -b.use.transform.parent.forward; Vector3 at = b.pos + f * 3.2f + b.use.transform.parent.right * 1.1f; at.y = WorldMap.GroundHeight(at.x, at.z) + 1.65f; P.Teleport(WorldMap.Ground(LC.V2(b.pos + f * 12f), 0.1f), 0f); yield return Shot(dir, "v1_quadro_" + b.id, at, b.pos + Vector3.up * 1.2f, 10f); Debug.Log("TLC_SMOKE trabalhos quadro " + b.id + " em " + b.pos.ToString("F0") + " ofertas=" + JobDirector.Offers(b.id).Count); }
+            P.cam.enabled = true; labCam.enabled = false; labCam.tag = "Untagged"; int done = 0;
+            foreach (var j in JobDirector.All)
+            {
+                int money = Economy.Money, n0 = JobDirector.DoneCount; if (!J.Accept(j)) { Debug.LogError("TLC_SMOKE trabalhos " + j.id + ": não aceitou"); continue; }
+                for (int k = 0; k < j.stages.Length + 1 && JobDirector.Active == j; k++) { yield return null; yield return null; string r = J.LabStep(); if (r.Contains("SEM LUGAR")) Debug.LogError("TLC_SMOKE trabalhos " + j.id + ": " + r); else Debug.Log("TLC_SMOKE trabalhos " + j.id + ": " + r); }
+                if (JobDirector.Active != null || JobDirector.DoneCount != n0 + 1 || Economy.Money < money + j.pay || !JobDirector.Resting(j)) { Debug.LogError("TLC_SMOKE trabalhos " + j.id + ": não terminou"); J.GiveUp(); } else done++;
+            }
+            Debug.Log("TLC_SMOKE trabalhos feitos=" + done + " de " + JobDirector.All.Count);
+            int seed0 = 0, caught = 0, all = 0; if (GameEvents.Count("condado_semente") == 0) GameEvents.Add("condado_semente", 4711); for (int d = 1; d <= 30; d++) foreach (var c in CountyLog.Of(d)) { all++; if (c.caught) caught++; if (string.IsNullOrEmpty(c.place) || c.end <= c.police) seed0++; if (d <= 3) Debug.Log("TLC_SMOKE condado dia " + d + ": " + c.Text(3)); }
+            if (all < 60 || seed0 > 0) Debug.LogError("TLC_SMOKE condado: ocorrências=" + all + " com defeito=" + seed0); else Debug.Log("TLC_SMOKE condado 30 dias: ocorrências=" + all + " resolvidas=" + caught);
+        }
+
+        /// <summary>What is on the screen, interface and all.</summary>
+        static IEnumerator Screenshot(string dir, string name)
+        {
+            for (int i = 0; i < 4; i++) yield return null; yield return new WaitForEndOfFrame(); if (string.IsNullOrEmpty(dir)) yield break;
+            var tex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); tex.Apply(); System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, "mundo_" + name + ".png"), tex.EncodeToPNG()); Destroy(tex);
+        }
+
+        /// <summary>Every page of the menu, early in the story and in the middle of it, with text that does not run out of its box.</summary>
+        static IEnumerator MenuLab(PlayerController P, string dir)
+        {
+            var ui = UIManager.I; var mm = MissionManager.I; P.Teleport(WorldMap.Ground(new Vector2(-46f, 0f), 0.2f), 90f); DayNight.I?.SetHour(16.5f); for (int i = 0; i < 40; i++) yield return null; string[] tabs = { "campanha", "atividades", "mapa", "mochila", "investigacao", "dicas" };
+            if (mm != null && !mm.Started) mm.Begin(); yield return GameWait(0.5f); for (int i = 0; i < 200 && ui.DialogueOpen; i++) { ui.DebugAdvanceDialogue(); yield return null; }
+            for (int pass = 0; pass < 2; pass++)
+            {
+                if (pass == 1)
+                {
+                    foreach (var f in Food.All) Needs.Add(f.id, Mathf.Min(2, f.max)); P.health = 58f; Needs.Satiety = 46f; Economy.Earn(183, "teste"); P.Inv.Medkits = 2;
+                    foreach (var t in Tip.All) GameEvents.SetFlag("dica_" + t.id); JobDirector.I.Accept(JobDirector.All[1]); mm.missionIndex = Mathf.Min(8, mm.missions.Count - 1); mm.stepIndex = 0;
+                    foreach (var c in Cases.All.Take(5)) c.status = CaseStatus.Open; foreach (var h in Discoveries.Sites.Take(3)) GameEvents.SetFlag("descoberta_" + h.id); yield return Screenshot(dir, "v1_tela_jogo");
+                }
+                for (int k = 0; k < tabs.Length; k++)
+                {
+                    ui.OpenMenu(k); yield return Screenshot(dir, "v1_menu_" + pass + "_" + tabs[k]); int texts = 0, cut = 0;
+                    foreach (var t in ui.GetComponentsInChildren<UnityEngine.UI.Text>()) { if (!t.isActiveAndEnabled || t.text.Length == 0 || t.name != "T") continue; texts++; if (t.preferredHeight > t.rectTransform.rect.height + 2f) { cut++; Debug.LogWarning("TLC_SMOKE menu texto cortado: " + t.text); } }
+                    if (texts < 3 && k != 2) Debug.LogError("TLC_SMOKE menu " + tabs[k] + " vazio"); else Debug.Log("TLC_SMOKE menu " + pass + " " + tabs[k] + " textos=" + texts + " cortados=" + cut);
+                }
+                ui.ToggleJournal(false); yield return null; yield return null; if (GameManager.I.State != GameState.Playing) Debug.LogError("TLC_SMOKE menu não devolveu o jogo: " + GameManager.I.State);
+            }
+            Minimap.I?.SetBig(true); yield return Screenshot(dir, "v1_mapa_m"); Minimap.I?.SetBig(false);
+        }
+
         static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
 
         static IEnumerator CabinLab(PlayerController P, string dir)
