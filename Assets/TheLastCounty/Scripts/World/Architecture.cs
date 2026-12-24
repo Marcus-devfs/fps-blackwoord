@@ -642,13 +642,15 @@ namespace TheLastCounty
         {
             float w = s.w, d = s.d, h = s.h, pd = s.porchDepth, zf = -d * 0.5f - pd;
             bool rough = Rough(s.style);
+            // cabins: the steps, and the gap between the posts and the rails, stand in front of the door (a post used to block it)
+            float gx = 0f, half = (w * 0.5f - 0.2f) / 3f; if (rough) foreach (var o in s.front) if (o.door) { gx = Mathf.Clamp(o.center, -w * 0.5f + 0.2f + half, w * 0.5f - 0.2f - half); break; }
             k.surface = Surface.Wood;
             k.Box(rough ? WM.Plank : WM.FloorWorn, new Vector3(0, -0.12f, -d * 0.5f - pd * 0.5f), new Vector3(w, 0.24f, pd));
             k.mb.Box(s.trim, new Vector3(0, -0.14f, zf - 0.015f), new Vector3(w + 0.04f, 0.22f, 0.04f));
             foreach (float e in new[] { -1f, 1f }) k.mb.Box(s.trim, new Vector3(e * (w * 0.5f + 0.015f), -0.14f, -d * 0.5f - pd * 0.5f), new Vector3(0.04f, 0.22f, pd));
             k.mb.Box(WM.ConcreteDark, new Vector3(0, -0.85f, -d * 0.5f - pd * 0.5f), new Vector3(w - 0.12f, 1.2f, pd - 0.12f));                     // closed skirt on uneven ground
-            k.Box(rough ? WM.Plank : WM.Curb, new Vector3(0, -0.45f, zf - 0.35f), new Vector3(2.2f, 0.2f, 0.7f));
-            k.mb.Box(rough ? WM.Plank : WM.Curb, new Vector3(0, -0.72f, zf - 0.55f), new Vector3(2.5f, 0.35f, 1.2f));
+            k.Box(rough ? WM.Plank : WM.Curb, new Vector3(gx, -0.45f, zf - 0.35f), new Vector3(2.2f, 0.2f, 0.7f));
+            k.mb.Box(rough ? WM.Plank : WM.Curb, new Vector3(gx, -0.72f, zf - 0.55f), new Vector3(2.5f, 0.35f, 1.2f));
 
             // roof: starts under the main eave of a pitched roof, against the parapet wall otherwise
             float yIn, zIn;
@@ -669,7 +671,7 @@ namespace TheLastCounty
             var pm = rough ? WM.Log : s.trim;
             for (int i = 0; i < 4; i++)
             {
-                float px = Mathf.Lerp(-w * 0.5f + 0.2f, w * 0.5f - 0.2f, i / 3f), ph = beamY - 0.1f;
+                float px = Mathf.Lerp(-w * 0.5f + 0.2f, w * 0.5f - 0.2f, i / 3f), ph = beamY - 0.1f; if (i == 1 || i == 2) px += gx; if (rough && (i == 1 || i == 2) && w * 0.5f - 0.2f - Mathf.Abs(px) < 0.5f) continue;   // next to the corner post
                 var c = new Vector3(px, 0, zf + 0.15f);
                 k.Collider(c + Up * ph * 0.5f, new Vector3(0.18f, ph, 0.18f), Quaternion.identity);
                 if (rough) { k.mb.Cylinder(pm, c, ph, 0.1f, 0.09f, 9, false); continue; }
@@ -693,10 +695,15 @@ namespace TheLastCounty
             if (s.style != BuildingStyle.Motel) foreach (float e in new[] { -1f, 1f })
             {
                 float len = w * 0.4f - 1f, cx = e * (w * 0.3f + 0.6f);
+                if (rough) { float a = gx + e * Mathf.Max(half, 1.1f), b = e * (w * 0.5f - 0.1f); len = Mathf.Abs(b - a); cx = (a + b) * 0.5f; if ((b - a) * e < 0.35f) len = 0f; }
+                int n;
+                if (len > 0f)
+                {
                 k.Box(pm, new Vector3(cx, 0.9f, zf + 0.15f), new Vector3(len, 0.06f, 0.09f), true);
                 k.mb.Box(pm, new Vector3(cx, 0.14f, zf + 0.15f), new Vector3(len, 0.06f, 0.06f));
-                int n = Mathf.Max(3, Mathf.RoundToInt(len / 0.14f));
+                n = Mathf.Max(3, Mathf.RoundToInt(len / 0.14f));
                 for (int i = 1; i < n; i++) k.detail.Box(pm, new Vector3(cx - len * 0.5f + i * len / n, 0.52f, zf + 0.15f), new Vector3(0.032f, 0.72f, 0.032f), Quaternion.identity, true, true);
+                }
                 // side rails
                 float sl = pd - 0.35f, sx = e * (w * 0.5f - 0.1f), sz = -d * 0.5f - pd * 0.5f;
                 k.Box(pm, new Vector3(sx, 0.9f, sz), new Vector3(0.09f, 0.06f, sl), true); k.mb.Box(pm, new Vector3(sx, 0.14f, sz), new Vector3(0.06f, 0.06f, sl));

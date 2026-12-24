@@ -80,6 +80,7 @@ namespace TheLastCounty
         {
             var ui = UIManager.I; var mm = MissionManager.I; P.Teleport(WorldMap.Ground(new Vector2(-46f, 0f), 0.2f), 90f); DayNight.I?.SetHour(16.5f); for (int i = 0; i < 40; i++) yield return null; string[] tabs = { "campanha", "atividades", "mapa", "mochila", "investigacao", "dicas" };
             if (mm != null && !mm.Started) mm.Begin(); yield return GameWait(0.5f); for (int i = 0; i < 200 && ui.DialogueOpen; i++) { ui.DebugAdvanceDialogue(); yield return null; }
+            for (int i = 0; i < 900 && Minimap.I != null && !Minimap.I.Ready; i++) yield return null; if (Minimap.I == null || !Minimap.I.Ready) Debug.LogError("TLC_SMOKE menu: o mapa não ficou pronto");
             for (int pass = 0; pass < 2; pass++)
             {
                 if (pass == 1)

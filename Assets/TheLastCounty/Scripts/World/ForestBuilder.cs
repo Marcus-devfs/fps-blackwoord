@@ -25,9 +25,14 @@ namespace TheLastCounty
                 Props.Chair(k, new Vector3(3.3f, 0, 2.6f), 180f);
                 Props.Table(k, new Vector3(1.4f, 0, -1.2f), 15f, 1.2f, 0.8f);
                 Props.Shelf(k, new Vector3(4.2f, 0, -1.2f), -90f, true, 1.4f, 77);
-                Props.Rug(k, new Vector3(0, 0, 1.5f), 0f, new Vector2(2.4f, 1.6f), WM.Fur);
-                // preserves on the shelf, oil lamp on the mantel
-                for (int i = 0; i < 7; i++) k.mb.Cylinder(WM.Glass, new Vector3(3.7f + (i % 3) * 0.2f - 0.2f, 1.06f + (i / 3) * 0.5f, -1.6f + (i % 2) * 0.15f), 0.18f, 0.06f, 0.06f, 8, true);
+                Props.Rug(k, new Vector3(0, 0, 1.4f), 0f, new Vector2(2.4f, 1.6f), WM.RugRed);
+                // preserves on two boards beside the door, on brackets; oil lamp on the mantel
+                for (int b = 0; b < 2; b++)
+                {
+                    float y = 1.3f + b * 0.42f; k.Box(WM.Wood, new Vector3(0.45f, y, -3.86f), new Vector3(1.1f, 0.03f, 0.2f), false);
+                    foreach (float x in new[] { 0.05f, 0.85f }) k.mb.Box(WM.Wood, new Vector3(x, y - 0.07f, -3.9f), new Vector3(0.03f, 0.12f, 0.1f));
+                    for (int i = 0; i < 4 - b; i++) { var at = new Vector3(0.08f + i * 0.24f + b * 0.07f, y + 0.015f, -3.86f + (i % 2) * 0.02f); k.mb.Cylinder(i % 2 == 0 ? WM.BookRed : WM.BookGreen, at + Vector3.up * 0.005f, 0.11f, 0.045f, 0.045f, 10, true); k.mb.Cylinder(WM.Glass, at, 0.15f, 0.052f, 0.05f, 10, true); k.mb.Cylinder(WM.Metal, at + Vector3.up * 0.15f, 0.02f, 0.048f, 0.048f, 10, true); }
+                }
                 Props.Real(k.root, "oillamp", new Vector3(0.5f, 1.29f, 3.45f), 20f, 0.5f, null, false);
                 k.Finish();
                 Refs.cabinPos = k.World(new Vector3(0, 0, -2f));

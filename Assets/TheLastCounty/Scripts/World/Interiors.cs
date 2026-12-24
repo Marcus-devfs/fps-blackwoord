@@ -22,7 +22,7 @@ namespace TheLastCounty
         public static void FramedPicture(Kit k, Vector3 c, float rot, float scale = 1f, int idx = -1)
         {
             var q = Quaternion.Euler(0, rot, 0);
-            int i = idx >= 0 ? idx % 8 : Vary(k, c, 8);
+            int i = idx >= 0 ? idx % 8 : Vary(k, c, 8); if (i == 0) i = 4;   // the plain sky read as an empty frame
             float w = 0.54f * scale, h = 0.40f * scale;
             if (!R(k, "frame1", c - Vector3.up * 0.23f * scale + q * new Vector3(0, 0, 0.012f), rot + 180f, scale, null, false))
                 k.mb.Box(WM.TrimDark, c, new Vector3(0.6f, 0.46f, 0.03f) * scale, q);

@@ -164,6 +164,7 @@ namespace TheLastCounty
             // phase 2: level lots for the diner and motel at Ashford's east exit, and the tyre shop past the Petro 9
             new Zone("ashleste", new Vector2(1044, 20), 34f, 8f),
             new Zone("borracharia", new Vector2(334, 6), 14f, 10f),
+            new Zone("cabanaguarda", new Vector2(420, 290), 7f, 9f),   // the ranger's cabin sat on a slope that came up through its floor
         };
 
         public static readonly List<Location> Locations = new List<Location>

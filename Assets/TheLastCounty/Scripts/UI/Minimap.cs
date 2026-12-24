@@ -140,7 +140,19 @@ namespace TheLastCounty
 
         void AddPlaces(RectTransform parent, bool labels)
         {
-            var seen = new HashSet<string>();
+            var seen = new HashSet<string>(); var taken = new List<Rect>();
+            // a name goes to the first free side of its place: right, left, under, over, then a little further
+            Vector2 Free(Vector2 uv, float w)
+            {
+                Vector2 c = uv * 900f, best = new Vector2(7f, 0f); float least = float.MaxValue;
+                foreach (var o in new[] { new Vector2(7f, 0f), new Vector2(-7f - w, 0f), new Vector2(-w * 0.5f, -15f), new Vector2(-w * 0.5f, 15f), new Vector2(7f, 14f), new Vector2(7f, -14f), new Vector2(-7f - w, 14f), new Vector2(-7f - w, -14f), new Vector2(-w * 0.5f, 29f), new Vector2(-w * 0.5f, -29f) })
+                {
+                    var q = new Rect(c.x + o.x, c.y + o.y - 9f, w, 18f); float bad = Mathf.Max(0f, 4f - q.xMin) + Mathf.Max(0f, q.xMax - 896f); bad *= 40f;
+                    foreach (var t in taken) bad += Mathf.Max(0f, Mathf.Min(q.xMax, t.xMax) - Mathf.Max(q.xMin, t.xMin)) * Mathf.Max(0f, Mathf.Min(q.yMax, t.yMax) - Mathf.Max(q.yMin, t.yMin));
+                    if (bad < least) { least = bad; best = o; } if (bad <= 0f) break;
+                }
+                taken.Add(new Rect(c.x + best.x, c.y + best.y - 9f, w, 18f)); return best;
+            }
             void Dot(string id, string name, Vector2 pos, bool area)
             {
                 if (!seen.Add(id)) return;
@@ -156,7 +168,7 @@ namespace TheLastCounty
                 {
                     var t = UIB.Txt(parent, "L_" + id, name, 15, new Color(1f, 0.97f, 0.9f), TextAnchor.MiddleLeft);
                     var r = t.rectTransform; r.anchorMin = r.anchorMax = uv; r.pivot = new Vector2(0f, 0.5f);
-                    r.anchoredPosition = new Vector2(7f, 0f); r.sizeDelta = new Vector2(240, 22);
+                    float w = t.preferredWidth + 4f; r.anchoredPosition = Free(uv, w); r.sizeDelta = new Vector2(w, 22);
                     var o = t.gameObject.AddComponent<Outline>(); o.effectColor = new Color(0, 0, 0, 0.85f);
                 }
             }

@@ -115,9 +115,9 @@ namespace TheLastCounty
                 new JobStage { text = "Encontre a vaca dos Dawson", prompt = "Chamar a vaca", at = () => LC.G(LostSpot()), cow = true, done = "Ela vem atrás. Sem correr." },
                 Go("Leve a vaca de volta ao pasto dos Dawson", "Fechar a porteira", () => Poi("dawson", 2f, 19f), "Mimosa em casa."));
             J("vale", "cerca_miller", "Fazenda", "Cerca caída", "Fazenda Miller", 45, 2, "O vento derrubou três moirões do pasto. O martelo e os grampos estão ao lado do primeiro.",
-                Go("Conserte o primeiro moirão do pasto dos Miller", "Pregar o arame", () => Poi("miller", -24f, 22f), "Firme. O próximo fica mais adiante."),
-                Go("Conserte o segundo moirão", "Pregar o arame", () => Poi("miller", 2f, 21f), "Mais um."),
-                Go("Conserte o terceiro moirão", "Pregar o arame", () => Poi("miller", 28f, 22f), "O gado não passa mais."));
+                Go("Conserte o primeiro moirão do pasto dos Miller", "Pregar o arame", () => Poi("miller", -24f, 18.6f), "Firme. O próximo fica mais adiante."),
+                Go("Conserte o segundo moirão", "Pregar o arame", () => Poi("miller", -4f, 18.6f), "Mais um."),
+                Go("Conserte o terceiro moirão", "Pregar o arame", () => Poi("miller", 17f, 18.6f), "O gado não passa mais."));
             J("vale", "gerador_haskell", "Pequeno serviço", "O gerador dos Haskell", "Casa Haskell", 50, 2, "O gerador morreu e a peça está paga na oficina do Dutch. Falta alguém que vá buscar e troque.",
                 Go("Pegue a peça na Oficina Rural do Dutch", "Pegar a peça", () => Door(PlacesContent.Oficina), "Uma correia e duas velas. Fácil."),
                 Go("Troque a peça na Casa Haskell", "Consertar o gerador", () => Door("casa_haskell"), "Na segunda puxada, pega."));
@@ -165,7 +165,7 @@ namespace TheLastCounty
             k.Box(WM.Plank, new Vector3(0f, 1.42f, 0f), new Vector3(1.4f, 0.95f, 0.05f)); k.Box(WM.Wood, new Vector3(0f, 1.92f, -0.02f), new Vector3(1.56f, 0.08f, 0.1f), false); k.Box(WM.Wood, new Vector3(0f, 0.93f, -0.02f), new Vector3(1.4f, 0.06f, 0.09f), false);
             k.Box(WM.Shingles, new Vector3(0f, 2.14f, -0.04f), new Vector3(1.8f, 0.05f, 0.5f), true, 0f, -12f);
             var rng = new Rng(id.Length * 97 + 5); for (int i = 0; i < 7; i++) k.mb.Box(WM.Paper, new Vector3(-0.52f + (i % 4) * 0.35f + rng.Range(-0.03f, 0.03f), 1.62f - (i / 4) * 0.38f + rng.Range(-0.04f, 0.04f), -0.031f - 0.001f * i), new Vector3(rng.Range(0.17f, 0.24f), rng.Range(0.22f, 0.3f), 0.004f), Quaternion.Euler(0f, 0f, rng.Range(-6f, 6f)));
-            k.Finish(); try { Props.SignText(k.root, k.World(new Vector3(0f, 2.02f, -0.075f)), k.root.rotation, "AVISOS", 0.8f, 0.14f, 60, new Color(0.95f, 0.9f, 0.75f), null); } catch (Exception e) { Debug.LogWarning("[Trabalhos] letreiro: " + e.Message); }
+            k.Finish(); try { Props.SignText(k.root, k.World(new Vector3(0f, 2.02f, -0.075f)), k.root.rotation, "AVISOS", 4f, 0.7f, 60, new Color(0.95f, 0.9f, 0.75f), null).transform.localScale = Vector3.one * 0.2f; } catch (Exception e) { Debug.LogWarning("[Trabalhos] letreiro: " + e.Message); }
             var b = new Board { id = id, name = name, pos = k.World(new Vector3(0f, 0f, -0.6f)) };
             b.use = StorySpot.Create(k.root, k.World(new Vector3(0f, 1.35f, -0.1f)), name, 1.4f, () => !LC.CampaignBusy(LC.PPos, 12f), () => Read(b)); Boards.Add(b);
         }

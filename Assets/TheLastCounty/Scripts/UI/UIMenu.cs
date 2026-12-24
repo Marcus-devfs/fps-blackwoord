@@ -67,6 +67,7 @@ namespace TheLastCounty
         {
             if (Time.frameCount <= journalOpenFrame) return;
             if (GameInput.InventoryPressed || GameInput.PausePressed) { ToggleJournal(false); return; }
+            if (mapWaits && menuTab == 2 && Minimap.I != null && Minimap.I.Ready) { ShowTab(2); return; }
             int d = GameInput.MenuTabPressed; if (d > 0 && d <= MenuTabs.Length) { MenuClick(); ShowTab(d - 1); }
             else if (GameInput.PageNextPressed) { MenuClick(); ShowTab(menuTab + 1); } else if (GameInput.PagePrevPressed) { MenuClick(); ShowTab(menuTab - 1); }
             else if (menuTab == 3 && GameInput.MedkitPressed) { PlayerController.I?.HealFromMenu(); ShowTab(3); }
@@ -191,8 +192,10 @@ namespace TheLastCounty
 
         // ------------------------------------------------------------------ 3. map
 
+        bool mapWaits;   // opened while the map was still being painted
         void PageMap()
         {
+            mapWaits = Minimap.I == null || !Minimap.I.Ready;
             var view = UIB.Place(UIB.Rect(menuPage, "Mapa"), new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, new Vector2(980f, PageH)); var bg = view.gameObject.AddComponent<Image>(); bg.color = new Color(0.08f, 0.085f, 0.07f, 1f); bg.raycastTarget = true; view.gameObject.AddComponent<RectMask2D>();
             if (Minimap.I == null || !Minimap.I.Ready) { var t = UIB.Txt(view, "Espera", "O mapa ainda está sendo desenhado.", 22, MSoft, TextAnchor.MiddleCenter, FontStyle.Normal, false); UIB.Stretch(t.rectTransform); }
             else { Minimap.I.Dock(view); view.gameObject.AddComponent<MapDrag>().onPick = (at, name) => { if (Waypoint.Pos.HasValue && LC.Flat(Waypoint.Pos.Value, at) < 30f) Waypoint.Clear(); else Waypoint.Set(at, name); MapSide(); }; }
