@@ -319,19 +319,20 @@ namespace TheLastCounty
                 AudioManager.At(AudioManager.Pick(arr), transform.position + Vector3.up * 0.1f, vol * (IsSprinting ? 0.85f : 0.62f), 0.07f, 1.5f, 16f);
         }
 
+        static readonly RaycastHit[] reach = new RaycastHit[48];
         void UpdateInteraction()
         {
             Focus = null;
             // third person: the reach is measured from Harper's eyes, not from the camera behind the shoulder
             var ray = new Ray(cam.transform.position + cam.transform.forward * PlayerView.EyeOffset(cam.transform), cam.transform.forward);
-            var hits = Physics.RaycastAll(ray, 2.7f, Layers.ShootMask, QueryTriggerInteraction.Collide);
+            var hits = reach; int n = Physics.RaycastNonAlloc(ray, hits, 2.7f, Layers.ShootMask, QueryTriggerInteraction.Collide);
             float best = float.MaxValue;
             float wallDist = float.MaxValue;
-            foreach (var h in hits)
-                if (!h.collider.isTrigger && h.collider.GetComponentInParent<Interactable>() == null) wallDist = Mathf.Min(wallDist, h.distance);
-            foreach (var h in hits)
+            for (int i = 0; i < n; i++)
+                if (hits[i] is var h && !h.collider.isTrigger && h.collider.GetComponentInParent<Interactable>() == null) wallDist = Mathf.Min(wallDist, h.distance);
+            for (int i = 0; i < n; i++)
             {
-                var it = h.collider.GetComponentInParent<Interactable>();
+                var h = hits[i]; var it = h.collider.GetComponentInParent<Interactable>();
                 if (it == null || !it.CanInteract) continue;
                 if (h.distance > wallDist + 0.05f) continue;
                 if (h.distance < best) { best = h.distance; Focus = it; }

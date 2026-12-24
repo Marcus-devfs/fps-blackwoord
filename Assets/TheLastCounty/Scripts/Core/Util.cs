@@ -127,6 +127,8 @@ namespace TheLastCounty
 
     public static class Ext
     {
+        /// <summary>Shared by the queries made every frame, which used to leave an array behind each time (main thread only, read at once).</summary>
+        public static readonly RaycastHit[] Hits = new RaycastHit[96];
         const int StandMask = ~((1 << Layers.Player) | (1 << Layers.Viewmodel));
 
         /// <summary>
@@ -137,10 +139,11 @@ namespace TheLastCounty
         /// </summary>
         public static float StandHeight(Vector3 p, float refY, Transform self = null)
         {
-            var hits = Physics.RaycastAll(new Vector3(p.x, refY + 1.6f, p.z), Vector3.down, 5f, StandMask, QueryTriggerInteraction.Ignore);
+            int n = Physics.RaycastNonAlloc(new Vector3(p.x, refY + 1.6f, p.z), Vector3.down, Hits, 5f, StandMask, QueryTriggerInteraction.Ignore);
             float best = float.NegativeInfinity;
-            foreach (var h in hits)
+            for (int i = 0; i < n; i++)
             {
+                var h = Hits[i];
                 var c = h.collider;
                 if (self != null && c.transform.IsChildOf(self)) continue;
                 if (c.attachedRigidbody != null && !c.attachedRigidbody.isKinematic) continue;

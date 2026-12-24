@@ -616,8 +616,9 @@ namespace TheLastCounty
                 float dist = camDistSm;
                 Vector3 want = pivot - orbit * Vector3.forward * dist;
                 Vector3 dirC = (want - pivot).normalized; float best = dist;
-                foreach (var h in Physics.SphereCastAll(pivot, 0.3f, dirC, dist, Layers.ShootMask, QueryTriggerInteraction.Ignore))
-                    if (h.distance > 0f && h.distance < best && !h.collider.transform.IsChildOf(transform) && h.collider.attachedRigidbody != rb) best = h.distance;
+                int hitN = Physics.SphereCastNonAlloc(pivot, 0.3f, dirC, Ext.Hits, dist, Layers.ShootMask, QueryTriggerInteraction.Ignore);
+                for (int hi = 0; hi < hitN; hi++)
+                    if (Ext.Hits[hi] is var h && h.distance > 0f && h.distance < best && !h.collider.transform.IsChildOf(transform) && h.collider.attachedRigidbody != rb) best = h.distance;
                 if (best < dist) want = pivot + dirC * Mathf.Max(1.5f, best - 0.2f);
                 camPos = camInit ? Vector3.Lerp(camPos, want, 1f - Mathf.Exp(-dt * 10f)) : want;
                 camInit = true;
