@@ -148,10 +148,10 @@ Nada foi apagado. A decisão é do dono do projeto: tornar o repositório privad
 
 | Asset | Uso | Autor / origem | Licença | Observação |
 | --- | --- | --- | --- | --- |
-| Kokoro-82M (`kokoro-v1.0.onnx`, `voices-v1.0.bin`) | Síntese de todas as falas em português brasileiro (`Resources/Voice/`) | hexgrad (modelo); conversão ONNX por thewh1teagle, [kokoro-onnx releases](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0) | Apache-2.0 (modelo e vozes); kokoro-onnx: MIT | Usado só na geração, fora do jogo. O modelo **não** vai no build nem no repositório. As vozes do jogo são misturas das vozes sintéticas do próprio Kokoro (pm_alex, pm_santa, pf_dora, em_alex, em_santa, ef_dora, im_nicola, if_sara), com tom ajustado; nenhuma imita pessoa real |
+| Kokoro-82M (`kokoro-v1.0.onnx`, `voices-v1.0.bin`) — **fora do jogo** | Usado em versões antigas; nenhuma fala da 1.0 vem dele (todas são ElevenLabs, abaixo) | hexgrad (modelo); conversão ONNX por thewh1teagle, [kokoro-onnx releases](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0) | Apache-2.0 (modelo e vozes); kokoro-onnx: MIT | Usado só na geração, fora do jogo. O modelo **não** vai no build nem no repositório. As vozes do jogo são misturas das vozes sintéticas do próprio Kokoro (pm_alex, pm_santa, pf_dora, em_alex, em_santa, ef_dora, im_nicola, if_sara), com tom ajustado; nenhuma imita pessoa real |
 | espeak-ng (via `espeakng-loader`) | Fonemização pt-BR durante a geração | projeto espeak-ng | GPL-3.0 | Ferramenta de geração; nenhum código ou dado dele vai no jogo. Os áudios gerados não herdam a licença |
 | ffmpeg (rubberband, libvorbis) | Ajuste de tom, compressão leve, limitador e codificação Vorbis | FFmpeg / Rubber Band / Xiph | LGPL/GPL (ferramentas) | Só na geração |
-| Falas geradas (`Resources/Voice/*/*.ogg`) | Diálogos, pensamentos, falas ambientes, reações e combate | Gerado por `Tools/voice/gen_voice.py` a partir dos textos do próprio jogo e de `Resources/Voice/barks.json` | Conteúdo do projeto | Inventário em `docs/TECHNICAL/VOICE_INVENTORY.md` |
+| Falas geradas (`Resources/Voice/*/*.ogg`) | Diálogos, pensamentos, falas ambientes, reações e combate | Gerado por `Tools/voice/dub.py` (ElevenLabs) a partir dos textos do próprio jogo e de `Resources/Voice/barks.json` | Conteúdo do projeto | Inventário em `docs/TECHNICAL/VOICE_INVENTORY.md` |
 | Detalhe de pele (`fab_skinpores_n.png`, `fab_skinmottle_d.png`) | Poros, rugas finas e variação de tom sobre a pele de todos os personagens | Gerado proceduralmente por `Tools/characters/skin_detail.py` | Conteúdo do projeto (sem fonte externa) | Ladrilho 512 px compartilhado |
 
 **ElevenLabs — dublagem definitiva.** Modelo `eleven_v3`, gerada por `Tools/voice/dub.py` a partir de 23/12/2026 com a conta no **plano Starter (licença comercial)**. Harper usa a voz criada na conta (Voice Design); o resto do elenco usa vozes brasileiras da Voice Library, listadas em `Tools/voice/eleven_cast.json`. Nenhuma imita pessoa real. **Até a troca terminar, alguns clipes antigos do plano Free, sem licença comercial, continuam no jogo; a contagem atual está na coluna "antigo" de `docs/TECHNICAL/VOICE_STATUS.md` e precisa estar em zero antes da venda.** A Steam pede que o uso de IA seja declarado.
@@ -191,3 +191,12 @@ Tudo desta seção é gratuito e permite uso comercial. Nada foi comprado, assin
 | Vozes e tiros | Falas da dublagem e disparos gravados que já estão no jogo | As mesmas do jogo, listadas neste arquivo |
 | Efeitos (impactos, vento, galope, motor, fogo) | Sintetizados por código em `Tools/trailer/som.py`, sem amostras de terceiros | Própria do projeto |
 | Letreiros | Fonte [Oswald](https://github.com/googlefonts/OswaldFont), em `Tools/trailer/fontes` | SIL Open Font License 1.1 (texto em `OFL-Oswald.txt`): uso comercial permitido |
+
+## Versão 1.0, candidata (24/12/2026)
+
+Nenhum asset de terceiros novo. Antes de vender o jogo é preciso:
+
+- trocar a caminhonete F-150 (CC BY-NC-SA, proíbe uso comercial);
+- regravar ou retirar as 3 falas do plano gratuito da ElevenLabs (`cf0/d2de570d`, `cf1/2548aed6`, `cm1/4142595c`);
+- tirar do repositório público os arquivos brutos da Unity Asset Store e da Akuyzer (Bubba, Free Scavenger, Modern Female Character B, amostra Akuyzer), que não podem ser redistribuídos;
+- repetir os créditos CC BY (já no rodapé do menu principal) na página da loja, e declarar o uso de IA.

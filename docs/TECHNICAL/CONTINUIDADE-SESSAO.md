@@ -1088,3 +1088,11 @@ Branch `feature/visual-assets-overhaul`. Orçamento zero: tudo é CC0, CC BY, MI
 - **Jogo (`Audio/Voice.cs`):** uma fala pode ter várias vozes no manifesto. Quem tem voz própria só fala com ela; figurantes usam outra voz de rua do mesmo sexo quando falta a sua. `Voice.Fits`/`Voice.Pick` escolhem falas que combinam com a pessoa.
 - **Trailer de lançamento (90 s, 2.39:1):** filmado por `parts=trailer_rostos`, `trailer_noite`, `trailer_ashford` e `trailer_campo` (rodam em paralelo; acrescente `,prova` para só conferir enquadramentos). `parts=montar:run1,run2,...` junta as cenas dessas execuções, monta com `Tools/trailer` (`roteiro.py` = cortes no compasso, `som.py` = som, `montar.py` = imagem) e faz commit de `Assets/StreamingAssets/Trailer/abertura.mp4`. As cenas leves saem no log (`TLC_VID_BEGIN/END`) para editar com `montar.py --previa`.
 - **Antes de vender na Steam:** trocar a F-150 (CC BY-NC-SA), zerar a coluna "antigo" de `VOICE_STATUS.md` e declarar o uso de IA.
+
+## Versão 1.0, candidata (24/12/2026)
+- **Documentos:** `V1_AUDITORIA.md` (como estava) e `V1_RELATORIO.md` (o que mudou, medidas, pendências).
+- **Navegação:** `WorldBuilder.BuildNavMesh` tira os telhados da malha. Homens de missão ao ar livre passam por `EnemyBase.Outdoors`, que os empurra para fora de qualquer construção; quem nasce dentro de casa de propósito usa `GroundSpot`.
+- **Sombras:** a oclusão usa padrão fixo e o sol anda em passos. Não volte ao ruído por quadro: é ele que faz a imagem tremer.
+- **Laboratórios da CI (`linux-preview.yml`, `world=true`, `parts=`):** `casas`, `cabana`, `menu`, `trabalhos`, `assaltos`, `interiores`, `desempenho` (cerca de 50 min). Sem `parts`, joga a campanha inteira.
+- **Builds:** `build-macos.yml` faz o Mac; com `plataforma=windows`, o Windows 64 bits. O número da candidata fica em `GameManager.Release`.
+- **Vozes:** 455 textos sem áudio. Nada é gravado sem o usuário autorizar créditos.

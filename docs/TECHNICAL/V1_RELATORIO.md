@@ -46,11 +46,35 @@ Volume, ruído, timbre e picos nivelados com os do Harper, sem regravar nada e s
 - Limite de quadros: ritmo da tela, 60 ou 30.
 - `F3` mostra quadros por segundo, tempo de processador e de vídeo, e memória. Ao desligar, grava uma linha em `medicoes.txt`, na pasta de dados do jogo.
 
-DESEMPENHO
+**O que a CI mediu** (24/12/2026, mesma posição de câmera, por quadro):
+
+| Lugar | Nível | Chamadas de desenho | Triângulos | Objetos com sombra |
+|---|---|---|---|---|
+| Rua de Blackwood | Baixo | 1.842 | 3,7 mi | 225 |
+| | Médio | 2.940 | 6,5 mi | 789 |
+| | Alto | 3.535 | 7,8 mi | 1.348 |
+| | Muito alto | 3.842 | 7,9 mi | 1.510 |
+| Rua de Ashford | Baixo | 2.840 | 5,2 mi | 509 |
+| | Médio | 4.138 | 8,4 mi | 1.340 |
+| | Alto | 5.412 | 10,8 mi | 2.392 |
+| | Muito alto | 6.314 | 11,9 mi | 2.948 |
+
+O descarte de detalhes pequenos e a junção de plantas, que já existiam, desligados e ligados na mesma cena:
+
+| Lugar | Chamadas sem | Chamadas com |
+|---|---|---|
+| Rua de Blackwood | 5.596 | 3.504 |
+| Rua de Ashford | 6.867 | 4.669 |
+| Lanchonete de Ashford | 7.593 | 4.945 |
+| Vale do Cedro | 3.876 | 1.749 |
+
+Scripts do jogo: de 3,2 a 3,9 ms por quadro no processador da CI; o maior é a vegetação (1,2 a 1,6 ms). Memória total nessa cena: 872 MB. Depois dessa medição, três consultas de física feitas em todo quadro (chão sob cada pessoa, mira de interação, câmera do carro) deixaram de alocar memória; o ganho não foi medido.
+
+**FPS, tempo de GPU e consumo no MacBook Air M5: não medidos.** Não há como medi-los aqui, e o alerta de energia do macOS pode continuar aparecendo.
 
 ## Testes
 
-TESTES
+Resultados da CI no commit final: em andamento.
 
 O que **não** foi testado: ninguém jogou esta versão com teclado e mouse num Mac ou num PC com Windows. A CI usa um renderizador por software: serve para achar erros e comparar imagens, não para medir FPS.
 
@@ -62,6 +86,7 @@ O que **não** foi testado: ninguém jogou esta versão com teclado e mouse num 
 | 3 pensamentos novos do Harper | Textos que substituíram os sobrenaturais | 446 caracteres, cerca de 178 créditos |
 | Todas as 455 falas que faltam (comércio, rua, eventos) | Opcional: aparecem com legenda | 27.938 caracteres, cerca de 11.175 créditos |
 | **Caminhonete F-150** | Licença CC BY-NC-SA: proíbe vender o jogo com ela | Trocar por um modelo livre, ou comprar um |
+| 3 falas de rua do plano gratuito | Gravadas antes do Starter, sem licença comercial (`cf0/d2de570d`, `cf1/2548aed6`, `cm1/4142595c`) | Regravar: cerca de 60 créditos. Ou eu as retiro, sem custo |
 | Assinatura da Apple | Sem ela o macOS avisa que o app não é verificado | Conta Apple Developer, US$ 99 por ano. Pela Steam o aviso não aparece |
 | Arquivos brutos de terceiros no repositório público | A licença da Asset Store e a da Akuyzer proíbem redistribuir | Tornar o repositório privado, ou eu os retiro |
 | Medição real de FPS e do consumo | Só dá para medir no seu Mac (`F3`) | — |
