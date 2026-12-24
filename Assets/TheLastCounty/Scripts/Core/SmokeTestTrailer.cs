@@ -133,6 +133,8 @@ namespace TheLastCounty
             Look L(float u) { sm = Vector3.Lerp(sm, Eyes(), 0.07f); float d = Mathf.Lerp(d0, d1, Ease(u)); Vector3 p = e0 + (f + r * side).normalized * d + Vector3.up * (0.03f + up); return new Look(p, sm - Vector3.up * 0.06f + r * 0.05f * sg, fov, Vector3.Distance(p, Eyes()) - 0.06f, 0.14f); }
             var lights = new List<Light> { Lamp(e0 + f * 1.15f - r * sg * 1.35f + Vector3.up * 0.75f, e0, key, 6.2f * power, 3.6f, 50f), Lamp(e0 + f * 1.6f + r * sg * 1f + Vector3.up * 0.05f, e0, Color.Lerp(key, Color.white, 0.5f), 1.5f * power, 3.6f, 55f), Lamp(e0 - f * 1.3f + r * sg * 0.95f + Vector3.up * 0.85f, e0 - Vector3.up * 0.1f, rim, 8.5f * power, 3.2f, 60f) };
             foreach (var l in lights) l.shadows = LightShadows.None;
+            // the light from behind stops at the skull: without a shadow it went through the head and painted the inside of the open mouth blue
+            lights[2].shadows = LightShadows.Soft; lights[2].shadowBias = 0.03f; lights[2].shadowNormalBias = 0.3f; lights[2].shadowNearPlane = 0.1f;
             yield return Take(name, secs, L, s => { n.LookAt(eye); mouth.Say(h, s - 0.6f + from); });   // the voice starts 0.6 s into the take
             foreach (var l in lights) if (l != null) Destroy(l.gameObject); foreach (var o in hid) if (o != null) o.SetActive(true);
             if (h != null) { h.talking = false; h.film = false; } Destroy(eye.gameObject);
