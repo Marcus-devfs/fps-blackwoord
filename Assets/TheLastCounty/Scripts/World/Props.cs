@@ -819,6 +819,8 @@ namespace TheLastCounty
             t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow;
             t.fontStyle = FontStyle.Bold;
             var trt = t.rectTransform; trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one; trt.offsetMin = trt.offsetMax = Vector2.zero;
+            // a name too long for its board broke into lines that ran over the sign below: the letters shrink until it fits
+            for (int i = 0; i < 30 && t.fontSize > 12 && t.preferredWidth > w * 100f && t.preferredHeight > h * 100f; i++) t.fontSize = Mathf.Max(12, Mathf.RoundToInt(t.fontSize * 0.93f));
             if (glow)
             {
                 var sh = tgo.AddComponent<Outline>(); sh.effectColor = new Color(color.r, color.g, color.b, 0.35f); sh.effectDistance = new Vector2(3, 3);

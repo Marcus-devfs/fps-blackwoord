@@ -7,7 +7,7 @@ namespace TheLastCounty
     /// 1.0: what happens in the county while Harper is somewhere else. Every day has its own robberies, thefts and errands of the
     /// organisation; somebody sees them, the police goes there, and hours later there is an arrest or an escape. The day is worked out
     /// from a seed of the story (one counter), so nothing else is saved: the same story always tells the same days, and what Harper
-    /// has done (reputation, hideouts brought down) changes how they end. The scenes she runs into are still staged by
+    /// has done (reputation, hideouts brought down) changes how they end. The scenes he runs into are still staged by
     /// <see cref="LivingCounty"/>; here is the rest of the county, heard over the station's radio and read in the menu.
     /// </summary>
     public class CountyLog : MonoBehaviour
@@ -16,8 +16,10 @@ namespace TheLastCounty
         public class Case
         {
             public Kind kind; public int day; public float hour, seen, police, end; public string place, placeId, witness, title; public Vector3 pos; public bool caught, org;
+            /// <summary>Harper was standing there at the time, so nobody dared: it never happened (saved).</summary>
+            public string OffFlag => "condado_nada_" + day + "_" + (int)kind + "_" + Mathf.RoundToInt(hour * 10f);
             /// <summary>0 nobody knows yet, 1 a witness called, 2 the police is on it, 3 closed.</summary>
-            public int StageAt(int d, float h) { float t = (d - day) * 24f + h; return t < seen ? 0 : t < police ? 1 : t < end ? 2 : 3; }
+            public int StageAt(int d, float h) { float t = (d - day) * 24f + h; return t < hour || GameEvents.Has(OffFlag) ? 0 : t < seen ? 0 : t < police ? 1 : t < end ? 2 : 3; }
             public string Text(int stage)
             {
                 string what = title + " — " + place + ", " + PlaceDef.Clock(hour) + ".";
@@ -90,6 +92,7 @@ namespace TheLastCounty
             tick -= Time.deltaTime; if (tick > 0f) return; tick = 5f;
             var mm = MissionManager.I; if (!LC.Playing || mm == null || !mm.Started || SaveSystem.Restoring) return;
             if (GameEvents.Count(SeedKey) == 0) GameEvents.Add(SeedKey, Random.Range(1, 200000));
+            foreach (var c in Of(LC.Day)) { float ahead = c.hour - LC.Hour; if (ahead > -0.05f && ahead < 0.25f && LC.Flat(LC.PPos, c.pos) < 90f && !GameEvents.Has(c.OffFlag)) GameEvents.SetFlag(c.OffFlag); }
             if (LC.Smoke) return; int d = LC.Day; float h = LC.Hour; bool first = toldDay < 0; toldDay = d;
             foreach (int k in new[] { d - 1, d })
                 foreach (var c in Of(k))
