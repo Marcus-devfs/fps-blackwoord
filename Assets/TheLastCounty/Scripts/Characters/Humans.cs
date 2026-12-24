@@ -781,6 +781,13 @@ namespace TheLastCounty
                 var q = Quaternion.AngleAxis(yaw * lookWeight * 0.5f, Vector3.up);
                 if (neckI >= 0) bones[neckI].rotation = q * bones[neckI].rotation;
                 h.rotation = Quaternion.AngleAxis(yaw * lookWeight * 0.5f, Vector3.up) * Quaternion.AngleAxis(pitch * lookWeight, h.parent.right) * h.rotation;
+                // the clip bows and turns the head on its own: bring most of that back, or only the eyes hold the gaze and roll up into the lids
+                Vector3 hf = h.forward; float flat = new Vector2(hf.x, hf.z).magnitude;
+                if (flat > 0.2f)
+                {
+                    float hold = lookWeight * (film ? 0.85f : 0.65f), now = -Mathf.Atan2(hf.y, flat) * Mathf.Rad2Deg, off = Vector3.SignedAngle(Vector3.ProjectOnPlane(hf, Vector3.up), Vector3.ProjectOnPlane(fwd, Vector3.up), Vector3.up) + yaw;
+                    h.rotation = Quaternion.AngleAxis(Mathf.Clamp(Mathf.DeltaAngle(0f, off), -30f, 30f) * hold * 0.7f, Vector3.up) * Quaternion.AngleAxis(Mathf.Clamp(pitch - now, -30f, 30f) * hold, Vector3.Cross(Vector3.up, hf).normalized) * h.rotation;
+                }
             }
             // eyes: follow the look target (with small saccades) or wander around the forward direction
             if (eyeLI >= 0 && eyeRI >= 0 && headI >= 0 && dieT < 0f && dt > 0f)
@@ -804,6 +811,9 @@ namespace TheLastCounty
                     if (ang > 28f) to = Vector3.Slerp(fwd, to, 28f / ang);
                     want = Vector3.Slerp(want, Quaternion.AngleAxis(gaze.x * 0.3f, h.up) * to, lookWeight);
                 }
+                // never so far that the iris goes under the lid
+                Vector3 el = Quaternion.Inverse(h.rotation) * want; float ey = Mathf.Clamp(Mathf.Atan2(el.x, el.z) * Mathf.Rad2Deg, -26f, 26f), ep = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(el.y, -1f, 1f)) * Mathf.Rad2Deg, -14f, 9f);
+                want = h.rotation * (Quaternion.Euler(-ep, ey, 0f) * Vector3.forward);
                 for (int e = 0; e < 2; e++)
                 {
                     var eb = bones[e == 0 ? eyeLI : eyeRI];
