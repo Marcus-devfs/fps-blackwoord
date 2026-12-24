@@ -14,6 +14,10 @@ COR = "curves=master='0/0 0.25/0.215 0.5/0.505 0.75/0.79 1/1':red='0/0 0.3/0.285
 COR_NOITE = "curves=master='0/0 0.12/0.13 0.3/0.33 0.6/0.65 1/1':blue='0/0.02 0.3/0.32 1/0.98',eq=saturation=1.02"
 NOITE = ('noite_', 'lanterna', 'olhos_igreja', 'bloqueio', 'incendio', 'hank', 'rosa', 'eli')
 
+# correção cena a cena (gama), antes da cor: umas foram filmadas contra a luz
+GAMA = {'perseguicao': 1.32, 'cavalo_frente': 1.4, 'cavalo_lado': 1.25, 'cavalo_empina': 1.15, 'ashford': 1.15, 'tiros_costas': 1.1, 'tiros_frente': 1.12, 'olhos_tiros': 1.18, 'assalto_arma': 1.12,
+        'pesca': 1.1, 'ruth_volte': 1.14, 'lanterna_frente': 1.35, 'lanterna_costas': 1.12, 'incendio': .92, 'voss_cidade': .94, 'voss_melhor': .92}
+
 
 def fonte(peso, tam): return ImageFont.truetype(os.path.join(AQUI, 'fontes', f'oswald-latin-{peso}-normal.woff'), tam)
 
@@ -66,7 +70,7 @@ def main():
             if cena is None or cena in faltam: roda('-f', 'lavfi', '-i', f'color=c={"0x040405" if cena is None else "0x402020"}:s={w}x{h}:r={FPS}', *fim); return parte
             if cena[0] in '#@':
                 p = os.path.join(tmp, f'q{i}'); quadros(cena[0], cena[1:], dur, p); roda('-framerate', FPS, '-i', f'{p}/%04d.jpg', '-vf', f'scale={w}:{h},setsar=1', *fim); return parte
-            noite = cena.startswith(NOITE); v = f'trim=start_frame={round(ini * FPS)},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=2,scale={w}:{h},{COR_NOITE if noite else COR},vignette=PI/6'
+            noite = cena.startswith(NOITE); v = f'trim=start_frame={round(ini * FPS)},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=2,scale={w}:{h},eq=gamma={GAMA.get(cena, 1)},{COR_NOITE if noite else COR},vignette=PI/7'
             if not previa: v += ',unsharp=5:5:0.35,noise=alls=5:allf=t'
             if i == 0: v += ',fade=t=in:st=0:d=1.4'
             v += f',drawbox=0:0:{w}:{fx}:black:fill,drawbox=0:{h - fx}:{w}:{fx}:black:fill,setsar=1'; roda('-i', os.path.join(cenas, cena + '.mp4'), '-vf', v, *fim); return parte
