@@ -198,6 +198,17 @@ namespace TheLastCounty
         /// <summary>Moonlight strength from a simple 8-day lunar cycle (full moon on day 4).</summary>
         float MoonPhase01 => 0.45f + 0.55f * (0.5f + 0.5f * Mathf.Cos((day - 4) / 8f * Mathf.PI * 2f));
 
+        /// <summary>
+        /// The light turns in small steps instead of every frame: a sun that never stops makes the edges of every shadow crawl over the
+        /// texels of the shadow map, and the whole street seemed to shiver. A quarter of a degree is about one step a second.
+        /// </summary>
+        internal static float SunStep = 0.25f;
+        void AimSun(Vector3 dir)
+        {
+            var q = Quaternion.LookRotation(dir);
+            if (Quaternion.Angle(sun.transform.rotation, q) >= SunStep) sun.transform.rotation = q;
+        }
+
         public void Apply()
         {
             float a = ((hour / 24f) * 360f - 90f) * Mathf.Deg2Rad;     // 6h -> 0 (east horizon), 12h -> 90 deg
@@ -213,14 +224,14 @@ namespace TheLastCounty
             float dayW = Mathf.Clamp01((alt + 2f) / 8f);
             if (alt > -2f)
             {
-                sun.transform.rotation = Quaternion.LookRotation(sunDir);
+                AimSun(sunDir);
                 sun.color = G(Mathf.Max(alt, 0f), new Color(1f, 0.5f, 0.3f), new Color(1f, 0.55f, 0.32f), new Color(1f, 0.95f, 0.86f));
                 sun.intensity = (Mathf.Lerp(0.5f, 2.15f, Mathf.Clamp01(alt / 25f)) * dayW + 0.02f) * Mathf.Lerp(1f, 0.42f, cloud) * Mathf.Lerp(1f, 0.6f, fogBoost);   // golden hour keeps a real key light
                 sun.shadowStrength = Mathf.Lerp(0.84f, 0.4f, Mathf.Max(cloud, fogBoost));
             }
             else
             {
-                sun.transform.rotation = Quaternion.LookRotation(moonTravel);
+                AimSun(moonTravel);
                 sun.color = new Color(0.55f, 0.66f, 0.95f);
                 // moonlight: dimmer than before so lamps, headlights and the flashlight carry the night
                 // a touch brighter than before so the road reads at night (still dark: headlights and lamps lead)
@@ -317,7 +328,6 @@ namespace TheLastCounty
         Vignette vignette;
         Bloom bloom;
         ChromaticAberration chroma;
-        FilmGrain grain;
         float hurt, nightBlend, lowHealth;
 
         public static PostFX Create(Transform parent)
@@ -351,9 +361,7 @@ namespace TheLastCounty
             vignette.color.Override(Color.black);
             chroma = p.Add<ChromaticAberration>(true);
             chroma.intensity.Override(0.06f);
-            grain = p.Add<FilmGrain>(true);
-            grain.type.Override(FilmGrainLookup.Medium1);
-            grain.intensity.Override(0.1f);
+            // no film grain: over the dark interiors it read as television static (1.0)
             var smh = p.Add<ShadowsMidtonesHighlights>(true);
             smh.shadows.Override(new Vector4(0.95f, 1f, 1.08f, 0f));
             smh.highlights.Override(new Vector4(1.05f, 1f, 0.95f, 0f));
@@ -374,7 +382,6 @@ namespace TheLastCounty
             color.postExposure.Override(Mathf.Lerp(0.42f, 0.42f, nightBlend));
             color.colorFilter.Override(Color.Lerp(Color.white, new Color(0.82f, 0.9f, 1.05f), nightBlend));
             chroma.intensity.Override(0.06f + h * 0.5f);
-            grain.intensity.Override(Mathf.Lerp(0.1f, 0.18f, nightBlend));
         }
     }
 

@@ -47,6 +47,7 @@ namespace TheLastCounty
 
         void Update()
         {
+            if (!SmokeTest.Requested) GraphicsQuality.Pace(State, IntroTrailer.Showing);
             bool lockCursor = State == GameState.Playing && !OverlayOpen;
             Cursor.lockState = lockCursor ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !lockCursor;
@@ -175,7 +176,7 @@ namespace TheLastCounty
             UIManager.I?.ShowEnding();
         }
 
-        /// <summary>Closes the ending screen and lets the player keep exploring Blackwood (side cases, the Oco legend).</summary>
+        /// <summary>Closes the ending screen and lets the player keep exploring Blackwood (side cases, free roam).</summary>
         public void ContinueAfterEnding()
         {
             if (State != GameState.Ending) return;

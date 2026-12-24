@@ -463,7 +463,7 @@ namespace TheLastCounty
         {
             var cell = new Cell { key = key, center = new Vector3((key.x + 0.5f) * GrassCell, 0, (key.y + 0.5f) * GrassCell) };
             var rng = new Rng(key.x * 73856093 ^ key.y * 19349663);
-            int count = GraphicsQuality.Level == GraphicsQuality.High ? 340 : GraphicsQuality.Level == GraphicsQuality.Performance ? 150 : 250;
+            int count = (int)GraphicsQuality.Pick(150, 250, 300, 340);
             for (int i = 0; i < count; i++)
             {
                 float x = (key.x + rng.Value) * GrassCell, z = (key.y + rng.Value) * GrassCell;

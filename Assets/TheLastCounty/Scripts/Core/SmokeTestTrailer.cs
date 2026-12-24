@@ -172,7 +172,7 @@ namespace TheLastCounty
             if (string.IsNullOrEmpty(dir)) { Debug.LogError("TLC_SMOKE world: trailer sem pasta de saída"); yield break; }
             trP = P; trDir = Path.Combine(dir, "trailer"); trDraft = draft; trW = draft ? 960 : 1920; trH = draft ? 540 : 1080; Directory.CreateDirectory(trDir);
             trRt = new RenderTexture(trW, trH, 24, RenderTextureFormat.ARGB32); trTex = new Texture2D(trW, trH, TextureFormat.RGB24, false);
-            GraphicsQuality.Apply(GraphicsQuality.High); int cap = Time.captureFramerate; Time.captureFramerate = TrFps; HumanAnimator.LabLive = true; ActivityDirector.AllowInSmoke = true; FarmDirector.AllowInSmoke = true;
+            GraphicsQuality.Apply(GraphicsQuality.Ultra); int cap = Time.captureFramerate; Time.captureFramerate = TrFps; HumanAnimator.LabLive = true; ActivityDirector.AllowInSmoke = true; FarmDirector.AllowInSmoke = true;
             bool third = PlayerView.Third; P.cam.enabled = false; labCam.tag = "MainCamera"; labCam.enabled = true; labCam.targetTexture = trRt; labCam.farClipPlane = P.cam.farClipPlane; labCam.nearClipPlane = 0.08f; trMask = labCam.cullingMask;
             var data = labCam.GetUniversalAdditionalCameraData(); data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; data.antialiasingQuality = AntialiasingQuality.High;
             trVol = new GameObject("LenteDoTrailer").AddComponent<Volume>(); trVol.isGlobal = true; trVol.priority = 50f; var prof = ScriptableObject.CreateInstance<VolumeProfile>(); trVol.profile = prof;

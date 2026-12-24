@@ -43,12 +43,12 @@ namespace TheLastCounty
                 GroundAudit("ashford");
                 SaveRoundTrip("c3_reed");
                 yield return Wait(1f);
-                for (int q = 2; q >= 0; q--)
+                for (int q = 3; q >= 0; q--)
                 {
                     GraphicsQuality.Apply(q);
                     yield return PerfSample("ashford_main_" + GraphicsQuality.Names[q], new Vector2(846f, 17f), new Vector2(940f, 22f));
                 }
-                GraphicsQuality.Apply(GraphicsQuality.Balanced);
+                GraphicsQuality.Apply(GraphicsQuality.Medium);
                 if (!string.IsNullOrEmpty(shots)) yield return AshfordShots(shots);
             }
             if (!c3Estate && cur.id == "c3_estate" && mm.stepIndex == 1)

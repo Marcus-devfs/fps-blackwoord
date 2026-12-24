@@ -54,8 +54,8 @@ namespace TheLastCounty
         void LateUpdate()
         {
             if (cam == null || !cam.isActiveAndEnabled) cam = Camera.main; if (cam == null) return;
-            Vector3 p = cam.transform.position; int q = GraphicsQuality.Level; float zoom = Mathf.Clamp(0.7f / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad), 1f, 8f);   // looking through a sight brings far things close
-            float draw = DrawPerMetre * zoom * (q == GraphicsQuality.High ? 1.6f : q == GraphicsQuality.Performance ? 0.65f : 1f), shadow = ShadowPerMetre * (q == GraphicsQuality.High ? 1.8f : q == GraphicsQuality.Performance ? 0.6f : 1f);
+            Vector3 p = cam.transform.position; float zoom = Mathf.Clamp(0.7f / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad), 1f, 8f);   // looking through a sight brings far things close
+            float draw = DrawPerMetre * zoom * GraphicsQuality.Pick(0.65f, 1f, 1.3f, 1.6f), shadow = ShadowPerMetre * GraphicsQuality.Pick(0.6f, 1f, 1.4f, 1.8f);
             int n = Mathf.Min(items.Count, Mathf.Max(500, items.Count / 24));
             for (int i = 0; i < n; i++)
             {
@@ -66,7 +66,7 @@ namespace TheLastCounty
                 bool off = !Disabled && !x.keep && d > (x.off ? far : far * 1.08f); if (off != x.off) { x.off = off; x.r.forceRenderingOff = off; }
                 if (x.shadows) { bool no = !Disabled && d > (x.noShadow ? sh : sh * 1.1f); if (no != x.noShadow) { x.noShadow = no; x.r.shadowCastingMode = no ? ShadowCastingMode.Off : ShadowCastingMode.On; } }
             }
-            float part = PartPerMetre * zoom * (q == GraphicsQuality.High ? 1.7f : q == GraphicsQuality.Performance ? 0.7f : 1f); int parts = Mathf.Min(built.Count, 60);
+            float part = PartPerMetre * zoom * GraphicsQuality.Pick(0.7f, 1f, 1.35f, 1.7f); int parts = Mathf.Min(built.Count, 60);
             for (int i = 0; i < parts; i++)
             {
                 if (nextBuilt >= built.Count) nextBuilt = 0; var x = built[nextBuilt]; if (x.r == null) { built[nextBuilt] = built[built.Count - 1]; built.RemoveAt(built.Count - 1); if (built.Count == 0) return; continue; } nextBuilt++;

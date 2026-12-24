@@ -521,7 +521,7 @@ namespace TheLastCounty
         {
             var cam = Camera.main; if (cam == null || rooms.Count == 0) return;
             Vector3 p = cam.transform.position;
-            float far = GraphicsQuality.Level == GraphicsQuality.High ? 55f : GraphicsQuality.Level == GraphicsQuality.Performance ? 26f : 38f;
+            float far = GraphicsQuality.Pick(26f, 38f, 46f, 55f);
             for (int i = 0; i < 12; i++)
             {
                 var rm = rooms[next]; next = (next + 1) % rooms.Count;

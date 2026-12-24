@@ -114,6 +114,7 @@ namespace TheLastCounty
             UIB.MakeSlider(pause, "Vozes (diálogos)", new Vector2(0.5f, 0.5f), new Vector2(-380, y - 480), 0f, 1f, Voice.Volume, v => { Voice.Volume = v; PlayerPrefs.SetFloat("voice", v); });
             invertBtn = UIB.Btn(pause, InvertLabel(), new Vector2(0.5f, 0.5f), new Vector2(320, y - 300), new Vector2(620, 50), () => { GameInput.InvertY = !GameInput.InvertY; PlayerPrefs.SetInt("invert", GameInput.InvertY ? 1 : 0); UIB.SetLabel(invertBtn, InvertLabel()); }, 22);
             gfxBtn = UIB.Btn(pause, GfxLabel(), new Vector2(0.5f, 0.5f), new Vector2(320, y - 370), new Vector2(620, 50), () => { GraphicsQuality.Cycle(); UIB.SetLabel(gfxBtn, GfxLabel()); }, 22);
+            capBtn = UIB.Btn(pause, GraphicsQuality.FrameCapLabel, new Vector2(0.5f, 0.5f), new Vector2(320, y - 580), new Vector2(620, 50), () => { GraphicsQuality.CycleFrameCap(); UIB.SetLabel(capBtn, GraphicsQuality.FrameCapLabel); }, 22);
             // hunger belongs to the open story (saved with it): Light by default, Normal or Off on request
             hungerBtn = UIB.Btn(pause, Needs.ModeLabel, new Vector2(0.5f, 0.5f), new Vector2(320, y - 440), new Vector2(620, 50), () => { Needs.CycleMode(); UIB.SetLabel(hungerBtn, Needs.ModeLabel); SaveSystem.RequestAutosave(); }, 22);
             // character bodies: the new Rocketbox cast or the original models (fallback); takes effect when the story is loaded again
@@ -123,7 +124,7 @@ namespace TheLastCounty
                 UIManager.I?.Notify("Personagens " + (CharacterModels.NewCast ? "novos" : "clássicos") + ": use \"Carregar esta história\" para aplicar");
             }, 22);
             var ph = UIB.Txt(pause, "Controls", ControlsText(), 19, new Color(0.75f, 0.72f, 0.66f), TextAnchor.UpperCenter);
-            UIB.Place(ph.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 60), new Vector2(1500, 120));
+            UIB.Place(ph.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(1500, 110));
             pause.gameObject.SetActive(false);
 
             // ---------------- death
@@ -239,7 +240,7 @@ namespace TheLastCounty
             if (invertBtn != null) UIB.SetLabel(invertBtn, InvertLabel());
         }
 
-        Button gfxBtn, hungerBtn, castBtn;
+        Button gfxBtn, hungerBtn, castBtn, capBtn;
 
         static string GfxLabel() => "Qualidade gráfica: " + GraphicsQuality.Names[GraphicsQuality.Level] + "  (clique para trocar)";
 
