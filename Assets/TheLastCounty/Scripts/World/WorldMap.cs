@@ -60,7 +60,9 @@ namespace TheLastCounty
         public static readonly Vector2 Farmhouse = new Vector2(-212, -182);
         public static readonly Vector2 Barn = new Vector2(-252, -214);
         public static readonly Vector2 Cabin = new Vector2(-118, 330);
-        public static readonly Vector2 Altar = new Vector2(-132, 352);
+        public static readonly Vector2 Clearing = new Vector2(-132, 352);
+        /// <summary>The smugglers' lookout camp, on the level part of the clearing.</summary>
+        public static readonly Vector2 ClearingCamp = new Vector2(-138, 360);
         public static readonly Vector2 Lake = new Vector2(172, 196);
         // chapter 2 places
         public static readonly Vector2 Motel = new Vector2(120, -34);
@@ -143,8 +145,9 @@ namespace TheLastCounty
             new Zone("church", Church, 30f, 20f),
             new Zone("gas", GasStation, 42f, 25f),
             new Zone("farm", Farm, 70f, 35f),
+            // the cabin comes after the clearing: zones are applied in order and the clearing, 5 m higher, used to climb over half of the cabin's floor
+            new Zone("clearing", Clearing, 22f, 14f, -2f),
             new Zone("cabin", Cabin, 16f, 14f),
-            new Zone("altar", Altar, 22f, 14f),
             new Zone("motel", Motel, 26f, 16f),
             new Zone("huntercabin", HunterCabin, 12f, 12f),
             new Zone("whitaker", Whitaker, 34f, 22f),

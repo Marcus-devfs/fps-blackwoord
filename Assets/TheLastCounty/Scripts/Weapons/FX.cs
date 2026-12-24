@@ -8,10 +8,10 @@ namespace TheLastCounty
     public class FX : MonoBehaviour
     {
         public static FX I;
-        ParticleSystem dust, sparks, blood, ichor, smoke, embers, splinters;
+        ParticleSystem dust, sparks, blood, smoke, embers, splinters;
         readonly List<Transform> decals = new List<Transform>();
         int decalIdx;
-        Material holeMat, bloodMat, ichorMat, flashMat, tracerMat;
+        Material holeMat, bloodMat, flashMat, tracerMat;
         public Texture2D softDot, smokeTex, flashTex;
         readonly List<Light> flashLights = new List<Light>();
 
@@ -30,16 +30,14 @@ namespace TheLastCounty
             dust = MakeSystem("Dust", smokeMat, 0.6f, 1.2f, ParticleSystemRenderMode.Billboard);
             sparks = MakeSystem("Sparks", dotAdd, 0.2f, 0.4f, ParticleSystemRenderMode.Stretch);
             blood = MakeSystem("Blood", dotAlpha, 0.5f, 0.9f, ParticleSystemRenderMode.Billboard);
-            ichor = MakeSystem("Ichor", dotAlpha, 0.6f, 1.0f, ParticleSystemRenderMode.Billboard);
             smoke = MakeSystem("Smoke", smokeMat, 2f, 4f, ParticleSystemRenderMode.Billboard);
             embers = MakeSystem("Embers", dotAdd, 1f, 2.5f, ParticleSystemRenderMode.Billboard);
             splinters = MakeSystem("Splinters", dotAlpha, 0.5f, 0.8f, ParticleSystemRenderMode.Stretch);
-            SetGravity(sparks, 1.2f); SetGravity(blood, 1.5f); SetGravity(ichor, 1.3f); SetGravity(splinters, 1.8f); SetGravity(dust, -0.03f); SetGravity(smoke, -0.05f); SetGravity(embers, -0.15f);
+            SetGravity(sparks, 1.2f); SetGravity(blood, 1.5f); SetGravity(splinters, 1.8f); SetGravity(dust, -0.03f); SetGravity(smoke, -0.05f); SetGravity(embers, -0.15f);
 
             holeMat = Mats.Cutout(ProceduralTextures.BulletHole(), Color.white, 0.3f);
             var splat = ProceduralTextures.BloodSplat(3);
             bloodMat = Mats.Cutout(splat, new Color(0.35f, 0.02f, 0.02f), 0.4f, 0.6f);
-            ichorMat = Mats.Cutout(splat, new Color(0.03f, 0.03f, 0.04f), 0.4f, 0.7f);
             for (int i = 0; i < 3; i++)
             {
                 var lgo = new GameObject("FlashLight" + i);
@@ -110,11 +108,6 @@ namespace TheLastCounty
                     Emit(I.blood, pos, normal, 0.6f, 1f, 4f, 0.05f, 0.14f, new Color(0.45f, 0.02f, 0.02f, 1f), 16);
                     AudioManager.At(AudioManager.Pick(sb.ImpactFlesh), pos, 0.9f);
                     I.BodySplat(pos, normal, I.bloodMat, 0.32f, col);
-                    return;
-                case Surface.Creature:
-                    Emit(I.ichor, pos, normal, 0.7f, 1f, 4.5f, 0.06f, 0.16f, new Color(0.04f, 0.04f, 0.05f, 1f), 18);
-                    AudioManager.At(AudioManager.Pick(sb.ImpactFlesh), pos, 0.9f);
-                    I.BodySplat(pos, normal, I.ichorMat, 0.4f, col);
                     return;
                 case Surface.Metal:
                     Emit(I.sparks, pos, normal, 0.5f, 3f, 9f, 0.02f, 0.05f, new Color(1f, 0.7f, 0.3f, 1f), 14);
@@ -194,13 +187,6 @@ namespace TheLastCounty
         {
             if (I == null) return;
             Emit(I.embers, pos + Random.insideUnitSphere * spread, Vector3.up, 0.5f, 0.5f, 2f, 0.03f, 0.08f, new Color(1f, 0.5f, 0.15f, 1f), count);
-        }
-
-        public static void Burst(Vector3 pos, Color c, int count, float speed = 4f, bool dark = true)
-        {
-            if (I == null) return;
-            Emit(dark ? I.ichor : I.blood, pos, Vector3.up, 1.2f, speed * 0.5f, speed, 0.08f, 0.25f, c, count);
-            Emit(I.smoke, pos, Vector3.up, 0.8f, 0.5f, 1.5f, 0.6f, 1.4f, new Color(0.05f, 0.05f, 0.05f, 0.7f), count / 2);
         }
 
         public static void Flash(Vector3 pos, float intensity = 7f, float duration = 0.06f)

@@ -45,11 +45,11 @@ namespace TheLastCounty
                 : new[] { "Sou pastor da igreja batista de Millbrook. Vim cuidar da capela enquanto o Padre Moore não aparece.", "O Eli, o coveiro, anda nervoso. Não dorme, não come. Isso não é só luto." });
             // people who stay put
             Idle("Joe Whitaker", new Vector2(-28f, 8.3f), 180f, new Color(0.3f, 0.4f, 0.28f), false, () =>
-                F("boss_dead") ? new[] { "O bosque está quieto. Quieto de verdade. Vou voltar a caçar no outono — e a primeira rodada no Hank é minha." }
-                : F("oco_started") ? new[] { "Você viu o altar, não viu? Então sabe que eu não sou louco.", "As anotações da Ada Crane dizem que fogo acaba com aquilo. Ou acorda. Eu não pagaria pra ver." }
+                F("boss_dead") ? new[] { "Lanternas e garrafas! A vida toda caçando, e eu corri de uma garrafa. Vou voltar ao bosque no outono — e a primeira rodada no Hank é minha." }
+                : F("oco_started") ? new[] { "Você achou a clareira, não achou? Então sabe que eu não sou louco: tem coisa lá.", "A Ada Crane dizia que tinha explicação pra tudo. As anotações dela ainda devem estar na cabana do Silas." }
                 : new[] { "Fui caçador a vida toda. Hoje não entro no bosque nem com sol a pino.",
-                          "Tem uma clareira ao norte da cabana do Crane com um altar de ossos, coisa dos fundadores. Meu parceiro jura que viu olhos de brasa lá. Ria se quiser.",
-                          "Se for ao norte, leve munição de sobra. E não responda se ouvir alguém te chamando pelo nome." });
+                          "Tem uma clareira ao norte da cabana do Crane. Meu parceiro jura que viu dois olhos de brasa lá, no escuro. Ria se quiser.",
+                          "Se for ao norte, leve munição de sobra. Se não for o Oco, é gente. E gente armada é pior." });
             Idle("Sra. Abernathy", new Vector2(52f, 8.0f), 180f, new Color(0.55f, 0.4f, 0.55f), true, () =>
                 F("watch_done") ? new[] { "Toda manhã dou corda no relógio do Harold. E deixo um pedaço de pão pro corvo, o ladrãozinho." }
                 : F("got_watch") ? new[] { "O relógio do Harold! Um corvo? Ha! Bosque dos Corvos, não é à toa o nome. Leve isto — era do Harold, ele ia querer que ficasse com quem ajuda." }

@@ -6,7 +6,7 @@ using static TheLastCounty.Synth;
 
 namespace TheLastCounty
 {
-    public enum Surface { Grass, Dirt, Gravel, Wood, Concrete, Metal, Flesh, Creature, Hay, Tile, Asphalt }
+    public enum Surface { Grass, Dirt, Gravel, Wood, Concrete, Metal, Flesh, Hay, Tile, Asphalt }
 
     /// <summary>All game audio, synthesized procedurally at startup (no placeholder/missing sounds).</summary>
     public partial class SoundBank : MonoBehaviour
@@ -19,10 +19,8 @@ namespace TheLastCounty
         public Dictionary<Surface, AudioClip[]> Steps = new Dictionary<Surface, AudioClip[]>();
         public AudioClip Wind, ForestDay, ForestNight, RoomTone, NeonHum, FireLoop;
         public AudioClip Owl, Howl, TwigSnap, DogBark, Thunder;
-        public AudioClip CreatureGrowl, CreatureShriek, CreatureAttack, CreatureDeath, CreaturePain;
-        public AudioClip PossessedGroan, PossessedWhisper, PossessedPain, PossessedDeath, PossessedAttack;
-        public AudioClip BossRoar, BossDeath;
-        public AudioClip MusicDay, MusicExplore, MusicCombat, MusicMenu, StingStart, StingComplete, StingDiscover, StingScare, StingEnding;
+        public AudioClip WolfGrowl, WolfSnap, WolfYelp;
+        public AudioClip MusicDay, MusicExplore, MusicCombat, MusicMenu, StingStart, StingComplete, StingDiscover, StingEnding;
         public AudioClip UIClick, UINotify, Pickup, Paper, DoorThud, RollUpDoor,
             CarDoorOpen, CarDoorClose, CarCrash, EngineStart, EngineIdle, EngineLoad, TireRoll;
         public AudioClip[] DoorOpen, DoorClose, BirdSongs;
@@ -47,15 +45,12 @@ namespace TheLastCounty
                 () => { ForestNight = MakeForestNight(); },
                 () => { RoomTone = MakeRoomTone(); NeonHum = MakeHum(); FireLoop = MakeFire(); },
                 () => { Owl = MakeOwl(); Howl = MakeHowl(); TwigSnap = MakeTwig(); DogBark = MakeBark(); Thunder = MakeThunder(); },
-                () => { CreatureGrowl = MakeGrowl("growl", 1.6f, 60f, 0); CreatureAttack = MakeGrowl("c_attack", 0.6f, 85f, 1); CreatureShriek = MakeShriek("shriek", 1.3f, 900f); },
-                () => { CreatureDeath = MakeDeathHowl("c_death", 2.2f, 700f); CreaturePain = MakeShriek("c_pain", 0.45f, 1300f); },
-                () => { PossessedGroan = MakeVoice("groan", 1.8f, 95f, 0); PossessedPain = MakeVoice("p_pain", 0.5f, 140f, 1); PossessedDeath = MakeVoice("p_death", 1.6f, 120f, 2); PossessedAttack = MakeVoice("p_attack", 0.6f, 160f, 3); PossessedWhisper = MakeWhisper(); },
-                () => { BossRoar = MakeBossRoar(); BossDeath = MakeDeathHowl("boss_death", 4f, 420f); },
+                () => { WolfGrowl = MakeGrowl("growl", 1.6f, 60f, 0); WolfSnap = MakeGrowl("c_attack", 0.6f, 85f, 1); WolfYelp = MakeYelp("c_pain", 0.45f, 1300f); },
                 () => { MusicDay = MakeDayMusic(); },
                 () => { MusicExplore = MakeExploreMusic(); },
                 () => { MusicCombat = MakeCombatMusic(); },
                 () => { MusicMenu = MakeMenuMusic(); },
-                () => { StingStart = MakeStingStart(); StingComplete = MakeStingComplete(); StingDiscover = MakeChime("discover", new[] { 659f, 988f }, 1.5f); StingScare = MakeScare(); StingAction = MakeStingAction(); StingEnding = MakeStingComplete(true); },
+                () => { StingStart = MakeStingStart(); StingComplete = MakeStingComplete(); StingDiscover = MakeChime("discover", new[] { 659f, 988f }, 1.5f); StingAction = MakeStingAction(); StingEnding = MakeStingComplete(true); },
                 () => { UIClick = MakeClick("ui", 1800f, 0.03f); UINotify = MakeChime("notify", new[] { 880f, 1318f }, 0.8f); Pickup = MakeChime("pickup", new[] { 1046f, 1568f, 2093f }, 0.5f); Paper = MakePaper(); },
                 () => { DoorOpen = Variants(2, i => MakeDoorOpen(i)); DoorClose = Variants(2, i => MakeDoorClose(i)); RollUpDoor = MakeRollUp(); DoorThud = MakePunchHit(0.6f); KeyJingle = MakeJingle(); Heartbeat = MakeHeartbeat(); FlashClick = MakeClick("flash", 3500f, 0.02f); },
                 () => { BirdSongs = Variants(6, i => MakeBirdSong(i)); },
@@ -266,7 +261,6 @@ namespace TheLastCounty
                     break;
                 case Surface.Dirt:
                 case Surface.Flesh:
-                case Surface.Creature:
                     // packed earth: dull heel, a few grains of grit, toe scuff
                     AddNoiseBurst(d, 0, SR, 0.5f, 48f, 650f, 70f, rr, 0.003f);
                     for (int g = 0; g < 12; g++) AddNoiseBurst(d, (int)(R() * 0.1f * SR), SR, 0.08f + R() * 0.06f, 260f, 4200f, 1000f, rr);
@@ -531,7 +525,7 @@ namespace TheLastCounty
             return Clip("thunder", d, SRLow, 0.8f);
         }
 
-        // ---------------------------------------------------------------- creatures
+        // ---------------------------------------------------------------- animals
 
         AudioClip MakeGrowl(string name, float len, float baseF, int seed)
         {
@@ -554,7 +548,7 @@ namespace TheLastCounty
             return Clip(name, d, SR, 0.9f);
         }
 
-        AudioClip MakeShriek(string name, float len, float baseF)
+        AudioClip MakeYelp(string name, float len, float baseF)
         {
             var rr = new System.Random(500 + (int)baseF);
             var d = Buf(len, SR);
@@ -572,25 +566,6 @@ namespace TheLastCounty
             SoftClip(d, 2f);
             Echo(d, SR, 0.23f, 0.2f, 1);
             return Clip(name, d, SR, 0.85f);
-        }
-
-        AudioClip MakeDeathHowl(string name, float len, float startF)
-        {
-            var rr = new System.Random((int)startF);
-            var d = Buf(len, SR); float ph = 0f, ph2 = 0f;
-            var lp = new Biquad();
-            for (int i = 0; i < d.Length; i++)
-            {
-                float t = i / (float)SR, k = t / len;
-                float f = Mathf.Lerp(startF, startF * 0.2f, Mathf.Pow(k, 0.7f)) * (1f + 0.04f * Mathf.Sin(t * 50f));
-                ph += f / SR; ph2 += f * 0.501f / SR;
-                if (i % 64 == 0) lp.SetLP(Mathf.Lerp(4000f, 300f, k), 1.5f, SR);
-                float src = Synth.Saw(ph) + Synth.Saw(ph2) * 0.7f + Synth.Noise(rr) * (0.3f + k * 0.6f);
-                float env = Mathf.Min(1f, t * 10f) * (1f - k);
-                d[i] = lp.Process(src) * env;
-            }
-            SoftClip(d, 2f);
-            return Clip(name, d, SR, 0.9f);
         }
 
         /// <summary>Formant-synthesized human-like vocalisations.</summary>
@@ -620,49 +595,6 @@ namespace TheLastCounty
             }
             SoftClip(d, kind == 0 || kind == 3 ? 3f : 1.5f);
             return Clip(name, d, SR, 0.85f);
-        }
-
-        AudioClip MakeWhisper()
-        {
-            var d = Loopable(8f, 1f, SRLow, buf =>
-            {
-                var rr = new System.Random(77); var f1 = new Biquad(); var f2 = new Biquad();
-                for (int i = 0; i < buf.Length; i++)
-                {
-                    float t = i / (float)SRLow;
-                    if (i % 64 == 0)
-                    {
-                        float v = Mathf.PerlinNoise(t * 3f, 0.5f);
-                        f1.SetBP(Mathf.Lerp(400f, 900f, v), 5f, SRLow);
-                        f2.SetBP(Mathf.Lerp(1200f, 2600f, Mathf.PerlinNoise(t * 4f, 2f)), 6f, SRLow);
-                    }
-                    float syll = Mathf.Max(0f, Mathf.Sin(t * 2f * Mathf.PI * 3.3f + Mathf.Sin(t * 1.1f) * 3f));
-                    float phrase = Mathf.PerlinNoise(t * 0.7f, 5f) > 0.45f ? 1f : 0.1f;
-                    float n = Synth.Noise(rr);
-                    buf[i] = (f1.Process(n) + f2.Process(n) * 0.7f) * syll * phrase;
-                }
-            });
-            return Clip("whisper", d, SRLow, 0.5f);
-        }
-
-        AudioClip MakeBossRoar()
-        {
-            var a = MakeGrowl("tmp", 3f, 42f, 9);
-            var data = new float[a.samples]; a.GetData(data, 0);
-            var rr = new System.Random(901);
-            float ph = 0f;
-            for (int i = 0; i < data.Length; i++)
-            {
-                float t = i / (float)SR, k = t / 3f;
-                float f = 520f * (1f + 0.5f * Mathf.Sin(k * Mathf.PI)) * (1f + 0.04f * Mathf.Sin(t * 60f));
-                ph += f / SR;
-                data[i] += (Synth.Saw(ph) * 0.35f + Synth.Noise(rr) * 0.2f) * Mathf.Sin(k * Mathf.PI) * 0.8f;
-                data[i] += Mathf.Sin(2f * Mathf.PI * 32f * t) * 0.5f * Mathf.Sin(k * Mathf.PI);
-            }
-            UnityEngine.Object.Destroy(a);
-            SoftClip(data, 1.8f);
-            Echo(data, SR, 0.31f, 0.25f, 2);
-            return Clip("boss_roar", data, SR, 0.95f);
         }
 
         // ---------------------------------------------------------------- music
@@ -895,23 +827,6 @@ namespace TheLastCounty
             for (int n = 0; n < freqs.Length; n++)
                 AddDecaySines(d, (int)(n * 0.08f * SR), SR, 0.5f, 6f, freqs[n], freqs[n] * 2f);
             return Clip(name, d, SR, 0.6f);
-        }
-
-        AudioClip MakeScare()
-        {
-            var d = Buf(2.2f, SR);
-            float[] f = { 1480f, 1568f, 1661f, 1397f };
-            float[] p = new float[4];
-            for (int i = 0; i < d.Length; i++)
-            {
-                float t = i / (float)SR;
-                float s = 0f;
-                for (int k = 0; k < 4; k++) { p[k] += f[k] * (1f + 0.02f * Mathf.Sin(t * 40f + k)) / SR; s += Synth.Saw(p[k]); }
-                float env = Mathf.Min(1f, t * 40f) * Mathf.Exp(-t * 1.8f);
-                d[i] = s * 0.25f * env + Mathf.Sin(2f * Mathf.PI * 45f * t) * Mathf.Exp(-t * 3f) * 0.8f;
-            }
-            SoftClip(d, 1.5f);
-            return Clip("sting_scare", d, SR, 0.85f);
         }
 
         // ---------------------------------------------------------------- misc / ui

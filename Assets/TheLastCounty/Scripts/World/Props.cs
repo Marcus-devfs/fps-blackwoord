@@ -695,19 +695,6 @@ namespace TheLastCounty
             B(k, WM.Ground, p, rot, new Vector3(0, 0.02f, -0.9f), new Vector3(0.8f, 0.1f, 1.7f), false);
         }
 
-        public static void Totem(Kit k, Vector3 p, float rot, float scale = 1f)
-        {
-            var q = Quaternion.Euler(0, rot, 0);
-            k.mb.Cylinder(WM.Log, p, 2.4f * scale, 0.06f * scale, 0.04f * scale, 6, true, Quaternion.Euler(0, rot, 3));
-            k.mb.Cylinder(WM.Log, p + q * new Vector3(-0.6f, 1.7f, 0) * scale, 1.2f * scale, 0.035f * scale, 0.03f * scale, 6, true, Quaternion.Euler(0, rot, -90));
-            k.mb.Cylinder(WM.Log, p + q * new Vector3(-0.4f, 1.2f, 0) * scale, 0.8f * scale, 0.03f * scale, 0.02f * scale, 6, true, Quaternion.Euler(0, rot, -60));
-            k.mb.Sphere(WM.Bone, p + Vector3.up * 2.45f * scale, new Vector3(0.14f, 0.16f, 0.2f) * scale, 10, 7, 0.08f, 3);
-            k.mb.Cylinder(WM.Bone, p + Vector3.up * 2.5f * scale + q * Vector3.right * 0.1f * scale, 0.5f * scale, 0.02f * scale, 0.005f * scale, 5, false, Quaternion.Euler(0, rot, -40));
-            k.mb.Cylinder(WM.Bone, p + Vector3.up * 2.5f * scale - q * Vector3.right * 0.1f * scale, 0.5f * scale, 0.02f * scale, 0.005f * scale, 5, false, Quaternion.Euler(0, rot, 40));
-            k.mb.Box(WM.Rope, p + Vector3.up * 1.7f * scale, new Vector3(0.15f, 0.08f, 0.15f) * scale);
-            k.Collider(p + Vector3.up * 1.2f * scale, new Vector3(0.2f, 2.4f, 0.2f) * scale, q, Surface.Wood);
-        }
-
         public static void Bench(Kit k, Vector3 p, float rot)
         {
             if (R(k, "bench", p, rot + 180f, 1.25f)) return;

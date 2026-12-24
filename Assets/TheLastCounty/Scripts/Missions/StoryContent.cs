@@ -63,15 +63,15 @@ namespace TheLastCounty
 
             Add("crane_journal", "Diário de Silas Crane",
                 "A Ada morreu na primavera. A cidade acha que enlouqueci de luto e me chama de bruxo; deixo que achem. Desde então ninguém sobe a trilha, e o silêncio me faz bem.\n\n" +
-                "Estou passando a limpo as anotações da Ada sobre os fundadores, o Oco e o altar velho da clareira. Ela adorava essas lendas. Eu nunca toquei naquele altar.\n\n" +
+                "Estou passando a limpo as anotações da Ada sobre os fundadores e a velha história do Oco. Ela adorava desmontar essas lendas: para cada assombração, achava uma lanterna, um cachorro ou um bêbado.\n\n" +
                 "05/10 — Um homem ferido bateu na minha porta de madrugada. Daniel Pruitt, caminhoneiro. Perna quebrada e febre. Foi assaltado na Rota 9 e fugiu pela mata. Pediu que eu não chamasse a polícia: ouviu os bandidos dizerem que \"o amigo da cidade\" avisava onde estava a viatura.\n\n" +
                 "15/10 — Walter Hale chegou com um caderno e medo nos olhos. Vou esconder os dois aqui até aparecer alguém de fora. Alguém em quem dê pra confiar.\n\n" +
                 "17/10 — A Martha chegou sozinha, de madrugada, pela mata. O Caleb ficou trancado no celeiro. Ela quer voltar; o Walter não deixa. Há lanternas no bosque todas as noites.");
 
             Add("ritual_pages", "Anotações de Ada Crane sobre o Oco",
-                "Lenda recolhida dos diários dos fundadores (1823): debaixo do Bosque dos Corvos dorme algo que os colonos chamavam de O Oco. Ele esvazia o que toca — cervos, gado, gente.\n\n" +
-                "Os fundadores o prenderam com um altar de ossos na clareira ao norte e juraram nunca acendê-lo. \"O fogo devolve à terra o que foi prometido, mas desperta o que dorme. Quem acender o altar terá de enfrentar O Oco em sua forma verdadeira.\"\n\n" +
-                "(Na margem, com a letra do Silas: \"A Ada acreditava nisto. Eu não sei mais. Os caçadores juram ver olhos de brasa perto da clareira. Querosene no galpão — mas não serei eu a acender.\")");
+                "Lenda recolhida dos diários dos fundadores (1823): naquele inverno a colônia perdeu gado e duas crianças, e alguém escreveu que \"o Oco\" morava debaixo do Bosque dos Corvos. Fui atrás dos registros. O gado morreu de frio e as crianças se perderam na neve. É mais fácil contar um monstro do que contar uma culpa.\n\n" +
+                "Os \"olhos de brasa\" que aparecem de tempos em tempos são duas lanternas de vidro vermelho, penduradas lado a lado. Os contrabandistas da Lei Seca faziam isso na clareira ao norte para espantar curioso. A \"risada\" é o vento no gargalo de garrafas vazias. Fiz a experiência numa noite de março, e até eu me arrepiei.\n\n" +
+                "(Na margem, com a letra do Silas: \"Voltaram a pendurar as lanternas. Não fui eu. Quem duvidar da Ada, que encha uma com o querosene do galpão e olhe da trilha.\")");
 
             Add("letter_ada", "Carta de Ada Crane (antiga)",
                 "Silas, meu amor,\n\nSe estiver lendo isto, é porque a doença venceu. Não fique preso a esta cabana nem às suas tristezas. " +
@@ -87,13 +87,13 @@ namespace TheLastCounty
             Add("church_note", "Bilhete do Padre Moore",
                 "Duas noites seguidas ouvi motor de caminhão atrás da capela, depois da meia-noite. Hoje as lajes do porão estavam fora do lugar e há graxa de motor nos degraus.\n\nAlguém está usando a casa de Deus para esconder coisas. Vou descer lá esta noite e avisar a xerife amanhã cedo.\n\n— Padre E. Moore (não visto desde 9/10)");
             Add("hunter_note", "Bilhete de Caçador",
-                "Joe, não volte pra torre de caça. Ontem à noite uma coisa ficou me olhando do meio das árvores, perto da clareira dos ossos. Os olhos brilhavam como brasa. Quando atirei, ela riu. RIU, Joe.\n\nDeixei a munição na caixa debaixo da escada. Pode rir de mim no bar, mas eu não piso mais naquele bosque.");
+                "Joe, não volte pra torre de caça. Ontem à noite uma coisa ficou me olhando do meio das árvores, perto da clareira velha. Os olhos brilhavam como brasa. Quando atirei, ela riu. RIU, Joe.\n\nDeixei a munição na caixa debaixo da escada. Pode rir de mim no bar, mas eu não piso mais naquele bosque.");
             Add("lake_note", "Mensagem numa Garrafa",
-                "Se o lago está tão quieto é porque os peixes fugiram. Eu também deveria.\n\nQuem desce a trilha do bosque à noite ouve a voz de alguém que ama. Não responda. Nunca responda.");
+                "Se o lago está tão quieto é porque os peixes fugiram. Eu também deveria.\n\nMinha avó dizia para não responder se uma voz chamasse na trilha à noite. Ontem chamaram. Era um homem, sotaque de fora, perguntando se eu estava sozinho. Não respondi. Corri.");
             Add("tower_note", "Recado na Caixa d'Água",
                 "Escondi suprimentos aqui. Daqui de cima se vê a Rota 9 inteira: anote placa, hora e direção de todo caminhão que passar depois da meia-noite.\n— T.R.");
             Add("house_letter", "Carta Inacabada",
-                "Querida mãe,\n\nEstamos saindo de Blackwood. Não dá mais. Assaltaram o caminhão do vizinho na estrada, homens armados rondam de carro com os faróis apagados e, à noite, tem luz estranha no bosque.\n\nA casa fica pra trás com tudo dentro. Quando a xerife der jeito nisso, quem sabe a gente volta.");
+                "Querida mãe,\n\nEstamos saindo de Blackwood. Não dá mais. Assaltaram o caminhão do vizinho na estrada, homens armados rondam de carro com os faróis apagados e, à noite, tem luz de lanterna no bosque.\n\nA casa fica pra trás com tudo dentro. Quando a xerife der jeito nisso, quem sabe a gente volta.");
             Add("bar_ledger", "Caderno de Fiado do Bar",
                 "Ray Tolliver (mecânico) — 3 garrafas de uísque. Pagou de novo com moedas antigas, \"de 1800 e pouco\". Disse que herdou do avô.\nSilas Crane — não aparece desde o enterro da Ada. Ela sempre pedia a mesa da janela.\nWalter Hale — 2 cervejas fiado. \"Pago quando o serviço do Lyle acertar.\"\nTom Reyes — café, como sempre. Deixou gorjeta e um bilhete: \"se eu sumir, procure no posto\".");
             Add("gas_log", "Registro do Posto Petro 9",

@@ -17,11 +17,11 @@ namespace TheLastCounty
         public List<GameObject> gasClues = new List<GameObject>();
         public DoorInteractable barnDoor;
         public Vector3 barnInside, farmYard;
-        public Transform barnRitual;
-        public ActionInteractable altar;
-        public Vector3 altarPos, cabinPos, gangCamp;
+        public Transform barnCargo;
+        public ActionInteractable redLanterns;
+        public Vector3 clearingPos, cabinPos, gangCamp;
         public Transform cabin;
-        public Transform altarRoot;
+        public GameObject redLanternsLit;
         public Vector3 calebSafeSpot;
         public float calebSafeYaw;
         public List<Light> townLights = new List<Light>();

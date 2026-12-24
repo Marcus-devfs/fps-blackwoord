@@ -61,10 +61,10 @@ namespace TheLastCounty
             Cases.DefineEvidence("crane_journal", "crane", "Diário de Silas Crane", "Crane abrigou Daniel Pruitt e os Hale, fugidos da quadrilha.", "doc_crane_journal");
             Cases.DefineEvidence("letter_ada", "crane", "Carta de Ada Crane", "Ada pedia que Silas a deixasse partir e voltasse a viver.", "doc_letter_ada");
 
-            Cases.DefineCase("oco", "A Lenda do Oco", "Caso extra. Caçadores falam de olhos de brasa perto da clareira dos ossos, ao norte da cabana de Crane.");
-            Cases.DefineEvidence("hunter_note", "oco", "Bilhete de caçador", "Algo de olhos de brasa \"riu\" depois de levar um tiro perto da clareira.", "doc_hunter_note");
-            Cases.DefineEvidence("ritual_pages", "oco", "Anotações de Ada sobre o Oco", "Os fundadores prenderam o Oco com um altar de ossos. Queimá-lo desperta a criatura.", "doc_ritual_pages");
-            Cases.DefineEvidence("altar_seen", "oco", "Altar de ossos na clareira", "Ossos empilhados há duzentos anos. A terra em volta está morta.", "oco_started");
+            Cases.DefineCase("oco", "A Lenda do Oco", "Caso extra. Caçadores falam de olhos de brasa e de uma risada na clareira ao norte da cabana de Crane. Alguém quer aquela mata vazia.");
+            Cases.DefineEvidence("hunter_note", "oco", "Bilhete de caçador", "Dois pontos de brasa no escuro e uma \"risada\" perto da clareira. Ele atirou e correu sem conferir.", "doc_hunter_note");
+            Cases.DefineEvidence("ritual_pages", "oco", "Anotações de Ada sobre o Oco", "Ada desmontou a lenda: lanternas de vidro vermelho e vento no gargalo de garrafas, truque de contrabandista.", "doc_ritual_pages");
+            Cases.DefineEvidence("altar_seen", "oco", "Acampamento na clareira", "Lona, fogueira, garrafas no arame e duas lanternas vermelhas viradas para a trilha.", "oco_started");
 
             Cases.DefineCase("relogio", "O Relógio da Sra. Abernathy", "Caso extra. O relógio de bolso do falecido marido da Sra. Abernathy sumiu da varanda.");
             Cases.DefineEvidence("tommy_story", "relogio", "Versão do Tommy", "Tommy diz ter visto Bud Carter mexendo na varanda.");

@@ -42,7 +42,7 @@ namespace TheLastCounty
         /// <summary>Campaign places animals keep away from (spawns at least 90 m off).</summary>
         static readonly Vector2[] Keep =
         {
-            WorldMap.Cabin, WorldMap.Altar, WorldMap.HunterCabin, WorldMap.Ravine, new Vector2(-40f, 220f), WorldMap.Farm,
+            WorldMap.Cabin, WorldMap.Clearing, WorldMap.HunterCabin, WorldMap.Ravine, new Vector2(-40f, 220f), WorldMap.Farm,
             WorldMap.Whitaker, WorldMap.VossEstate, WorldMap.ReedHouse, WorldMap.Sawmill, WorldMap.HollowCreek, WorldMap.Church,
         };
 
@@ -439,7 +439,7 @@ namespace TheLastCounty
             Begin(St.Dead, 0f);
             targetSpeed = 0f; speed = 0f;
             rig.Play("die", 0.12f, true);
-            if (species == Species.Wolf) AudioManager.I?.PlayAt(SoundBank.I?.CreaturePain, transform.position + Vector3.up * 0.5f, 0.5f, 0.62f, 3f, 60f);
+            if (species == Species.Wolf) AudioManager.I?.PlayAt(SoundBank.I?.WolfYelp, transform.position + Vector3.up * 0.5f, 0.5f, 0.62f, 3f, 60f);
             // the body lies on the ground: a low capsule
             body.center = new Vector3(0f, species == Species.Deer ? 0.32f : 0.24f, 0f);
             body.radius = species == Species.Deer ? 0.34f : 0.26f;
@@ -582,7 +582,7 @@ namespace TheLastCounty
                         if (playerOk && d < 2.8f)
                         {
                             p.TakeDamage(new DamageInfo { amount = R(8f, 13f), point = pp + Vector3.up, normal = (pp - transform.position).normalized, direction = (pp - transform.position).normalized, melee = true, source = gameObject });
-                            AudioManager.I?.PlayAt(SoundBank.I?.CreatureAttack, transform.position + Vector3.up * 0.6f, 0.55f, 1.45f, 3f, 40f);
+                            AudioManager.I?.PlayAt(SoundBank.I?.WolfSnap, transform.position + Vector3.up * 0.6f, 0.55f, 1.45f, 3f, 40f);
                         }
                     }
                     if (stT > stDur) { biteCd = R(1.2f, 1.8f); Begin(St.Stalk, 0f); }
@@ -621,7 +621,7 @@ namespace TheLastCounty
 
         void Growl()
         {
-            AudioManager.I?.PlayAt(SoundBank.I?.CreatureGrowl, transform.position + Vector3.up * 0.6f, 0.45f, R(1.45f, 1.6f), 3f, 45f);
+            AudioManager.I?.PlayAt(SoundBank.I?.WolfGrowl, transform.position + Vector3.up * 0.6f, 0.45f, R(1.45f, 1.6f), 3f, 45f);
         }
 
         void FaceTo(Vector3 p)

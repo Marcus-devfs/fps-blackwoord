@@ -25,8 +25,8 @@ namespace TheLastCounty
     /// <summary>
     /// Story progression: a prologue and four investigation missions (disappearance, murder,
     /// the Hale farm, the gang's camp), each made of steps with an objective text, a HUD marker,
-    /// a completion condition, checkpoints and rewards. The supernatural "Lenda do Oco" is an
-    /// optional side case around the altar in the woods.
+    /// a completion condition, checkpoints and rewards. "A Lenda do Oco" is an optional
+    /// side case: the monster of the woods is a pair of red lanterns.
     /// </summary>
     static class MissionExt
     {
@@ -80,11 +80,12 @@ namespace TheLastCounty
             roll.failMessage = "Cadeado novo, trancado por dentro... e ouço vozes lá dentro. Melhor investigar o posto inteiro antes de entrar.";
             roll.onOpened = OnGarageOpened;
 
-            // altar (optional supernatural case)
-            R.altar.condition = () => P.Inv.HasItem("lamp_oil") && GameEvents.Has("doc_ritual_pages");
-            R.altar.promptFunc = () => P.Inv.HasItem("lamp_oil") && GameEvents.Has("doc_ritual_pages") ? "Derramar querosene e queimar o altar" : "Examinar o altar";
-            R.altar.failMessage = "Um altar de ossos empilhado há duzentos anos... As anotações da Ada Crane, na cabana, devem explicar isto. E eu precisaria de algo inflamável.";
-            R.altar.action = BurnAltar;
+            // red lanterns (optional case)
+            bool CanLight() => P.Inv.HasItem("lamp_oil") && GameEvents.Has("doc_ritual_pages");
+            R.redLanterns.condition = CanLight;
+            R.redLanterns.promptFunc = () => CanLight() ? "Abastecer e acender as lanternas" : "Examinar as lanternas";
+            R.redLanterns.failMessage = "Duas lanternas de vidro vermelho, secas. As anotações da Ada Crane, na cabana, devem explicar isto. E eu precisaria de querosene.";
+            R.redLanterns.action = LightLanterns;
         }
 
         public void Begin()
@@ -181,12 +182,11 @@ namespace TheLastCounty
             if (GameEvents.Has("mission_done_m2") || (m3 >= 0 && missionIndex >= m3))
                 foreach (var n in new[] { craneNpc, walterNpc, marthaNpc, pruittNpc }) if (n != null) n.gameObject.SetActive(true);
             if (GameEvents.Has("ending_talk")) MoveCastForEpilogue();
-            if (GameEvents.Has("altar_burned") && R.altarRoot != null)
+            if (GameEvents.Has("altar_burned"))   // flag name kept for old saves
             {
-                FX.Fire(R.altarRoot, R.altarPos + Vector3.up * 1.1f, 1.6f, true);
-                if (!GameEvents.Has("boss_dead")) StartCoroutine(BossArrives());
+                R.redLanterns.gameObject.SetActive(false); R.redLanternsLit.SetActive(true);
+                if (!GameEvents.Has("boss_dead")) SolveOco();
             }
-            if (GameEvents.Has("boss_dead")) NightSpawner.I?.Disable();
             RestoreChapter2();
             try { RestoreChapter3(); } catch (Exception e) { Debug.LogWarning("[Capítulo 3] restauração: " + e.Message); }
         }
@@ -207,11 +207,11 @@ namespace TheLastCounty
         void Update()
         {
             if (!Started || GameManager.I == null || GameManager.I.State != GameState.Playing) return;
-            if (!GameEvents.Has("oco_started") && R.altarPos != Vector3.zero && Near(R.altarPos, 20f))
+            if (!GameEvents.Has("oco_started") && R.clearingPos != Vector3.zero && Near(R.clearingPos, 12f))
             {
                 GameEvents.SetFlag("oco_started");
                 AudioManager.I?.Sting(SoundBank.I.StingDiscover, 0.7f);
-                UIManager.I?.Thought("Um altar de ossos... A lenda do Oco que a cidade tanto teme. Não tem nada a ver com a quadrilha — mas tem alguma coisa me observando daqui.", 6f);
+                UIManager.I?.Thought("Um acampamento escondido. Duas lanternas de vidro vermelho, lado a lado, e garrafas penduradas num arame. Então é este o Oco que a cidade tanto teme.", 6f);
             }
             Chapter2Update();
             Chapter3Update();
@@ -613,7 +613,7 @@ namespace TheLastCounty
             m2.steps.Add(new MissionStep
             {
                 text = "Examine o que está guardado no celeiro",
-                marker = () => R.barnRitual != null ? R.barnRitual.position + Vector3.up * 1.2f : (Vector3?)null,
+                marker = () => R.barnCargo != null ? R.barnCargo.position + Vector3.up * 1.2f : (Vector3?)null,
                 enter = () => UIManager.I?.Thought("Caixas e galões empilhados no meio do celeiro. Isso não é colheita."),
                 done = () => Cases.Has("barn_cargo"),
             });
@@ -877,8 +877,8 @@ namespace TheLastCounty
         /// <summary>Non-combat evidence: the stolen cargo in the barn and the gang's papers at Lyle's camp.</summary>
         void SetupStorySpots()
         {
-            if (R.barnRitual != null)
-                ExamineSpot.Create(null, R.barnRitual.position + Vector3.up * 0.8f, "Examinar as caixas e os galões", "barn_cargo",
+            if (R.barnCargo != null)
+                ExamineSpot.Create(null, R.barnCargo.position + Vector3.up * 0.8f, "Examinar as caixas e os galões", "barn_cargo",
                     "Etiquetas da transportadora do Pruitt — placa BWC-4471 na lista de carga — e galões de diesel do Petro 9. O celeiro dos Hale era depósito da quadrilha.", 2.4f,
                     () => GameEvents.Has("unlocked_barn_key"));
             if (R.gangCamp == Vector3.zero) return;
@@ -904,90 +904,23 @@ namespace TheLastCounty
 
         // ------------------------------------------------------------------ optional case: the legend of the Oco
 
-        void BurnAltar()
+        void LightLanterns()
         {
-            GameEvents.SetFlag("altar_burned");
+            GameEvents.SetFlag("altar_burned");   // same flags as before, so older saves keep their progress
             P.Inv.RemoveItem("lamp_oil");
-            AudioManager.At(SoundBank.I.Burn, R.altarPos, 1f, 0.05f, 5f, 80f);
-            FX.Fire(R.altarRoot, R.altarPos + Vector3.up * 1.1f, 1.6f, true);
-            FX.Burst(R.altarPos + Vector3.up * 1.5f, new Color(1f, 0.4f, 0.1f), 40, 5f, false);
-            P.Shake(0.6f);
-            UIManager.I?.Thought("O fogo pegou! O chão está tremendo... A Ada tinha razão.", 3f);
-            StartCoroutine(BossArrives());
+            AudioManager.At(SoundBank.I.Burn, R.clearingPos + Vector3.up * 1.8f, 0.5f, 0.05f, 3f, 40f);
+            R.redLanternsLit.SetActive(true);
+            SolveOco();
         }
 
-        System.Collections.IEnumerator BossArrives()
+        void SolveOco()
         {
-            yield return new WaitForSeconds(3f);
-            AudioManager.I?.Sting(SoundBank.I.StingScare, 1f);
-            Vector3 dir = (R.altarPos - P.transform.position).Flat().normalized;
-            if (dir == Vector3.zero) dir = Vector3.forward;
-            Vector3 sp = R.altarPos + dir * 14f;
-            sp = WorldMap.Ground(new Vector2(sp.x, sp.z), 0.2f);
-            boss = EnemyBase.Spawn(EnemyType.Boss, sp, "boss", null, true);
-            boss.name = "O Oco";
-            boss.onDeath = _ =>
-            {
-                GameEvents.SetFlag("boss_dead");
-                AudioManager.I?.Sting(SoundBank.I.StingComplete, 1f);
-                UIManager.I?.Thought("Acabou. O bosque ficou em silêncio pela primeira vez. Ninguém na cidade vai acreditar nisso.", 5f);
-                Cases.Solve("oco", "O altar dos fundadores queimou e O Oco, seja lá o que fosse, não se levantou mais. As noites do Bosque dos Corvos voltaram a ser só noites.");
-                UIManager.I?.Banner("CASO EXTRA ENCERRADO", "A Lenda do Oco", "Recompensa: +20 munições, +2 kits médicos");
-                Give(20, 2);
-                foreach (var e in EnemyBase.All.ToArray()) if (e != null && e.IsAlive && e.group.StartsWith("night")) Destroy(e.gameObject);
-                NightSpawner.I?.Disable();
-            };
-            UIManager.I?.ShowBoss(boss, "O OCO");
-            P.Shake(1f);
-        }
-    }
-
-    /// <summary>Optional supernatural side case: once the Oco's altar has been found (and until it burns), creatures roam the deep woods at night.</summary>
-    public class NightSpawner : MonoBehaviour
-    {
-        public static NightSpawner I;
-        float t = 20f;
-        bool disabled;
-        int counter;
-
-        void Awake() { I = this; }
-        public void Disable() { disabled = true; }
-
-        void Update()
-        {
-            if (disabled || GameManager.I == null || GameManager.I.State != GameState.Playing || !EnemyBase.NavReady) return;
-            var p = PlayerController.I; if (p == null) return;
-            t -= Time.deltaTime;
-            if (t > 0f) return;
-            t = 12f;
-            bool night = DayNight.I != null && DayNight.I.IsNight;
-            int alive = 0;
-            foreach (var e in EnemyBase.All)
-            {
-                if (e == null || !e.IsAlive || !e.group.StartsWith("night")) continue;
-                alive++;
-                // despawn at day when far away
-                if (!night && Ext.FlatDistance(e.transform.position, p.transform.position) > 90f) Destroy(e.gameObject);
-            }
-            if (!night || alive >= 2 || !GameEvents.Has("oco_started") || GameEvents.Has("boss_dead")) return;   // only the optional Oco case brings things out at night
-            Vector3 pp = p.transform.position;
-            if (Ext.FlatDistance(pp, Vector3.zero) < 110f) return; // the town is a safe-ish zone
-            if (WorldMap.ForestDensity(pp.x, pp.z) < 0.3f && Ext.FlatDistance(pp, new Vector3(WorldMap.Cabin.x, 0, WorldMap.Cabin.y)) > 120f) return; // only the deep woods are dangerous at night
-            for (int tries = 0; tries < 6; tries++)
-            {
-                Vector2 dir = Random.insideUnitCircle.normalized;
-                Vector2 pos = new Vector2(pp.x, pp.z) + dir * Random.Range(60f, 100f);
-                if (!WorldMap.InsideBounds(new Vector3(pos.x, 0f, pos.y)) || pos.magnitude < 120f) continue;
-                if (pos.y < WorldMap.CoreMinZ + 15f) continue;   // the navmesh (and the Oco's woods) end at the old county's south wall
-                Vector3 w = WorldMap.Ground(pos, 0.1f);
-                if (!Physics.Linecast(w + Vector3.up * 1.7f, pp + Vector3.up * 1.6f, Layers.ShootMask & ~(1 << EnemyBase.EnemyLayer), QueryTriggerInteraction.Ignore))
-                    continue; // clear line of sight: don't spawn in plain view
-                var type = EnemyType.Creature;
-                var pts = new Vector3[4];
-                for (int i = 0; i < 4; i++) pts[i] = WorldMap.Ground(pos + Random.insideUnitCircle * 25f);
-                EnemyBase.Spawn(type, w, "night" + (counter++), pts, false);
-                break;
-            }
+            GameEvents.SetFlag("boss_dead");
+            AudioManager.I?.Sting(SoundBank.I.StingComplete, 1f);
+            UIManager.I?.Thought("Acesas, de longe, são dois olhos de brasa no meio do mato. E o vento no gargalo das garrafas faz a risada. Truque velho de contrabandista.", 6f);
+            Cases.Solve("oco", "O Oco nunca existiu. Alguém pendurava lanternas vermelhas e garrafas na clareira para afastar os caçadores da mata por onde a carga roubada passava à noite.");
+            UIManager.I?.Banner("CASO EXTRA ENCERRADO", "A Lenda do Oco", "Recompensa: +20 munições, +2 kits médicos");
+            Give(20, 2);
         }
     }
 }

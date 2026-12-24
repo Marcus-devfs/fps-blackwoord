@@ -72,14 +72,11 @@ namespace TheLastCounty
                 var sb = SoundBank.I;
                 Vector3 dir = Quaternion.Euler(0, Random.Range(0f, 360f), 0) * Vector3.forward;
                 float r = Random.value;
-                bool oco = GameEvents.Has("oco_started") && !GameEvents.Has("boss_dead");   // eerie sounds only during the optional supernatural case
                 float town = Ext.FlatDistance(pos, Vector3.zero);
                 if (n > 0.5f)
                 {
                     if (r < 0.35f) AudioManager.At(sb.Owl, pos + dir * Random.Range(30f, 60f) + Vector3.up * 8f, 0.35f, 0.1f, 10f, 120f);
                     else if (r < 0.55f && town < 160f) AudioManager.At(sb.DogBark, pos + dir * 70f, 0.3f, 0.1f, 10f, 150f);
-                    else if (oco && r < 0.75f) AudioManager.At(sb.Howl, pos + dir * 90f, 0.5f, 0.15f, 30f, 400f);
-                    else if (oco && forest > 0.3f) AudioManager.At(sb.TwigSnap, pos + dir * Random.Range(8f, 16f), 0.55f, 0.2f, 3f, 40f);
                 }
                 else
                 {

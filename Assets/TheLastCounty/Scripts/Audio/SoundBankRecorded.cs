@@ -7,7 +7,7 @@ namespace TheLastCounty
     /// <summary>
     /// Recorded effects (CC0, see ASSET_CREDITS.md) under Resources/Audio, used in place of the synthesized
     /// shots, reload foley and human voices when present. Every getter falls back to the synthesized clip,
-    /// so a build without the folder still has sound. Animal, creature and possessed voices are untouched.
+    /// so a build without the folder still has sound. Animal voices are untouched.
     /// </summary>
     public partial class SoundBank
     {
@@ -102,7 +102,7 @@ namespace TheLastCounty
         public AudioClip NpcBreechClose() => BreechClose != null ? BreechClose : SlideClick;
         public AudioClip Ricochet() => Pick(Ricochets, "ric", null);
 
-        // ---- human voices: men of Lyle's gang and Voss's guards (not animals, creatures or the possessed)
+        // ---- human voices: men of Lyle's gang and Voss's guards
         public AudioClip HumanPain() => Pick(HumanPainClips, "hp", PlayerHurt);
         public AudioClip HumanDeath() => Pick(HumanDeathClips, "hd", PlayerDeath);
 

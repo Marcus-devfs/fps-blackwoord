@@ -368,7 +368,7 @@ namespace TheLastCounty
         /// <summary>All modelled characters side by side, animated (idle / walk / talk / aim), far from the world.</summary>
         static IEnumerator Lineup(string dir)
         {
-            yield return LineupOf(dir, new[] { "harper", "ruth", "hank", "caleb", "eli", "dorothy", "gene", "joe", "abernathy", "tommy", "ray", "martha", "bud", "lucy", "poss0", "poss1", "poss2", "poss3", "gunner", "creature", "reyes", "walter", "crane", "pruitt", "lyle", "thug0", "thug1", "thug2", "nora", "wade", "earl", "june", "otis", "amos", "vernon" }, "00_characters");
+            yield return LineupOf(dir, new[] { "harper", "ruth", "hank", "caleb", "eli", "dorothy", "gene", "joe", "abernathy", "tommy", "ray", "martha", "bud", "lucy", "gunner", "reyes", "walter", "crane", "pruitt", "lyle", "thug0", "thug1", "thug2", "nora", "wade", "earl", "june", "otis", "amos", "vernon" }, "00_characters");
             yield return LineupOf(dir, Chapter3Ids, "00_characters_c3");
         }
 

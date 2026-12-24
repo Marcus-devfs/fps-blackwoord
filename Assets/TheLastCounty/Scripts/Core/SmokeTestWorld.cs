@@ -149,6 +149,9 @@ namespace TheLastCounty
         {
             var P = PlayerController.I; labCam.enabled = false; labCam.tag = "Untagged"; P.cam.enabled = true;
             string F(string n) => Path.Combine(dir, "mundo_" + n + ".png"); bool shots = !string.IsNullOrEmpty(dir);
+            if (Part("casas")) FloorAudit();
+            if (Part("cabana")) yield return CabinLab(P, dir);
+            if (Part("sombras")) yield return ShadowLab(P, dir);
             if (Part("lanterna")) yield return TorchLab(P, F, shots);
             if (Part("cavalo")) yield return HorseLab(P, F, shots);
             if (Part("pesca")) yield return FishingLab(P, F, shots);

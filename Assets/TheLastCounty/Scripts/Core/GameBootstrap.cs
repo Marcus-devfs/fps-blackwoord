@@ -144,7 +144,6 @@ namespace TheLastCounty
             {
                 var missions = sys.gameObject.AddComponent<MissionManager>();
                 missions.Init(world.Refs);
-                sys.gameObject.AddComponent<NightSpawner>();
                 { var tl = sys.gameObject.AddComponent<TownLife>(); tl.Init(world.Refs); tl.SetupEvening(world.Refs); }
             }, true);
             // Fase 3: people with routines and the needs. After the story cast exists (missions), in every chapter.

@@ -265,7 +265,7 @@ namespace TheLastCounty
             go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             var a = go.AddComponent<LcActor>();
             a.label = label; a.model = model; a.gun = gun; a.yaw = yaw;
-            a.rig = EnemyBodies.BuildHuman(go.transform, model, 1f, false, gun != NpcGun.None, false, criminal, gun);
+            a.rig = EnemyBodies.BuildHuman(go.transform, model, 1f, gun != NpcGun.None, criminal, gun);
             if (a.rig == null) a.rig = EnemyBodies.BuildCivilian(go.transform, new Color(0.3f, 0.3f, 0.32f), new Color(0.2f, 0.2f, 0.22f), new Color(0.75f, 0.6f, 0.5f), true, false);
             EnemyBodies.DisableShadowsOnSmallParts(go.transform);
             var col = go.AddComponent<CapsuleCollider>(); col.center = new Vector3(0f, 0.9f, 0f); col.height = 1.8f; col.radius = 0.3f;

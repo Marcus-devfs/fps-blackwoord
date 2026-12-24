@@ -127,8 +127,8 @@ namespace TheLastCounty
             dirt = Mathf.Max(dirt, gas * 0.7f * n2);
             float cabin = 1f - Ext.SmoothStep01(8f, 20f, Vector2.Distance(p, WorldMap.Cabin));
             dirt = Mathf.Max(dirt, cabin * 0.8f);
-            float altar = 1f - Ext.SmoothStep01(6f, 18f, Vector2.Distance(p, WorldMap.Altar));
-            dirt = Mathf.Max(dirt, altar);
+            float clearing = 1f - Ext.SmoothStep01(4f, 14f, Vector2.Distance(p, WorldMap.ClearingCamp));
+            dirt = Mathf.Max(dirt, clearing * 0.75f);
             // Ashford: gravel lots of the gas station, the industrial yards and the farms; muddy river banks
             if (x > 700f)
             {

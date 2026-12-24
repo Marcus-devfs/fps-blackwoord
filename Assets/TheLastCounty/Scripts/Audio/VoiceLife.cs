@@ -169,7 +169,7 @@ namespace TheLastCounty
             for (int k = 0; k < EnemyBase.All.Count; k++)
             {
                 var e = EnemyBase.All[k];
-                if (e == null || !e.IsHuman) continue;
+                if (e == null) continue;
                 float dist = LC.Flat(e.transform.position, p.transform.position);
                 if (dist > 45f) { lastState.Remove(e); continue; }
                 var st = e.state;
@@ -216,7 +216,7 @@ namespace TheLastCounty
             EnemyBase ally = null; float bd = 25f * 25f;
             foreach (var e in EnemyBase.All)
             {
-                if (e == null || e == dead || e.state == AIState.Dead || e.type != dead.type && !(e.IsHuman && dead.IsHuman && e.type != EnemyType.Police && dead.type != EnemyType.Police)) continue;
+                if (e == null || e == dead || e.state == AIState.Dead || (e.type == EnemyType.Police) != (dead.type == EnemyType.Police)) continue;
                 float d = (e.transform.position - dead.transform.position).sqrMagnitude;
                 if (d < bd) { bd = d; ally = e; }
             }

@@ -379,12 +379,9 @@ namespace TheLastCounty
                 spillP += need * 0.25f; least = Mathf.Min(least, need);
             }
             spillP = Mathf.Lerp(spillP, least, 0.55f);
-            float flick = 1f;
-            // flickers when creatures are near
-            if (EnemyBase.NearestCreatureDistance(transform.position) < 18f && Random.value < 0.08f) flick = Random.Range(0.1f, 0.6f);
             float follow = 1f - Mathf.Exp(-Time.deltaTime * 7f);
             flashPowerI = Mathf.Lerp(flashPowerI, throwP, follow); flashSpillI = Mathf.Lerp(flashSpillI, spillP, follow);
-            FlashPower = Mathf.Lerp(FlashPower, flick, 1f - Mathf.Exp(-Time.deltaTime * 22f));
+            FlashPower = Mathf.Lerp(FlashPower, 1f, 1f - Mathf.Exp(-Time.deltaTime * 22f));
             flashlight.intensity = flashPowerI * FlashPower;
             if (flashSpill != null) { flashSpill.enabled = true; flashSpill.intensity = flashSpillI * FlashPower; }
             if (flashBounce != null)

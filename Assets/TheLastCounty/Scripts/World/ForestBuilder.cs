@@ -67,65 +67,65 @@ namespace TheLastCounty
                 k.Finish();
                 var oilMat = Mats.Named("oilcan") ?? Mats.Register("oilcan", Mats.Lit(new Color(0.55f, 0.12f, 0.08f), null, 1f, 0.5f, 0.4f));
                 Props.QuestItem(parent, k.World(new Vector3(0.3f, 0.62f, 1.2f)), "lamp_oil", "Galão de querosene",
-                    "Querosene para lampião. Inflamável o bastante para queimar um altar inteiro.", "got_lamp_oil", oilMat, new Vector3(0.22f, 0.32f, 0.16f));
+                    "Querosene para lampião. Dá para abastecer umas boas lanternas.", "got_lamp_oil", oilMat, new Vector3(0.22f, 0.32f, 0.16f));
             }
 
-            // ---------------- the altar in the clearing
+            // ---------------- the "Oco": a smugglers' lookout camp in the clearing (red lanterns in a pair, bottles on a wire)
             {
-                Vector3 ap = WorldMap.Ground(WorldMap.Altar, 0f);
-                Refs.altarPos = ap;
-                Vegetation.I?.NoVegetation.Add(new Rect(WorldMap.Altar.x - 16f, WorldMap.Altar.y - 16f, 32f, 32f));
-                var k = new Kit("Altar", parent, ap, 0f);
-                k.surface = Surface.Concrete;
-                var rng = new Rng(31);
-                // ring of standing stones
-                for (int i = 0; i < 9; i++)
-                {
-                    float a = i / 9f * Mathf.PI * 2f;
-                    Vector3 sp = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 8.5f;
-                    sp.y = WorldMap.GroundHeight(ap.x + sp.x, ap.z + sp.z) - ap.y - 0.3f;
-                    float h = rng.Range(1.6f, 2.8f);
-                    k.Box(WM.Stone, sp + Vector3.up * h * 0.5f, new Vector3(rng.Range(0.7f, 1.1f), h, rng.Range(0.5f, 0.8f)), true, -a * Mathf.Rad2Deg + 90f, rng.Range(-6f, 6f), rng.Range(-5f, 5f));
-                }
-                // altar table of bones and stone
-                k.Box(WM.Stone, new Vector3(0, 0.45f, 0), new Vector3(2.4f, 0.9f, 1.3f));
-                k.Box(WM.Stone, new Vector3(0, 0.95f, 0), new Vector3(2.7f, 0.12f, 1.5f), false);
-                for (int i = 0; i < 14; i++)
-                    k.mb.Cylinder(WM.Bone, new Vector3(rng.Range(-1.1f, 1.1f), 1.02f, rng.Range(-0.6f, 0.6f)), rng.Range(0.3f, 0.6f), 0.03f, 0.02f, 5, true, Quaternion.Euler(rng.Range(60f, 90f), rng.Range(0, 360f), 0));
-                k.mb.Sphere(WM.Bone, new Vector3(0.2f, 1.15f, 0), new Vector3(0.16f, 0.14f, 0.2f), 10, 7, 0.06f, 5);
-                // antlers
-                k.mb.Cylinder(WM.Bone, new Vector3(0.1f, 1.2f, 0), 0.7f, 0.03f, 0.01f, 5, false, Quaternion.Euler(0, 0, 35));
-                k.mb.Cylinder(WM.Bone, new Vector3(0.3f, 1.2f, 0), 0.7f, 0.03f, 0.01f, 5, false, Quaternion.Euler(0, 0, -35));
+                Vegetation.I?.NoVegetation.Add(new Rect(WorldMap.Clearing.x - 16f, WorldMap.Clearing.y - 16f, 32f, 32f));
+                Vector3 cp = WorldMap.Ground(WorldMap.ClearingCamp, 0f);
+                Refs.clearingPos = cp;
+                var k = new Kit("Acampamento da clareira", parent, cp, 160f);   // the lanterns face the trail
+                k.surface = Surface.Wood;
+                var green = Mats.Named("bottle_green") ?? Mats.Register("bottle_green", Mats.Lit(new Color(0.1f, 0.3f, 0.12f), null, 1f, 0.9f));
+                var brown = Mats.Named("bottle_brown") ?? Mats.Register("bottle_brown", Mats.Lit(new Color(0.3f, 0.15f, 0.05f), null, 1f, 0.9f));
+                // two posts, a cross pole with the lanterns side by side, a wire with empty bottles
+                foreach (var x in new[] { -1.5f, 1.5f }) k.Cyl(WM.Log, new Vector3(x, -0.2f, 2.4f), 2.6f, 0.08f, true, 8, 0.07f);
+                k.mb.Cylinder(WM.Log, new Vector3(-1.7f, 2.15f, 2.4f), 3.4f, 0.05f, 0.045f, 8, true, Quaternion.Euler(0, 0, -90f));
+                k.mb.Box(WM.Metal, new Vector3(0, 1.72f, 2.4f), new Vector3(2.9f, 0.008f, 0.008f), Quaternion.identity);
                 for (int i = 0; i < 6; i++)
                 {
-                    float a = i / 6f * Mathf.PI * 2f + 0.3f;
-                    Props.Totem(k, new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 5.2f + Vector3.down * 0.1f, -a * Mathf.Rad2Deg, rng.Range(0.9f, 1.3f));
+                    float x = i < 3 ? -1.25f + i * 0.17f : 0.9f + (i - 3) * 0.17f;
+                    k.mb.Box(WM.Rope, new Vector3(x, 1.66f, 2.4f), new Vector3(0.008f, 0.12f, 0.008f), Quaternion.identity);
+                    k.mb.Cylinder(i % 2 == 0 ? green : brown, new Vector3(x, 1.38f, 2.4f), 0.16f, 0.036f, 0.034f, 10, true);
+                    k.mb.Cylinder(i % 2 == 0 ? green : brown, new Vector3(x, 1.54f, 2.4f), 0.08f, 0.03f, 0.013f, 10, true);
                 }
-                // glowing sigil on the ground
-                var smb = k.mb;
-                for (int i = 0; i < 32; i++)
+                // tarp lean-to with bedding, cold fire, logs to sit on, a couple of crates
+                k.Box(WM.Fabric, new Vector3(-0.2f, 1.02f, -2.7f), new Vector3(3.2f, 0.03f, 2.5f), false, 0f, 42f);
+                foreach (var x in new[] { -1.7f, 1.3f }) k.Cyl(WM.Log, new Vector3(x, -0.1f, -1.85f), 1.95f, 0.05f, true, 7);
+                k.Box(WM.Fabric, new Vector3(-0.6f, 0.05f, -2.5f), new Vector3(1.9f, 0.1f, 0.75f), false, 4f);
+                foreach (float a in new[] { 60f, 180f, 285f })
                 {
-                    float a0 = i / 32f * Mathf.PI * 2f, a1 = (i + 1) / 32f * Mathf.PI * 2f;
-                    Vector3 p0 = new Vector3(Mathf.Cos(a0), 0.04f, Mathf.Sin(a0)), p1 = new Vector3(Mathf.Cos(a1), 0.04f, Mathf.Sin(a1));
-                    smb.QuadM(WM.Ritual, p0 * 3.3f, p1 * 3.3f, p1 * 3.55f, p0 * 3.55f, true);
+                    Vector3 lp = Quaternion.Euler(0, a, 0) * Vector3.forward * 1.75f;
+                    k.mb.Cylinder(WM.Log, lp + Quaternion.Euler(0, a, 0) * Vector3.left * 0.6f + Vector3.up * 0.17f, 1.2f, 0.17f, 0.16f, 10, true, Quaternion.Euler(0, a, 0) * Quaternion.Euler(0, 0, -90f));
+                    k.Collider(lp + Vector3.up * 0.17f, new Vector3(1.2f, 0.34f, 0.34f), Quaternion.Euler(0, a, 0));
                 }
-                for (int i = 0; i < 8; i++)
+                Props.Crate(k, new Vector3(1.9f, 0, -2.4f), 14f, 0.6f);
+                Props.Real(k.root, "firepit", Vector3.zero, 0f, 1f, null, true, Surface.Dirt);
+                var red = Mats.Named("glass_red") ?? Mats.Register("glass_red", Mats.Lit(new Color(0.35f, 0.02f, 0.02f), null, 1f, 0.85f));
+                foreach (var x in new[] { -0.16f, 0.16f })
                 {
-                    float a = i / 8f * Mathf.PI * 2f;
-                    k.mb.Cylinder(WM.Candle, new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 2.2f, 0.3f, 0.05f, 0.05f, 6, true);
+                    if (!Props.Real(k.root, "lantern", new Vector3(x, 1.8f, 2.4f), 0f, 0.8f, null, false)) k.mb.Cylinder(WM.Metal, new Vector3(x, 1.8f, 2.4f), 0.24f, 0.05f, 0.05f, 10, true);
+                    k.mb.Cylinder(red, new Vector3(x, 1.87f, 2.4f), 0.09f, 0.045f, 0.045f, 12, true);
                 }
                 k.Finish();
-                Refs.altarRoot = k.root;
-                PointLight(parent, ap + Vector3.up * 1.6f, new Color(1f, 0.25f, 0.1f), 12f, 2.2f, true);
 
-                var ago = new GameObject("AltarInteract");
+                var lit = new GameObject("LanternasAcesas");
+                lit.transform.SetParent(k.root, false);
+                var ember = Mats.Emissive(new Color(0.6f, 0.05f, 0.02f), new Color(3.2f, 0.35f, 0.08f));
+                foreach (var x in new[] { -0.16f, 0.16f })
+                    Prim.Part(lit.transform, PrimitiveType.Sphere, new Vector3(x, 1.915f, 2.4f), Vector3.one * 0.1f, ember, null, "chama", false);
+                PointLight(lit.transform, k.World(new Vector3(0, 1.95f, 2.65f)), new Color(1f, 0.25f, 0.1f), 7f, 0.9f, true);
+                lit.SetActive(false);
+                Refs.redLanternsLit = lit;
+
+                var ago = new GameObject("LanternasInteract");
                 ago.transform.SetParent(k.root, false);
-                ago.transform.localPosition = new Vector3(0, 1f, 0);
+                ago.transform.localPosition = new Vector3(0, 1.7f, 2.4f);
                 var ai = ago.AddComponent<ActionInteractable>();
-                ai.prompt = "Derramar querosene e queimar o altar";
-                ai.failMessage = "Preciso descobrir como destruir isto. Talvez a resposta esteja na cabana.";
-                ai.EnsureTrigger(new Vector3(3f, 2f, 2f));
-                Refs.altar = ai;
+                ai.prompt = "Examinar as lanternas";
+                ai.EnsureTrigger(new Vector3(1.4f, 1.2f, 0.8f));
+                Refs.redLanterns = ai;
             }
 
             // ---------------- hunting stand (stairs instead of a ladder)

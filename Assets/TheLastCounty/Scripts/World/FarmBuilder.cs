@@ -70,9 +70,9 @@ namespace TheLastCounty
                 // hayloft (no access; just visuals and shadows)
                 k.Box(WM.Plank, new Vector3(0, 3.6f, 6.5f), new Vector3(11.8f, 0.15f, 4.8f));
                 // stolen cargo stacked in the middle of the barn (Lyle Dawes' gang used it as a depot)
-                var ritual = new GameObject("StolenCargo").transform;
-                ritual.SetParent(k.root, false);
-                ritual.localPosition = new Vector3(0.5f, 0.02f, -1f);
+                var cargo = new GameObject("StolenCargo").transform;
+                cargo.SetParent(k.root, false);
+                cargo.localPosition = new Vector3(0.5f, 0.02f, -1f);
                 Props.Crate(k, new Vector3(-0.4f, 0, -1.6f), 8f, 0.9f);
                 Props.Crate(k, new Vector3(0.6f, 0, -1.7f), -4f, 0.9f);
                 Props.Crate(k, new Vector3(0.1f, 0.9f, -1.65f), 15f, 0.8f);
@@ -80,8 +80,8 @@ namespace TheLastCounty
                 Props.Barrel(k, new Vector3(-0.9f, 0, 0.2f), WM.CarRed);
                 Props.Barrel(k, new Vector3(-0.2f, 0, 0.5f), WM.CarRed);
                 Props.Barrel(k, new Vector3(-1.4f, 0, 0.8f));
-                Refs.barnRitual = ritual;
-                PointLight(parent, ritual.position + Vector3.up * 2.2f, new Color(1f, 0.8f, 0.55f), 7f, 1.4f);
+                Refs.barnCargo = cargo;
+                PointLight(parent, cargo.position + Vector3.up * 2.2f, new Color(1f, 0.8f, 0.55f), 7f, 1.4f);
                 k.Finish();
 
                 Refs.barnInside = k.World(new Vector3(0, 0.1f, -3f));

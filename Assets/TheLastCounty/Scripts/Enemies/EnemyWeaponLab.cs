@@ -111,7 +111,7 @@ namespace TheLastCounty
             for (int i = 0; i < Bodies.Length && rig == null; i++)
             {
                 string id = Bodies[(row * Modes.Length + col + i) % Bodies.Length];
-                rig = EnemyBodies.BuildHuman(go.transform, id, 1f, false, true, false, true, kind);
+                rig = EnemyBodies.BuildHuman(go.transform, id, 1f, true, true, kind);
             }
             if (rig == null || rig.gun == null) { Object.Destroy(go); return null; }
             EnemyBodies.DisableShadowsOnSmallParts(go.transform);

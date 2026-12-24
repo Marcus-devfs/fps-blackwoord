@@ -8,7 +8,7 @@ namespace TheLastCounty
         public static Material SidingWhite, SidingBlue, SidingYellow, SidingRed, SidingGrey, SidingGreen, BarnRed, Brick, Concrete, ConcreteDark, Asphalt,
             Shingles, ShinglesRed, MetalRoof, RustMetal, Floor, FloorDark, Plaster, PlasterGreen, Wallpaper, WallpaperRed, Trim, TrimDark, Door, Plank, Log,
             Stone, Metal, Chrome, Brass, Fabric, FabricRed, Leather, Mattress, Hay, Paper, Glass, LampOn, Neon, NeonRed, Tail, Headlight, LightBarRed, LightBarBlue,
-            CarRed, CarBlue, CarWhite, CarPolice, Tire, Black, White, Bone, Blood, Ritual, Water, Sign, Ground, LineYellow, LineWhite, Rope, Fur, Book, BookRed, BookGreen,
+            CarRed, CarBlue, CarWhite, CarPolice, Tire, Black, White, Blood, Water, Sign, Ground, LineYellow, LineWhite, Rope, Fur, Book, BookRed, BookGreen,
             Porcelain, Fridge, Wood, WoodLight, Grass, Candle,
             Vinyl, VinylWarm, CeilingTile, PaintCream, PaintWhite, PaintBlue, Panel, Beige, Corkboard,
             // Etapa 2
@@ -83,9 +83,7 @@ namespace TheLastCounty
             White = Mats.Register("white", Mats.Lit(new Color(0.85f, 0.85f, 0.82f), null, 1f, 0.3f));
             Porcelain = Mats.Register("porcelain", Mats.Lit(new Color(0.9f, 0.9f, 0.88f), null, 1f, 0.8f));
             Fridge = Mats.Register("fridge", Mats.Lit(new Color(0.75f, 0.78f, 0.72f), null, 1f, 0.55f, 0.1f));
-            Bone = Mats.Register("bone", Mats.Lit(new Color(0.82f, 0.78f, 0.66f), null, 1f, 0.35f));
             Blood = Mats.Register("blood", Mats.Lit(new Color(0.25f, 0.01f, 0.01f), null, 1f, 0.75f));
-            Ritual = Mats.Register("ritual", Mats.Emissive(new Color(0.3f, 0.05f, 0.02f), new Color(1.5f, 0.2f, 0.05f)));
             Water = Mats.Register("water", Mats.Transparent(new Color(0.04f, 0.1f, 0.12f, 0.92f), 0.62f));   // less mirror-like: at grazing angles a 0.97 surface turned white like ice
             Sign = Mats.Register("sign", Mats.Lit(new Color(0.85f, 0.82f, 0.72f), null, 1f, 0.2f));
             LineYellow = Mats.Register("line_yellow", Mats.Lit(new Color(0.75f, 0.6f, 0.15f), null, 1f, 0.25f));

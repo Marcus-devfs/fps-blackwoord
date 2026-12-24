@@ -22,7 +22,7 @@ namespace TheLastCounty
 
         /// <summary>Game ids that load a Rocketbox body (Tools/characters/rb_cast.txt).</summary>
         public static readonly string[] CastIds = { "harper", "ruth", "ash_m0", "ash_f1", "ash_guard", "thug0" };
-        /// <summary>Every id with a Rocketbox body (Tools/characters/rb_cast.txt); the supernatural bodies (poss0-3, creature) keep theirs.</summary>
+        /// <summary>Every id with a Rocketbox body (Tools/characters/rb_cast.txt).</summary>
         public static readonly string[] AllCast = { "harper", "ruth", "ash_m0", "ash_f1", "ash_guard", "thug0", "hank", "caleb", "tommy", "eli", "dorothy", "gene", "joe", "abernathy", "ray", "martha", "bud", "lucy", "nora", "walter", "crane", "pruitt", "lyle", "reyes", "earl", "june", "amos", "vernon", "otis", "wade", "cody", "voss", "mercer", "ortega", "okafor", "ellen", "rosa", "gus", "henry", "peggy", "danny", "pike", "ash_clerk", "ash_cook", "ash_f0", "ash_f2", "ash_f3", "ash_f4", "ash_farmwife", "ash_guardf", "ash_traveler", "vale_clerk2", "vale_cook", "vale_grocer", "reed", "doyle", "brandt", "sal", "paul", "ash_butcher", "ash_carpenter", "ash_cook2", "ash_farmer", "ash_m1", "ash_m2", "ash_m3", "ash_m4", "ash_postman", "vale_clerk", "vale_mechanic", "guard0", "guard1", "gunner", "thug1", "thug2" };
         static readonly string[] CastBones = { "root", "spine05", "spine03", "spine01", "neck01", "head", "jaw", "eye.L", "eye.R", "clavicle.L", "upperarm01.L", "upperarm02.R",
                                                "lowerarm01.R", "lowerarm02.L", "wrist.L", "wrist.R", "finger2-1.R", "finger1-3.L", "upperleg01.L", "lowerleg01.R", "foot.R" };

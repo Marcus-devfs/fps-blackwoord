@@ -243,7 +243,7 @@ namespace TheLastCounty
                 if ((o.transform.position - transform.position).sqrMagnitude > 45f * 45f) continue;
                 if (o.state == AIState.Patrol || o.state == AIState.Investigate || o.state == AIState.Waiting)
                 {
-                    o.alerted = true; o.state = AIState.Chase; o.lostT = 10f; o.lastKnown = lastKnown;
+                    o.state = AIState.Chase; o.lostT = 10f; o.lastKnown = lastKnown;
                 }
                 idx++;
             }

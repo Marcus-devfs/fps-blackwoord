@@ -463,8 +463,7 @@ namespace TheLastCounty
         HumanClip calm;
         float locoS = 1f;
         public Transform lookTarget; public float lookWeight;
-        public float leanForward;                        // extra spine bend (creatures)
-        public float headTwitch;                         // 0..1 erratic head motion (possessed)
+        public float leanForward;                        // extra spine bend
 
         HumanClip idle, walk, run, talk, aim, attack, die, kneel, scaredClip;
         float tIdle, tWalk, tRun, tTalk, tAim, tKneel, tScared, attackT = -1f, attackLen = 1f, dieT = -1f;
@@ -592,7 +591,7 @@ namespace TheLastCounty
             // a person's shadow 50 m away is a smudge, and skins the whole body again for every cascade
             if (body.smr != null && body.smr.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly && !LabLive)
             {
-                float reach = GraphicsQuality.Level == GraphicsQuality.High ? 85f : GraphicsQuality.Level == GraphicsQuality.Performance ? 24f : 42f; bool on = body.smr.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On;
+                float reach = GraphicsQuality.Pick(24f, 42f, 62f, 85f); bool on = body.smr.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On;
                 if (on && dist > reach + 3f) { body.smr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; farShadow = true; } else if (!on && farShadow && dist < reach) { body.smr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; farShadow = false; }
             }
             if (++frameSkip < every) return;
@@ -672,18 +671,6 @@ namespace TheLastCounty
                     pose[headI] = pose[headI] * Quaternion.Euler(Mathf.Sin(talkPhase * 0.31f) * Mathf.Max(0f, Mathf.Sin(talkPhase * 0.11f + seed)) * 5f * wTalk,
                         Mathf.Sin(talkPhase * 0.07f + seed) * 4f * wTalk, Mathf.Sin(talkPhase * 0.05f) * 3f * wTalk);
             }
-            if (headTwitch > 0f && headI >= 0 && dieT < 0f)
-            {
-                twitchClock -= dt;
-                if (twitchClock <= 0f)
-                {
-                    twitchClock = UnityEngine.Random.Range(0.1f, 1.4f);
-                    twitchTarget = UnityEngine.Random.value < headTwitch * 0.6f ? new Vector3(UnityEngine.Random.Range(-15f, 15f), UnityEngine.Random.Range(-30f, 30f), UnityEngine.Random.Range(-30f, 30f)) : Vector3.zero;
-                }
-                twitch = Vector3.Lerp(twitch, twitchTarget, 1f - Mathf.Exp(-dt * 20f));
-                pose[headI] = pose[headI] * Quaternion.Euler(twitch);
-            }
-
             // eyelids: relaxed droop, lids follow a downward gaze, blinks every few seconds; dead eyes half shut
             if (lidLI >= 0 || blend != null)
             {
