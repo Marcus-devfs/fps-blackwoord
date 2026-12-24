@@ -155,7 +155,7 @@ namespace TheLastCounty
         AudioSource dlg;                       // dialogue box, interrogations, Harper
         string dlgSpeaker = ""; HumanAnimator dlgAnim;
         readonly Queue<DialogueLine> seq = new Queue<DialogueLine>(); DialogueLine[] seqOf;
-        class Src { public AudioSource a; public Transform at; public HumanAnimator anim; public string who; public int prio; public float level; public int shape; public bool held; }
+        class Src { public AudioSource a; public Transform at; public HumanAnimator anim; public string who; public int prio; public float level; public int shape; public bool held; public AudioLowPassFilter air; public bool wall; public float lookT; }
         readonly List<Src> srcs = new List<Src>();
         readonly float[] buf = new float[256], spec = new float[64];
         public static float DialogueLevel; public static int DialogueShape = -1;
@@ -179,7 +179,8 @@ namespace TheLastCounty
                 var a = go.AddComponent<AudioSource>();
                 a.playOnAwake = false; a.spatialBlend = 1f; a.rolloffMode = AudioRolloffMode.Linear; a.minDistance = 2.5f; a.maxDistance = 28f;
                 a.dopplerLevel = 0f; a.priority = 40; a.spread = 30f;
-                I.srcs.Add(new Src { a = a });
+                var air = go.AddComponent<AudioLowPassFilter>(); air.cutoffFrequency = 22000f; air.lowpassResonanceQ = 1f;
+                I.srcs.Add(new Src { a = a, air = air });
             }
             host.AddComponent<VoiceLife>();
         }
@@ -321,9 +322,22 @@ namespace TheLastCounty
             free.a.Stop();
             free.at = at; free.anim = anim; free.who = who; free.prio = prio;
             free.a.transform.position = at.position + Vector3.up * 1.6f;
-            free.a.clip = c; free.a.volume = Voice.Volume * AudioManager.MasterVolume; free.a.Play();
+            free.a.clip = c; free.lookT = 0f; Space(free, true); free.a.Play();
             Played++;
             return true;
+        }
+
+        /// <summary>The air between two people: far voices lose their edge, a wall between them takes more of it (and some of the volume).</summary>
+        static void Space(Src s, bool now)
+        {
+            var l = Listener; float gain = 1f, cut = 22000f; s.lookT -= Time.unscaledDeltaTime;
+            if (l != null)
+            {
+                Vector3 at = s.a.transform.position; float d = Vector3.Distance(at, l.position);
+                if (s.lookT <= 0f) { s.lookT = 0.4f; s.wall = d > 1.5f && Physics.Linecast(l.position, at, out var h, Layers.ShootMask, QueryTriggerInteraction.Ignore) && !(h.collider is CapsuleCollider) && !(h.collider is CharacterController) && h.collider.attachedRigidbody == null; }
+                cut = Mathf.Lerp(20000f, 5200f, Mathf.InverseLerp(4f, 28f, d)); if (s.wall) { cut = Mathf.Min(cut, 1900f); gain = 0.72f; }
+            }
+            float v = Voice.Volume * AudioManager.MasterVolume * gain, k = now ? 1f : 1f - Mathf.Exp(-Time.unscaledDeltaTime * 7f); s.a.volume = Mathf.Lerp(s.a.volume, v, k); if (s.air != null) s.air.cutoffFrequency = Mathf.Lerp(s.air.cutoffFrequency, cut, k);
         }
 
         /// <summary>Subtitles for what is said close by (reactions, fights, conversations, Harper); greetings go unsubtitled.</summary>
@@ -400,6 +414,7 @@ namespace TheLastCounty
                 if (!s.a.isPlaying) { s.anim = null; s.at = null; continue; }
                 if (s.at == null) { s.a.Stop(); continue; }
                 s.a.transform.position = s.at.position + Vector3.up * 1.6f;
+                Space(s, false);
                 Measure(s.a, out s.level, out s.shape);
                 if (s.anim != null) s.anim.Lip(s.level, s.shape);
             }

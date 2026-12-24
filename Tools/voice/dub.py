@@ -176,7 +176,9 @@ def apply():
     P = load(); L = ledger(); n = 0
     for r in P:
         src = os.path.join(CLIPS, 'ogg', r[2], r[1] + '.ogg')
-        if L.get((r[2], r[1]), [''] * 6)[5] == 'ok' and os.path.exists(src): os.makedirs(os.path.join(RES, r[2]), exist_ok=True); shutil.copy(src, os.path.join(RES, r[2], r[1] + '.ogg')); n += 1
+        dest = os.path.join(RES, r[2], r[1] + '.ogg')
+        # a clip already in the game may be the treated one (treat_clips.py): only what is missing goes in
+        if L.get((r[2], r[1]), [''] * 6)[5] == 'ok' and os.path.exists(src) and not os.path.exists(dest): os.makedirs(os.path.join(RES, r[2]), exist_ok=True); shutil.copy(src, dest); n += 1
     have = lambda r: os.path.exists(os.path.join(RES, r[2], r[1] + '.ogg'))
     keep = {(r[2], r[1]) for r in P}; stale = [os.path.join(RES, d, f) for d in os.listdir(RES) if os.path.isdir(os.path.join(RES, d)) for f in os.listdir(os.path.join(RES, d)) if f.endswith('.ogg') and (d, f[:-4]) not in keep]
     for p in stale: os.remove(p); os.path.exists(p + '.meta') and os.remove(p + '.meta')
