@@ -6,7 +6,7 @@ namespace TheLastCounty.EditorTools
     /// <summary>Import settings for the converted Poly Haven textures (Resources/PH/Tex).</summary>
     public class PHTextureImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 8;
+        public override uint GetVersion() => 9;
 
         static readonly string[] Leads = { "harper_d", "ruth_d", "hank_d", "reyes_d", "crane_d", "walter_d", "lyle_d", "earl_d", "june_d", "amos_d", "vernon_d", "otis_d", "wade_d", "bud_d", "voss_d", "okafor_d", "mercer_d", "rosa_d" };
 
@@ -67,5 +67,38 @@ namespace TheLastCounty.EditorTools
                 }
             }
         }
+
+        /// <summary>
+        /// The inside of the mouth of the Rocketbox heads: teeth and gums came as bright and as glossy as skin in the sun, so a talking face showed a pale
+        /// slab or a white line between the lips and any light behind the head shone in it. The cavity is in shade: darker, matte and occluded.
+        /// All 75 heads keep the mouth in the same corner of the sheet; Tools/characters/boca.png is its mask (lower left quarter of the UV square).
+        /// </summary>
+        void OnPostprocessTexture(Texture2D tex)
+        {
+            string ap = assetPath.Replace('\\', '/'), n = System.IO.Path.GetFileNameWithoutExtension(ap);
+            if (!ap.Contains("/Resources/Characters/Tex/rb_") || !(n.EndsWith("_head_d") || n.EndsWith("_head_m"))) return;
+            if (mouth == null)
+            {
+                var im = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
+                if (!System.IO.File.Exists("Tools/characters/boca.png") || !im.LoadImage(System.IO.File.ReadAllBytes("Tools/characters/boca.png"))) { Debug.LogWarning("[Import] sem a máscara da boca"); return; }
+                mouth = im; mouth.wrapMode = TextureWrapMode.Clamp;
+            }
+            bool mask = n.EndsWith("_m");
+            for (int mip = 0; mip < tex.mipmapCount; mip++)
+            {
+                int w = Mathf.Max(1, tex.width >> mip), h = Mathf.Max(1, tex.height >> mip); if (w < 8 || h < 8) break;
+                var px = tex.GetPixels(mip);
+                for (int y = 0; y < h / 2; y++)
+                    for (int x = 0; x < w / 2; x++)
+                    {
+                        float k = mouth.GetPixelBilinear((x + 0.5f) / w * 2f, (y + 0.5f) / h * 2f).r; if (k < 0.01f) continue;
+                        var c = px[y * w + x];
+                        px[y * w + x] = Color.Lerp(c, mask ? new Color(0f, c.g * 0.4f, c.b, c.a * 0.3f) : new Color(c.r * 0.6f, c.g * 0.55f, c.b * 0.52f, c.a), k);
+                    }
+                tex.SetPixels(px, mip);
+            }
+            tex.Apply(false);
+        }
+        static Texture2D mouth;
     }
 }
