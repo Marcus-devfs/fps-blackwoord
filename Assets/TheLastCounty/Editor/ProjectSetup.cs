@@ -238,8 +238,10 @@ namespace TheLastCounty.EditorTools
                 void I(string n, int v) { var p = so.FindProperty("m_Settings." + n); if (p != null) p.intValue = v; }
                 void B(string n, bool v) { var p = so.FindProperty("m_Settings." + n); if (p != null) p.boolValue = v; }
                 // after the opaques: read from the depth they leave behind. Before them, the whole county was drawn twice, once only for this
-                I("AOMethod", 0); B("Downsample", true); B("AfterOpaque", true); I("Source", 0); I("NormalSamples", 1);
-                F("Intensity", 1.15f); F("DirectLightingStrength", 0.18f); F("Radius", 0.38f); I("Samples", 1); I("BlurQuality", 1); F("Falloff", 90f);
+                // AOMethod 1 = a pattern that stays put. 0 (blue noise) draws another random picture every frame and, without temporal
+                // anti-aliasing to average them, every corner boiled like the static of an old television. BlurQuality 0 = the blur that respects edges.
+                I("AOMethod", 1); B("Downsample", true); B("AfterOpaque", true); I("Source", 0); I("NormalSamples", 2);
+                F("Intensity", 0.8f); F("DirectLightingStrength", 0.15f); F("Radius", 0.34f); I("Samples", 1); I("BlurQuality", 0); F("Falloff", 80f);
                 so.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(feat);
                 Debug.Log("[The Last County] SSAO configurado");
