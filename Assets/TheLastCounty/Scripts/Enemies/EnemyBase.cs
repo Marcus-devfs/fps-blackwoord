@@ -145,6 +145,26 @@ namespace TheLastCounty
                 }
             Debug.LogWarning("[Inimigo] sem chão livre perto de " + want); return true;
         }
+        /// <summary>A place meant for the open air, pushed out through the nearest wall when it falls inside a building.</summary>
+        public static Vector2 Outdoors(Vector2 at)
+        {
+            for (int k = 0; k < 3; k++)
+            {
+                bool moved = false;
+                foreach (var b in BuildingBuilder.Built)
+                {
+                    var s = b.Key; var r = b.Value.root; if (r == null || (s.pos - at).sqrMagnitude > 900f) continue;
+                    Vector3 l = r.InverseTransformPoint(new Vector3(at.x, r.position.y, at.y)); float hx = s.w * 0.5f + 0.5f, zb = s.d * 0.5f + 0.5f, zf = zb + (s.porch ? s.porchDepth : 0f);
+                    if (Mathf.Abs(l.x) >= hx || l.z >= zb || l.z <= -zf) continue;
+                    float right = hx - l.x, left = hx + l.x, back = zb - l.z, front = zf + l.z, m = Mathf.Min(Mathf.Min(right, left), Mathf.Min(back, front));
+                    if (m == front) l.z = -zf - 1.2f; else if (m == right) l.x = hx + 1.2f; else if (m == left) l.x = -hx - 1.2f; else l.z = zb + 1.2f;
+                    Vector3 w = r.TransformPoint(l); at = new Vector2(w.x, w.z); moved = true;
+                }
+                if (!moved) break;
+            }
+            return at;
+        }
+
         static bool Aloft(Vector3 p) => p.y - WorldMap.GroundHeight(p.x, p.z) > 1.7f;
 
         bool EnsureAgent()

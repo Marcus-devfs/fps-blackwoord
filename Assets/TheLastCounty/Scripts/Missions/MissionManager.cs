@@ -302,7 +302,7 @@ namespace TheLastCounty
             {
                 float a = i / (float)n * Mathf.PI * 2f + rng.Range(-0.3f, 0.3f);
                 Vector2 p = new Vector2(c.x + Mathf.Cos(a) * r * rng.Range(0.6f, 1f), c.z + Mathf.Sin(a) * r * rng.Range(0.6f, 1f));
-                pts[i] = WorldMap.Ground(p);
+                pts[i] = WorldMap.Ground(EnemyBase.Outdoors(p));
             }
             return pts;
         }
@@ -310,7 +310,7 @@ namespace TheLastCounty
         EnemyBase Spawn(EnemyType t, Vector2 pos, string group, float patrolR = 10f, bool aggressive = false)
         {
             if (suppressSpawns) return null;   // replaying an earlier step while loading a save
-            Vector3 w = WorldMap.Ground(pos, 0.1f);
+            Vector3 w = WorldMap.Ground(EnemyBase.Outdoors(pos), 0.1f);
             return EnemyBase.Spawn(t, w, group, PatrolAround(w, patrolR, 4, (int)(pos.x * 7 + pos.y)), aggressive);
         }
 

@@ -92,7 +92,7 @@ namespace TheLastCounty
         EnemyBase Tac(EnemyType t, Vector2 pos, string group, bool aggressive = false, Vector2? defend = null, float defendR = 25f, float patrolR = 8f)
         {
             if (suppressSpawns) return null;
-            Vector3 w = WorldMap.Ground(pos, 0.1f);
+            Vector3 w = WorldMap.Ground(EnemyBase.Outdoors(pos), 0.1f);
             return EnemyBase.SpawnTactical(t, w, group, PatrolAround(w, patrolR, 4, (int)(pos.x * 5 + pos.y * 3)), aggressive,
                 defend.HasValue ? WorldMap.Ground(defend.Value) : (Vector3?)null, defendR);
         }
