@@ -387,7 +387,8 @@ namespace TheLastCounty.EditorTools
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.tlcindie.thelastcounty");
             PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneOSX, true);
-            PlayerSettings.bundleVersion = "1.0.0";
+            PlayerSettings.bundleVersion = "1.0.0";   // the candidate number is GameManager.Release
+            PlayerSettings.enableFrameTimingStats = true;   // processor and graphics time in the F3 readout
         }
 
         // ------------------------------------------------------------------ scene

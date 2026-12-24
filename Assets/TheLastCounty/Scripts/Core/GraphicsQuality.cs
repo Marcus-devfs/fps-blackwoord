@@ -93,6 +93,7 @@ namespace TheLastCounty
 
         /// <summary>0 = the screen's refresh rate (at most 120), otherwise 30 or 60 frames per second.</summary>
         public static int FrameCap { get; private set; }
+        public static string Name => Names[Level];
         public static string FrameCapLabel => "Limite de quadros: " + (FrameCap == 0 ? "ritmo da tela" : FrameCap == 30 ? "30 por segundo (economia)" : FrameCap + " por segundo");
 
         public static void CycleFrameCap()

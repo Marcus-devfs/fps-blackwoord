@@ -41,6 +41,17 @@ namespace TheLastCounty
                 ("bw_rua", new Vector2(-46f, 0f), new Vector2(60f, 2f)), ("vale", WorldMap.ValleyPoint(1500f, out _), WorldMap.ValleyPoint(1600f, out _)),
             };
             string[] counters = { "Draw Calls Count", "SetPass Calls Count", "Batches Count", "Triangles Count", "Shadow Casters Count", "Visible Skinned Meshes Count" };
+            // 1.0: what each graphics level draws, and what the game allocates in a frame of ordinary play
+            int was = GraphicsQuality.Level; string[] cs = { "Draw Calls Count", "SetPass Calls Count", "Triangles Count", "Shadow Casters Count" };
+            foreach (var s in new[] { spots[0], spots[2] })
+                for (int q = 0; q < 4; q++)
+                {
+                    DayNight.I?.SetHour(15f); Vector3 a0 = WorldMap.Ground(s.at, 0.2f), l0 = WorldMap.Ground(s.look, 1.6f); P.Teleport(a0, 0f); labCam.fieldOfView = 72f; labCam.farClipPlane = P.cam.farClipPlane; labCam.transform.position = a0 + Vector3.up * 1.6f; labCam.transform.LookAt(l0); GraphicsQuality.Apply(q); labCam.enabled = false; for (int i = 0; i < 70; i++) yield return null; labCam.enabled = true; yield return GameWait(0.4f); for (int i = 0; i < 3; i++) yield return null;
+                    var rr = cs.Select(c => ProfilerRecorder.StartNew(ProfilerCategory.Render, c)).ToArray(); int n0 = Time.frameCount; float r0 = Time.realtimeSinceStartup; for (int i = 0; i < 4; i++) yield return null; float ms = (Time.realtimeSinceStartup - r0) * 250f;
+                    var line = new System.Text.StringBuilder(); for (int i = 0; i < rr.Length; i++) { line.Append(cs[i] + "=" + (rr[i].Valid ? rr[i].LastValue.ToString() : "?") + " "); rr[i].Dispose(); } Debug.Log("TLC_SMOKE frame " + s.n + " nivel " + GraphicsQuality.Name + " " + line + "quadro no desenho por software=" + ms.ToString("0") + "ms");
+                }
+            GraphicsQuality.Apply(was); labCam.enabled = false; { var g = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame", 300); for (int i = 0; i < 240; i++) yield return null; long sum = 0, top = 0; for (int i = 0; i < g.Count; i++) { long v = g.GetSample(i).Value; sum += v; top = Math.Max(top, v); } Debug.Log("TLC_SMOKE frame lixo por quadro: média=" + (g.Count > 0 ? sum / g.Count : -1) + " bytes, pior=" + top + " bytes, memória total=" + UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576 + " MB, gerenciada=" + GC.GetTotalMemory(false) / 1048576 + " MB"); g.Dispose(); } labCam.enabled = true;
+
             foreach (var s in spots)
             {
                 DayNight.I?.SetHour(8.3f);

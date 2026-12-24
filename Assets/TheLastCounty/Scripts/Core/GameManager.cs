@@ -9,6 +9,8 @@ namespace TheLastCounty
     /// <summary>Top level game flow: menu, pause, death/respawn, ending, restart.</summary>
     public class GameManager : MonoBehaviour
     {
+        /// <summary>What this build is, on the title screen and in the log.</summary>
+        public const string Release = "Versão 1.0, candidata 1";
         public static GameManager I;
         public GameState State = GameState.Loading;
         public float DamageTakenMultiplier = 1f;

@@ -25,6 +25,11 @@ on:
         description: 'Também abrir e testar o jogo num Mac do GitHub (depende de haver máquina livre)'
         type: boolean
         default: false
+      plataforma:
+        description: 'macos (padrão) ou windows (64 bits, pasta compactada)'
+        type: choice
+        options: [macos, windows]
+        default: macos
   push:
     branches: [main, master, 'claude/**']
     paths-ignore: ['**.md']
@@ -34,7 +39,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: build-macos-${{ github.ref }}
+  group: build-${{ inputs.plataforma || 'macos' }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -46,7 +51,7 @@ jobs:
     name: Unity build (StandaloneOSX, ARM64)
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_run_id == '' }}
+    if: ${{ inputs.plataforma != 'windows' && (github.event_name != 'workflow_dispatch' || inputs.build_run_id == '') }}
     steps:
       - name: Verificar secrets da licença Unity
         env:
@@ -139,10 +144,73 @@ jobs:
           retention-days: 30
           compression-level: 0
 
+  # 1.0: Windows 64 bits, compilado no Ubuntu com o módulo Windows (Mono) da imagem oficial. Não há teste automático num
+  # Windows de verdade: quem abre e joga é uma pessoa. (Fica neste arquivo porque um workflow novo só pode ser disparado
+  # depois de existir na branch principal.)
+  windows:
+    name: Unity build (StandaloneWindows64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    if: ${{ inputs.plataforma == 'windows' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Liberar espaço em disco (a imagem da Unity é grande)
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: false
+          swap-storage: false
+
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-TLC-StandaloneWindows64-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-TLC-StandaloneWindows64-
+            Library-TLC-StandaloneOSX-
+
+      - name: Compilar com a Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: StandaloneWindows64
+          unityVersion: auto
+          buildMethod: TheLastCounty.EditorTools.BuildScript.BuildWindows
+          customParameters: -tlcOutput build/windows/TheLastCounty/TheLastCounty.exe
+          versioning: None
+          allowDirtyBuild: true
+
+      - name: Conferir e compactar
+        run: |
+          set -euo pipefail
+          cd build/windows; ls -la TheLastCounty
+          file TheLastCounty/TheLastCounty.exe | tee /tmp/arch.txt; grep -q "x86-64" /tmp/arch.txt
+          test -f TheLastCounty/UnityPlayer.dll; test -d TheLastCounty/TheLastCounty_Data
+          sudo rm -rf TheLastCounty/*DoNotShip* TheLastCounty/*BackUpThisFolder*
+          zip -qry ../../TheLastCounty-Windows-x64.zip TheLastCounty; cd ../..; ls -la TheLastCounty-Windows-x64.zip; sha256sum TheLastCounty-Windows-x64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TheLastCounty-Windows-x64
+          path: TheLastCounty-Windows-x64.zip
+          retention-days: 30
+          compression-level: 0
+
   package:
     name: Assinar, testar e compactar (macOS Apple Silicon)
     needs: build
-    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.testar_no_mac || inputs.build_run_id != '') && (needs.build.result == 'success' || (needs.build.result == 'skipped' && inputs.build_run_id != '')) }}
+    if: ${{ !cancelled() && inputs.plataforma != 'windows' && (github.event_name != 'workflow_dispatch' || inputs.testar_no_mac || inputs.build_run_id != '') && (needs.build.result == 'success' || (needs.build.result == 'skipped' && inputs.build_run_id != '')) }}
     runs-on: macos-latest
     timeout-minutes: 75
     steps:

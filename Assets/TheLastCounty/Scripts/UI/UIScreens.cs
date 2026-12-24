@@ -152,6 +152,7 @@ namespace TheLastCounty
             mt.lineSpacing = 0.85f;
             var ms = UIB.Txt(menu, "Sub", "Condado de Blackwood. Um investigador estadual e uma cidade cheia de segredos.", 26, UIB.Gold, TextAnchor.UpperLeft, FontStyle.Italic);
             UIB.Place(ms.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(114, -380), new Vector2(640, 40));
+            var ver = UIB.Txt(menu, "Versao", GameManager.Release, 18, new Color(0.7f, 0.67f, 0.6f), TextAnchor.LowerRight); UIB.Place(ver.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-28, 20), new Vector2(600, 30));
             Vector2 a = new Vector2(0, 0.5f);
             continueBtn = UIB.Btn(menu, "Continuar", a, new Vector2(300, 90), new Vector2(380, 56), () => GameManager.I.ContinueGame(), 28);
             UIB.Btn(menu, "Novo Jogo", a, new Vector2(300, 20), new Vector2(380, 64), () => GameManager.I.StartNewGame(), 30);

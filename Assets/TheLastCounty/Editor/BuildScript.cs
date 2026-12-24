@@ -57,6 +57,28 @@ namespace TheLastCounty.EditorTools
             if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
         }
 
+        /// <summary>Windows 64-bit player (CI on Linux, or the Windows module of an editor).</summary>
+        [MenuItem("The Last County/Build Windows (64 bits)", priority = 21)]
+        public static void BuildWindows()
+        {
+            ProjectSetup.Run(false);
+            ExternalAssetCatalogBuilder.Fill();
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneWindows64)
+                EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64);
+            string path = OutputArg() ?? "Builds/Windows/TheLastCounty/TheLastCounty.exe";
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { ProjectSetup.ScenePath },
+                locationPathName = path,
+                target = BuildTarget.StandaloneWindows64,
+                targetGroup = BuildTargetGroup.Standalone,
+                options = BuildOptions.None,
+            });
+            Debug.Log("[The Last County] Build Windows: " + report.summary.result + " (" + report.summary.totalSize / (1024 * 1024) + " MB)");
+            if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 1);
+        }
+
         static bool BuildMac(bool batch)
         {
             ProjectSetup.Run(false);
