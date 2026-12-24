@@ -333,7 +333,9 @@ namespace TheLastCounty
                     if (RuralLife.I != null)
                         foreach (var rd in RuralLife.I.Riders)
                             if (rd.go != null && rd.go.activeSelf) { float dd = Vector3.Distance(rd.go.transform.position, tp); if (dd < nd) { nd = dd; near = rd.type + " " + dd.ToString("0.0") + "m"; } }
-                    worstAt = "t=" + t.ToString("0.0") + "s at " + tp.ToString("0") + " v=" + truck.SpeedKmh.ToString("0") + "km/h dt=" + Time.deltaTime.ToString("0.000") + " ride=" + ride.ToString("0.0") + " nearestCar=" + near;
+                    worstAt = "t=" + t.ToString("0.0") + "s at " + tp.ToString("0") + " v=" + truck.SpeedKmh.ToString("0") + "km/h dt=" + Time.deltaTime.ToString("0.000") + " ride=" + ride.ToString("0.0") + " nearestCar=" + near + " riderHolds=" + (RuralLife.I != null ? RuralLife.I.TruckHolds : 0);
+                    // what the truck is touching when it really tips
+                    if (upNow < 0.85f) foreach (var q in Physics.OverlapBox(tp + Vector3.up * 0.8f, new Vector3(1.6f, 1.2f, 3.4f), truck.transform.rotation, ~0, QueryTriggerInteraction.Ignore)) if (q != null && !q.transform.IsChildOf(truck.transform) && !(q is TerrainCollider)) worstAt += " +" + q.transform.root.name + "/" + q.name;
                 }
                 worstUp = Mathf.Min(worstUp, upNow);
                 bool v = WorldMap.InValley(tp);

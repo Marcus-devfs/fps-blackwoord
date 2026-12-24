@@ -302,6 +302,28 @@ namespace TheLastCounty
         }
         readonly List<RoadVehicle> laneNear = new List<RoadVehicle>();
 
+        /// <summary>Times a rider stood still instead of stepping into the player's truck.</summary>
+        public int TruckHolds;
+
+        /// <summary>Would this step put the rider inside the player's truck? It is moved by hand: at a low frame rate one step is metres long, and
+        /// landing inside the truck throws it into the air. Moving away from it is always allowed.</summary>
+        static bool IntoTruck(Rider c, Vector3 from, Vector3 to)
+        {
+            var truck = Vehicle.PlayerTruck; if (truck == null || !truck.gameObject.activeInHierarchy) return false;
+            var tt = truck.transform; Vector3 tp = tt.position; float reach = c.length * 0.5f + 4f + Vector3.Distance(from, to); if ((tp - from).sqrMagnitude > reach * reach || (tp - to).sqrMagnitude >= (tp - from).sqrMagnitude && Vector3.Distance(from, to) < 1f) return false;
+            Vector3 f = Quaternion.Euler(0f, c.yaw, 0f) * Vector3.forward; float half = c.length * 0.5f, hw = c.body.halfW + 0.15f; int steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(from, to)));
+            for (int s = 1; s <= steps; s++)
+            {
+                Vector3 at = Vector3.Lerp(from, to, s / (float)steps); if ((tp - at).sqrMagnitude >= (tp - from).sqrMagnitude) continue;
+                for (int k = 0; k <= 4; k++)
+                {
+                    Vector3 l = Quaternion.Inverse(tt.rotation) * (at + f * Mathf.Lerp(-half, half, k / 4f) - tp);
+                    if (Mathf.Abs(l.x) < 1f + hw && Mathf.Abs(l.z) < 2.75f + 0.15f) return true;
+                }
+            }
+            return false;
+        }
+
         void UpdateRider(Rider c, float dt, Vector3 player, Vector3 cam, bool night)
         {
             if (c.go == null) return;
@@ -388,6 +410,7 @@ namespace TheLastCounty
             }
             else pos += dir / dist * step;
             if (dist > 0.2f) c.yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+            if (skip == 1 && IntoTruck(c, c.go.transform.position, pos)) { pos = c.go.transform.position; c.cur = 0f; c.body.speed = 0f; TruckHolds++; }
             // always on the road surface: far cars (skip 10) used to keep the straight line between two loop points,
             // up to ~0.6 m above or into a hilly road (one height lookup every 10 frames is cheap)
             pos.y = WorldMap.RoadSurface(pos.x, pos.z) + 0.1f;
