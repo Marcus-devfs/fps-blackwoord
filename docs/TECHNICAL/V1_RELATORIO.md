@@ -74,9 +74,22 @@ Scripts do jogo: de 3,2 a 3,9 ms por quadro no processador da CI; o maior é a v
 
 ## Testes
 
-Resultados da CI no commit final: em andamento.
+| Teste automático | Resultado | Execução |
+|---|---|---|
+| Campanha, no mesmo código dos builds (`c35e08a`) | Percorreu todas as missões, 0 erros, 94 min; 6 idas e voltas de save no meio de missões | 51625660097 |
+| App do Mac (Apple Silicon) | Compilou, `TheLastCounty-Mac-ARM64` | 51625663614 (build 100) |
+| Windows 64 bits | Compilou, `TheLastCounty-Windows-x64` | 51625667177 |
+| Construções, telhados e posto | 91 construções sem terreno no piso; 0 telhados pisáveis; 5 de 5 pontos do posto no chão | 51621349541 |
+| Cabana, menu e serviços | Entrada livre; 0 textos cortados; 11 de 11 serviços | 51619733209 |
+| Interiores e tapetes | 0 erros | 51623377074 |
+| Assaltos e ocorrências | A viatura persegue o carro de fuga; 90 ocorrências em 30 dias, 53 resolvidas. A execução acusou um erro em outro teste (serviço da cerca), corrigido depois | 51615886117 |
+| Desempenho | 0 erros | 51615321704 |
+
+**Limite do teste da campanha:** ele leva o Harper até cada objetivo, elimina os inimigos por comando e avança a etapa se ela não se completar sozinha. Prova que nenhuma missão quebra e que os saves voltam ao mesmo ponto. **Não prova** que cada objetivo pode ser cumprido jogando.
 
 O que **não** foi testado: ninguém jogou esta versão com teclado e mouse num Mac ou num PC com Windows. A CI usa um renderizador por software: serve para achar erros e comparar imagens, não para medir FPS.
+
+Falta conferir em imagem os nomes das descobertas no mapa, que deixaram de se sobrepor.
 
 ## Pendências que dependem de você
 
