@@ -9,7 +9,7 @@ Classes: **1** concluído e validado · **2** implementado em parte · **3** pen
 
 | Área | Classe | O que existe | O que falta ou está errado |
 |---|---|---|---|
-| Campanha e missões | 1 | 3 capítulos, 18 missões, 81 etapas; toda etapa tem marcador. Campanha inteira percorrida na CI sem erros | Marcador de `c3_arrive` aponta em linha reta para as obras da Rota 9 (classe 4) |
+| Campanha e missões | 1 | 3 capítulos, 18 missões, 96 etapas; toda etapa tem marcador. Campanha inteira percorrida na CI sem erros | Marcador de `c3_arrive` aponta em linha reta para as obras da Rota 9 (classe 4) |
 | Progressão e reputação | 2 | Reputação, dinheiro, fases da organização | O jogador não vê onde está na história; rótulos de reputação no feminino para um Harper homem |
 | Menu TAB e interface | 4 | Três colunas de texto (missões, inventário, documentos) e uma aba de casos | Principal e opcional misturados, sem mapa, sem dicas, sem atividades, comida sem efeito nem botão, só mouse |
 | Inventário e alimentação | 2 | Sacola, 20 e poucos itens, fome em três modos, comer com G | Sem tela própria: quantidade, efeito e consumo rápido não aparecem |
