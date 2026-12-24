@@ -71,7 +71,6 @@ L	149e599e	hank
 L	14e6eb21	harper
 L	15121b1b	harper
 L	1543345d	harper
-L	154c3f6b	harper
 L	15b11fe1	harper
 L	1675210e	mercer
 L	16eefc8a	cf1
@@ -238,7 +237,6 @@ L	4c27fd1f	earl
 L	4cd0d67a	harper
 L	4d225715	wade
 L	4dc31829	doyle
-L	4e0a9307	harper
 L	4f07292d	raytol
 L	4f2c276f	crane
 L	4f5a6e29	harper
@@ -316,7 +314,6 @@ L	64a16fc0	harper
 L	64a81bec	voss
 L	65b3213a	ruth
 L	65e20c2f	harper
-L	6622cc79	harper
 L	6658e31a	ortega
 L	66ae46fa	ruth
 L	6776375b	raytol
@@ -444,7 +441,6 @@ L	8ece17ca	hank
 L	8ee7819f	ruth
 L	8eec871b	voss
 L	9053b22d	cr2
-L	90935fc0	joe
 L	90991706	ruth
 L	90eb287d	cr0
 L	93ff6a02	vernon
@@ -509,7 +505,6 @@ L	a645fbfe	harper
 L	a67580b9	harper
 L	a688962e	harper
 L	a68b4918	okafor
-L	a6c55a3e	harper
 L	a7904b8c	mae
 L	a812dcce	harper
 L	a848470e	harper
@@ -524,7 +519,6 @@ L	aba9048f	voss
 L	abab60a6	harper
 L	abb64385	ruth
 L	ac00c305	raytol
-L	ac235dee	harper
 L	ac874b61	wes
 L	ad2c4136	harper
 L	ad4d230f	harper
@@ -710,7 +704,6 @@ L	e92b3a4f	harper
 L	e948a379	harper
 L	e94d2555	harper
 L	e9726088	cm2
-L	ea52ffd7	harper
 L	ea5ce7e9	harper
 L	ea71652c	rosa
 L	eab5a491	harper
