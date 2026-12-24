@@ -84,3 +84,22 @@ Os tiros de NPC (`far_*`) são mono para som 3D; os do jogador (`near_*`) são e
 | `Foley/mag_in_4.ogg` | Gun reload sounds, SpringySpringo (OpenGameArt, CC0) | gunreload1, 1.20s-fim | 0.38 s | 1 | https://opengameart.org/content/gun-reload-sounds |
 | `Foley/shell_in_1.ogg` | Shotgun Reload Sound effects, zer0_sol (OpenGameArt, CC0) | Subsequent Shells 0.66-1.45s | 0.79 s | 1 | https://opengameart.org/content/shotgun-reload-sound-effects |
 | `Foley/shell_in_2.ogg` | Shotgun Reload Sound effects, zer0_sol (OpenGameArt, CC0) | Shell in Chamber 1.03-1.60s | 0.57 s | 1 | https://opengameart.org/content/shotgun-reload-sound-effects |
+
+# Vozes: medição e tratamento (1.0, 24/12/2026)
+
+Ferramentas: `Tools/voice/measure_clips.py` (mede) e `Tools/voice/treat_clips.py` (trata). Nada foi regravado e nenhum crédito foi gasto. Os originais ficam no git (commit `2f4ee2b`); `treat_clips.py --restore` devolve todos. **O Harper não foi tocado.**
+
+| Medida (899 clipes, 82 min) | Antes | Depois |
+|---|---|---|
+| Volume médio | −22,0 a −14,8 LUFS | −18,2 a −17,9 LUFS |
+| Clipes com pico acima de −1 dBTP | 16 | 0 |
+| Clipes com corte (clipping) | 0 | 0 |
+| Diferença de duração | | até 0,03 s: legenda e lábios continuam certos |
+
+Por voz, e não por clipe (senão a mesma pessoa mudaria de timbre entre as falas): filtro de ronco, redução leve de ruído só onde havia chiado entre as palavras (no máximo 12 dB), equalização suave na direção do equilíbrio do elenco (no máximo 4 dB), compressão 2:1 nas sílabas mais fortes, −18 LUFS e pico abaixo de −1,5 dB. 562 clipes mudaram.
+
+No jogo (`Audio/Voice.cs`), cada fala em 3D passa por um filtro que fecha com a distância e quando há parede entre a pessoa e o jogador.
+
+A conferência foi por medição. **O ouvido de quem joga é o que decide**: se alguma voz ficou pior, `treat_clips.py --restore VOZ` desfaz só ela.
+
+Voz gravada depois disto: `dub.py apply`, commit, e então `treat_clips.py --from HEAD VOZ`.

@@ -7,7 +7,7 @@ equaliser toward the cast's median balance (half the difference, 4 dB at most), 
 loudness at -18 LUFS and true peak under -1.5 dB. The length does not change: ids, subtitles and lips stay as they are.
 
 Always works from the untreated clip kept in git at ORIGINAL, so running it twice is the same as once, and
-  treat_clips.py --restore            puts every original back
+  treat_clips.py --restore [voices]   puts the originals back
   treat_clips.py [--out DIR] [voices] treats (in place without --out);
   treat_clips.py --from HEAD VOICE    a voice recorded later, committed untreated first. Needs ffmpeg, numpy, scipy.
 """
@@ -77,7 +77,11 @@ def job(a):
 
 
 def main():
-    if "--restore" in sys.argv: subprocess.run(["git", "checkout", ORIGINAL, "--", ":(glob)" + VOICE + "/**/*.ogg"], check=True); return
+    if "--restore" in sys.argv:
+        only = [a for a in sys.argv[1:] if not a.startswith("-")]; old = set(subprocess.run(["git", "ls-tree", "-r", "--name-only", ORIGINAL, "--", VOICE], check=True, capture_output=True, text=True).stdout.split())
+        files = sorted(p for p in old if p.endswith(".ogg") and os.path.exists(p) and (not only or p.split("/")[-2] in only))   # lines cut since then stay out
+        if files: subprocess.run(["git", "checkout", ORIGINAL, "--"] + files, check=True)
+        print(len(files), "clipes originais de volta"); return
     a = sys.argv[1:]; out = VOICE; ref = ORIGINAL
     if "--from" in a: i = a.index("--from"); ref = a[i + 1]; del a[i:i + 2]          # new recordings, already committed as they came
     if "--out" in a: i = a.index("--out"); out = a[i + 1]; del a[i:i + 2]

@@ -25,7 +25,7 @@ Classes: **1** concluído e validado · **2** implementado em parte · **3** pen
 | Veículos e trânsito | 1 | Trânsito das cidades e do vale, combustível, dano, reboque | — |
 | Construções e interiores | 4 | Cidades e interiores refeitos na Etapa 2 | **Cabana de Silas Crane**: o alisamento da clareira vizinha era aplicado depois do terreno da cabana e levantava a terra por dentro do piso |
 | Sobrenatural | 4 | — | Criaturas do Oco, altar de ossos, páginas de ritual, sons e uma luta reais. Decisão: só lenda |
-| Dublagem | 2 | 896 clipes pagos (licença comercial). História e combate completos | 451 clipes: comerciantes, eventos, conversas e moradores. **Dorothy** está inteira nesse grupo: os 7 clipes nunca foram gravados, não é erro de integração. 3 clipes ainda são do plano gratuito |
+| Dublagem | 2 | 889 clipes pagos (licença comercial). História e combate completos | 455 clipes: comerciantes, eventos, conversas e moradores. **Dorothy**: só a saudação foi gravada; as 6 falas da investigação nunca foram, não é erro de integração. 3 clipes ainda são do plano gratuito |
 | Áudio das vozes | 2 | Volume médio próximo (−18 LUFS), nenhum corte | 16 clipes com pico acima de −1 dB; ruído audível entre as palavras em várias vozes; vozes abafadas ao lado do Harper; som 3D sem efeito de parede ou distância além do volume |
 | Animações e personagens | 1 | Marcha, trabalho, fala com visemas | — |
 | Iluminação e sombras | 4 | URP com 4 cascatas, SSAO | Tremor de "TV antiga", ver abaixo |
@@ -43,7 +43,7 @@ Classes: **1** concluído e validado · **2** implementado em parte · **3** pen
 
 **Cabana.** O relevo é uma lista de zonas aplicadas em ordem. A da clareira vinha depois da cabana e, onde se sobrepõem, refazia a subida por cima do terreno já nivelado: até 2 m de terra dentro da casa e degraus enterrados.
 
-**Dorothy.** `Tools/voice/dub_plan.tsv`, bloco 5: 7 falas, 925 caracteres, cerca de 370 créditos.
+**Dorothy.** `Tools/voice/dub_plan.tsv`, bloco 5: das 7 falas, 6 sem áudio, 829 caracteres, cerca de 332 créditos.
 
 ## Licenças
 
