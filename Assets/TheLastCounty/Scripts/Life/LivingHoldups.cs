@@ -93,14 +93,15 @@ namespace TheLastCounty
 
         void Away(LcScene s, GameObject car)
         {
-            if (car != null) { if (SoundBank.I != null && SoundBank.I.DoorClose != null) AudioManager.At(AudioManager.Pick(SoundBank.I.DoorClose), car.transform.position, 0.7f, 0.1f, 3f, 35f); var m = LcMover.Attach(car); m.Drive(RoadAway(car.transform, 420f), 17f); m.hurry = true; }
+            List<Vector3> way = null;
+            if (car != null) { if (SoundBank.I != null && SoundBank.I.DoorClose != null) AudioManager.At(AudioManager.Pick(SoundBank.I.DoorClose), car.transform.position, 0.7f, 0.1f, 3f, 35f); var m = LcMover.Attach(car); way = RoadAway(car.transform, 420f); m.Drive(way, 17f); m.hurry = true; }
             else StartCoroutine(Vanish(s));
             var v = Victim(s); if (v != null) { v.SetCrouched(false); v.LookAt(LC.P.transform); }
             if (s.over) { s.t = Mathf.Max(s.t, 24f); return; }   // talked out of it: they only leave
             s.over = true; s.t = 26f; GameEvents.Add("lc_ignorados"); float d = LC.Flat(LC.PPos, s.pos); if (!s.seen || d > 140f) return;
             if (v != null && d < 60f) LC.Say(v.npcName, s.kind == LcKind.RouboVeiculo ? "O meu carro! Levaram o meu carro!" : "Levaram tudo... Alguém chama a polícia!", 3.5f);
             else LC.Think(car != null ? "Fugiram de carro, com tudo. A polícia que se vire com a placa." : "Correram para o mato. Já era.", 3.5f);
-            if (d < 120f) { Reputation.Change(-1, "viu um crime e não fez nada"); LawDirector.I?.Dispatch(s.pos, false, "ocorrência: " + s.title); }
+            if (d < 120f) { Reputation.Change(-1, "viu um crime e não fez nada"); LawDirector.I?.Pursue(s.pos, way != null ? new List<Vector3>(way) : null, s.title); }
         }
 
         /// <summary>From where a car stands onto the right-hand lane of the nearest road and away along it.</summary>

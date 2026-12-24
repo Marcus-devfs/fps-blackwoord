@@ -202,6 +202,19 @@ namespace TheLastCounty
             Debug.Log("[Lei] viatura a caminho de " + Mathf.RoundToInt(at.x) + "," + Mathf.RoundToInt(at.z) + " (" + why + ")");
         }
 
+        /// <summary>1.0: a robbery the player let go is still police business: the patrol car passes after them, and later the radio says how it ended.</summary>
+        public void Pursue(Vector3 at, List<Vector3> escape, string what)
+        {
+            Dispatch(at, false, "ocorrência: " + what); if (Unit != null && escape != null && Unit.Escape == null) Unit.Escape = escape; StartCoroutine(Outcome(what, escape != null));
+        }
+
+        IEnumerator Outcome(string what, bool byCar)
+        {
+            yield return new WaitForSeconds(rng.Range(70f, 120f)); if (!LC.Playing && !LC.Smoke) yield return new WaitUntil(() => LC.Playing);
+            bool caught = rng.Chance(Mathf.Clamp((byCar ? 0.35f : 0.45f) + Reputation.Value * 0.003f + Org.Cleared * 0.06f, 0.15f, 0.85f)); GameEvents.Add(caught ? "crimes_presos" : "crimes_fugidos");
+            LC.Note("Rádio: " + what.ToLowerInvariant() + (caught ? byCar ? ", carro parado na barreira, suspeitos presos" : ", suspeitos presos no mato" : ", suspeitos fugiram"));
+        }
+
         public void UnitGone() { Unit = null; if (policeCar != null) { policeCar.SetActive(false); policeCar.transform.position = new Vector3(0f, -300f, -1250f); } }
 
         public void Seen() { LastKnown = LC.PPos; LastSeenT = Time.time; }
@@ -427,8 +440,10 @@ namespace TheLastCounty
     /// <summary>The county's patrol car and its two officers: drive to the place, look around, talk, chase or fight.</summary>
     public class PoliceUnit
     {
-        enum St { Driving, Search, Approach, Talk, Chase, Fight, Leaving }
+        enum St { Driving, Search, Approach, Talk, Chase, Fight, Leaving, Pursuit }
         St st; GameObject car; LcMover mover; Vector3 target; bool forPlayer; float t, sirenT, talkCool, aimT;
+        /// <summary>The road the robbers left by: the car does not stop at the scene, it goes after them.</summary>
+        public List<Vector3> Escape; public bool Pursuing => st == St.Pursuit;
         readonly List<LcActor> men = new List<LcActor>();
         readonly Rng rng; Transform root; AudioSource siren; LocalNav nav;
         static AudioClip sirenClip;
@@ -499,7 +514,7 @@ namespace TheLastCounty
         void SirenTick(float dt)
         {
             if (siren == null) return;
-            bool on = st == St.Chase || ((st == St.Driving || st == St.Search) && forPlayer && LC.Flat(car.transform.position, LC.PPos) > 25f);
+            bool on = st == St.Chase || (st == St.Pursuit || ((st == St.Driving && Escape != null) || (st == St.Driving || st == St.Search) && forPlayer) && LC.Flat(car.transform.position, LC.PPos) > 25f);
             float target = on ? SirenVolume : 0f;
             siren.volume = Mathf.MoveTowards(siren.volume, target, dt * (on ? 0.25f : 0.12f));
             if (on && !siren.isPlaying) siren.Play();
@@ -511,6 +526,7 @@ namespace TheLastCounty
         void Arrive()
         {
             if (car == null) return;
+            if (Escape != null && Escape.Count > 2 && !forPlayer) { st = St.Pursuit; t = 45f; mover.Drive(Escape, 24f); mover.hurry = true; return; }
             Vector3 c = car.transform.position; Vector3 r = car.transform.right;
             string[] models = { "ash_guard", "ash_guardf" };
             for (int i = 0; i < 2; i++)
@@ -550,6 +566,9 @@ namespace TheLastCounty
             {
                 case St.Driving:
                     if (t <= 0f) Dismiss();
+                    break;
+                case St.Pursuit:
+                    if (t <= 0f || mover.done || (t < 38f && LC.Flat(car.transform.position, LC.PPos) > 120f && !LC.Visible(car.transform.position, 260f))) Dismiss();
                     break;
                 case St.Search:
                     if (forPlayer && law.Wanted > 0 && sees)

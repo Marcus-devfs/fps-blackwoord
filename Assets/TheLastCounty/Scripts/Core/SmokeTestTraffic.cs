@@ -108,6 +108,8 @@ namespace TheLastCounty
                 labCam.enabled = c0; float gone = LC.Flat(car.transform.position, car0);
                 Debug.Log("TLC_SMOKE world assalto sozinho: homens andaram=" + string.Join("/", far.Select(x => x.ToString("0.0"))) + " m, saíram em " + leftAt.ToString("0") + "s, carro a " + gone.ToString("0") + " m em " + (t - leftAt).ToString("0") + "s, detido por '" + (car.GetComponent<LcMover>()?.HeldBy ?? "") + "'");
                 if (far.Any(x => x < 1.2f)) Debug.LogError("TLC_SMOKE world: assaltante parado feito estátua"); if (leftAt < 0f || gone < 50f) Debug.LogError("TLC_SMOKE world: os assaltantes não fugiram (saiu=" + leftAt.ToString("0") + "s, carro a " + gone.ToString("0") + " m)");
+                // somebody called: the patrol car comes, passes and goes after them
+                if (run == "sozinho") { bool came = LawDirector.I != null && LawDirector.I.Unit != null, after = false; float t1 = 0f, r1 = Time.realtimeSinceStartup; while (came && !after && t1 < 70f && Time.realtimeSinceStartup - r1 < 200f) { t1 += Time.deltaTime; yield return null; after = LawDirector.I.Unit != null && LawDirector.I.Unit.Pursuing; if (LawDirector.I.Unit == null) break; } if (after) Debug.Log("TLC_SMOKE world assalto perseguição começou " + t1.ToString("0") + "s depois da fuga"); else Debug.LogError("TLC_SMOKE world: assalto sem perseguição (viatura veio=" + came + ")"); }
             }
             lc.ClearAll(); LawDirector.I?.Unit?.Dismiss(); HumanAnimator.LabLive = false;
         }
