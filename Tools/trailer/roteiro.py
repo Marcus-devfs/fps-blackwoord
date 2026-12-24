@@ -22,7 +22,7 @@ CENAS = (
     + _seq(VAZIO, [('noite_cidade', .5, C), ('ruth_volte', .6 + C - .5, 2 * C - M), ('harper_costas', 2.6, C), (PRETO, 0, M)])
     + _seq(QUEDA2, [('#INVESTIGUE', 0, M), ('lanterna_frente', 1, M), ('olhos_igreja', .8, C), ('#INTERROGUE', 0, M), ('voss_melhor', .6 + 1.75, C + M), ('#EXPLORE', 0, M),
                     ('vale_amanhecer', 1.5, C), ('cavalo_lado', 1, C), ('pesca', 1, M), ('ashford', 1.2, C)])
-    + _seq(FINAL, [('#SOBREVIVA', 0, M), ('bloqueio', .4, C), ('bloqueio_tiros', .2, C), ('assalto_arma', 1, M), ('tiros_costas', .3, M), ('olhos_tiros', 1.3, C), ('perseguicao', 1.8, C), ('cavalo_empina', .4, M), ('tiros_frente', 1.1, M),
+    + _seq(FINAL, [('#SOBREVIVA', 0, M), ('bloqueio', .4, C), ('assalto', 2.3, M), ('tiros_frente', 2.7, M), ('assalto_arma', 1, M), ('tiros_costas', .3, M), ('olhos_tiros', 1.3, C), ('perseguicao', 1.8, C), ('cavalo_empina', .4, M), ('tiros_frente', 1.1, M),
                    ('eli_some', 4.2, Q), ('fazenda', 1, Q), ('ruth_volte', 3.2, Q), ('lanterna_frente', 2.2, Q), ('rosa_morro', 1.4, Q), ('tiros_frente', 2, Q), ('incendio', 1, C)])
     + _seq(TITULO, [('@', 0, 5.4), (PRETO, 0, .5), ('hank_conta', .3, 4.7), (PRETO, 0, 1.8)]))
 

@@ -1,7 +1,3 @@
-bloqueio_tiros 0.30
-bloqueio_tiros 1.27
-bloqueio_tiros 2.23
-bloqueio_tiros 3.20
 olhos_tiros 0.40
 olhos_tiros 1.50
 olhos_tiros 2.60

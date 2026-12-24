@@ -35,9 +35,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # parts = "assistir:run1,run2,..." monta igual, mas só para ver: não coloca nada no jogo (vídeo no artefato e, menor, no log).
   # parts = "montar:run1,run2,..." junta as cenas já filmadas naquelas execuções e coloca o trailer no jogo (sem filmar de novo).
   montagem:
-    if: startsWith(inputs.parts, 'montar:')
+    if: startsWith(inputs.parts, 'montar:') || startsWith(inputs.parts, 'assistir:')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -49,17 +50,28 @@ jobs:
         run: |
           command -v ffmpeg >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg > /dev/null; }
           python3 -m pip install -q --break-system-packages pillow numpy scipy 2>/dev/null || python3 -m pip install -q pillow numpy scipy
-          mkdir -p cenas; IFS=, read -ra RUNS <<< "${PARTS#montar:}"   # as últimas da lista valem mais
+          mkdir -p cenas; IFS=, read -ra RUNS <<< "${PARTS#*:}"   # as últimas da lista valem mais
           for r in "${RUNS[@]}"; do [[ "$r" =~ ^[0-9]+$ ]] || exit 1; rm -rf /tmp/c; gh run download "$r" -n trailer-cenas -D /tmp/c; cp /tmp/c/*.mp4 cenas/; done; ls -la cenas
           mkdir -p Assets/StreamingAssets/Trailer; f=Assets/StreamingAssets/Trailer/abertura.mp4
           python3 Tools/trailer/montar.py cenas $f; ls -la $f; ffprobe -v error -show_entries stream=codec_name,width,height,duration -of csv $f
+          if [[ "$PARTS" == assistir:* ]]; then
+            mkdir -p ver; cp $f ver/trailer.mp4; ffmpeg -v error -y -i $f -vf scale=1280:-2 -c:v libx264 -preset slow -crf 25 -c:a aac -b:a 160k -movflags +faststart /tmp/ver.mp4; ls -la /tmp/ver.mp4
+            echo "TLC_VID_BEGIN trailer"; base64 -w 4000 /tmp/ver.mp4; echo "TLC_VID_END trailer"; exit 0
+          fi
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f $f; git commit -q -m "Trailer de abertura montado a partir das cenas do jogo"
           for i in 1 2 3; do git pull -q --rebase --autostash origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep 5; done
           git fetch -q origin "$GITHUB_REF_NAME"; git diff --quiet FETCH_HEAD -- $f
+      - name: Guardar o vídeo para assistir
+        if: startsWith(inputs.parts, 'assistir:')
+        uses: actions/upload-artifact@v4
+        with:
+          name: trailer
+          path: ver/trailer.mp4
+          retention-days: 90
 
   preview:
-    if: ${{ !startsWith(inputs.parts, 'montar:') }}
+    if: ${{ !startsWith(inputs.parts, 'montar:') && !startsWith(inputs.parts, 'assistir:') }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
