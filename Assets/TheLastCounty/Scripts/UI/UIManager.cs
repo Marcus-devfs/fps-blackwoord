@@ -445,7 +445,7 @@ namespace TheLastCounty
                 rt.gameObject.SetActive(Mathf.Abs(d) < 100f);
                 rt.anchoredPosition = new Vector2(d / 90f * 300f, rt.anchoredPosition.y);
             }
-            Vector3? mp = MissionManager.I != null ? MissionManager.I.MarkerPos : null;
+            Vector3? mp = MissionManager.I != null ? MissionManager.I.MarkerPos : null; if (mp.HasValue) mp = RoadGuide.Next(p.transform.position, mp.Value);
             compassMarker.gameObject.SetActive(mp.HasValue);
             marker.gameObject.SetActive(mp.HasValue && !overlay);
             if (mp.HasValue)

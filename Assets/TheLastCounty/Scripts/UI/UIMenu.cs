@@ -291,7 +291,7 @@ namespace TheLastCounty
         void UpdateSecondary(PlayerController p, float yaw, bool overlay)
         {
             if (jobText == null) return; if (Time.frameCount % 10 == 0) { Waypoint.Tick(p.transform.position); string s = JobDirector.Active != null ? "Serviço: " + JobDirector.Objective : ""; if (jobText.text != s) jobText.text = s; jobText.rectTransform.anchoredPosition = new Vector2(14, -34f - objText.preferredHeight); }
-            var w = Waypoint.Shown; bool on = w.HasValue; compass2.gameObject.SetActive(on); mark2.gameObject.SetActive(on && !overlay); if (!on) return; Vector3 to = w.Value - p.transform.position; float d = Mathf.Clamp(Mathf.DeltaAngle(yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg), -98f, 98f); compass2.anchoredPosition = new Vector2(d / 90f * 300f, -10f); UpdateMarker(mark2, mark2Dist, mark2Group, p, w.Value);
+            var w = Waypoint.Shown; bool on = w.HasValue; if (on) w = RoadGuide.Next(p.transform.position, w.Value); compass2.gameObject.SetActive(on); mark2.gameObject.SetActive(on && !overlay); if (!on) return; Vector3 to = w.Value - p.transform.position; float d = Mathf.Clamp(Mathf.DeltaAngle(yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg), -98f, 98f); compass2.anchoredPosition = new Vector2(d / 90f * 300f, -10f); UpdateMarker(mark2, mark2Dist, mark2Group, p, w.Value);
         }
     }
 

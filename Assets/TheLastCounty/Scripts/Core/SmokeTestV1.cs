@@ -57,6 +57,12 @@ namespace TheLastCounty
                 for (int k = 0; k < j.stages.Length + 1 && JobDirector.Active == j; k++) { yield return null; yield return null; string r = J.LabStep(); if (r.Contains("SEM LUGAR")) Debug.LogError("TLC_SMOKE trabalhos " + j.id + ": " + r); else Debug.Log("TLC_SMOKE trabalhos " + j.id + ": " + r); }
                 if (JobDirector.Active != null || JobDirector.DoneCount != n0 + 1 || Economy.Money < money + j.pay || !JobDirector.Resting(j)) { Debug.LogError("TLC_SMOKE trabalhos " + j.id + ": não terminou"); J.GiveUp(); } else done++;
             }
+            // the golden marker from Blackwood to Ashford and back: every point of the way leads to the next one
+            foreach (bool east in new[] { true, false })
+            {
+                Vector3 a = WorldMap.Ground(east ? WorldMap.Town : WorldMap.AshTown), g = WorldMap.Ground(east ? WorldMap.AshTown : WorldMap.Town), at = a; float way = 0f; int hops = 0; while (hops < 400 && LC.Flat(at, g) > 30f) { Vector3 n = RoadGuide.Next(at, g); float d = Mathf.Min(60f, LC.Flat(at, n)); if (d < 0.5f) break; at = Vector3.MoveTowards(at, n, d); at.y = WorldMap.GroundHeight(at.x, at.z); way += d; hops++; }
+                if (LC.Flat(at, g) > 30f || way < 2500f) Debug.LogError("TLC_SMOKE guia " + (east ? "leste" : "oeste") + ": parou em " + at + " depois de " + way + " m"); else Debug.Log("TLC_SMOKE guia " + (east ? "leste" : "oeste") + " chega em " + way.ToString("0") + " m");
+            }
             Debug.Log("TLC_SMOKE trabalhos feitos=" + done + " de " + JobDirector.All.Count);
             int seed0 = 0, caught = 0, all = 0; if (GameEvents.Count("condado_semente") == 0) GameEvents.Add("condado_semente", 4711); for (int d = 1; d <= 30; d++) foreach (var c in CountyLog.Of(d)) { all++; if (c.caught) caught++; if (string.IsNullOrEmpty(c.place) || c.end <= c.police) seed0++; if (d <= 3) Debug.Log("TLC_SMOKE condado dia " + d + ": " + c.Text(3)); }
             if (all < 60 || seed0 > 0) Debug.LogError("TLC_SMOKE condado: ocorrências=" + all + " com defeito=" + seed0); else Debug.Log("TLC_SMOKE condado 30 dias: ocorrências=" + all + " resolvidas=" + caught);
