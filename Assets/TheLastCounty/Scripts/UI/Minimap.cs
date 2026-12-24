@@ -187,7 +187,7 @@ namespace TheLastCounty
                 if (labels)
                 {
                     var t = UIB.Txt(d, "Nome", s.name, 14, new Color(0.75f, 0.95f, 0.7f), TextAnchor.MiddleLeft);
-                    var r = t.rectTransform; r.anchorMin = r.anchorMax = new Vector2(1f, 0.5f); r.pivot = new Vector2(0f, 0.5f); r.anchoredPosition = new Vector2(4f, 0f); r.sizeDelta = new Vector2(280, 20);
+                    var r = t.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.pivot = new Vector2(0f, 0.5f); float w = t.preferredWidth + 4f; r.anchoredPosition = Free(UV(s.pos), w); r.sizeDelta = new Vector2(w, 20f);
                     t.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.85f);
                 }
                 d.gameObject.SetActive(false);

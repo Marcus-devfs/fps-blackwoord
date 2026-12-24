@@ -288,7 +288,7 @@ namespace TheLastCounty
             // the pattern runs along the longer side
             bool turn = size.x > size.y;
             Vector2 U(float x, float z) => turn ? new Vector2(z, x) : new Vector2(x, z);
-            k.mb.Quad(rm, c - r - f, c - r + f, c + r + f, c + r - f, U(0, 0), U(0, 1), U(1, 1), U(1, 0));
+            k.mb.Quad(rm, c - r - f, c + r - f, c + r + f, c - r + f, U(0, 0), U(1, 0), U(1, 1), U(0, 1));   // face up: the other order hid every rug of the county
             k.mb.Box(rm, p + Vector3.up * 0.0055f, new Vector3(size.x, 0.011f, size.y), q, true, true);
         }
 
