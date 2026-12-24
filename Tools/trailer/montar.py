@@ -54,6 +54,10 @@ def quadros(tipo, texto, dur, pasta):
         b.convert('RGB').save(f'{pasta}/{i:04d}.jpg', quality=95)
 
 
+# todas as partes na mesma escala de cor (16-235): misturar com a dos JPG deixa o preto cinza
+FAIXA_COR = 'scale=out_range=tv,format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709'
+
+
 def roda(*a): subprocess.run(['ffmpeg', '-v', 'error', '-y', *map(str, a)], check=True)
 
 
@@ -68,18 +72,18 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         def corta(i):
             t, cena, ini, _ = R.CENAS[i]; n = q0[i + 1] - q0[i]; dur = n / FPS; parte = os.path.join(tmp, f'{i:02d}.mp4'); fim = ['-frames:v', n, '-r', FPS, '-an', '-c:v', 'libx264', '-preset', 'veryfast' if previa else 'fast', '-crf', 18 if previa else 10, '-pix_fmt', 'yuv420p', parte]
-            if cena is None or cena in faltam: roda('-f', 'lavfi', '-i', f'color=c={"0x040405" if cena is None else "0x402020"}:s={w}x{h}:r={FPS}', *fim); return parte
+            if cena is None or cena in faltam: roda('-f', 'lavfi', '-i', f'color=c={"0x040405" if cena is None else "0x402020"}:s={w}x{h}:r={FPS}', '-vf', FAIXA_COR, *fim); return parte
             if cena[0] in '#@':
-                p = os.path.join(tmp, f'q{i}'); quadros(cena[0], cena[1:], dur, p); roda('-framerate', FPS, '-i', f'{p}/%04d.jpg', '-vf', f'scale={w}:{h},setsar=1', *fim); return parte
+                p = os.path.join(tmp, f'q{i}'); quadros(cena[0], cena[1:], dur, p); roda('-framerate', FPS, '-i', f'{p}/%04d.jpg', '-vf', f'scale={w}:{h},{FAIXA_COR},setsar=1', *fim); return parte
             noite = cena.startswith(NOITE); z, zx, zy = APROXIMA.get(cena, (1, .5, .5)); v = f'trim=start_frame={round(ini * FPS)},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=2,crop=iw/{z}:ih/{z}:(iw-ow)*{zx}:(ih-oh)*{zy},scale={w}:{h},eq=gamma={GAMA.get(cena, 1)},{COR_NOITE if noite else COR},vignette=PI/7'
             if not previa: v += ',unsharp=5:5:0.35,noise=alls=5:allf=t'
             if i == 0: v += ',fade=t=in:st=0:d=1.4'
-            v += f',drawbox=0:0:{w}:{fx}:black:fill,drawbox=0:{h - fx}:{w}:{fx}:black:fill,setsar=1'; roda('-i', os.path.join(cenas, cena + '.mp4'), '-vf', v, *fim); return parte
+            v += f',{FAIXA_COR},drawbox=0:0:{w}:{fx}:black:fill,drawbox=0:{h - fx}:{w}:{fx}:black:fill,setsar=1'; roda('-i', os.path.join(cenas, cena + '.mp4'), '-vf', v, *fim); return parte
 
         with ThreadPoolExecutor(4) as ex: som = ex.submit(subprocess.run, [sys.executable, os.path.join(AQUI, 'som.py'), os.path.join(tmp, 'som.wav')], check=True); lista = list(ex.map(corta, range(len(R.CENAS)))); som.result()
         txt = os.path.join(tmp, 'l.txt'); open(txt, 'w').write(''.join(f"file '{p}'\n" for p in lista))
         roda('-f', 'concat', '-safe', 0, '-i', txt, '-i', os.path.join(tmp, 'som.wav'), '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-preset', 'veryfast' if previa else 'slow', '-crf', 26 if previa else crf,
-             '-maxrate', '12M', '-bufsize', '24M', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '224k', '-t', R.FIM, '-movflags', '+faststart', saida)
+             '-maxrate', '6M', '-bufsize', '12M', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '224k', '-t', R.FIM, '-movflags', '+faststart', saida)
     print('ok', saida, os.path.getsize(saida) // 1024, 'KB')
 
 
