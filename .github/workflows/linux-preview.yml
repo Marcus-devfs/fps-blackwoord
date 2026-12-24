@@ -224,7 +224,7 @@ jobs:
       - name: Resultado do laboratório do mundo
         if: always() && inputs.world
         run: |
-          grep -E "TLC_SMOKE (world|frame|piso|entrar|tremor|cabana|menu|trabalhos|condado|guia)|Interiores|Quintais|TLC_SMOKE_RESULT|TLC_SMOKE_ERROR|TLC_SMOKE_FIRST_ERROR" smoke-linux.log | cut -c1-300 || true
+          grep -E "TLC_SMOKE (world|frame|piso|telhado|posto|entrar|tremor|cabana|menu|trabalhos|condado|guia)|Interiores|Quintais|TLC_SMOKE_RESULT|TLC_SMOKE_ERROR|TLC_SMOKE_FIRST_ERROR" smoke-linux.log | cut -c1-300 || true
           grep -q "TLC_SMOKE_RESULT phase=complete errors=0" smoke-linux.log || { echo "::error::Laboratório do mundo reprovado (veja o log acima)"; exit 1; }
 
       # O laboratório de armas dos inimigos é um teste: reprova se o jogo registrou qualquer erro.

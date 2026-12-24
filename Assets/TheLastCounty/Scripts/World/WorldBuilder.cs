@@ -282,6 +282,12 @@ namespace TheLastCounty
             int mask = ~((1 << 1) | (1 << Layers.Player) | (1 << Layers.Viewmodel) | (1 << EnemyBase.EnemyLayer));
             NavMeshBuilder.CollectSources(root, mask, NavMeshCollectGeometry.PhysicsColliders, 0, markups, sources);
             sources.RemoveAll(s => s.component != null && s.component.GetComponent<Collider>() != null && s.component.GetComponent<Collider>().isTrigger);
+            // nobody walks on roofs: they were islands of the mesh, and the nearest walkable spot to a man placed by a shop's wall was often up there
+            foreach (var b in BuildingBuilder.Built)
+            {
+                var s = b.Key; var r = b.Value.root; if (r == null) continue; const float From = 1.9f; float top = s.h + s.upper + Mathf.Max(s.w, s.d) * 0.8f + 2f, front = s.porch ? s.porchDepth + 0.5f : 0.6f;
+                sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.ModifierBox, area = 1, size = new Vector3(s.w + 1.6f, top - From, s.d + 0.8f + front), transform = Matrix4x4.TRS(r.TransformPoint(new Vector3(0f, (top + From) * 0.5f, (0.8f - front) * 0.5f)), r.rotation, Vector3.one) });
+            }
             var settings = NavMesh.GetSettingsByID(0);
             settings.agentRadius = 0.35f;
             settings.agentHeight = 2f;

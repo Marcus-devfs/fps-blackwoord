@@ -414,7 +414,7 @@ namespace TheLastCounty
                 enter = () =>
                 {
                     UIManager.I?.Thought("Viatura com as luzes ligadas, cascalho revirado... e dois homens armados de guarda. Não são policiais.");
-                    Spawn(EnemyType.Gunman, WorldMap.GasStation + new Vector2(-14f, 8f), "m1_yard", 12f);
+                    Spawn(EnemyType.Gunman, WorldMap.GasStation + new Vector2(-17f, 1f), "m1_yard", 9f);   // in front of the shop: the old spot was inside its wall
                     Spawn(EnemyType.Thug, WorldMap.GasStation + new Vector2(22f, -6f), "m1_yard", 10f);
                 },
                 done = () => GameEvents.Count("gas_clues") >= 3,

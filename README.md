@@ -61,7 +61,7 @@ xattr -dr com.apple.quarantine /Applications/TheLastCounty.app
 | R | Desvirar, se capotar |
 | Z | Dormir até o amanhecer (parado, das 18:00 às 05:00) |
 
-**Gráficos:** Baixo, Médio, Alto e Muito alto, com limite de quadros (30, 60, 120 ou a taxa da tela). Em notebook, 60 quadros gasta bem menos bateria.
+**Gráficos:** Baixo, Médio, Alto e Muito alto, com limite de quadros (30, 60 ou o ritmo da tela). Em notebook, 60 quadros gasta bem menos bateria.
 
 **Salvamento:** automático a cada etapa de missão, ao dormir e a cada 4 minutos; também pelo menu de pausa. Cada história tem o próprio arquivo, com cópia de segurança.
 

@@ -28,6 +28,19 @@ namespace TheLastCounty
                 bool over = top > 0.01f, air = low < -1.9f;   // the closed foundation reaches further down than this
                 if (over || air) { bad++; Debug.LogError("TLC_SMOKE piso " + s.name + " " + s.pos + ": terreno de " + low.ToString("0.00") + " a " + top.ToString("0.00") + " m do piso, em " + at); }
             }
+            // and nobody can stand on a roof: the mission's men are placed at the nearest walkable spot
+            int roofs = 0; if (EnemyBase.NavReady) foreach (var b in BuildingBuilder.Built)
+                {
+                    var s = b.Key; var r = b.Value.root;
+                    foreach (var o in new[] { Vector2.zero, new Vector2(0.35f, 0.3f), new Vector2(-0.35f, 0.3f), new Vector2(0.35f, -0.3f), new Vector2(-0.35f, -0.3f) })
+                    {
+                        Vector3 p = r.TransformPoint(new Vector3(o.x * s.w, s.h + s.upper + 0.4f, o.y * s.d)); if (!UnityEngine.AI.NavMesh.SamplePosition(p, out var h, 1.2f, UnityEngine.AI.NavMesh.AllAreas)) continue;
+                        roofs++; Debug.LogError("TLC_SMOKE telhado " + s.name + " " + s.pos + ": dá para andar em cima, a " + (h.position.y - r.position.y).ToString("0.0") + " m"); break;
+                    }
+                }
+            Vector2 gs = WorldMap.GasStation; int men = 0; foreach (var q in new[] { new Vector2(-17f, 1f), new Vector2(-14f, 8f), new Vector2(22f, -6f), new Vector2(-9f, 10f), new Vector2(8f, 11f) })
+                if (EnemyBase.NavReady && EnemyBase.GroundSpot(WorldMap.Ground(gs + q, 0.1f), 8f, out var g)) { float up = g.position.y - WorldMap.GroundHeight(g.position.x, g.position.z); if (up > 1f) Debug.LogError("TLC_SMOKE posto: capanga a " + up.ToString("0.0") + " m do chão"); else men++; }
+            Debug.Log("TLC_SMOKE telhado pisáveis=" + roofs + " pontos do posto no chão=" + men + " de 5");
             Debug.Log("TLC_SMOKE piso construções=" + n + " com terreno no piso=" + bad);
         }
 

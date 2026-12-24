@@ -132,11 +132,26 @@ namespace TheLastCounty
             GameEvents.NoiseMade += OnNoise;
         }
 
+        /// <summary>The nearest walkable place, on the ground when the wanted one is: never the top of a shed, a truck or a canopy next to it.</summary>
+        public static bool GroundSpot(Vector3 want, float radius, out NavMeshHit hit)
+        {
+            if (!NavMesh.SamplePosition(want, out hit, radius, NavMesh.AllAreas)) return false;
+            if (want.y - WorldMap.GroundHeight(want.x, want.z) > 1.2f || !Aloft(hit.position)) return true;
+            for (float r = 2f; r <= 14f; r += 3f)
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 q = want + Quaternion.Euler(0f, i * 45f, 0f) * Vector3.forward * r; q.y = WorldMap.GroundHeight(q.x, q.z) + 0.1f;
+                    if (NavMesh.SamplePosition(q, out var h, 1.5f, NavMesh.AllAreas) && !Aloft(h.position)) { hit = h; return true; }
+                }
+            Debug.LogWarning("[Inimigo] sem chão livre perto de " + want); return true;
+        }
+        static bool Aloft(Vector3 p) => p.y - WorldMap.GroundHeight(p.x, p.z) > 1.7f;
+
         bool EnsureAgent()
         {
             if (agent != null && agent.enabled && agent.isOnNavMesh) return true;
             if (!NavReady) return false;
-            if (!NavMesh.SamplePosition(transform.position, out var hit, 8f, NavMesh.AllAreas)) return false;
+            if (!GroundSpot(transform.position, 8f, out var hit)) return false;
             if (agent == null)
             {
                 transform.position = hit.position;
