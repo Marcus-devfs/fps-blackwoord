@@ -21,3 +21,23 @@ Gerado por `Tools/voice/dub.py apply`. Todas as falas, com texto e voz: `Tools/v
 | 6 | Moradores | 173 | 5 | 0 | 168 | 12735 |
 | 6 | Reações | 32 | 0 | 1 | 31 | 1130 |
 | | **Total** | 1347 | 889 | 3 | 455 | 27938 |
+
+## Personagens com voz própria que ainda têm falas sem áudio
+
+| voz | falas | caracteres | créditos (0,4 por caractere) |
+|---|---|---|---|
+| danny | 8 | 486 | 194 |
+| sal | 7 | 668 | 267 |
+| dorothy | 6 | 829 | 332 |
+| gus | 6 | 619 | 248 |
+| joe | 6 | 602 | 241 |
+| tommy | 6 | 512 | 205 |
+| henry | 5 | 524 | 210 |
+| harper | 3 | 446 | 178 |
+| aber | 3 | 398 | 159 |
+| raytol | 3 | 251 | 100 |
+| wes | 2 | 86 | 34 |
+
+## Tratamento dos áudios
+
+Volume, ruído, timbre e picos foram nivelados com os do Harper por `Tools/voice/treat_clips.py` (nada foi regravado; `--restore` devolve os originais). Medidas e método: `AUDIO_SOURCES.md`.

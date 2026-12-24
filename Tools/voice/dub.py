@@ -202,6 +202,12 @@ def apply():
         f.write('| bloco | categoria | clipes | pago | antigo | falta | caracteres que faltam |\n|---|---|---|---|---|---|---|\n')
         for (b, c), x in by.items(): f.write('| %s | %s | %s |\n' % (b, c, ' | '.join(map(str, x))))
         f.write('| | **Total** | %s |\n' % ' | '.join(str(sum(x[i] for x in by.values())) for i in range(5)))
+        miss = collections.Counter(r[2] for r in P if not have(r) and r[2] not in CIV_M + CIV_F + CRIM + POLICE); chars = collections.Counter()
+        for r in P:
+            if not have(r): chars[r[2]] += int(r[6])
+        f.write('\n## Personagens com voz própria que ainda têm falas sem áudio\n\n| voz | falas | caracteres | créditos (0,4 por caractere) |\n|---|---|---|---|\n')
+        for v, k in miss.most_common(): f.write('| %s | %d | %d | %d |\n' % (v, k, chars[v], round(chars[v] * 0.4)))
+        f.write('\n## Tratamento dos áudios\n\nVolume, ruído, timbre e picos foram nivelados com os do Harper por `Tools/voice/treat_clips.py` (nada foi regravado; `--restore` devolve os originais). Medidas e método: `AUDIO_SOURCES.md`.\n')
     print('clipes pagos no jogo:', n, '| antigos retirados sem fala correspondente:', len(stale), '| falas no manifesto:', len(lines))
 
 if __name__ == '__main__':
