@@ -247,17 +247,20 @@ namespace TheLastCounty
             if (s == null) Debug.LogError("TLC_SMOKE world: trailer sem bloqueio");
             else
             {
-                s.seen = true; Vector3 c = s.pos, to = trP.transform.position - c; to.y = 0f; to = new Vector3(s.dir.x, 0f, s.dir.y) * Mathf.Sign(Vector3.Dot(to, new Vector3(s.dir.x, 0f, s.dir.y))); Vector3 r = Vector3.Cross(Vector3.up, to); var lamps = new List<Light>();
+                s.seen = true; s.warned = true; Vector3 c = s.pos, to = trP.transform.position - c; to.y = 0f; to = new Vector3(s.dir.x, 0f, s.dir.y) * Mathf.Sign(Vector3.Dot(to, new Vector3(s.dir.x, 0f, s.dir.y))); Vector3 r = Vector3.Cross(Vector3.up, to); var lamps = new List<Light>();
+                Stand(LC.V2(c + to * 120f), LC.Yaw(LC.V2(-to)));   // far from them: nobody shoots before the time
+                void Empty() { foreach (var o in RoadVehicle.All.ToArray()) if (o != null && o.traffic && !s.cars.Contains(o.gameObject) && LC.Flat(o.transform.position, c) < 90f) o.gameObject.SetActive(false); }
+                foreach (var q in s.crooks.ToArray()) if (q != null && q.gun == NpcGun.None) { s.crooks.Remove(q); Destroy(q.gameObject); }   // the one with bare hands runs at the camera
                 foreach (float sx in new[] { -2.6f, 1.2f }) lamps.Add(Lamp(c - to * 7f + r * sx + Vector3.up * 1.5f, c + to * 10f + r * sx * 0.4f, new Color(1f, 0.9f, 0.72f), 130f, 45f, 62f));
-                Vector3 G(Vector3 q, float up) => WorldMap.Ground(LC.V2(q)) + Vector3.up * up; { var l = Lamp(c + to * 30f + r * 7f + Vector3.up * 1.4f, c + Vector3.up * 0.8f, new Color(0.8f, 0.88f, 1f), 380f, 60f, 24f); l.innerSpotAngle = 20f; lamps.Add(l); }   // the headlights of the car Harper came in
+                Vector3 G(Vector3 q, float up) => WorldMap.Ground(LC.V2(q)) + Vector3.up * up; { var l = Lamp(c + to * 30f + r * 7f + Vector3.up * 1.4f, c + Vector3.up * 0.8f, new Color(0.8f, 0.88f, 1f), 260f, 60f, 30f); l.innerSpotAngle = 20f; lamps.Add(l); }   // the headlights of the car Harper came in
                 yield return GameWait(0.6f);
                 // the men stand in front of their trucks, the light behind them
-                { int k = 0; foreach (var q in s.crooks) if (q != null) { q.Stop(); q.lookAt = trP.transform; q.Teleport(c + to * (3.4f + (k % 2) * 1.1f) + r * new[] { -1.5f, 0.7f, -3.6f, 2.8f }[k++ % 4]); q.Face(c + to * 20f - r * 1.6f); } }
+                { int k = 0; foreach (var q in s.crooks) if (q != null) { q.Stop(); q.lookAt = trP.transform; q.Teleport(c + to * (3.4f + (k % 2) * 1.1f) + r * new[] { -1.5f, 0.7f, -3.6f, 2.8f }[k++ % 4]); q.Face(c + to * 20f - r * 1.6f); } if (k < 2) Debug.LogError("TLC_SMOKE world: trailer sem os homens do bloqueio"); }
                 yield return GameWait(0.8f);
-                yield return Take("bloqueio", 4f, u => new Look(G(c + to * Mathf.Lerp(13.5f, 10.5f, u) - r * 1.6f, 0.9f), c + to * 2f - r * 0.5f + Vector3.up * 1.25f, 34f, 0f, 0.3f));
+                yield return Take("bloqueio", 4f, u => new Look(G(c + to * Mathf.Lerp(13.5f, 10.5f, u) - r * 1.6f, 0.9f), c + to * 2f - r * 0.5f + Vector3.up * 1.25f, 34f, 0f, 0.3f), t => Empty());
                 // and the shooting starts
-                Third(true); Vector3 me = c + to * 17f - r * 2.6f; lamps.Add(Lamp(me + to * 3f - r * 3.5f + Vector3.up * 3.6f, me + Vector3.up * 1.1f, new Color(0.62f, 0.76f, 1f), 22f, 9f, 50f)); lamps[lamps.Count - 1].shadows = LightShadows.None; Stand(LC.V2(me), LC.Yaw(LC.V2(c - me).normalized)); trP.Weapons?.Give(WeaponCatalog.Rifle, false); trP.Weapons?.Equip(WeaponCatalog.Rifle); yield return GameWait(1.4f); GameInput.DebugAim = true; GameEvents.MakeNoise(trP.transform.position, 90f); yield return GameWait(0.8f);
-                yield return Take("bloqueio_tiros", 4f, u => { var t = trP.transform; return new Look(t.position - t.forward * 2.2f + t.right * 1.05f + Vector3.up * 1.6f, t.position + t.forward * 10f + Vector3.up * 1.1f, 46f, 0f, 0.8f); }, Gunfight(s.group, 0.95f, 0.3f));
+                Third(true); Vector3 me = c + to * 17f - r * 2.6f; lamps.Add(Lamp(me + to * 3f - r * 3.5f + Vector3.up * 3.6f, me + Vector3.up * 1.1f, new Color(0.62f, 0.76f, 1f), 40f, 9f, 50f)); lamps[lamps.Count - 1].shadows = LightShadows.None; Stand(LC.V2(me), LC.Yaw(LC.V2(c - me).normalized)); trP.Weapons?.Give(WeaponCatalog.Rifle, false); trP.Weapons?.Equip(WeaponCatalog.Rifle); yield return GameWait(1.4f); GameInput.DebugAim = true; trCol.postExposure.Override(1.6f); for (int i = 0; i < 450 && EnemyBase.AliveInGroup(s.group) == 0; i++) { Empty(); GameEvents.MakeNoise(trP.transform.position, 90f); yield return null; } if (EnemyBase.AliveInGroup(s.group) == 0) Debug.LogError("TLC_SMOKE world: trailer sem tiroteio no bloqueio"); yield return GameWait(0.3f); var gunsN = Gunfight(s.group, 0.95f, 0.3f);
+                yield return Take("bloqueio_tiros", 4f, u => { var t = trP.transform; return new Look(t.position - t.forward * 2.2f + t.right * 1.05f + Vector3.up * 1.6f, t.position + t.forward * 10f + Vector3.up * 1.1f, 46f, 0f, 0.8f); }, t => { Empty(); gunsN(t); });
                 foreach (var l in lamps) if (l != null) Destroy(l.gameObject);
             }
             Clean(s); yield return GameWait(0.5f);
@@ -309,7 +312,7 @@ namespace TheLastCounty
                 yield return Take("perseguicao", 3.5f, u => { Vector3 p = a.position + a.forward * Mathf.Lerp(7.5f, 6f, u) + a.right * 2.1f; p.y = Mathf.Max(WorldMap.GroundHeight(p.x, p.z), a.position.y - 0.3f) + 0.7f; return new Look(p, Vector3.Lerp(a.position, b.position, 0.35f) + Vector3.up * 0.9f, 44f, 0f, 1.1f); }, t =>
                 {
                     // the one behind almost touches the bumper
-                    Vector3 q = a.position - a.forward * (8.2f + Mathf.Sin(t * 1.7f) * 0.9f) - a.right * (1.7f + Mathf.Sin(t * 1.1f) * 0.6f); q.y += WorldMap.GroundHeight(q.x, q.z) - WorldMap.GroundHeight(a.position.x, a.position.z); b.SetPositionAndRotation(q, a.rotation * Quaternion.Euler(0f, Mathf.Cos(t * 1.1f) * 2.5f, 0f));
+                    Vector3 q = a.position - a.forward * (6.6f + Mathf.Sin(t * 1.7f) * 0.9f) + a.right * (2.3f + Mathf.Sin(t * 1.1f) * 0.5f); q.y += WorldMap.GroundHeight(q.x, q.z) - WorldMap.GroundHeight(a.position.x, a.position.z); b.SetPositionAndRotation(q, a.rotation * Quaternion.Euler(0f, Mathf.Cos(t * 1.1f) * 2.5f, 0f));
                     fill.transform.position = a.position + a.forward * 8f + a.right * 3.5f + Vector3.up * 2.4f; fill.transform.LookAt(a.position + Vector3.up * 0.6f);
                     trP.Teleport(WorldMap.Ground(LC.V2(a.position + a.right * 40f)) + Vector3.up * 0.1f, 0f);
                 });
