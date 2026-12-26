@@ -1096,3 +1096,12 @@ Branch `feature/visual-assets-overhaul`. Orçamento zero: tudo é CC0, CC BY, MI
 - **Laboratórios da CI (`linux-preview.yml`, `world=true`, `parts=`):** `casas`, `cabana`, `menu`, `trabalhos`, `assaltos`, `interiores`, `desempenho` (cerca de 50 min). Sem `parts`, joga a campanha inteira.
 - **Builds:** `build-macos.yml` faz o Mac; com `plataforma=windows`, o Windows 64 bits. O número da candidata fica em `GameManager.Release`.
 - **Vozes:** 455 textos sem áudio. Nada é gravado sem o usuário autorizar créditos.
+
+## Combate realista, candidata 2 (26/12/2026)
+- **Pistola:** modelo próprio em `Tools/weapons/m45/` (peças separadas; `_l` é a versão leve dos inimigos). As mãos continuam por IK em `FpsArms`. As molas do recuo andam em passos de 8 ms: com quadros longos a arma saía da tela.
+- **Sons:** `Tools/audio/shots.py` monta estalo, corpo, eco e distância com gravações CC0. Foram medidos, não ouvidos.
+- **Inimigos (`EnemyBase`, `EnemyTactics`):** rajadas curtas, abrigo já nos capítulos 1 e 2, reação por parte do corpo, no máximo uma escopeta por bando (`GroupGun`). `Plant` baixa o homem até o piso real, porque a malha de navegação passa até 20 cm acima de lajes.
+- **Queda:** `Ragdoll` usa física por no máximo 4,5 s e depois congela. A arma vira `DroppedGun`, sem brilho, e guarda a munição.
+- **Marcas de bala:** `FX.OnSurface` procura a malha de verdade nos objetos cujo colisor é só uma caixa.
+- **Modelos Poly Haven:** o conversor antigo abria as costuras ao reduzir polígonos. `Tools/polyhaven/convert.py` agora usa o Blender (`bpy`); 74 objetos refeitos. `PH_ONLY="nome nome"` refaz só alguns.
+- **Laboratórios:** `world=true` com `parts=combate` (cerca de 20 min) e `enemies=true`. A mira se mede no fim do quadro, depois do `LateUpdate`.

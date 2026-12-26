@@ -72,7 +72,7 @@ namespace TheLastCounty
                     e.maxHealth = 110f; e.walkSpeed = 1.5f; e.runSpeed = 5.0f; e.attackRange = 1.9f; e.attackDamage = 15f; e.attackTime = 0.9f; e.sightRange = 30f;
                     break;
                 case EnemyType.Gunman:
-                    e.rig = EnemyBodies.BuildHuman(go.transform, "thug" + Random.Range(0, 3), 1.0f, true, true, GunFor(type)) ?? EnemyBodies.BuildFallback(go.transform, Random.Range(0, 4), true);
+                    e.rig = EnemyBodies.BuildHuman(go.transform, "thug" + Random.Range(0, 3), 1.0f, true, true, GroupGun(type, group)) ?? EnemyBodies.BuildFallback(go.transform, Random.Range(0, 4), true);
                     e.maxHealth = 100f; e.walkSpeed = 1.4f; e.runSpeed = 4.2f; e.attackRange = 24f; e.attackDamage = 10f; e.attackTime = 0.65f; e.ranged = true; e.sightRange = 38f; e.gunfighter = true;
                     break;
                 // ---- Malcolm Voss's men (chapter 3): veterans who use cover, flank and hold their ground
@@ -120,6 +120,14 @@ namespace TheLastCounty
                 case EnemyType.Police: return r < 0.75f ? NpcGun.Pistol : NpcGun.Shotgun;
                 default: return NpcGun.None;
             }
+        }
+
+        /// <summary>One scattergun per gang at most: by chance a whole group could turn up with shotguns and nobody fired more than one shot at a time.</summary>
+        static NpcGun GroupGun(EnemyType t, string group)
+        {
+            var g = GunFor(t);
+            if (g == NpcGun.Shotgun && TestGun == NpcGun.None) foreach (var o in All) if (o != null && o.group == group && o.IsAlive && o.Gun == NpcGun.Shotgun) return NpcGun.Pistol;
+            return g;
         }
 
         public NpcGun Gun => rig != null && rig.gun != null ? rig.gun.kind : NpcGun.None;

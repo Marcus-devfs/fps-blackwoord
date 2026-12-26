@@ -343,7 +343,7 @@ namespace TheLastCounty
             // third person: the flash and smoke come out of the gun in Harper's hands, not in front of the camera
             bool tp = PlayerView.ThirdMuzzle(out var tpMuzzle, out var tpFwd);
             if (!tp) blast.Fire(0.13f, 0.2f);
-            FX.Flash(tp ? tpMuzzle + tpFwd * 0.05f : cam.position + cam.forward * 0.8f, 6f, 0.06f);
+            FX.Flash(tp ? tpMuzzle + tpFwd * 0.05f : cam.position + cam.forward * 0.8f, 3.8f, 0.05f);
             FX.Smoke(tp ? tpMuzzle : cam.position + cam.forward * 0.9f + cam.right * 0.1f - cam.up * 0.05f, tp ? tpFwd : cam.forward, 3, new Color(0.74f, 0.74f, 0.76f, 0.16f), 0.13f);
             if (tp) FX.WorldMuzzle(tpMuzzle, tpFwd, NpcGun.Pistol);
             WeaponHub.NotifyFired(WeaponCatalog.Pistol);

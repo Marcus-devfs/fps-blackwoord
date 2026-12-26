@@ -160,6 +160,7 @@ namespace TheLastCounty
                 }
             }
             int fired = men.Where(e => e != null && e.rig != null && e.rig.gun != null).Sum(e => e.rig.gun.ShotsFired);
+            Debug.Log("TLC_SMOKE combate tiroteio armas=" + string.Join(",", men.Where(e => e != null).Select(e => e.Gun.ToString())));
             Debug.Log("TLC_SMOKE combate tiroteio tempo=" + t.ToString("0") + "s tiros=" + fired + " acertos=" + hits + " dano=" + dmg.ToString("0") + " (" + (dmg / Mathf.Max(1f, t)).ToString("0.0") + "/s) rajadas=" + EnemyBase.Bursts + " cobertura=" + (cover / Mathf.Max(0.1f, total) * 100f).ToString("0") + "% em movimento=" + (moving / Mathf.Max(0.1f, total) * 100f).ToString("0") + "% coberturas=" + EnemyBase.CoversTaken + " passos=" + EnemyBase.Strafes + " abaixou=" + EnemyBase.Ducks + " cambaleou=" + EnemyBase.Staggers + " mancou=" + EnemyBase.Limps + " zunidos=" + SoundBank.NearMisses + " pés acima do chão=" + (feetSum / Mathf.Max(1, feetN)).ToString("0.000") + "m (máx " + feet.ToString("0.00") + ")");
             if (feetSum / Mathf.Max(1, feetN) > 0.04f) Debug.LogError("TLC_SMOKE combate tiroteio: homens flutuando");
             if (hits == 0) Debug.LogError("TLC_SMOKE combate tiroteio: ninguém acerta o Harper");

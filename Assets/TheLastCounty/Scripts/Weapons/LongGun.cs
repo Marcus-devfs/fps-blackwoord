@@ -490,7 +490,7 @@ namespace TheLastCounty
             GameEvents.MakeNoise(owner.transform.position, kind == Kind.Shotgun ? 80f : 120f);
             bool tp = PlayerView.ThirdMuzzle(out var tpMuzzle, out var tpFwd);
             if (!tp) { if (kind == Kind.Shotgun) blast.Fire(0.24f, 0.36f); else blast.Fire(0.19f, 0.34f); }
-            FX.Flash(tp ? tpMuzzle + tpFwd * 0.05f : cam.position + cam.forward * 1f, 8f, 0.07f);
+            FX.Flash(tp ? tpMuzzle + tpFwd * 0.05f : cam.position + cam.forward * 1f, 5.5f, 0.06f);
             FX.Smoke(tp ? tpMuzzle : cam.position + cam.forward * 1.1f - cam.up * 0.05f, tp ? tpFwd : cam.forward, kind == Kind.Shotgun ? 6 : 4, new Color(0.74f, 0.74f, 0.76f, 0.18f), 0.17f);
             if (tp) FX.WorldMuzzle(tpMuzzle, tpFwd, kind == Kind.Shotgun ? NpcGun.Shotgun : NpcGun.Rifle);
             WeaponHub.NotifyFired(kind == Kind.Shotgun ? WeaponCatalog.Shotgun : WeaponCatalog.Rifle);
