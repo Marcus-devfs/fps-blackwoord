@@ -66,15 +66,15 @@ CC0, mas não usados nesta etapa porque o estilo low poly fantasia não aproxima
 
 ## O que o jogo já usava
 
-A pistola e o rifle Poly Haven (CC0) continuam no disco e servem de comparação. No jogo, a primeira pessoa usa os modelos novos quando a cópia local está presente. Os corpos MakeHuman do elenco principal não mudam. Créditos antigos: `Assets/TheLastCounty/Resources/PH/CREDITS.md`.
+A pistola inicial (uma .45 no desenho clássico de 1911) foi modelada e texturizada para este jogo: `Tools/weapons/m45/`, sem material de terceiros e com marcas fictícias. O rifle Poly Haven (CC0) continua em uso e a pistola Poly Haven ficou no disco como comparação. No jogo, a primeira pessoa usa os modelos novos quando a cópia local está presente. Os corpos MakeHuman do elenco principal não mudam. Créditos antigos: `Assets/TheLastCounty/Resources/PH/CREDITS.md`.
 
 ## Áudio gravado (tiros, recargas, impactos, vozes humanas)
 
-Os 78 recortes estão em `Assets/TheLastCounty/Resources/Audio/` (2,1 MB, OGG). A lista arquivo por arquivo, com o original e o trecho, está em `docs/TECHNICAL/AUDIO_SOURCES.md`. Todos vêm de páginas do OpenGameArt marcadas como CC0 1.0, onde o crédito é opcional. Os originais ficaram fora do repositório. Se faltar algum arquivo, o jogo volta ao som sintetizado. Os sons de animais, da criatura e dos possuídos não mudaram.
+Os 107 arquivos estão em `Assets/TheLastCounty/Resources/Audio/` (OGG). A lista arquivo por arquivo, com o original e o trecho, está em `docs/TECHNICAL/AUDIO_SOURCES.md`. Todos vêm de páginas do OpenGameArt marcadas como CC0 1.0, onde o crédito é opcional. Os originais ficaram fora do repositório. Se faltar algum arquivo, o jogo volta ao som sintetizado. Os sons de animais, da criatura e dos possuídos não mudaram.
 
 | Pacote | Autor (página) | Licença | Uso no jogo |
 | --- | --- | --- | --- |
-| [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) | bart (envio). Gravação de um projeto universitário de 2013 | CC0 1.0 na página. O zip não traz arquivo de licença | Tiros, pelas pastas do pacote: `1911` (pistola .45), `1917`, `Tikka` e `Arisaka` (rifle de ferrolho), `Nova`, `CD` e `Model 12` (escopeta), com microfone perto e longe |
+| [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) | bart (envio). Gravação de um projeto universitário de 2013 | CC0 1.0 na página. O zip não traz arquivo de licença | Tiros, pelas pastas do pacote: `1911` (pistola .45), `1917`, `Tikka` e `Arisaka` (rifle de ferrolho), `Nova` e `CD` (escopeta), mais `Bersa` e `Smith & Wesson 642` como variações da pistola. Misturados por `Tools/audio/shots.py` em camadas: estalo, corpo, eco do lugar e distância |
 | [Handgun Reload Sound Effect](https://opengameart.org/content/handgun-reload-sound-effect) | zer0_sol | CC0 1.0 | Carregador entrando, ferrolho da pistola |
 | [Gun Reload Sound Effects](https://opengameart.org/content/gun-reload-sound-effects) | BMacZero | CC0 1.0 | Carregador saindo e entrando |
 | [2 Gun Reloads](https://opengameart.org/content/2-gun-reloads) | StarNinjas | CC0 1.0 | Carregador entrando, ferrolho |
@@ -90,6 +90,7 @@ Recusados ou deixados de lado:
 - “Gunshot Sounds” (Tabasco): a página do OpenGameArt diz CC0, mas o `creativecommons.txt` dentro do zip diz “Copyright (c) 2009 Vincent Sevedge … CC BY 3.0”. Com as duas informações em conflito, o pacote ficou fora.
 - Kenney (kenney.nl): o site devolve HTTP 403 para downloads automáticos. Nada foi contornado. Os pacotes de áudio da Kenney são CC0 e podem ser baixados à mão, se você quiser comparar.
 - Freesound: precisa de login. Não usado.
+- Zunido de bala passando perto: sintetizado no projeto (`Tools/audio/shots.py`).
 - Ricochete, ferrolho do rifle do inimigo e fechamento da escopeta: não achei gravação CC0 boa. Continuam sintetizados.
 
 ## Cenário CC0 do condado

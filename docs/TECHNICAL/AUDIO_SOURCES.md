@@ -2,34 +2,63 @@
 
 Todos os arquivos ficam em `Assets/TheLastCounty/Resources/Audio/`. Cada um foi recortado, normalizado e convertido para OGG a partir do original baixado da página indicada. Todos vêm de páginas do OpenGameArt marcadas como CC0 1.0. Os originais não estão no repositório.
 
-Os tiros de NPC (`far_*`) são mono para som 3D; os do jogador (`near_*`) são estéreo.
+Os tiros do jogador (`shot_*`) são estéreo e secos; por cima deles toca a resposta do lugar (`Tails/out_*` ao ar livre, `Tails/in_*` em cômodo fechado). Os dos outros homens são mono para som 3D: `mid_*` de perto e `dist_*` de longe, sem o estalo e com o rolar do vale. Os tiros são misturas feitas por `Tools/audio/shots.py` a partir das gravações da biblioteca abaixo: estalo gravado, corpo grave (parte gravado, parte sintetizado) e presença. O zunido das balas é sintetizado.
 
 | Arquivo | Origem (pacote: arquivo original) | Trecho | Duração | Canais | Página |
 | --- | --- | --- | --- | --- | --- |
-| `Weapons/Pistol/near_01.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_42P.wav | tiro 1 (início 0.94s) | 1.60 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Pistol/near_02.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_42P.wav | tiro 2 (início 5.00s) | 1.60 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Pistol/far_01.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_34P.wav | tiro 1 (início 1.54s) | 1.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Pistol/far_02.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_34P.wav | tiro 2 (início 6.65s) | 1.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Rifle/near_01.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1917/B_24P.wav | tiro 1 (início 1.30s) | 2.40 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Rifle/near_02.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1917/B_24P.wav | tiro 2 (início 6.73s) | 2.40 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Rifle/near_03.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Tikka/W_29P.wav | tiro 3 (início 0.57s) | 2.40 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Rifle/near_04.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Tikka/W_29P.wav | tiro 4 (início 5.66s) | 2.40 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Rifle/far_01.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1917/B_16P.wav | tiro 1 (início 0.63s) | 2.40 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Rifle/far_02.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1917/B_16P.wav | tiro 2 (início 5.97s) | 2.40 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Rifle/far_03.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Tikka/W_24P.wav | tiro 3 (início 0.75s) | 2.40 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Rifle/far_04.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Tikka/W_24P.wav | tiro 4 (início 5.37s) | 2.40 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Rifle/far_05.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Arisaka/E_18P.wav | tiro 5 (início 0.38s) | 2.40 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Rifle/far_06.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Arisaka/E_18P.wav | tiro 6 (início 4.51s) | 2.40 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Shotgun/near_01.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Nova/O_21P.wav | tiro 1 (início 0.43s) | 2.20 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Shotgun/near_02.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Nova/O_21P.wav | tiro 2 (início 3.46s) | 2.20 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Shotgun/near_03.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): CD/H_21P.wav | tiro 3 (início 0.46s) | 2.20 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Shotgun/near_04.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): CD/H_21P.wav | tiro 4 (início 3.07s) | 2.20 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Shotgun/far_01.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Nova/O_17P.wav | tiro 1 (início 0.69s) | 2.20 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Shotgun/far_02.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Nova/O_17P.wav | tiro 2 (início 3.70s) | 2.20 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Shotgun/far_03.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): CD/H_16P.wav | tiro 3 (início 0.60s) | 2.20 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Shotgun/far_04.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): CD/H_16P.wav | tiro 4 (início 4.11s) | 2.20 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Shotgun/far_05.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Model 12/K_17P.wav | tiro 5 (início 0.90s) | 2.20 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
-| `Weapons/Shotgun/far_06.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Model 12/K_17P.wav | tiro 6 (início 7.05s) | 2.20 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Foley/gun_drop_1.ogg` | Montado com `Foley/mag_*` e `Foley/slide_*` (CC0, abaixo) | arma batendo no chão | 0.55 s | 1 | - |
+| `Foley/gun_drop_2.ogg` | Montado com `Foley/mag_*` e `Foley/slide_*` (CC0, abaixo) | arma batendo no chão | 0.55 s | 1 | - |
+| `Foley/gun_drop_3.ogg` | Montado com `Foley/mag_*` e `Foley/slide_*` (CC0, abaixo) | arma batendo no chão | 0.55 s | 1 | - |
+| `Weapons/Pistol/dist_01.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_34P, Smith & Wesson 642/V_22P | mistura, longe | 2.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Pistol/dist_02.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_34P, Smith & Wesson 642/V_22P | mistura, longe | 2.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Pistol/dist_03.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_34P, Smith & Wesson 642/V_22P | mistura, longe | 2.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Pistol/dist_04.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_34P, Smith & Wesson 642/V_22P | mistura, longe | 2.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Pistol/mid_01.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_34P, Smith & Wesson 642/V_22P | mistura, perto | 1.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Pistol/mid_02.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_34P, Smith & Wesson 642/V_22P | mistura, perto | 1.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Pistol/mid_03.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_34P, Smith & Wesson 642/V_22P | mistura, perto | 1.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Pistol/mid_04.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_34P, Smith & Wesson 642/V_22P | mistura, perto | 1.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Pistol/shot_01.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_42P, 1911/A_34P, Bersa/F_47P, Smith & Wesson 642/V_22P, Nova/O_21P (grave) | mistura, primeira pessoa | 0.42 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Pistol/shot_02.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_42P, 1911/A_34P, Bersa/F_47P, Smith & Wesson 642/V_22P, Nova/O_21P (grave) | mistura, primeira pessoa | 0.42 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Pistol/shot_03.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_42P, 1911/A_34P, Bersa/F_47P, Smith & Wesson 642/V_22P, Nova/O_21P (grave) | mistura, primeira pessoa | 0.42 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Pistol/shot_04.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_42P, 1911/A_34P, Bersa/F_47P, Smith & Wesson 642/V_22P, Nova/O_21P (grave) | mistura, primeira pessoa | 0.42 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Pistol/shot_05.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_42P, 1911/A_34P, Bersa/F_47P, Smith & Wesson 642/V_22P, Nova/O_21P (grave) | mistura, primeira pessoa | 0.42 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Pistol/shot_06.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_42P, 1911/A_34P, Bersa/F_47P, Smith & Wesson 642/V_22P, Nova/O_21P (grave) | mistura, primeira pessoa | 0.42 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Rifle/dist_01.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1917/B_16P, Tikka/W_24P | mistura, longe | 2.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Rifle/dist_02.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1917/B_16P, Tikka/W_24P | mistura, longe | 2.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Rifle/dist_03.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1917/B_16P, Tikka/W_24P | mistura, longe | 2.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Rifle/dist_04.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1917/B_16P, Tikka/W_24P | mistura, longe | 2.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Rifle/mid_01.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1917/B_16P, Tikka/W_24P | mistura, perto | 1.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Rifle/mid_02.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1917/B_16P, Tikka/W_24P | mistura, perto | 1.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Rifle/mid_03.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1917/B_16P, Tikka/W_24P | mistura, perto | 1.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Rifle/mid_04.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1917/B_16P, Tikka/W_24P | mistura, perto | 1.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Rifle/shot_01.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1917/B_24P, 1917/B_16P, Tikka/W_29P, Tikka/W_24P | mistura, primeira pessoa | 0.60 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Rifle/shot_02.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1917/B_24P, 1917/B_16P, Tikka/W_29P, Tikka/W_24P | mistura, primeira pessoa | 0.60 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Rifle/shot_03.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1917/B_24P, 1917/B_16P, Tikka/W_29P, Tikka/W_24P | mistura, primeira pessoa | 0.60 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Rifle/shot_04.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1917/B_24P, 1917/B_16P, Tikka/W_29P, Tikka/W_24P | mistura, primeira pessoa | 0.60 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Shotgun/dist_01.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Nova/O_17P, CD/H_16P | mistura, longe | 2.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Shotgun/dist_02.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Nova/O_17P, CD/H_16P | mistura, longe | 2.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Shotgun/dist_03.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Nova/O_17P, CD/H_16P | mistura, longe | 2.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Shotgun/dist_04.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Nova/O_17P, CD/H_16P | mistura, longe | 2.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Shotgun/mid_01.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Nova/O_17P, CD/H_16P | mistura, perto | 1.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Shotgun/mid_02.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Nova/O_17P, CD/H_16P | mistura, perto | 1.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Shotgun/mid_03.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Nova/O_17P, CD/H_16P | mistura, perto | 1.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Shotgun/mid_04.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Nova/O_17P, CD/H_16P | mistura, perto | 1.60 s | 1 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Shotgun/shot_01.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Nova/O_21P, Nova/O_17P, CD/H_21P, CD/H_16P | mistura, primeira pessoa | 0.60 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Shotgun/shot_02.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Nova/O_21P, Nova/O_17P, CD/H_21P, CD/H_16P | mistura, primeira pessoa | 0.60 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Shotgun/shot_03.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Nova/O_21P, Nova/O_17P, CD/H_21P, CD/H_16P | mistura, primeira pessoa | 0.60 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Shotgun/shot_04.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): Nova/O_21P, Nova/O_17P, CD/H_21P, CD/H_16P | mistura, primeira pessoa | 0.60 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Tails/in_01.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_42P, Bersa/F_47P | eco de cômodo | 0.95 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Tails/in_02.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_42P, Bersa/F_47P | eco de cômodo | 0.95 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Tails/in_03.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_42P, Bersa/F_47P | eco de cômodo | 0.95 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Tails/out_01.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_34P, Tikka/W_24P, CD/H_16P | eco do vale | 2.60 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Tails/out_02.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_34P, Tikka/W_24P, CD/H_16P | eco do vale | 2.60 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Tails/out_03.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_34P, Tikka/W_24P, CD/H_16P | eco do vale | 2.60 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Tails/out_04.ogg` | Free Firearm Sound Library (OpenGameArt, CC0): 1911/A_34P, Tikka/W_24P, CD/H_16P | eco do vale | 2.60 s | 2 | https://opengameart.org/content/the-free-firearm-sound-library |
+| `Weapons/Whiz/whiz_01.ogg` | Sintetizado no projeto | estalo e assobio de bala | 0.34 s | 1 | - |
+| `Weapons/Whiz/whiz_02.ogg` | Sintetizado no projeto | estalo e assobio de bala | 0.34 s | 1 | - |
+| `Weapons/Whiz/whiz_03.ogg` | Sintetizado no projeto | estalo e assobio de bala | 0.34 s | 1 | - |
+| `Weapons/Whiz/whiz_04.ogg` | Sintetizado no projeto | estalo e assobio de bala | 0.34 s | 1 | - |
+| `Weapons/Whiz/whiz_05.ogg` | Sintetizado no projeto | estalo e assobio de bala | 0.34 s | 1 | - |
 | `Impacts/metal_clink1.ogg` | Metal Impact Sounds, BMacZero (OpenGameArt, CC0) | clink1_0 | 0.31 s | 1 | https://opengameart.org/content/metal-impact-sounds |
 | `Impacts/metal_clink2.ogg` | Metal Impact Sounds, BMacZero (OpenGameArt, CC0) | clink2 | 0.26 s | 1 | https://opengameart.org/content/metal-impact-sounds |
 | `Impacts/metal_clink3.ogg` | Metal Impact Sounds, BMacZero (OpenGameArt, CC0) | clink3 | 0.29 s | 1 | https://opengameart.org/content/metal-impact-sounds |

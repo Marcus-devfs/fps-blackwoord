@@ -153,6 +153,7 @@ namespace TheLastCounty
             if (Part("cabana")) yield return CabinLab(P, dir);
             if (Part("sombras")) yield return ShadowLab(P, dir);
             if (Part("trabalhos")) yield return JobLab(P, dir);
+            if (Part("combate")) yield return CombatLab(P, dir);
             if (Part("menu")) yield return MenuLab(P, dir);
             if (Part("lanterna")) yield return TorchLab(P, F, shots);
             if (Part("cavalo")) yield return HorseLab(P, F, shots);

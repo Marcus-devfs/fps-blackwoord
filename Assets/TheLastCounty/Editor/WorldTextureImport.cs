@@ -22,7 +22,7 @@ namespace TheLastCounty.EditorTools
             ti.anisoLevel = 6;                                     // floors, roads and facades are seen at grazing angles
             ti.textureCompression = TextureImporterCompression.Compressed;
             ti.maxTextureSize = 1024;
-            if (n == "fx_flame")   // sheet of 4 x 4 frames, soft edges
+            if (n == "fx_flame" || n == "fx_muzzle")   // sheet of 4 x 4 frames, soft edges
             {
                 ti.textureType = TextureImporterType.Default; ti.sRGBTexture = true; ti.alphaSource = TextureImporterAlphaSource.FromInput;
                 ti.wrapMode = TextureWrapMode.Clamp; ti.anisoLevel = 1;

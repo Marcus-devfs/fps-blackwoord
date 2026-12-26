@@ -380,7 +380,7 @@ namespace TheLastCounty
             bool clear = LC.LineClear(muzzle, aimPoint);
             bool hit = clear && UnityEngine.Random.value < hitChance;
             Vector3 end = hit ? aimPoint : aimPoint + UnityEngine.Random.insideUnitSphere * 1.2f + (aimPoint - muzzle).normalized * 12f;
-            FX.WorldMuzzle(muzzle, (aimPoint - muzzle).normalized);
+            FX.WorldMuzzle(muzzle, (aimPoint - muzzle).normalized, gun);
             FX.Tracer(muzzle, end);
             if (SoundBank.I != null) SoundBank.I.PlayNpcShot(gun == NpcGun.None ? NpcGun.Pistol : gun, muzzle);
             rig.gun?.OnShot();

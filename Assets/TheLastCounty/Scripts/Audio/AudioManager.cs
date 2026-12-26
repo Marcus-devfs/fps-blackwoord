@@ -66,7 +66,7 @@ namespace TheLastCounty
             return s;
         }
 
-        public AudioSource PlayAt(AudioClip clip, Vector3 pos, float vol = 1f, float pitch = 1f, float minDist = 2f, float maxDist = 60f)
+        public AudioSource PlayAt(AudioClip clip, Vector3 pos, float vol = 1f, float pitch = 1f, float minDist = 2f, float maxDist = 60f, float delay = 0f)
         {
             if (clip == null) return null;
             var s = NextSource();
@@ -74,7 +74,7 @@ namespace TheLastCounty
             s.spatialBlend = 1f;
             s.minDistance = minDist; s.maxDistance = maxDist;
             s.clip = clip; s.volume = vol * SfxVolume; s.pitch = pitch; s.loop = false;
-            s.Play();
+            if (delay > 0.01f) s.PlayDelayed(delay); else s.Play();
             return s;
         }
 

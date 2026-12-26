@@ -64,7 +64,9 @@ namespace TheLastCounty
                 string n = t.name;
                 if (n == "MuzzleFlash" || n == "MountedLight" || n == "ArmR" || n == "ArmL" || n == "RoundInHand" || n == "ShellInHand") doomed.Add(t.gameObject);
             }
-            foreach (var g in doomed) Kill(g);
+            // off the tree at once: Destroy only acts at the end of the frame, and the first man copied his gun from the template within it,
+            // flash card, torch and box hands included
+            foreach (var g in doomed) { if (g == null) continue; g.SetActive(false); g.transform.SetParent(null, false); Kill(g); }
             foreach (var l in gun.GetComponentsInChildren<Light>(true)) Kill(l);
             foreach (var c in gun.GetComponentsInChildren<Collider>(true)) Kill(c);
             foreach (var a in gun.GetComponentsInChildren<AudioSource>(true)) Kill(a);
@@ -291,7 +293,8 @@ namespace TheLastCounty
         /// <summary>Test bench: start a reload now (tops the gun up; no effect while already reloading).</summary>
         public void LabReload() { if (!released && reloadT < 0f) { rounds = Mathf.Min(rounds, capacity - 1); BeginReload(0f); } }
 
-        public void Release()
+        public void Release() => Release(Vector3.zero);
+        public void Release(Vector3 shotDir)
         {
             if (released) return;
             released = true;
@@ -299,17 +302,11 @@ namespace TheLastCounty
             if (gun == null) return;
             gun.SetParent(null, true);
             gun.gameObject.SetLayerRecursive(2);   // ignore raycasts: shots and interaction pass through
-            var b = info.bounds;
-            var bc = gun.gameObject.AddComponent<BoxCollider>();
-            bc.center = b.center; bc.size = Vector3.Max(b.size, new Vector3(0.03f, 0.03f, 0.05f));
-            var rb = gun.gameObject.AddComponent<Rigidbody>();
-            rb.mass = kind == NpcGun.Pistol ? 1.1f : 3.6f;
-            rb.interpolation = RigidbodyInterpolation.Interpolate;
-            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-            rb.AddForce(transform.forward * 0.8f + Vector3.up * 0.4f, ForceMode.VelocityChange);
-            rb.AddTorque(Random.insideUnitSphere * 2f, ForceMode.VelocityChange);
-            Destroy(gun.gameObject, 75f);
+            DroppedGun.Begin(gun, info.bounds, kind, transform.forward * 0.5f + shotDir * 0.7f + Vector3.up * 0.5f);
         }
+
+        /// <summary>Hit: the gun is thrown off the target and takes a moment to come back.</summary>
+        public void Flinch(float k) { if (released) return; kick = Mathf.Max(kick, 0.9f * k); aimBlend *= 1f - 0.7f * k; }
 
         void OnDestroy()
         {
@@ -451,7 +448,7 @@ namespace TheLastCounty
             gun.SetPositionAndRotation(gunPos, gunRot);
 
             // ---- moving parts
-            AnimateParts(rl);
+            AnimateParts(rl); SlideKick();
 
             // ---- head onto the stock / behind the sights
             if (longGun && ab > 0.01f && head != null)
@@ -535,6 +532,9 @@ namespace TheLastCounty
                 if (slide != null) slide.localPosition = slideRest + new Vector3(0, 0, -0.028f * Phase(rl, 0.68f, 0.72f) * (1f - Phase(rl, 0.74f, 0.78f)));
             }
         }
+
+        /// <summary>The slide runs back and home on the shot (the reload and the empty gun keep their own positions).</summary>
+        void SlideKick() { if (kind == NpcGun.Pistol && slide != null && reloadT < 0f) slide.localPosition = slideRest + new Vector3(0, 0, -0.042f * Mathf.Clamp01((kick - 0.55f) / 0.35f)); }
 
         void RestoreParts()
         {

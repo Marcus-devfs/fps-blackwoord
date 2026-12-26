@@ -277,7 +277,7 @@ namespace TheLastCounty
 
         public static Glint Attach(Transform parent, Vector3 localPos)
         {
-            if (Mat == null) Mat = Mats.ParticleAdditive(ProceduralTextures.SoftDot(), new Color(1f, 0.85f, 0.5f, 0.8f));
+            if (Mat == null) Mat = Mats.ParticleAdditive(ProceduralTextures.SoftDot(), new Color(0.62f, 0.55f, 0.4f, 0.55f));
             var go = new GameObject("Glint");
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPos;
@@ -296,7 +296,9 @@ namespace TheLastCounty
             if (cam == null) return;
             transform.rotation = Quaternion.LookRotation(transform.position - cam.position);
             float d = Vector3.Distance(cam.position, transform.position);
-            float s = (0.18f + 0.08f * Mathf.Sin(Time.time * 4f + phase)) * Mathf.Clamp(d * 0.12f, 0.6f, 2f);
+            // a quiet gleam that breathes over five seconds and fades out close by and far away; it used to beat like a warning light
+            float near = Mathf.Clamp01((d - 0.9f) / 1.2f), far = Mathf.Clamp01((25f - d) / 5f);
+            float s = (0.125f + 0.015f * Mathf.Sin(Time.time * 1.25f + phase)) * Mathf.Clamp(d * 0.12f, 0.6f, 2f) * Mathf.Lerp(0.45f, 1f, near) * far;
             transform.localScale = Vector3.one * s / Mathf.Max(0.001f, transform.parent.lossyScale.x);
             r.enabled = d < 25f;
         }

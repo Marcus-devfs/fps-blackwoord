@@ -35,10 +35,10 @@ namespace TheLastCounty
         PlayerController owner;
         Transform gun, action, muzzle, sight, mountLight;
         FpsArms arms;
-        Renderer flashQuad;
+        MuzzleBlast blast;
         Vector3 hipPos, adsPos;
         Vector3 posOffset, rotOffset, posVel, rotVel;
-        float equipT = 1f, aimT, sprintT, cycleT, reloadT, flashT, lastShot = -10f;
+        float equipT = 1f, aimT, sprintT, cycleT, reloadT, lastShot = -10f;
         bool holstering, pendingCycle;
         Vector2 sway;
         Material shellMat;
@@ -66,13 +66,7 @@ namespace TheLastCounty
             Mag = MagSize;
             if (k == Kind.Shotgun) BuildShotgun(); else BuildRifle();
             muzzle.gameObject.SetActive(true);
-            var fgo = new GameObject("MuzzleFlash");
-            fgo.transform.SetParent(muzzle, false);
-            fgo.transform.localPosition = new Vector3(0, 0, 0.04f);
-            fgo.AddComponent<MeshFilter>().sharedMesh = Prim.Get(PrimitiveType.Quad);
-            flashQuad = fgo.AddComponent<MeshRenderer>();
-            flashQuad.sharedMaterial = Mats.ParticleAdditive(FX.I != null ? FX.I.flashTex : ProceduralTextures.MuzzleFlash(), new Color(1f, 0.8f, 0.55f, 1f));
-            flashQuad.enabled = false;
+            blast = MuzzleBlast.Create(muzzle, Vector3.zero);
             shellMat = k == Kind.Shotgun ? Mats.Lit(new Color(0.6f, 0.1f, 0.08f), null, 1f, 0.4f) : Mats.Lit(new Color(0.85f, 0.65f, 0.3f), null, 1f, 0.7f, 0.9f);
             gameObject.SetLayerRecursive(Layers.Viewmodel);
             foreach (var r in GetComponentsInChildren<Renderer>()) { r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; }
@@ -396,7 +390,6 @@ namespace TheLastCounty
                 if (kind == Kind.Rifle) action.localRotation = Quaternion.Euler(0, 0, -60f * actionTwist);
             }
 
-            if (flashT > 0f) { flashT -= dt; flashQuad.enabled = flashT > 0f && !PlayerView.Third; }
 
             // ---- sway, bob, recoil springs
             Vector2 look = canAct ? GameInput.LookDelta : Vector2.zero;
@@ -488,16 +481,13 @@ namespace TheLastCounty
             GameEvents.Add("shots_fired");
             var cam = owner.cam.transform;
             float sp = Mathf.Lerp(spreadHip, spreadAds, aimT) + owner.Speed01 * (kind == Kind.Rifle ? 3f : 1.5f) * (1f - aimT * 0.6f);
-            AudioManager.UI(SoundBank.I != null ? SoundBank.I.PlayerShot(kind == Kind.Shotgun ? NpcGun.Shotgun : NpcGun.Rifle) : null, 1f, Random.Range(0.98f, 1.02f));
+            SoundBank.I?.PlayPlayerShot(kind == Kind.Shotgun ? NpcGun.Shotgun : NpcGun.Rifle, cam.position);
             GameEvents.MakeNoise(owner.transform.position, kind == Kind.Shotgun ? 80f : 120f);
-            flashT = 0.06f;
-            flashQuad.transform.localRotation = Quaternion.Euler(0, 0, Random.Range(0, 360f));
-            flashQuad.transform.localScale = Vector3.one * (kind == Kind.Shotgun ? Random.Range(0.24f, 0.32f) : Random.Range(0.18f, 0.24f));
             bool tp = PlayerView.ThirdMuzzle(out var tpMuzzle, out var tpFwd);
-            flashQuad.enabled = !tp;
+            if (!tp) { if (kind == Kind.Shotgun) blast.Fire(0.24f, 0.36f); else blast.Fire(0.19f, 0.34f); }
             FX.Flash(tp ? tpMuzzle + tpFwd * 0.05f : cam.position + cam.forward * 1f, 8f, 0.07f);
-            FX.Smoke(tp ? tpMuzzle : cam.position + cam.forward * 1.1f - cam.up * 0.05f, tp ? tpFwd : cam.forward, 3, new Color(0.72f, 0.72f, 0.72f, 0.28f), 0.3f);
-            if (tp) FX.WorldMuzzle(tpMuzzle, tpFwd);
+            FX.Smoke(tp ? tpMuzzle : cam.position + cam.forward * 1.1f - cam.up * 0.05f, tp ? tpFwd : cam.forward, kind == Kind.Shotgun ? 6 : 4, new Color(0.74f, 0.74f, 0.76f, 0.18f), 0.17f);
+            if (tp) FX.WorldMuzzle(tpMuzzle, tpFwd, kind == Kind.Shotgun ? NpcGun.Shotgun : NpcGun.Rifle);
             WeaponHub.NotifyFired(kind == Kind.Shotgun ? WeaponCatalog.Shotgun : WeaponCatalog.Rifle);
             float kick = kind == Kind.Shotgun ? 1f : 0.85f;
             posVel += new Vector3(Random.Range(-0.1f, 0.1f), 0.15f, -2.4f) * kick * (Aiming ? 0.7f : 1f);
@@ -510,7 +500,9 @@ namespace TheLastCounty
             {
                 Vector2 r = Random.insideUnitCircle * sp * 0.5f;
                 Vector3 dir = Quaternion.Euler(r.y, r.x, 0) * cam.forward;
-                if (!Physics.Raycast(cam.position, dir, out var hit, range, Layers.ShootMask, QueryTriggerInteraction.Ignore)) continue;
+                bool struck = Physics.Raycast(cam.position, dir, out var hit, range, Layers.ShootMask, QueryTriggerInteraction.Ignore);
+                if (i < 3) EnemyBase.BulletPassed(cam.position, struck ? hit.point : cam.position + dir * Mathf.Min(range, 120f));
+                if (!struck) continue;
                 var hb = hit.collider.GetComponent<Hitbox>();
                 var dmg = hit.collider.GetComponentInParent<IDamageable>();
                 Surface surf = SurfaceTag.Of(hit.collider);

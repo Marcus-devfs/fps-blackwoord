@@ -552,6 +552,9 @@ namespace TheLastCounty
         public void Hurt(Vector3 dirLocal) { if (face != null) face.pain = 1f; if (blend != null) blend.pain = 1f; hurtT = 1f; hurtAxis = new Vector3(dirLocal.z, 0, -dirLocal.x); if (hurtAxis.sqrMagnitude < 0.01f) hurtAxis = Vector3.right; }
         public void Die() { if (dieT < 0f) dieT = 0f; }
         public bool Dead => dieT >= 0f;
+        /// <summary>Physics has the body (or had it, and left it lying): only the face is still animated here.</summary>
+        public Ragdoll ragdoll;
+        public bool Posed => posed;
 
         /// <summary>Drive the attack clip by normalised phase (0..1); pass 0 when not attacking.</summary>
         public void AttackPhase(float p)
@@ -734,6 +737,7 @@ namespace TheLastCounty
             }
             // apply
             var bones = body.bones;
+            if (ragdoll != null) return;
             for (int i = 0; i < n; i++) bones[i].localRotation = pose[i];
             if (browLI >= 0)
             {

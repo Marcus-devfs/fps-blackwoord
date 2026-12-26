@@ -25,7 +25,21 @@ namespace TheLastCounty
         public Transform muzzle;      // where shots leave from (null = old estimate)
 
         public void Hurt(Vector3 dirLocal) { if (human != null) { human.Hurt(dirLocal); return; } hurtT = 1f; hurtAxis = new Vector3(dirLocal.z, 0, -dirLocal.x); }
-        public void Die() { if (gun != null) gun.Release(); if (human != null) { human.Die(); return; } deathT = 0f; deathSide = Random.value < 0.5f ? 1f : -1f; }
+        public void Die() { Die(Vector3.zero, Vector3.zero, Vector3.zero, 0f); }
+        /// <summary>Falls by physics from the pose he is in, pushed by the shot; the clip is only for bodies without a full skeleton.</summary>
+        public void Die(Vector3 velocity, Vector3 hitPoint, Vector3 hitDir, float push)
+        {
+            if (gun != null) gun.Release(hitDir);
+            if (human != null)
+            {
+                human.Die();
+                if (human.ragdoll == null && human.Posed)
+                {
+                    human.ragdoll = Ragdoll.Begin(human.body, velocity, hitPoint, hitDir, push);
+                    if (human.ragdoll != null) human.ragdoll.onSettled = p => FX.BloodPool(p);
+                }
+                return;
+            } deathT = 0f; deathSide = Random.value < 0.5f ? 1f : -1f; }
 
         public void Animate(float speed, float attack, float dt, bool aiming = false)
         {

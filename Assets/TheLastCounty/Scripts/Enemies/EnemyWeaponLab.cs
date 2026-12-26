@@ -173,7 +173,7 @@ namespace TheLastCounty
         {
             Vector3 m = a.gun.muzzle != null ? a.gun.muzzle.position : a.root.position + Vector3.up * 1.4f;
             Vector3 dir = a.gun.muzzle != null ? a.gun.muzzle.forward : a.root.forward;
-            FX.WorldMuzzle(m, dir);
+            FX.WorldMuzzle(m, dir, a.kind);
             SoundBank.I?.PlayNpcShot(a.kind, m);
             a.gun.OnShot();
             a.shots++;

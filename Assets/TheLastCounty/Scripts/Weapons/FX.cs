@@ -11,7 +11,7 @@ namespace TheLastCounty
         ParticleSystem dust, sparks, blood, smoke, embers, splinters;
         readonly List<Transform> decals = new List<Transform>();
         int decalIdx;
-        Material holeMat, bloodMat, flashMat, tracerMat;
+        Material holeMat, bloodMat, tracerMat;
         public Texture2D softDot, smokeTex, flashTex;
         readonly List<Light> flashLights = new List<Light>();
 
@@ -24,7 +24,6 @@ namespace TheLastCounty
             var dotAlpha = Mats.ParticleAlpha(softDot, Color.white);
             var dotAdd = Mats.ParticleAdditive(softDot, Color.white);
             var smokeMat = Mats.ParticleAlpha(smokeTex, Color.white);
-            flashMat = Mats.ParticleAdditive(flashTex, new Color(1f, 0.85f, 0.6f, 1f));
             tracerMat = Mats.ParticleAdditive(softDot, new Color(1f, 0.8f, 0.5f, 0.8f));
 
             dust = MakeSystem("Dust", smokeMat, 0.6f, 1.2f, ParticleSystemRenderMode.Billboard);
@@ -105,7 +104,10 @@ namespace TheLastCounty
             switch (s)
             {
                 case Surface.Flesh:
-                    Emit(I.blood, pos, normal, 0.6f, 1f, 4f, 0.05f, 0.14f, new Color(0.45f, 0.02f, 0.02f, 1f), 16);
+                    // a short dark mist off the cloth and a few small drops; no red balls
+                    Emit(I.dust, pos, normal, 0.35f, 0.4f, 1.3f, 0.10f, 0.24f, new Color(0.30f, 0.025f, 0.02f, 0.55f), 4, 0.28f);
+                    Emit(I.blood, pos, normal, 0.55f, 1.2f, 3.6f, 0.012f, 0.035f, new Color(0.32f, 0.01f, 0.01f, 1f), 12, 0.6f);
+                    Emit(I.blood, pos, -normal + Vector3.up * 0.2f, 0.4f, 1.5f, 4.2f, 0.012f, 0.03f, new Color(0.32f, 0.01f, 0.01f, 1f), 7, 0.6f);
                     AudioManager.At(AudioManager.Pick(sb.ImpactFlesh), pos, 0.9f);
                     I.BodySplat(pos, normal, I.bloodMat, 0.32f, col);
                     return;
@@ -153,6 +155,20 @@ namespace TheLastCounty
                 best = h; bd = h.distance;
             }
             if (bd < float.MaxValue) Decal(best.point, best.normal, mat, size, best.collider, true);
+        }
+
+        /// <summary>Blood that spreads slowly under a body once it has stopped.</summary>
+        public static void BloodPool(Vector3 at)
+        {
+            if (I == null || !Physics.Raycast(at + Vector3.up * 0.3f, Vector3.down, out var h, 1.6f, Layers.ShootMask & ~(1 << EnemyBase.EnemyLayer), QueryTriggerInteraction.Ignore) || h.normal.y < 0.7f) return;
+            I.Decal(h.point, h.normal, I.bloodMat, 0.6f, h.collider, true);
+            var t = I.decals[I.decals.Count < 80 ? I.decals.Count - 1 : (I.decalIdx + I.decals.Count - 1) % I.decals.Count];
+            I.StartCoroutine(I.Spread(t));
+        }
+        System.Collections.IEnumerator Spread(Transform t)
+        {
+            Vector3 full = t.localScale, at = t.position; float k = 0f;
+            while (k < 1f && t != null && (t.position - at).sqrMagnitude < 0.0001f) { k = Mathf.Min(1f, k + Time.deltaTime / 9f); t.localScale = full * Mathf.Lerp(0.3f, 1f, 1f - (1f - k) * (1f - k)); yield return null; }
         }
 
         void Decal(Vector3 pos, Vector3 normal, Material mat, float size, Collider col, bool randomScale)
@@ -237,24 +253,13 @@ namespace TheLastCounty
         }
 
         /// <summary>Muzzle flash quad for enemy weapons.</summary>
-        public static void WorldMuzzle(Vector3 pos, Vector3 dir)
+        public static void WorldMuzzle(Vector3 pos, Vector3 dir, NpcGun kind = NpcGun.Pistol)
         {
             if (I == null) return;
-            I.StartCoroutine(I.MuzzleRoutine(pos, dir));
-        }
-
-        System.Collections.IEnumerator MuzzleRoutine(Vector3 pos, Vector3 dir)
-        {
-            var go = new GameObject("Muzzle");
-            go.AddComponent<MeshFilter>().sharedMesh = Prim.Get(PrimitiveType.Quad);
-            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = flashMat; mr.shadowCastingMode = ShadowCastingMode.Off;
-            go.transform.position = pos;
-            var cam = Camera.main;
-            if (cam != null) go.transform.rotation = Quaternion.LookRotation(pos - cam.transform.position) * Quaternion.Euler(0, 0, Random.Range(0, 360f));
-            go.transform.localScale = Vector3.one * 0.6f;
-            Flash(pos, 6f, 0.07f);
-            yield return new WaitForSeconds(0.05f);
-            Destroy(go);
+            bool big = kind == NpcGun.Shotgun || kind == NpcGun.Rifle;
+            MuzzleBlast.InWorld(I.transform, pos, dir, big ? 0.34f : 0.22f, big ? 0.55f : 0.32f);
+            Flash(pos + dir * 0.1f, big ? 7f : 5f, 0.06f);
+            Emit(I.smoke, pos + dir * 0.08f, dir, 0.25f, 0.5f, 1.4f, 0.07f, 0.16f, new Color(0.72f, 0.72f, 0.74f, 0.22f), big ? 3 : 2, 0.9f);
         }
 
         /// <summary>Creates a looping fire effect (flames + embers + smoke + flickering light + sound).</summary>

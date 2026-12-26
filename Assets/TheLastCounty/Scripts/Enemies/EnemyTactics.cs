@@ -5,8 +5,8 @@ using UnityEngine.AI;
 namespace TheLastCounty
 {
     /// <summary>
-    /// Tactical behaviour for the armed men of chapter 3 (only enemies spawned with <see cref="tactical"/>; chapters 1–2 keep
-    /// their original AI): low cover with crouch-and-peek, reaction to gunfire, a flanker per group, area defence, group
+    /// Tactical behaviour for the armed men of chapter 3 (enemies spawned with <see cref="tactical"/>; the gunmen of chapters 1–2,
+    /// <see cref="gunfighter"/>, only use the cover part, they never flank or run away): low cover with crouch-and-peek, reaction to gunfire, a flanker per group, area defence, group
     /// alerts and street thugs that break and run when the fight turns. Veterans (<see cref="EnemyType.Guard"/>) hold their
     /// ground longer, shoot sooner and straighter.
     /// </summary>
@@ -72,7 +72,7 @@ namespace TheLastCounty
         bool TacticalChase(float dt, bool sees, float dist)
         {
             // street thugs break and run when hurt badly or when their friends are down
-            if (!veteran && ShouldFlee()) { BeginFlee(); return true; }
+            if (tactical && !veteran && ShouldFlee()) { BeginFlee(); return true; }
             if (!ranged) { SetCrouch(false); return false; }
 
             coverCheckT -= dt;
@@ -83,7 +83,7 @@ namespace TheLastCounty
                 bool exposed = sees || suppressedT > 0f;
                 if (exposed && (!coverPos.HasValue || !Blocked(coverPos.Value + Vector3.up * 0.9f, PlayerEye)) && FindCover(out var c))
                 {
-                    coverPos = c; inCover = false; state = AIState.Cover; coverT = 0f;
+                    coverPos = c; inCover = false; state = AIState.Cover; coverT = 0f; CoversTaken++;
                     agent.SetDestination(c);
                     SetCrouch(false);
                     return true;
@@ -94,7 +94,7 @@ namespace TheLastCounty
                 state = AIState.Cover; inCover = true;
                 return true;
             }
-            SetCrouch(false);
+            if (duckT <= 0f) SetCrouch(false);
             return false;
         }
 
@@ -260,7 +260,7 @@ namespace TheLastCounty
             suppressedT = Mathf.Max(0f, suppressedT - dt);
             if (state != AIState.Flank) flankT = Mathf.Max(0f, flankT - dt * 0.5f);
             if (state != AIState.Flee) fleeT = Mathf.Max(0f, fleeT - dt);
-            if (state != AIState.Cover && crouchNow) SetCrouch(false);
+            if (state != AIState.Cover && state != AIState.Stagger && duckT <= 0f && crouchNow) SetCrouch(false);
             // area defence: guards fall back to what they guard
             if (defendPos.HasValue && state == AIState.Chase && (transform.position - defendPos.Value).Flat().magnitude > defendRadius + 6f)
             {

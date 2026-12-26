@@ -29,12 +29,12 @@ namespace TheLastCounty
         FpsArms arms; float leftAwayT;
         Transform slideGrab; bool rackOnReload; float triggerT;
         Vector3 moveLag;                   // body velocity in player space, smoothed: the gun trails strafes, jumps and landings
-        Renderer flashQuad;
+        MuzzleBlast blast; Transform hammer, trigger; float shotT = 1f;
         Vector3 hipPos = new Vector3(0.125f, -0.115f, 0.315f);
         Vector3 adsPos;
         Vector3 posOffset, rotOffset;      // recoil springs
         Vector3 posVel, rotVel;
-        float slideT, lastShot = -10f, reloadT, meleeT, meleeCooldown, flashT, aimT, sprintT, equipT = 1f;
+        float slideT, lastShot = -10f, reloadT, meleeT, meleeCooldown, aimT, sprintT, equipT = 1f;
         float spread;
         bool recordedReload;          // recorded magazine/slide foley instead of the synthesized reload
         Vector2 sway;
@@ -141,65 +141,39 @@ namespace TheLastCounty
                 lgo2.AddComponent<MeshFilter>().sharedMesh = lm.Build("pistol_light"); lgo2.AddComponent<MeshRenderer>().sharedMaterials = lm.Materials.ToArray();
                 mountLight.gameObject.SetActive(false);
             }
-            muzzle = gun.NewChild("Muzzle", real ? new Vector3(0, 0.024f, 0.14f) : new Vector3(0, 0.022f, 0.15f));
-            sight = gun.NewChild("Sight", real ? new Vector3(0, 0.049f, 0.0f) : new Vector3(0, 0.0535f, 0.0f));
+            muzzle = gun.NewChild("Muzzle", real ? new Vector3(0, 0.0276f, 0.138f) : new Vector3(0, 0.022f, 0.15f));
+            sight = gun.NewChild("Sight", real ? new Vector3(0, 0.0456f, 0.0f) : new Vector3(0, 0.0535f, 0.0f));
             adsPos = new Vector3(-sight.localPosition.x, -sight.localPosition.y, 0.25f);
             if (ExternalFirearm.DressPistol(gun, slide, mag, muzzle, sight))
                 adsPos = new Vector3(-sight.localPosition.x, -sight.localPosition.y, 0.25f);
-
-            var fgo = new GameObject("MuzzleFlash");
-            fgo.transform.SetParent(muzzle, false);
-            fgo.transform.localPosition = new Vector3(0, 0, 0.03f);
-            fgo.AddComponent<MeshFilter>().sharedMesh = Prim.Get(PrimitiveType.Quad);
-            flashQuad = fgo.AddComponent<MeshRenderer>();
-            flashQuad.sharedMaterial = Mats.ParticleAdditive(FX.I != null ? FX.I.flashTex : ProceduralTextures.MuzzleFlash(), new Color(1f, 0.8f, 0.55f, 1f));
-            flashQuad.enabled = false;
+            blast = MuzzleBlast.Create(muzzle, Vector3.zero);
         }
 
-        /// <summary>Swaps the procedural gun for the real service pistol model (frame, slide, hammer, trigger, magazine).</summary>
+        /// <summary>
+        /// Harper's .45: an old steel 1911 modelled for this game (Tools/weapons/m45), blued and worn at the edges, walnut grips.
+        /// Frame, slide, hammer, trigger and magazine are separate parts. The men's copies use the light meshes (part names ending in _l).
+        /// </summary>
         bool UseRealModel(GameObject frameGo, GameObject slideGo, GameObject magGo)
         {
-            if (!PH.Has("pistol")) return false;
-            // model space: muzzle along -X, slide top at y=0.0785; rotate so the muzzle points +Z and align with the hands
-            var pos = new Vector3(0f, -0.035f, -0.038f);
-            var rot = Quaternion.Euler(0, 90f, 0);
-            Transform Holder(Transform parent, string n)
+            if (!PH.Has("pistol45")) return false;
+            string lod = owner == null ? "_l" : "";
+            var at = new Vector3(0f, 0.015f, -0.05f);   // model origin (rear of the slide, frame line) in gun space: the trigger falls under the finger
+            Transform Part(Transform parent, string part, Vector3 pivot)
             {
-                var h = parent.NewChild(n);
-                h.localPosition = pos; h.localRotation = rot;
-                return h;
-            }
-            var tinted = new System.Collections.Generic.Dictionary<Material, Material>();
-            bool Part(Transform parent, string part, Vector3 off)
-            {
-                var m = PH.GetMesh("pistol", part, out var mats);
-                if (m == null) return false;
-                // the scan's light-grey albedo plus a strong metal mask read as white plastic in first person: darken to blued steel
-                for (int i = 0; i < mats.Length; i++)
-                {
-                    if (mats[i] == null || !mats[i].HasProperty("_BaseColor")) continue;
-                    if (!tinted.TryGetValue(mats[i], out var t))
-                    {
-                        t = new Material(mats[i]) { name = mats[i].name + "_blued" };
-                        t.SetColor("_BaseColor", new Color(0.24f, 0.24f, 0.27f, 1f));
-                        if (t.HasProperty("_Smoothness")) t.SetFloat("_Smoothness", 0.55f);
-                        tinted[mats[i]] = t;
-                    }
-                    mats[i] = t;
-                }
+                var m = PH.GetMesh("pistol45", part + lod, out var mats) ?? PH.GetMesh("pistol45", part, out mats);
+                if (m == null) return null;
+                var h = parent.NewChild("Real_" + part); h.localPosition = at + pivot;
                 var go = new GameObject("PH_pistol_" + part);
-                go.transform.SetParent(parent, false);
-                go.transform.localPosition = off;
+                go.transform.SetParent(h, false); go.transform.localPosition = -pivot;
                 go.AddComponent<MeshFilter>().sharedMesh = m;
                 go.AddComponent<MeshRenderer>().sharedMaterials = mats;
-                return true;
+                return h;
             }
-            var fh = Holder(gun, "RealFrame");
-            if (!Part(fh, "frame", Vector3.zero)) { Destroy(fh.gameObject); return false; }
-            Part(fh, "hammer", Vector3.zero);
-            Part(fh, "trigger", Vector3.zero);
-            Part(Holder(slide, "RealSlide"), "slide", Vector3.zero);
-            Part(Holder(mag, "RealMag"), "mag", new Vector3(-0.1f, 0f, 0f));
+            if (Part(gun, "frame", Vector3.zero) == null) return false;
+            hammer = Part(gun, "hammer", new Vector3(0f, -0.0062f, -0.0002f));
+            trigger = Part(gun, "trigger", Vector3.zero);
+            Part(slide, "slide", Vector3.zero);
+            Part(mag, "mag", Vector3.zero);
             Destroy(frameGo); Destroy(slideGo); Destroy(magGo);
             return true;
         }
@@ -221,7 +195,7 @@ namespace TheLastCounty
             meleeCooldown -= dt;
 
             // ---- aim
-            Aiming = canAct && GameInput.AimHeld && !Reloading && !Meleeing && !owner.IsSprinting;
+            Aiming = canAct && (GameInput.AimHeld || LabAim) && !Reloading && !Meleeing && !owner.IsSprinting;
             aimT = Mathf.MoveTowards(aimT, Aiming ? 1f : 0f, dt * 7f);
             sprintT = Mathf.MoveTowards(sprintT, owner.IsSprinting ? 1f : 0f, dt * 5f);
 
@@ -251,7 +225,7 @@ namespace TheLastCounty
                 float magY = 0f;
                 if (reloadT > 0.12f && reloadT < 0.5f) magY = -Mathf.SmoothStep(0f, 0.25f, (reloadT - 0.12f) / 0.3f);
                 else if (reloadT >= 0.5f && reloadT < 0.8f) magY = -Mathf.SmoothStep(0.25f, 0f, (reloadT - 0.5f) / 0.3f);
-                mag.localPosition = new Vector3(0, magY, magY * 0.25f);
+                mag.localPosition = new Vector3(0, magY, magY * 0.315f);
                 mag.gameObject.SetActive(!(reloadT > 0.45f && reloadT < 0.52f));
                 if (recordedReload && reloadT > 0.62f && reloadT - dt <= 0.62f) AudioManager.UI(AudioManager.Pick(SoundBank.I.MagIn), 0.85f);
                 if (recordedReload && rackOnReload && SoundBank.I.SlideRack.Length > 0 && reloadT > 1.08f && reloadT - dt <= 1.08f) AudioManager.UI(AudioManager.Pick(SoundBank.I.SlideRack), 0.8f);
@@ -261,7 +235,7 @@ namespace TheLastCounty
                     int take = Mathf.Min(need, owner.Inv.AmmoReserve);
                     Mag += take; owner.Inv.AmmoReserve -= take;
                 }
-                if (reloadT > 1.12f && reloadT < 1.32f) { slideT = 1f; slideLocked = false; }
+                if (reloadT > 1.12f && reloadT < 1.32f && rackOnReload) { slideT = 1f; slideLocked = false; }
                 if (reloadT >= ReloadTime) { Reloading = false; mag.localPosition = Vector3.zero; mag.gameObject.SetActive(true); }
             }
 
@@ -286,11 +260,13 @@ namespace TheLastCounty
             }
 
             // ---- slide
-            if (!slideLocked) slideT = Mathf.MoveTowards(slideT, 0f, dt * 14f);
+            // blowback in 18 ms, a short stop at the rear, home in 55 ms (the reload racks it slower); empty: held back by the slide stop
+            shotT += dt;
+            if (shotT < 0.09f) slideT = shotT < 0.018f ? Mathf.Max(slideT, shotT / 0.018f) : shotT < 0.034f ? 1f : slideLocked ? 0.9f : 1f - (shotT - 0.034f) / 0.055f;
+            else if (!slideLocked) slideT = Mathf.MoveTowards(slideT, 0f, dt * 14f);
             slide.localPosition = new Vector3(0, 0, -0.045f * slideT);
-
-            // ---- flash
-            if (flashT > 0f) { flashT -= dt; flashQuad.enabled = flashT > 0f && !PlayerView.Third; }
+            if (hammer != null) hammer.localRotation = Quaternion.Euler(-12f * slideT, 0f, 0f);
+            if (trigger != null) trigger.localPosition = new Vector3(0f, 0.015f, -0.05f - 0.0035f * triggerT);
 
             // ---- sway & bob
             Vector2 look = canAct ? GameInput.LookDelta : Vector2.zero;
@@ -343,6 +319,10 @@ namespace TheLastCounty
             return s;
         }
 
+        /// <summary>Laboratory only: aim without a mouse, and one real shot.</summary>
+        public static bool LabAim;
+        public void LabFire() { if (Mag <= 0) Mag = MagSize; Fire(); }
+
         void Fire()
         {
             Mag--; lastShot = Time.time; triggerT = 1f;
@@ -352,28 +332,27 @@ namespace TheLastCounty
             Vector3 dir = Quaternion.Euler(Random.Range(-sp, sp) * 0.5f, Random.Range(-sp, sp) * 0.5f, 0) * cam.forward;
             spread = Mathf.Min(spread + 1.2f, 4f);
 
-            AudioManager.UI(SoundBank.I != null ? SoundBank.I.PlayerShot(NpcGun.Pistol) : null, 0.95f, Random.Range(0.97f, 1.03f));
+            SoundBank.I?.PlayPlayerShot(NpcGun.Pistol, cam.position);
             GameEvents.MakeNoise(owner.transform.position, 70f);
-            slideT = 1f;
+            shotT = 0f; slideT = Mathf.Max(slideT, 0.35f);
             if (Mag == 0) slideLocked = true;
-            flashT = 0.045f;
-            flashQuad.transform.localRotation = Quaternion.Euler(0, 0, Random.Range(0, 360f));
-            flashQuad.transform.localScale = Vector3.one * Random.Range(0.12f, 0.18f);
             // third person: the flash and smoke come out of the gun in Harper's hands, not in front of the camera
             bool tp = PlayerView.ThirdMuzzle(out var tpMuzzle, out var tpFwd);
-            flashQuad.enabled = !tp;
+            if (!tp) blast.Fire(0.13f, 0.2f);
             FX.Flash(tp ? tpMuzzle + tpFwd * 0.05f : cam.position + cam.forward * 0.8f, 6f, 0.06f);
-            FX.Smoke(tp ? tpMuzzle : cam.position + cam.forward * 0.9f + cam.right * 0.1f - cam.up * 0.05f, tp ? tpFwd : cam.forward, 2, new Color(0.7f, 0.7f, 0.7f, 0.25f), 0.25f);
-            if (tp) FX.WorldMuzzle(tpMuzzle, tpFwd);
+            FX.Smoke(tp ? tpMuzzle : cam.position + cam.forward * 0.9f + cam.right * 0.1f - cam.up * 0.05f, tp ? tpFwd : cam.forward, 3, new Color(0.74f, 0.74f, 0.76f, 0.16f), 0.13f);
+            if (tp) FX.WorldMuzzle(tpMuzzle, tpFwd, NpcGun.Pistol);
             WeaponHub.NotifyFired(WeaponCatalog.Pistol);
 
-            posVel += new Vector3(Random.Range(-0.15f, 0.15f), 0.25f, -1.6f) * (Aiming ? 0.6f : 1f);
-            rotVel += new Vector3(-180f, Random.Range(-40f, 40f), Random.Range(-30f, 30f)) * (Aiming ? 0.5f : 1f);
+            posVel += new Vector3(Random.Range(-0.12f, 0.12f), 0.3f, -2.1f) * (Aiming ? 0.6f : 1f);
+            rotVel += new Vector3(-250f, Random.Range(-45f, 45f), Random.Range(-70f, 45f)) * (Aiming ? 0.5f : 1f);
             owner.AddRecoil(Aiming ? 1.1f : 1.8f, Random.Range(-0.4f, 0.4f));
             owner.Shake(0.12f);
             EjectShell();
 
-            if (Physics.Raycast(cam.position, dir, out var hit, 200f, Layers.ShootMask, QueryTriggerInteraction.Ignore))
+            bool struck = Physics.Raycast(cam.position, dir, out var hit, 200f, Layers.ShootMask, QueryTriggerInteraction.Ignore);
+            EnemyBase.BulletPassed(cam.position, struck ? hit.point : cam.position + dir * 120f);
+            if (struck)
             {
                 var hb = hit.collider.GetComponent<Hitbox>();
                 var dmg = hit.collider.GetComponentInParent<IDamageable>();
@@ -403,7 +382,8 @@ namespace TheLastCounty
                 go = new GameObject("Shell");
                 var mf = go.AddComponent<MeshFilter>();
                 var mb = new MeshBuilder();
-                mb.Cylinder(shellMat, new Vector3(0, -0.011f, 0), 0.022f, 0.0058f, 0.0058f, 8, true);
+                mb.Cylinder(shellMat, new Vector3(0, -0.0097f, 0), 0.0212f, 0.0058f, 0.0057f, 14, true);
+                mb.Cylinder(shellMat, new Vector3(0, -0.0114f, 0), 0.0012f, 0.0060f, 0.0060f, 14, true);   // rim and the groove in front of it
                 mf.sharedMesh = mb.Build("shell");
                 go.AddComponent<MeshRenderer>().sharedMaterial = shellMat;
                 var col = go.AddComponent<CapsuleCollider>(); col.radius = 0.006f; col.height = 0.022f;

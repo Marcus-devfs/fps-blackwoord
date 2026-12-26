@@ -6,7 +6,7 @@ namespace TheLastCounty.EditorTools
     /// <summary>Import settings for the converted Poly Haven textures (Resources/PH/Tex).</summary>
     public class PHTextureImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 9;
+        public override uint GetVersion() => 10;
 
         static readonly string[] Leads = { "harper_d", "ruth_d", "hank_d", "reyes_d", "crane_d", "walter_d", "lyle_d", "earl_d", "june_d", "amos_d", "vernon_d", "otis_d", "wade_d", "bud_d", "voss_d", "okafor_d", "mercer_d", "rosa_d" };
 
@@ -28,6 +28,8 @@ namespace TheLastCounty.EditorTools
             bool lead = System.Array.IndexOf(Leads, n) >= 0 || n.StartsWith("rb_harper_") || n.StartsWith("rb_ruth_");   // Rocketbox cast: lead faces and hands 2048
             ti.maxTextureSize = chars && lead ? 2048 : 1024;
             if (chars) { ti.wrapMode = n.StartsWith("fab_") || n.StartsWith("hair") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp; ti.anisoLevel = 2; }
+            bool m45 = n.StartsWith("m45_");   // Harper's pistol fills a third of the screen when aimed
+            if (m45) { ti.maxTextureSize = 2048; ti.anisoLevel = 8; ti.wrapMode = TextureWrapMode.Clamp; ti.textureCompression = TextureImporterCompression.CompressedHQ; }
             if (n.EndsWith("_n"))
             {
                 ti.textureType = TextureImporterType.NormalMap;
@@ -37,7 +39,7 @@ namespace TheLastCounty.EditorTools
                 ti.textureType = TextureImporterType.Default;
                 ti.sRGBTexture = false;
                 ti.alphaSource = TextureImporterAlphaSource.FromInput;
-                ti.maxTextureSize = 512;
+                ti.maxTextureSize = m45 ? 1024 : 512;
             }
             else
             {

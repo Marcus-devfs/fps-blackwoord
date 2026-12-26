@@ -114,10 +114,10 @@ namespace TheLastCounty
             Debug.Log("TLC_SMOKE audio recorded=" + sb.RecordedCount + " pistol=" + Len(sb.PistolNear) + "/" + Len(sb.PistolFar) + " rifle=" + Len(sb.RifleNear) + "/" + Len(sb.RifleFar)
                       + " shotgun=" + Len(sb.ShotgunNear) + "/" + Len(sb.ShotgunFar) + " magOut=" + Len(sb.MagOut) + " magIn=" + Len(sb.MagIn) + " slide=" + Len(sb.SlideRack)
                       + " round=" + Len(sb.RoundIn) + " shell=" + Len(sb.ShellIn) + " metal=" + Len(sb.MetalHits) + " pain=" + Len(sb.HumanPainClips) + " death=" + Len(sb.HumanDeathClips));
-            if (sb.RecordedCount < 78) Debug.LogError("TLC_SMOKE audio: só " + sb.RecordedCount + " de 78 clipes gravados carregados");
+            if (sb.RecordedCount < 107) Debug.LogError("TLC_SMOKE audio: só " + sb.RecordedCount + " de 107 clipes gravados carregados");
             foreach (var (n, set) in new (string, AudioClip[])[] { ("PistolNear", sb.PistolNear), ("PistolFar", sb.PistolFar), ("RifleNear", sb.RifleNear), ("RifleFar", sb.RifleFar),
                      ("ShotgunNear", sb.ShotgunNear), ("ShotgunFar", sb.ShotgunFar), ("MagOut", sb.MagOut), ("MagIn", sb.MagIn), ("SlideRack", sb.SlideRack), ("RoundIn", sb.RoundIn),
-                     ("ShellIn", sb.ShellIn), ("HumanPain", sb.HumanPainClips), ("HumanDeath", sb.HumanDeathClips) })
+                     ("ShellIn", sb.ShellIn), ("PistolDist", sb.PistolDist), ("RifleDist", sb.RifleDist), ("ShotgunDist", sb.ShotgunDist), ("TailOut", sb.TailOut), ("TailIn", sb.TailIn), ("Whiz", sb.Whiz), ("GunDrop", sb.GunDrop), ("HumanPain", sb.HumanPainClips), ("HumanDeath", sb.HumanDeathClips) })
             {
                 if (Len(set) == 0) { Debug.LogError("TLC_SMOKE audio: conjunto vazio " + n); continue; }
                 foreach (var c in set)

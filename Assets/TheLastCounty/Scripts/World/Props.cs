@@ -979,7 +979,7 @@ namespace TheLastCounty
         {
             Vector3 p = pos;
             if (Physics.Raycast(pos + Vector3.up * 1.5f, Vector3.down, out var hit, 5f, Layers.ShootMask & ~(1 << EnemyBase.EnemyLayer), QueryTriggerInteraction.Ignore)) p = hit.point;
-            Ammo(null, p, amount);
+            Ammo(null, p, amount, false);
         }
     }
 
