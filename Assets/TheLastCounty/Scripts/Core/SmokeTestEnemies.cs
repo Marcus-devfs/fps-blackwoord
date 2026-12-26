@@ -228,7 +228,7 @@ namespace TheLastCounty
             float end = Time.realtimeSinceStartup + 60f, gameT = 0f;
             while (Time.realtimeSinceStartup < end && gameT < 30f)
             {
-                yield return null;
+                yield return new WaitForEndOfFrame();   // the gun is placed in LateUpdate, after the body has turned: in between it still points with the body
                 gameT += Time.deltaTime;
                 bool done = true;
                 for (int i = 0; i < n; i++)
