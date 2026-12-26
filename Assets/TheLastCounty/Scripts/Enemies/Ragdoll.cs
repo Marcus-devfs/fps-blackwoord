@@ -121,12 +121,13 @@ namespace TheLastCounty
             foreach (var p in parts)
             {
                 if (p.rb == null) { lost = true; continue; }
-                p.rb.angularDamping = drag; float s = p.rb.linearVelocity.magnitude; v = Mathf.Max(v, s);
+                p.rb.angularDamping = drag; if (t > 2.5f) p.rb.linearDamping = (t - 2.5f) * 4f;   // half on a kerb it would creep for seconds
+                float s = p.rb.linearVelocity.magnitude; v = Mathf.Max(v, s);
                 if (s > 9f && t > 0.05f) p.rb.linearVelocity *= 9f / s;      // never a flying body
             }
             WorstSpeed = Mathf.Max(WorstSpeed, v);
             still = v < 0.12f + Mathf.Max(0f, t - 2f) * 0.12f ? still + Time.fixedDeltaTime : 0f;
-            if (lost || still > 0.4f || t > 7f || body.root.position.y < floorY - 30f) Freeze();
+            if (lost || still > 0.4f || t > 4.5f || body.root.position.y < floorY - 30f) Freeze();
         }
 
         void Freeze()

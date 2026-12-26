@@ -21,7 +21,7 @@ texc={}
 def tex(k):
     if k not in texc:
         import glob
-        f=glob.glob(f'{R}/Tex/{k}.*'); texc[k]=np.asarray(Image.open(f[0]).convert('RGB').resize((128,128))) if f else None
+        f=[x for x in glob.glob(f'{R}/Tex/{k}.*') if not x.endswith('.meta')]; texc[k]=np.asarray(Image.open(f[0]).convert('RGB').resize((128,128))) if f else None
     return texc[k]
 def render(name,yaw,S=220):
     a=man[name]; img=Image.new('RGB',(S,S),(40,40,48)); d=ImageDraw.Draw(img)

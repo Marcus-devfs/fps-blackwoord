@@ -133,7 +133,34 @@ namespace TheLastCounty
                     AudioManager.At(AudioManager.Pick(sb.ImpactDirt), pos, 0.9f);
                     break;
             }
-            if (!(col is TerrainCollider)) I.Decal(pos, normal, I.holeMat, 0.12f, col, false);
+            if (!(col is TerrainCollider) && OnSurface(col, ref pos, ref normal)) I.Decal(pos, normal, I.holeMat, 0.12f, col, false);
+        }
+
+        static readonly Dictionary<Mesh, (Vector3[] v, int[] t)> shells = new Dictionary<Mesh, (Vector3[], int[])>();
+        /// <summary>Small objects collide as a plain box: the hole goes on the real surface behind that point, and where the bullet
+        /// found only air (between the bars of a hand truck) there is no hole at all.</summary>
+        static bool OnSurface(Collider col, ref Vector3 pos, ref Vector3 normal)
+        {
+            if (!(col is BoxCollider || col is CapsuleCollider) || col.bounds.size.sqrMagnitude > 16f) return true;
+            float best = 2f; Vector3 bn = normal; bool any = false;
+            foreach (var f in col.GetComponentsInChildren<MeshFilter>())
+            {
+                var m = f.sharedMesh; if (m == null || !m.isReadable || f.name == "Decal" || !f.TryGetComponent<MeshRenderer>(out var r) || !r.enabled) continue;
+                if (!shells.TryGetValue(m, out var s)) { if (m.vertexCount > 40000) return true; if (shells.Count > 60) shells.Clear(); shells[m] = s = (m.vertices, m.triangles); }
+                any = true; var tf = f.transform; Vector3 o = tf.InverseTransformPoint(pos + normal * 0.03f), d = tf.InverseTransformVector(-normal);   // not normalized: distances stay in metres
+                for (int i = 0; i + 2 < s.t.Length; i += 3)
+                {
+                    Vector3 a = s.v[s.t[i]], e1 = s.v[s.t[i + 1]] - a, e2 = s.v[s.t[i + 2]] - a, p = Vector3.Cross(d, e2); float det = Vector3.Dot(e1, p);
+                    if (Mathf.Abs(det) < 1e-12f) continue;
+                    Vector3 q = o - a; float u = Vector3.Dot(q, p) / det; if (u < 0f || u > 1f) continue;
+                    Vector3 w = Vector3.Cross(q, e1); float v = Vector3.Dot(d, w) / det; if (v < 0f || u + v > 1f) continue;
+                    float t = Vector3.Dot(e2, w) / det; if (t < 0f || t >= best) continue;
+                    best = t; bn = tf.TransformDirection(Vector3.Cross(e1, e2)).normalized;
+                }
+            }
+            if (!any) return true;
+            if (best >= 2f) return false;
+            pos += normal * (0.03f - best); normal = Vector3.Dot(bn, normal) < 0f ? -bn : bn; return true;
         }
 
         /// <summary>

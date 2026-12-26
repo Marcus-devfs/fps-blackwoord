@@ -155,7 +155,7 @@ namespace TheLastCounty
                 if (shots && t > photo && photo < 40f)
                 {
                     photo += 8f; var e = live.OrderBy(x => x.state == AIState.Cover ? 0 : 1).First(); Vector3 look = e.transform.position + Vector3.up * 1.1f, to = (P.transform.position - look).Flat().normalized;
-                    cam.fieldOfView = 50f; cam.transform.position = look + to * 3.6f + Vector3.Cross(Vector3.up, to) * 1.8f + Vector3.up * 0.5f; cam.transform.rotation = Quaternion.LookRotation(look - cam.transform.position); Render(cam, F("tiroteio_" + (int)t + "_" + e.state));
+                    cam.fieldOfView = 50f; cam.transform.position = look + to * 3.6f + Vector3.Cross(Vector3.up, to) * 1.8f + Vector3.up * 0.5f; cam.transform.rotation = Quaternion.LookRotation(look - cam.transform.position); if (e.rig.human != null && e.rig.human.crouched) Debug.Log("TLC_SMOKE combate joelho: sobra corrigida=" + e.rig.human.KneelGap.ToString("0.000") + "m"); Render(cam, F("tiroteio_" + (int)t + "_" + e.state));
                     P.cam.transform.rotation = Quaternion.LookRotation(look - P.cam.transform.position); Capture(F("visao_" + (int)t));
                 }
             }

@@ -29,4 +29,5 @@ for k in range(16):
     v=gaussian_filter(front(k) if k<8 else side(k-8),.8); im[k//4*N:(k//4+1)*N,k%4*N:(k%4+1)*N]=ramp(v*(1.0 if k<8 else .95))
     b=2; s=im[k//4*N:(k//4+1)*N,k%4*N:(k%4+1)*N]; s[:b]=s[-b:]=0; s[:,-b:]=0
     if k<8: s[:,:b]=0
+im[...,1]=np.maximum(im[...,1],im[...,0]*.58); im[...,2]=np.maximum(im[...,2],im[...,0]*.26)   # the thin edge stays orange, never pink against the sky
 Image.fromarray((im*255).astype(np.uint8)).save(sys.argv[1])

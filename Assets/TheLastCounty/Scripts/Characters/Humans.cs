@@ -450,6 +450,7 @@ namespace TheLastCounty
         public bool crouchWalk;
         /// <summary>How deep the crouch squat is, as a share of the hip height.</summary>
         public float crouchDepth = 0.4f;
+        public float KneelGap { get; private set; }   // how high the recorded kneel left this body, before it was lowered
         /// <summary>-1 plays the walk/run cycle backwards (backing away while aiming); eased, so the feet never snap.</summary>
         public float locoSign = 1f;
         /// <summary>Riding: seat, legs and hands follow this horse's saddle. rideT 0..1 plays getting on (and, backwards, off).</summary>
@@ -748,6 +749,13 @@ namespace TheLastCounty
             bones[rootI].localPosition = body.restPos[rootI] + ro * body.hipHeight;
             if (wCrouch > 0.001f && dieT < 0f && thighLI >= 0 && shinLI >= 0 && footLI >= 0 && thighRI >= 0 && shinRI >= 0 && footRI >= 0) Crouch(bones);
 
+            if (wKneel > 0.01f && dieT < 0f && ride == null && shinLI >= 0 && shinRI >= 0 && footLI >= 0 && footRI >= 0)
+            {
+                // the kneel was recorded on another body: lower the hips until the knee or the sole that is lowest rests on the ground
+                float sc = Mathf.Abs(transform.lossyScale.y), low = Mathf.Min(bones[shinLI].position.y, bones[shinRI].position.y) - 0.055f * sc;
+                low = Mathf.Min(low, Mathf.Min(bones[footLI].position.y - body.def.heads[footLI].y * sc, bones[footRI].position.y - body.def.heads[footRI].y * sc)) - transform.position.y;
+                bones[rootI].position -= Vector3.up * (Mathf.Clamp(low, -0.12f, 0.3f) * wKneel); KneelGap = low;
+            }
             if (ride != null && dieT < 0f && thighLI >= 0 && footLI >= 0) Ride(bones);
             if (holdR != null && dieT < 0f && body.armR != null && body.foreR != null && body.handR != null)
             {

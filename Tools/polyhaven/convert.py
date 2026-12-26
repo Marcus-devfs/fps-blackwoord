@@ -3,7 +3,6 @@ import sys,os,re,json,struct,numpy as np
 sys.path.insert(0,os.path.dirname(__file__))
 from gltf import G
 from PIL import Image
-import fast_simplification as fs
 RAW=os.environ.get('PH_RAW','/home/user/ext/ph_raw'); OUT=sys.argv[1]   # argv[2] (optional): a spec .json with other models, e.g. spec_etapa2.json
 MD=os.path.join(OUT,'Meshes'); TD=os.path.join(OUT,'Tex'); os.makedirs(MD,exist_ok=True); os.makedirs(TD,exist_ok=True)
 # name: (asset, [parts: (partName, nodeRegex)], maxTrisPerPart, texRes, keepFrame)
@@ -18,7 +17,7 @@ SPEC={
  'hydrant':S('fire_hydrant',512,6000,[('main','^fire_hydrant(_cap_0\\d|_chain)?_aged$')]),
  'utilitybox':S('utility_box_01'),'trashcan':S('metal_trash_can',512,8000,[('main','^metal_trash_can_rust')]),
  'picnic':S('wooden_picnic_table'),'bench':S('painted_wooden_bench'),'chalkboard':S('standing_chalkboard_01'),
- 'barstool':S('bar_chair_round_01',512,7000),'roundtable':S('round_wooden_table_01'),
+ 'barstool':S('bar_chair_round_01',512,9000),'roundtable':S('round_wooden_table_01'),
  'wine':S('wine_bottles_01',512,3000,[('a','bordeaux'),('b','alsace'),('c','burgundy'),('d','champagne')]),
  'register':S('CashRegister_01',512,6000),'cagelight':S('caged_hanging_light',512,6000),
  'barrels':S('wooden_barrels_01',1024,8000,[('a','barrel01$')]),
@@ -30,7 +29,7 @@ SPEC={
  'oillamp':S('vintage_oil_lamp'),'cabinet':S('painted_wooden_cabinet',1024),'tv':S('Television_01'),'fan':S('ceiling_fan',512,8000),
  'diningtable':S('dining_table',1024),'diningchair':S('dining_chair_02',512,7000),
  'barrel':S('Barrel_01'),'barrel3':S('barrel_03'),'tyre':S('old_tyre'),'jerrycan':S('metal_jerrycan',512,5000),'toolcart':S('tool_cart',512,9000),
- 'toolchest':S('metal_tool_chest',512,9000),'generator':S('portable_generator',512,9000),'propane':S('propane_tank'),'handtruck':S('hand_truck',512,7000),
+ 'toolchest':S('metal_tool_chest',512,9000),'generator':S('portable_generator',512,9000),'propane':S('propane_tank'),'handtruck':S('hand_truck',512,10000),
  'rim':S('rusted_wheel_rim_01',512,6000),'coveredcar':S('covered_car',1024),'box':S('cardboard_box_01',512,2500),'oiltin':S('oil_tin'),
  'crate':S('wooden_crate_01'),'crate2':S('wooden_crate_02'),'bucket':S('wooden_bucket_01'),'axe':S('wooden_axe'),'ladder':S('wooden_ladder'),
  'wateringcan':S('watering_can_metal_01',512,6000),'basket':S('wicker_basket_01',512,6000),'hatchet':S('hatchet'),'firepit':S('stone_fire_pit'),
@@ -69,15 +68,34 @@ def mk_tex(g,mi,res):
         Image.fromarray((np.clip(out,0,1)*255).astype(np.uint8),'RGBA').save(os.path.join(TD,key+'_m.png'),optimize=True); r['m']=key+'_m'
     texdone[(key,res)]=r; return r
 def decimate(P,N,U,F,target):
+    """Collapse with Blender on the welded surface, texture coordinates on the face corners. (The first converter simplified the
+    mesh split at its texture seams: every seam opened and boards, tubes and lids came out in tatters.)"""
     if len(F)<=target: return P,N,U,F
-    red=1-target/len(F)
-    _,_,col=fs.simplify(P.astype(np.float32),F.astype(np.int32),target_reduction=red,return_collapses=True)
-    P2,F2,mp=fs.replay_simplification(P.astype(np.float32),F.astype(np.int32),col)
-    rep=np.full(len(P2),-1); 
-    for o,nw in enumerate(mp):
-        if nw>=0 and nw<len(P2) and rep[nw]<0: rep[nw]=o
-    rep[rep<0]=0
-    return P2.astype(np.float64),N[rep],U[rep],F2
+    import bpy
+    size=np.ptp(P,axis=0).max(); W,inv=np.unique(np.round(P/size,6),axis=0,return_inverse=True); inv=inv.reshape(-1); f=inv[F]
+    ok=(f[:,0]!=f[:,1])&(f[:,1]!=f[:,2])&(f[:,2]!=f[:,0]); f=f[ok]; c=F[ok]
+    me=bpy.data.meshes.new('d'); me.from_pydata((W*size).tolist(),[],f.tolist())
+    uv=me.uv_layers.new(name='uv'); uv.data.foreach_set('uv',U[c].astype('f4').reshape(-1)); me.update()
+    o=bpy.data.objects.new('d',me); bpy.context.scene.collection.objects.link(o)
+    m=o.modifiers.new('d','DECIMATE'); m.ratio=target/len(f); m.use_collapse_triangulate=True
+    e=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e.calc_loop_triangles()
+    n=len(e.loop_triangles); tl=np.empty(n*3,'i4'); e.loop_triangles.foreach_get('loops',tl); tv=np.empty(n*3,'i4'); e.loop_triangles.foreach_get('vertices',tv)
+    co=np.empty(len(e.vertices)*3,'f4'); e.vertices.foreach_get('co',co); co=co.reshape(-1,3).astype('f8')
+    u=np.empty(len(e.loops)*2,'f4'); e.uv_layers[0].data.foreach_get('uv',u); u=u.reshape(-1,2)[tl]
+    bpy.data.objects.remove(o); tv=tv.reshape(-1,3)
+    a=np.cross(co[tv[:,1]]-co[tv[:,0]],co[tv[:,2]]-co[tv[:,0]]); l=np.linalg.norm(a,axis=1); k=l>1e-14; u=u.reshape(-1,3,2)[k]; tv=tv[k]; a=a[k]; fn=a/l[k][:,None]
+    # corner normals: the faces around the vertex that turn less than 40 degrees from this one, weighted by area
+    around=[[] for _ in co]
+    for t,q in enumerate(tv):
+        for v in q: around[v].append(t)
+    cn=np.empty((len(tv),3,3))
+    for t,q in enumerate(tv):
+        for h,v in enumerate(q):
+            r=np.array(around[v]); r=r[fn[r]@fn[t]>.766]; x=a[r].sum(0); cn[t,h]=x/max(np.linalg.norm(x),1e-12)
+    key=np.c_[tv.reshape(-1),np.round(u.reshape(-1,2)*8192),np.round(cn.reshape(-1,3)*64)]
+    _,first,back=np.unique(key,axis=0,return_index=True,return_inverse=True)
+    return co[tv.reshape(-1)[first]],cn.reshape(-1,3)[first],u.reshape(-1,2)[first].astype('f8'),back.reshape(-1,3)
+ONLY=set(os.environ.get('PH_ONLY','').split()); SPEC={k:v for k,v in SPEC.items() if not ONLY or k in ONLY}   # PH_ONLY="a b c": just these
 manifest={}
 for name,(asset,parts,mx,res,keep) in SPEC.items():
     g=G(f'{RAW}/{asset}/{asset}.gltf'); info=json.load(open(f'{RAW}/{asset}/info.json'))
