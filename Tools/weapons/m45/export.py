@@ -21,6 +21,8 @@ def part_mesh(i, ratio):
     no=np.array([c.vector[:] for c in me.corner_normals],'f4'); uv=np.empty(nl*2,'f4'); me.uv_layers.active.data.foreach_get('uv',uv); uv=uv.reshape(-1,2)
     tr=np.empty(len(me.loop_triangles)*3,'i4'); me.loop_triangles.foreach_get('loops',tr); tr=tr.reshape(-1,3)
     p=co[vi]; P=np.stack([-p[:,1],p[:,2],p[:,0]],1)*.001; N=np.stack([-no[:,1],no[:,2],no[:,0]],1)
+    if i==0 or i==1:                                       # inside of the bore: dark, whatever the sky reflects (empty, black part of the atlas)
+        R=np.hypot(p[:,1],p[:,2]-12.6); q=(R[tr]<5.79).all(1)&(p[tr][:,:,0]>100).all(1); uv[tr[q].ravel()]=(.33,.30); print('bore faces',int(q.sum()))
     key=np.concatenate([np.round(P*1e6),np.round(N*400),np.round(uv*20000)],1).astype('i4')
     _,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); inv=inv.ravel()
     T=inv[tr][:,[0,2,1]]                                   # the mapping mirrors: wind the other way

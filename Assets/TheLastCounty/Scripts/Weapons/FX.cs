@@ -24,7 +24,7 @@ namespace TheLastCounty
             var dotAlpha = Mats.ParticleAlpha(softDot, Color.white);
             var dotAdd = Mats.ParticleAdditive(softDot, Color.white);
             var smokeMat = Mats.ParticleAlpha(smokeTex, Color.white);
-            tracerMat = Mats.ParticleAdditive(softDot, new Color(1f, 0.8f, 0.5f, 0.8f));
+            tracerMat = Mats.ParticleAdditive(softDot, new Color(0.62f, 0.5f, 0.34f, 0.5f));
 
             dust = MakeSystem("Dust", smokeMat, 0.6f, 1.2f, ParticleSystemRenderMode.Billboard);
             sparks = MakeSystem("Sparks", dotAdd, 0.2f, 0.4f, ParticleSystemRenderMode.Stretch);
@@ -238,15 +238,16 @@ namespace TheLastCounty
             var lr = go.AddComponent<LineRenderer>();
             lr.sharedMaterial = tracerMat;
             lr.positionCount = 2;
-            lr.startWidth = 0.03f; lr.endWidth = 0.01f;
+            lr.startWidth = 0.004f; lr.endWidth = 0.014f;
             lr.shadowCastingMode = ShadowCastingMode.Off;
             float t = 0f, len = Vector3.Distance(from, to);
             Vector3 dir = (to - from).normalized;
-            while (t < 0.08f)
+            float life = Mathf.Clamp(len / 380f, 0.03f, 0.12f);   // a glint that crosses the air, not a beam of light
+            while (t < life)
             {
-                float a = t / 0.08f;
+                float a = t / life;
                 lr.SetPosition(0, from + dir * len * a);
-                lr.SetPosition(1, from + dir * Mathf.Min(len, len * a + 4f));
+                lr.SetPosition(1, from + dir * Mathf.Min(len, len * a + 2.2f));
                 t += Time.deltaTime; yield return null;
             }
             Destroy(go);
@@ -258,7 +259,7 @@ namespace TheLastCounty
             if (I == null) return;
             bool big = kind == NpcGun.Shotgun || kind == NpcGun.Rifle;
             MuzzleBlast.InWorld(I.transform, pos, dir, big ? 0.34f : 0.22f, big ? 0.55f : 0.32f);
-            Flash(pos + dir * 0.1f, big ? 7f : 5f, 0.06f);
+            Flash(pos + dir * 0.45f, big ? 3f : 2f, 0.05f);
             Emit(I.smoke, pos + dir * 0.08f, dir, 0.25f, 0.5f, 1.4f, 0.07f, 0.16f, new Color(0.72f, 0.72f, 0.74f, 0.22f), big ? 3 : 2, 0.9f);
         }
 

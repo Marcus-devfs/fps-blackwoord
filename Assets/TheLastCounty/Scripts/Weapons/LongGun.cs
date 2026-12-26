@@ -404,8 +404,13 @@ namespace TheLastCounty
             moveLag = Vector3.Lerp(moveLag, lv, 1f - Mathf.Exp(-dt * 5f));
             float lagAmt = 1f - aimT * 0.8f;
             Vector3 lagPos = new Vector3(-moveLag.x * 0.004f, -moveLag.y * 0.005f, -moveLag.z * 0.002f) * lagAmt;
-            posVel += (-posOffset * 120f - posVel * 16f) * dt; posOffset += posVel * dt;
-            rotVel += (-rotOffset * 130f - rotVel * 14f) * dt; rotOffset += rotVel * dt;
+            // in short steps: with one long frame the springs overshot and threw the gun out of the picture
+            for (float left = Mathf.Min(dt, 0.25f); left > 0f; left -= 0.008f)
+            {
+                float h = Mathf.Min(left, 0.008f);
+                posVel += (-posOffset * 120f - posVel * 16f) * h; posOffset += posVel * h;
+                rotVel += (-rotOffset * 130f - rotVel * 14f) * h; rotOffset += rotVel * h;
+            }
 
             Vector3 basePos = Vector3.Lerp(hipPos, adsPos, aimT);
             Vector3 sprintPos = new Vector3(-0.02f, -0.05f, -0.04f) * sprintT;

@@ -125,7 +125,7 @@ namespace TheLastCounty
                 if (s > 9f && t > 0.05f) p.rb.linearVelocity *= 9f / s;      // never a flying body
             }
             WorstSpeed = Mathf.Max(WorstSpeed, v);
-            still = v < 0.12f ? still + Time.fixedDeltaTime : 0f;
+            still = v < 0.12f + Mathf.Max(0f, t - 2f) * 0.12f ? still + Time.fixedDeltaTime : 0f;
             if (lost || still > 0.4f || t > 7f || body.root.position.y < floorY - 30f) Freeze();
         }
 

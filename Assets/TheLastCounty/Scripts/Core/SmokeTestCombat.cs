@@ -20,9 +20,11 @@ namespace TheLastCounty
             KillNearbyEnemies(120f);
             var cam = new GameObject("CombatCam").AddComponent<Camera>(); cam.enabled = false; cam.CopyFrom(P.cam); cam.targetTexture = null; cam.nearClipPlane = 0.02f;
             var hub = P.Weapons; hub.Equip(0); yield return Wait(1.6f);
+            yield return Settle(hub);
             var gun = hub.Current as Pistol;
             if (gun == null) { Debug.LogError("TLC_SMOKE combate: sem pistola"); yield break; }
-            yield return PistolShots(P, gun, cam, F, shots);
+            Time.captureFramerate = 60; yield return PistolShots(P, gun, cam, F, shots);
+            Time.captureFramerate = 0;
             yield return Falls(P, cam, F, shots);
             yield return Firefight(P, cam, F, shots);
             Object.Destroy(cam.gameObject);
@@ -35,7 +37,7 @@ namespace TheLastCounty
             Debug.Log("TLC_SMOKE combate pistola peças: " + parts);
             if (!parts.Contains("PH_pistol_slide")) Debug.LogError("TLC_SMOKE combate: o modelo novo da pistola não entrou");
             var arms = gun.GetComponentInChildren<FpsArms>(true); if (arms != null) Debug.Log("TLC_SMOKE combate mãos " + arms.DebugReport(P.cam.transform));
-            if (shots) Capture(F("quadril"));
+            yield return Frames(1, shots ? F("quadril") : null);
             var eye = P.cam.transform; int mask = cam.cullingMask; float fov = cam.fieldOfView; var flags = cam.clearFlags;
             cam.cullingMask = 1 << Layers.Viewmodel; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.4f, 0.43f, 0.47f); cam.fieldOfView = 30f;
             if (shots)
@@ -44,24 +46,29 @@ namespace TheLastCounty
                     Vector3 c = gun.GetComponentsInChildren<Renderer>(false).First(r => r.name == "PH_pistol_frame").bounds.center;
                     cam.transform.position = eye.TransformPoint(v.at); cam.transform.rotation = Quaternion.LookRotation(c - cam.transform.position, eye.up); Render(cam, F("arma_" + v.n));
                 }
-            Pistol.LabAim = true; yield return Wait(0.8f);
-            if (shots) Capture(F("mira"));
+            Pistol.LabAim = true; yield return Frames(40, shots ? F("mira") : null);
             for (int k = 0; k < 3; k++)
             {
-                gun.LabFire(); yield return null;
-                if (shots && k < 2) Capture(F("tiro_" + k));
-                yield return null; yield return null;
-                if (shots && k == 0) Capture(F("tiro_recuo"));
-                yield return Wait(0.35f);
+                gun.LabFire(); yield return Frames(1, shots && k < 2 ? F("tiro_" + k) : null);
+                yield return Frames(2, shots && k == 0 ? F("tiro_recuo") : null);
+                yield return Frames(24);
             }
-            Pistol.LabAim = false; yield return Wait(0.5f);
-            gun.LabFire(); yield return null; if (shots) Capture(F("tiro_quadril"));
-            yield return Wait(0.5f);
+            Pistol.LabAim = false; yield return Frames(30);
+            gun.LabFire(); yield return Frames(1, shots ? F("tiro_quadril") : null);
+            yield return Frames(30);
             P.Inv.AmmoReserve = Mathf.Max(P.Inv.AmmoReserve, 30); gun.StartReload();
             float t = 0f; int done = 0; var at = new[] { 0.3f, 0.62f, 1.12f };
-            while (t < 2f) { yield return null; t += Time.deltaTime; if (done < 3 && t >= at[done]) { if (shots) Capture(F("recarga_" + done)); done++; } }
+            while (t < 2f) { yield return new WaitForEndOfFrame(); t += Time.deltaTime; if (done < 3 && t >= at[done]) { if (shots) Capture(F("recarga_" + done)); done++; } yield return null; }
             cam.cullingMask = mask; cam.fieldOfView = fov; cam.clearFlags = flags;
         }
+
+        /// <summary>Until the gun is up, then to the end of that frame: hands are placed after the gun, and software rendering makes frames long.</summary>
+        static IEnumerator Settle(WeaponHub hub)
+        {
+            for (int i = 0; i < 400 && (hub.Current == null || hub.Current.Busy); i++) yield return null;
+            for (int i = 0; i < 30; i++) yield return null;
+        }
+        static IEnumerator Frames(int n, string path = null) { for (int i = 0; i < n; i++) yield return null; yield return new WaitForEndOfFrame(); if (path != null) Capture(path); }
 
         static Vector3 Ahead(PlayerController P, float d, float side) { Vector3 p = P.SpawnPoint + Vector3.right * d + Vector3.forward * side; return WorldMap.Ground(new Vector2(p.x, p.z), 0.05f); }
 
@@ -133,16 +140,16 @@ namespace TheLastCounty
         /// <summary>Five of the first chapters' gunmen against Harper at the gas station, for 50 s, with bullets going past them and a few hits.</summary>
         static IEnumerator Firefight(PlayerController P, Camera cam, System.Func<string, string> F, bool shots)
         {
-            Vector2 gs = WorldMap.GasStation; P.Teleport(WorldMap.Ground(gs + new Vector2(-34f, -6f), 0.1f), 90f); yield return Wait(2f); KillNearbyEnemies(150f);
+            Vector2 gs = WorldMap.GasStation; P.Teleport(WorldMap.Ground(gs + new Vector2(-30f, -6f), 0.1f), 90f); yield return Wait(2f); KillNearbyEnemies(150f);
             var men = new List<EnemyBase>(); foreach (var o in new[] { new Vector2(-12f, 2f), new Vector2(-9f, -10f), new Vector2(-6f, 8f), new Vector2(2f, -14f), new Vector2(-14f, 12f) }) men.Add(EnemyBase.Spawn(EnemyType.Gunman, WorldMap.Ground(gs + o, 0.05f), "lab_tiroteio", null, true));
-            EnemyBase.Bursts = EnemyBase.Staggers = EnemyBase.Limps = EnemyBase.Ducks = EnemyBase.Strafes = EnemyBase.CoversTaken = 0; SoundBank.NearMisses = 0;
+            EnemyBase.Bursts = EnemyBase.Staggers = EnemyBase.Limps = EnemyBase.Ducks = EnemyBase.Strafes = EnemyBase.CoversTaken = EnemyBase.LabHits = 0; EnemyBase.LabDamage = 0f; float feet = -9f, feetSum = 0f; int feetN = 0; SoundBank.NearMisses = 0;
             float t = 0f, dmg = 0f, next = 3f, hit = 9f, cover = 0f, moving = 0f, total = 0f, photo = 6f; int n = 0, hits = 0; float end = Time.realtimeSinceStartup + 420f; P.health = P.maxHealth;
             while (t < 50f && Time.realtimeSinceStartup < end)
             {
                 yield return null; float dt = Time.deltaTime; t += dt;
-                if (P.health < P.maxHealth) { dmg += P.maxHealth - P.health; hits++; P.health = P.maxHealth; }
+                dmg = EnemyBase.LabDamage; hits = EnemyBase.LabHits;
                 var live = men.Where(e => e != null && e.IsAlive).ToList(); if (live.Count == 0) break;
-                foreach (var e in live) { total += dt; if (e.state == AIState.Cover) cover += dt; if (e.agent != null && e.agent.enabled && e.agent.velocity.sqrMagnitude > 0.3f) moving += dt; }
+                foreach (var e in live) { total += dt; if (e.state == AIState.Cover) cover += dt; if (t > 4f && Physics.Raycast(e.transform.position + Vector3.up * 0.7f, Vector3.down, out var fh, 2f, Layers.ShootMask & ~(1 << EnemyBase.EnemyLayer), QueryTriggerInteraction.Ignore)) { float gap = e.transform.position.y - fh.point.y; feet = Mathf.Max(feet, gap); feetSum += gap; feetN++; } if (e.agent != null && e.agent.enabled && e.agent.velocity.sqrMagnitude > 0.3f) moving += dt; }
                 if (t > next) { next = t + 2.2f; var e = live[Random.Range(0, live.Count)]; Vector3 to = e.transform.position + Vector3.up * 1.4f + Vector3.forward * 0.9f; EnemyBase.BulletPassed(P.cam.transform.position, to + (to - P.cam.transform.position).normalized * 20f); }
                 if (t > hit) { hit = t + 6f; var e = live[Random.Range(0, live.Count)]; var b = e.rig.human != null ? e.rig.human.body : null; if (b != null) { bool leg = n % 2 == 0; Vector3 p = leg ? (b.thighL.position + b.shinL.position) * 0.5f : (b.armR.position + b.foreR.position) * 0.5f; e.TakeDamage(new DamageInfo { amount = 15f, point = p, normal = -Vector3.right, direction = Vector3.right, source = P.gameObject }); } n++; }
                 if (shots && t > photo && photo < 40f)
@@ -153,7 +160,9 @@ namespace TheLastCounty
                 }
             }
             int fired = men.Where(e => e != null && e.rig != null && e.rig.gun != null).Sum(e => e.rig.gun.ShotsFired);
-            Debug.Log("TLC_SMOKE combate tiroteio tempo=" + t.ToString("0") + "s tiros=" + fired + " acertos=" + hits + " dano=" + dmg.ToString("0") + " (" + (dmg / Mathf.Max(1f, t)).ToString("0.0") + "/s) rajadas=" + EnemyBase.Bursts + " cobertura=" + (cover / Mathf.Max(0.1f, total) * 100f).ToString("0") + "% em movimento=" + (moving / Mathf.Max(0.1f, total) * 100f).ToString("0") + "% coberturas=" + EnemyBase.CoversTaken + " passos=" + EnemyBase.Strafes + " abaixou=" + EnemyBase.Ducks + " cambaleou=" + EnemyBase.Staggers + " mancou=" + EnemyBase.Limps + " zunidos=" + SoundBank.NearMisses);
+            Debug.Log("TLC_SMOKE combate tiroteio tempo=" + t.ToString("0") + "s tiros=" + fired + " acertos=" + hits + " dano=" + dmg.ToString("0") + " (" + (dmg / Mathf.Max(1f, t)).ToString("0.0") + "/s) rajadas=" + EnemyBase.Bursts + " cobertura=" + (cover / Mathf.Max(0.1f, total) * 100f).ToString("0") + "% em movimento=" + (moving / Mathf.Max(0.1f, total) * 100f).ToString("0") + "% coberturas=" + EnemyBase.CoversTaken + " passos=" + EnemyBase.Strafes + " abaixou=" + EnemyBase.Ducks + " cambaleou=" + EnemyBase.Staggers + " mancou=" + EnemyBase.Limps + " zunidos=" + SoundBank.NearMisses + " pés acima do chão=" + (feetSum / Mathf.Max(1, feetN)).ToString("0.000") + "m (máx " + feet.ToString("0.00") + ")");
+            if (feetSum / Mathf.Max(1, feetN) > 0.04f) Debug.LogError("TLC_SMOKE combate tiroteio: homens flutuando");
+            if (hits == 0) Debug.LogError("TLC_SMOKE combate tiroteio: ninguém acerta o Harper");
             if (fired < 15 || EnemyBase.Bursts < 3) Debug.LogError("TLC_SMOKE combate tiroteio: os homens quase não atiraram");
             if (EnemyBase.CoversTaken == 0) Debug.LogError("TLC_SMOKE combate tiroteio: ninguém procurou abrigo");
             if (EnemyBase.Limps == 0 || EnemyBase.Staggers == 0) Debug.LogError("TLC_SMOKE combate tiroteio: ninguém reagiu ao tiro na perna");

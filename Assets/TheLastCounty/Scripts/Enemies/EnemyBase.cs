@@ -40,7 +40,7 @@ namespace TheLastCounty
         /// <summary>Chapters 1 and 2: the gang's gunmen get behind things and shoot from there (no fleeing, flanking or radio: the missions count on them).</summary>
         public bool gunfighter;
         bool UsesCover => tactical || gunfighter;
-        public static int Bursts, Staggers, Limps, Ducks, Strafes, CoversTaken;   // laboratory counters
+        public static int Bursts, Staggers, Limps, Ducks, Strafes, CoversTaken, LabHits; public static float LabDamage;   // laboratory counters
         AudioSource voice;
         PlayerController player;
 
@@ -337,6 +337,22 @@ namespace TheLastCounty
             // leash: give up if dragged too far from home
             if ((transform.position - home).magnitude > leashRange && state == AIState.Chase && dist > 30f) { state = AIState.Patrol; }
             if (UsesCover) TacticalLate(dt);
+            Plant(dt);
+        }
+
+        /// <summary>The walkable mesh runs up to 20 cm above slabs and kerbs: the man is lowered onto what is really under his feet.</summary>
+        float plantT, plantTo;
+        void Plant(float dt)
+        {
+            if (agent == null || !agent.enabled) return;
+            plantT -= dt;
+            if (plantT <= 0f)
+            {
+                plantT = 0.12f;
+                if (Physics.Raycast(transform.position + Vector3.up * 0.7f, Vector3.down, out var h, 1.3f, CoverMask, QueryTriggerInteraction.Ignore)) plantTo = Mathf.Clamp(agent.baseOffset - (transform.position.y - h.point.y), -0.35f, 0.1f);
+                else plantTo = 0f;
+            }
+            agent.baseOffset = Mathf.MoveTowards(agent.baseOffset, plantTo, dt * 0.9f);
         }
 
         void Face(Vector3 target, float k)
@@ -497,7 +513,8 @@ namespace TheLastCounty
             if (SoundBank.I != null) SoundBank.I.PlayNpcShot(gk, muzzle);
             if (rig.gun != null) gunBusy = rig.gun.OnShot();
             if (!hit) SoundBank.I?.BulletPass(muzzle, end);
-            if (hit) player.TakeDamage(new DamageInfo { amount = attackDamage * Random.Range(0.8f, 1.2f), point = muzzle, direction = (target - muzzle).normalized, source = gameObject });
+            float dealt = attackDamage * Random.Range(0.8f, 1.2f); if (hit) { LabHits++; LabDamage += dealt; }
+            if (hit) player.TakeDamage(new DamageInfo { amount = dealt, point = muzzle, direction = (target - muzzle).normalized, source = gameObject });
             else if (Physics.Raycast(muzzle, (end - muzzle).normalized, out var h, 60f, ~((1 << Layers.Player) | (1 << Layers.Viewmodel) | (1 << EnemyLayer)), QueryTriggerInteraction.Ignore))
                 FX.Impact(h.point, h.normal, SurfaceTag.Of(h.collider), h.collider);
         }

@@ -174,7 +174,8 @@ namespace TheLastCounty
             trigger = Part(gun, "trigger", Vector3.zero);
             Part(slide, "slide", Vector3.zero);
             Part(mag, "mag", Vector3.zero);
-            Destroy(frameGo); Destroy(slideGo); Destroy(magGo);
+            // off the tree at once: a man's copy made in this same frame would still carry the old box gun
+            foreach (var old in new[] { frameGo, slideGo, magGo }) { old.SetActive(false); old.transform.SetParent(null, false); Destroy(old); }
             return true;
         }
 
@@ -283,10 +284,13 @@ namespace TheLastCounty
             Vector3 lagPos = new Vector3(-moveLag.x * 0.0035f, -moveLag.y * 0.004f, -moveLag.z * 0.0015f) * lagAmt;
 
             // recoil springs
-            posVel += (-posOffset * 140f - posVel * 18f) * dt;
-            posOffset += posVel * dt;
-            rotVel += (-rotOffset * 160f - rotVel * 16f) * dt;
-            rotOffset += rotVel * dt;
+            // in short steps: with one long frame the springs overshot and threw the gun out of the picture
+            for (float left = Mathf.Min(dt, 0.25f); left > 0f; left -= 0.008f)
+            {
+                float h = Mathf.Min(left, 0.008f);
+                posVel += (-posOffset * 140f - posVel * 18f) * h; posOffset += posVel * h;
+                rotVel += (-rotOffset * 160f - rotVel * 16f) * h; rotOffset += rotVel * h;
+            }
 
             Vector3 basePos = Vector3.Lerp(hipPos, adsPos, aimT);
             Vector3 sprintPos = new Vector3(0.02f, -0.04f, -0.02f) * sprintT;
