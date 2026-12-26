@@ -1105,3 +1105,4 @@ Branch `feature/visual-assets-overhaul`. Orçamento zero: tudo é CC0, CC BY, MI
 - **Marcas de bala:** `FX.OnSurface` procura a malha de verdade nos objetos cujo colisor é só uma caixa.
 - **Modelos Poly Haven:** o conversor antigo abria as costuras ao reduzir polígonos. `Tools/polyhaven/convert.py` agora usa o Blender (`bpy`); 74 objetos refeitos. `PH_ONLY="nome nome"` refaz só alguns.
 - **Laboratórios:** `world=true` com `parts=combate` (cerca de 20 min) e `enemies=true`. A mira se mede no fim do quadro, depois do `LateUpdate`.
+- **Vozes (26/12):** Dorothy completa e 3 pensamentos do Harper gravados (511 créditos). Saldo real lido na API: 351. O contador da conta demora alguns segundos para atualizar.

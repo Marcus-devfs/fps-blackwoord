@@ -95,13 +95,11 @@ Falta conferir em imagem os nomes das descobertas no mapa, que deixaram de se so
 
 | O quê | Por quê | Custo |
 |---|---|---|
-| **Dorothy:** 6 falas da investigação sem áudio (a saudação já tem) | Precisa de autorização para gastar créditos | 829 caracteres, cerca de 332 créditos |
-| 3 pensamentos novos do Harper | Textos que substituíram os sobrenaturais | 446 caracteres, cerca de 178 créditos |
-| Todas as 455 falas que faltam (comércio, rua, eventos) | Opcional: aparecem com legenda | 27.938 caracteres, cerca de 11.175 créditos |
+| Todas as 446 falas que faltam (comércio, rua, eventos) | Opcional: aparecem com legenda | 26.663 caracteres, cerca de 10.665 créditos |
 | **Caminhonete F-150** | Licença CC BY-NC-SA: proíbe vender o jogo com ela | Trocar por um modelo livre, ou comprar um |
 | 3 falas de rua do plano gratuito | Gravadas antes do Starter, sem licença comercial (`cf0/d2de570d`, `cf1/2548aed6`, `cm1/4142595c`) | Regravar: cerca de 60 créditos. Ou eu as retiro, sem custo |
 | Assinatura da Apple | Sem ela o macOS avisa que o app não é verificado | Conta Apple Developer, US$ 99 por ano. Pela Steam o aviso não aparece |
 | Arquivos brutos de terceiros no repositório público | A licença da Asset Store e a da Akuyzer proíbem redistribuir | Tornar o repositório privado, ou eu os retiro |
 | Medição real de FPS e do consumo | Só dá para medir no seu Mac (`F3`) | — |
 
-**Créditos da ElevenLabs:** restam 1.633 no Starter. Dorothy e Harper juntos cabem (cerca de 510). Para todas as falas basta o Starter com a recarga mínima de US$ 5, que rende 62.500 caracteres. O Creator só valeria a pena para regravar o elenco inteiro.
+**Créditos da ElevenLabs:** em 26/12, com autorização do usuário, foram gravadas as 6 falas da Dorothy e os 3 pensamentos do Harper (511 créditos). Restam 351 no Starter; o saldo de 1.633 citado antes nesta página estava errado, eram 862. Para todas as falas basta o Starter com a recarga mínima de US$ 5, que rende 62.500 caracteres. O Creator só valeria a pena para regravar o elenco inteiro.
