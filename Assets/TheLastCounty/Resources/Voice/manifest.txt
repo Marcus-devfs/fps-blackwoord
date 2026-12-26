@@ -12,6 +12,7 @@ L	016e68e0	ruth
 L	01e11fe4	treed
 L	026f6587	mercer
 L	02b3b4cd	earl
+L	033e37a6	dorothy
 L	03bddcc2	harper
 L	042289a2	wade
 L	042e1a00	harper
@@ -133,6 +134,7 @@ L	2808ccd8	harper
 L	282af154	bud
 L	28c1f17c	okafor
 L	28efa5de	hank
+L	29149e63	dorothy
 L	291b21f5	eli
 L	299d8edc	harper
 L	29a8e95a	harper
@@ -170,6 +172,7 @@ L	35d55526	otis
 L	3604808e	harper
 L	360a704e	harper
 L	3721c7af	walt
+L	3722f47e	harper
 L	372cbfd4	rosa
 L	3776af8e	po0
 L	37c963a7	harper
@@ -184,6 +187,7 @@ L	393a6fa2	cr0
 L	393c9016	harper
 L	39c012ff	harper
 L	39f941a8	harper
+L	39fd78f7	dorothy
 L	3a7e1d7a	harper
 L	3aeed0e7	voss
 L	3b0ee14a	voss
@@ -223,6 +227,7 @@ L	4542ab78	harper
 L	45849575	harper
 L	45b3f8ea	pike
 L	464d0c33	po0
+L	46648dd3	harper
 L	46982c9b	harper
 L	46d1be04	harper
 L	477a5d95	harper
@@ -401,7 +406,9 @@ L	7fbe79e0	ruth
 L	7fe7beed	harper
 L	8052cd48	cr0
 L	8131c823	okafor
+L	81bd2fb9	dorothy
 L	828e71bf	ruth
+L	829a5755	dorothy
 L	82d7be38	okafor
 L	8305f435	harper
 L	83280f46	harper
@@ -545,6 +552,7 @@ L	b2ca3452	june
 L	b330cf8f	harper
 L	b38735a3	voss
 L	b3937add	voss
+L	b39815eb	dorothy
 L	b3a32dda	cr0
 L	b4188cb5	june
 L	b431a381	cf1
@@ -616,6 +624,7 @@ L	cb2e8081	harper
 L	cb470c46	ruth
 L	ccb8ff7e	harper
 L	ce1f1809	treed
+L	ce1f2dd8	harper
 L	ce4c1f6a	harper
 L	ce83812d	harper
 L	ce9176d9	harper
