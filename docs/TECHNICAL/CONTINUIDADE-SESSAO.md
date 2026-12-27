@@ -1111,3 +1111,5 @@ Branch `feature/visual-assets-overhaul`. Orçamento zero: tudo é CC0, CC BY, MI
 - **Marcador que fugia:** `RoadGuide` dizia que tudo ao sul de z -200 era vale, e o celeiro fica em z -214. Agora `RoadGuide.Side` divide as cidades pelas obras da Rota 9 e só considera vale a estrada do vale e o que fica ao sul de `CoreMinZ`. O mesmo erro atingia o sul de Ashford (Hollow Creek).
 - **Etapa que travava:** a área de examinar a carga era menor que a pilha de caixas. Ficou do tamanho da pilha, e quem está dentro de uma área `ExamineSpot` também a encontra. Falar com o Caleb primeiro conclui a etapa, e um save parado nela se solta ao carregar.
 - **Laboratório:** `world=true` com `parts=celeiro`. Inclui a conferência de alcance de todos os `ExamineSpot`.
+
+Resultado do laboratório (execução 52123957353, partes `celeiro,trabalhos`): 0 erros; guia com 8.480 pontos conferidos e nenhum desvio; caixas respondem em 10 de 10 tentativas; save travado se solta; 55 pontos de exame do jogo alcançáveis, nenhum inacessível. A partir daqui o menu mostra "Versão 1.0, candidata 3".
