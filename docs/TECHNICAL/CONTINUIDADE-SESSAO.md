@@ -1106,3 +1106,8 @@ Branch `feature/visual-assets-overhaul`. Orçamento zero: tudo é CC0, CC BY, MI
 - **Modelos Poly Haven:** o conversor antigo abria as costuras ao reduzir polígonos. `Tools/polyhaven/convert.py` agora usa o Blender (`bpy`); 74 objetos refeitos. `PH_ONLY="nome nome"` refaz só alguns.
 - **Laboratórios:** `world=true` com `parts=combate` (cerca de 20 min) e `enemies=true`. A mira se mede no fim do quadro, depois do `LateUpdate`.
 - **Vozes (26/12):** Dorothy completa e 3 pensamentos do Harper gravados (511 créditos). Saldo real lido na API: 351. O contador da conta demora alguns segundos para atualizar.
+
+## Celeiro da Fazenda Hale (27/12/2026)
+- **Marcador que fugia:** `RoadGuide` dizia que tudo ao sul de z -200 era vale, e o celeiro fica em z -214. Agora `RoadGuide.Side` divide as cidades pelas obras da Rota 9 e só considera vale a estrada do vale e o que fica ao sul de `CoreMinZ`. O mesmo erro atingia o sul de Ashford (Hollow Creek).
+- **Etapa que travava:** a área de examinar a carga era menor que a pilha de caixas. Ficou do tamanho da pilha, e quem está dentro de uma área `ExamineSpot` também a encontra. Falar com o Caleb primeiro conclui a etapa, e um save parado nela se solta ao carregar.
+- **Laboratório:** `world=true` com `parts=celeiro`. Inclui a conferência de alcance de todos os `ExamineSpot`.

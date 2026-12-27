@@ -614,14 +614,14 @@ namespace TheLastCounty
             {
                 text = "Examine o que está guardado no celeiro",
                 marker = () => R.barnCargo != null ? R.barnCargo.position + Vector3.up * 1.2f : (Vector3?)null,
-                enter = () => UIManager.I?.Thought("Caixas e galões empilhados no meio do celeiro. Isso não é colheita."),
-                done = () => Cases.Has("barn_cargo"),
+                enter = () => { if (!GameEvents.Has("caleb_rescued")) UIManager.I?.Thought("Caixas e galões empilhados no meio do celeiro. Isso não é colheita."); },
+                done = () => Cases.Has("barn_cargo") || GameEvents.Has("caleb_rescued"),   // whoever finds the boy first is not sent back; the cargo can still be examined
             });
             m2.steps.Add(new MissionStep
             {
                 text = "Encontre quem está escondido no celeiro",
                 marker = () => R.caleb.transform.position + Vector3.up * 1.6f,
-                enter = () => UIManager.I?.Thought("Alguém está chorando baixinho atrás do feno."),
+                enter = () => { if (!GameEvents.Has("caleb_rescued")) UIManager.I?.Thought("Alguém está chorando baixinho atrás do feno."); },
                 done = () => GameEvents.Has("caleb_rescued"),
             });
             // rescue completes when the dialogue ends
@@ -879,7 +879,7 @@ namespace TheLastCounty
         {
             if (R.barnCargo != null)
                 ExamineSpot.Create(null, R.barnCargo.position + Vector3.up * 0.8f, "Examinar as caixas e os galões", "barn_cargo",
-                    "Etiquetas da transportadora do Pruitt — placa BWC-4471 na lista de carga — e galões de diesel do Petro 9. O celeiro dos Hale era depósito da quadrilha.", 2.4f,
+                    "Etiquetas da transportadora do Pruitt — placa BWC-4471 na lista de carga — e galões de diesel do Petro 9. O celeiro dos Hale era depósito da quadrilha.", 4.6f,   // the whole stack: in a smaller box the crates stuck out and hid it
                     () => GameEvents.Has("unlocked_barn_key"));
             if (R.gangCamp == Vector3.zero) return;
             Func<bool> cleared = () => GameEvents.Has("camp_cleared");

@@ -319,6 +319,20 @@ namespace TheLastCounty
                 AudioManager.At(AudioManager.Pick(arr), transform.position + Vector3.up * 0.1f, vol * (IsSprinting ? 0.85f : 0.62f), 0.07f, 1.5f, 16f);
         }
 
+        static readonly Collider[] around = new Collider[32];
+        /// <summary>A ray does not hit the box it starts in: a large spot (a stack of cargo) is still found by whoever stands inside it, facing it.</summary>
+        static Interactable StandingIn(Ray ray)
+        {
+            int n = Physics.OverlapSphereNonAlloc(ray.origin, 0.05f, around, Layers.ShootMask, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < n; i++)
+            {
+                var c = around[i]; if (!c.isTrigger) continue;
+                var it = c.GetComponentInParent<ExamineSpot>(); if (it == null || !it.CanInteract) continue;
+                if (Vector3.Dot((c.bounds.center - ray.origin).Flat(), ray.direction.Flat()) > 0f) return it;
+            }
+            return null;
+        }
+
         static readonly RaycastHit[] reach = new RaycastHit[48];
         void UpdateInteraction()
         {
@@ -337,6 +351,7 @@ namespace TheLastCounty
                 if (h.distance > wallDist + 0.05f) continue;
                 if (h.distance < best) { best = h.distance; Focus = it; }
             }
+            if (Focus == null) Focus = StandingIn(ray);
             if (Focus != null && GameInput.InteractPressed) Focus.Interact(this);
         }
 

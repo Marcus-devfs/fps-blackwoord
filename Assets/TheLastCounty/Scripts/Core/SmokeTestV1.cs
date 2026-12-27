@@ -115,6 +115,81 @@ namespace TheLastCounty
 
         static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
 
+        /// <summary>The barn step of "A Família Hale" as it is played: the marker stays put on the way in, the cargo answers from every side, whoever talks to Caleb first goes on, and so does a save stuck there.</summary>
+        static IEnumerator BarnLab(PlayerController P, string dir)
+        {
+            var mm = MissionManager.I; var ui = UIManager.I; var R = WorldBuilder.I != null ? WorldBuilder.I.Refs : null;
+            if (mm == null || R == null || R.barnCargo == null) { Debug.LogError("TLC_SMOKE celeiro: sem missão ou sem carga"); yield break; }
+            // nobody on one side of the works is sent through the valley to a goal on the same side
+            int bad = 0, n = 0; Vector3 barn = R.barnCargo.position, creek = WorldMap.Ground(WorldMap.HollowCreek), town = WorldMap.Ground(WorldMap.AshTown);
+            for (float z = -390f; z <= 390f; z += 15f) for (float x = -390f; x <= 1190f; x += 15f)
+            {
+                if (x > 360f && x < 760f) continue; var at = new Vector3(x, 0f, z); var goals = x < 400f ? new[] { barn, WorldMap.Ground(WorldMap.Town) } : new[] { creek, town };
+                foreach (var g in goals) { n++; if (LC.Flat(RoadGuide.Next(at, g), g) > 0.5f) { bad++; if (bad < 4) Debug.LogError("TLC_SMOKE celeiro guia: em " + at + " o marcador de " + g + " vai para " + RoadGuide.Next(at, g)); } }
+            }
+            Debug.Log("TLC_SMOKE celeiro guia: pontos=" + n + " desviados=" + bad);
+
+            if (!mm.Started) mm.Begin(); yield return GameWait(0.5f); for (int i = 0; i < 200 && ui.DialogueOpen; i++) { ui.DebugAdvanceDialogue(); yield return null; }
+            int mi = mm.missions.FindIndex(m => m.id == "m2"), si = mm.missions[mi].steps.FindIndex(s => s.text.StartsWith("Examine o que")); string step = mm.missions[mi].steps[si].text;
+            GameEvents.SetFlag("unlocked_barn_key"); if (R.barnDoor != null) { R.barnDoor.locked = false; if (!R.barnDoor.isOpen) R.barnDoor.SetOpen(true); if (R.barnDoor.partner != null) { R.barnDoor.partner.locked = false; R.barnDoor.partner.SetOpen(true); } }
+            mm.Resume(mi, si, mi); DayNight.I?.SetHour(16.8f); yield return GameWait(1.2f);
+            var k = R.barnCargo.parent; float worst = 0f; Vector3 worstAt = Vector3.zero;
+            foreach (var from in new[] { WorldMap.Farm + new Vector2(20f, 60f), WorldMap.Farm + new Vector2(-10f, -45f), WorldMap.Barn + new Vector2(-22f, 6f) })
+                for (int i = 0; i <= 40; i++) { Vector3 at = Vector3.Lerp(WorldMap.Ground(from), barn, i / 40f); var m = mm.MarkerPos; float d = m.HasValue ? LC.Flat(RoadGuide.Next(at, m.Value), barn) : 999f; if (d > worst) { worst = d; worstAt = at; } }
+            if (worst > 1f) Debug.LogError("TLC_SMOKE celeiro: o marcador sai do lugar " + worst + " m com o jogador em " + worstAt); else Debug.Log("TLC_SMOKE celeiro: marcador parado no caminho");
+
+            ExamineSpot Seen() => P.Focus is ExamineSpot e && e.evidenceId == "barn_cargo" ? e : null;
+            bool third = PlayerView.Third; Vector3[] stand = { new Vector3(0f, 0.1f, -4.6f), new Vector3(-3.0f, 0.1f, -1.2f), new Vector3(3.6f, 0.1f, -1.2f), new Vector3(0.3f, 0.1f, 2.8f), new Vector3(0.75f, 0.1f, 0.6f) }; int seen = 0, tried = 0;
+            foreach (bool tp in new[] { false, true })
+            {
+                if (PlayerView.Third != tp) PlayerView.I.Toggle();
+                for (int i = 0; i < stand.Length; i++)
+                {
+                    Vector3 at = k.TransformPoint(stand[i]), to = barn + Vector3.up * 0.6f - (at + Vector3.up * 1.65f); if (to.Flat().magnitude < 0.4f) to = -k.forward + Vector3.down * 0.6f;
+                    P.Teleport(at, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg); P.SetPitch(-Mathf.Atan2(to.y, to.Flat().magnitude) * Mathf.Rad2Deg); yield return GameWait(0.7f); tried++;
+                    if (Seen() != null) seen++; else Debug.LogError("TLC_SMOKE celeiro: caixas não respondem do ponto " + stand[i] + (tp ? " em terceira pessoa" : "") + ", jogador em " + k.InverseTransformPoint(P.transform.position) + " foco=" + (P.Focus != null ? P.Focus.name : "-"));
+                    if (i == 0) yield return Screenshot(dir, tp ? "v1_celeiro_caixas_terceira" : "v1_celeiro_caixas");
+                }
+            }
+            if (PlayerView.Third != third) PlayerView.I.Toggle();
+            Debug.Log("TLC_SMOKE celeiro: caixas respondem em " + seen + " de " + tried);
+
+            // Caleb first
+            if (mm.CurrentStep == null || mm.CurrentStep.text != step) Debug.LogError("TLC_SMOKE celeiro: a etapa mudou sozinha para " + mm.ObjectiveText);
+            R.caleb.talk.Interact(P); yield return null; for (int i = 0; i < 400 && ui.DialogueOpen; i++) { ui.DebugAdvanceDialogue(); yield return null; }
+            yield return GameWait(1f); string next = mm.ObjectiveText; if (!next.StartsWith("Volte à delegacia")) Debug.LogError("TLC_SMOKE celeiro: depois do Caleb a missão ficou em " + next); else Debug.Log("TLC_SMOKE celeiro: falar com o Caleb leva a " + next);
+            // a save made while stuck
+            mm.Resume(mi, si, mi); yield return GameWait(1f); if (!mm.ObjectiveText.StartsWith("Volte à delegacia")) Debug.LogError("TLC_SMOKE celeiro: o save travado continua em " + mm.ObjectiveText); else Debug.Log("TLC_SMOKE celeiro: save travado se solta");
+            // the cargo still counts afterwards
+            { Vector3 at = k.TransformPoint(stand[0]), to = barn - at; P.Teleport(at, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg); P.SetPitch(15f); yield return GameWait(0.7f); var e = Seen(); if (e != null) e.Interact(P); if (!Cases.Has("barn_cargo")) Debug.LogError("TLC_SMOKE celeiro: a carga não virou evidência"); else Debug.Log("TLC_SMOKE celeiro: carga registrada"); }
+            yield return SpotAudit(P);
+        }
+
+        /// <summary>Every "examine" of the game can be reached: from somewhere a person fits, the eye meets the spot before a wall does.</summary>
+        static IEnumerator SpotAudit(PlayerController P)
+        {
+            int ok = 0, bad = 0; var hits = new RaycastHit[48]; int mask = Layers.ShootMask;
+            foreach (var s in FindObjectsByType<ExamineSpot>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var bc = s.GetComponent<BoxCollider>(); if (bc == null) continue; Vector3 c = s.transform.TransformPoint(bc.center); if (!s.gameObject.activeInHierarchy) { Debug.Log("TLC_SMOKE examinar " + s.evidenceId + " ainda desligado"); continue; }
+                P.Teleport(WorldMap.Ground(LC.V2(c) + new Vector2(6f, 6f), 0.2f), 0f); yield return GameWait(0.3f); Physics.SyncTransforms(); int good = 0, room = 0;
+                for (int a = 0; a < 24; a++) foreach (float r in new[] { 0.6f, 0.9f, 1.3f, 1.8f, 2.3f })
+                {
+                    Vector3 q = c + Quaternion.Euler(0f, a * 15f, 0f) * Vector3.forward * r; if (!Physics.Raycast(q + Vector3.up * 0.9f, Vector3.down, out var f, 3.2f, mask, QueryTriggerInteraction.Ignore)) continue;
+                    if (Physics.CheckCapsule(f.point + Vector3.up * 0.45f, f.point + Vector3.up * 1.45f, 0.3f, mask, QueryTriggerInteraction.Ignore)) continue; room++;
+                    Vector3 eye = f.point + Vector3.up * 1.65f; if (bc.bounds.Contains(eye)) { good++; continue; }
+                    foreach (float up in new[] { 0f, 0.3f, -0.3f })
+                    {
+                        Vector3 d = (c + Vector3.up * up * bc.size.y - eye).normalized; int n = Physics.RaycastNonAlloc(eye, d, hits, 2.7f, mask, QueryTriggerInteraction.Collide); float wall = float.MaxValue, at = float.MaxValue;
+                        for (int i = 0; i < n; i++) { if (hits[i].collider == bc) at = hits[i].distance; else if (!hits[i].collider.isTrigger && hits[i].collider.GetComponentInParent<Interactable>() == null) wall = Mathf.Min(wall, hits[i].distance); }
+                        if (at < float.MaxValue && at <= wall + 0.05f) { good++; break; }
+                    }
+                }
+                if (good >= 3) ok++; else { bad++; Debug.LogError("TLC_SMOKE examinar " + s.evidenceId + " quase não se alcança: " + good + " de " + room + " lugares, em " + c); }
+            }
+            Debug.Log("TLC_SMOKE examinar: alcançáveis=" + ok + " ruins=" + bad);
+        }
+
         static IEnumerator CabinLab(PlayerController P, string dir)
         {
             var f = BuildingNear(WorldMap.Cabin, 6f); if (f == null) { Debug.LogError("TLC_SMOKE cabana ausente"); yield break; } var s = f.Value.Key; var r = f.Value.Value.root;
